@@ -1,0 +1,16 @@
+﻿# Backend
+backend/target/
+backend/*.jar
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Env
+*.env
+application-prod.properties
