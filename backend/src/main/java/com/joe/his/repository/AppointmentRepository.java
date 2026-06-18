@@ -2,6 +2,8 @@ package com.joe.his.repository;
 
 import com.joe.his.entity.appointment.Appointment;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -11,4 +13,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findByAppointmentDate(LocalDate date);
     List<Appointment> findByPatientId(Long patientId);
     List<Appointment> findByDoctorIdAndAppointmentDate(Long doctorId, LocalDate date);
+
+    @Query("SELECT CAST(a.appointmentTime AS string) FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentDate = :date AND a.status NOT IN ('CANCELLED', 'NO_SHOW')")
+    List<String> findByDoctorIdAndDateAndNotCancelled(@Param("doctorId") Long doctorId, @Param("date") LocalDate date);
 }
