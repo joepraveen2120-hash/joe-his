@@ -1,6 +1,7 @@
 package com.joe.his.entity.patient;
 
 import com.joe.his.entity.BaseEntity;
+import com.joe.his.entity.master.Payer;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -18,6 +19,7 @@ public class Patient extends BaseEntity {
     @Column(unique = true, nullable = false, length = 20)
     private String mrn;
 
+    // ── Demographics ──────────────────────────────────────
     @Column(length = 10)
     private String title;
 
@@ -30,7 +32,7 @@ public class Patient extends BaseEntity {
     @Column(nullable = false, length = 50)
     private String lastName;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 10)
     private String gender;
 
     @Column(nullable = false)
@@ -45,8 +47,8 @@ public class Patient extends BaseEntity {
     @Column(length = 50)
     private String nationality;
 
-    // Contact
-    @Column(length = 15)
+    // ── Contact ───────────────────────────────────────────
+    @Column(nullable = false, length = 15)
     private String phone;
 
     @Column(length = 15)
@@ -55,7 +57,7 @@ public class Patient extends BaseEntity {
     @Column(length = 100)
     private String email;
 
-    // Address
+    // ── Address ───────────────────────────────────────────
     @Column(length = 200)
     private String addressLine1;
 
@@ -74,7 +76,7 @@ public class Patient extends BaseEntity {
     @Column(length = 10)
     private String zipCode;
 
-    // Emergency contact
+    // ── Emergency Contact ─────────────────────────────────
     @Column(length = 100)
     private String emergencyContactName;
 
@@ -84,9 +86,10 @@ public class Patient extends BaseEntity {
     @Column(length = 15)
     private String emergencyContactPhone;
 
-    // Insurance
-    @Column(length = 100)
-    private String insurancePayer;
+    // ── Insurance — linked to Payer master ───────────────
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "payer_id")
+    private Payer insurancePayer;
 
     @Column(length = 50)
     private String insurancePolicyNumber;
@@ -95,4 +98,8 @@ public class Patient extends BaseEntity {
     private String insuranceMemberId;
 
     private LocalDate insuranceValidityDate;
+
+    // ── Status ────────────────────────────────────────────
+    @Column(nullable = false, length = 20)
+    private String status = "ACTIVE";
 }
