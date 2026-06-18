@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
 
 const TITLES        = ['Mr','Mrs','Ms','Dr','Prof','Baby','Master'];
 const GENDERS       = ['MALE','FEMALE','OTHER'];
@@ -19,6 +20,9 @@ const emptyForm = {
 
 // ── view: 'list' | 'search' | 'register' | 'view'
 export default function Patients() {
+  const { hasPermission } = useAuth();
+  const canCreate = hasPermission('PATIENTS_CREATE');
+  const canEdit   = hasPermission('PATIENTS_EDIT');
   const [view, setView]         = useState('list');
   const [patients, setPatients] = useState([]);
   const [payers, setPayers]     = useState([]);
@@ -72,11 +76,13 @@ export default function Patients() {
   }
 
   function startNewRegistration() {
+    if (!canCreate) return;
     setForm({ ...emptyForm, phone: searchQ.match(/^\d/) ? searchQ : '' });
     setEditId(null); setError(''); setSavedMrn(''); setView('register');
   }
 
   function openEdit(p) {
+    if (!canEdit) return;
     setForm({
       title: p.title || 'Mr',
       firstName: p.firstName || '', middleName: p.middleName || '', lastName: p.lastName || '',
@@ -162,7 +168,7 @@ export default function Patients() {
           </div>
           <div style={{ display:'flex', gap: 10 }}>
             <button style={s.btnSec} onClick={() => setView('list')}>← Back</button>
-            <button style={s.btnPrimary} onClick={() => openEdit(p)}>Edit Patient</button>
+            {canEdit && <button style={s.btnPrimary} onClick={() => openEdit(p)}>Edit Patient</button>}
           </div>
         </div>
 
@@ -209,6 +215,8 @@ export default function Patients() {
   // VIEW: REGISTRATION FORM
   // ════════════════════════════════════════════════════════════
   if (view === 'register') {
+    if (editId && !canEdit) { setView('list'); return null; }
+    if (!editId && !canCreate) { setView('list'); return null; }
     const age = calcAge(form.dateOfBirth);
     const insurancePayers = payers.filter(p => p.payerType === 'INSURANCE');
     const otherPayers = payers.filter(p => p.payerType !== 'INSURANCE');
@@ -446,15 +454,7 @@ export default function Patients() {
           </button>
         </div>
 
-        {/* Workflow steps */}
-        <div style={{ background:'#111827', border:'1px solid #1e3a5f', borderRadius: 10, padding: '12px 20px', marginBottom: 24, display:'flex', alignItems:'center', gap: 12, flexWrap:'wrap' }}>
-          {['Patient Arrives','Reception Searches','Patient Found?','Use Existing MRN  OR  Register New','Generate MRN'].map((step, i, arr) => (
-            <span key={step} style={{ display:'flex', alignItems:'center', gap: 8 }}>
-              <span style={{ background: i === 1 ? '#1e3a5f' : 'transparent', border: i===1?'1px solid #3b82f6':'none', color: i===1?'#60a5fa':'#9ca3af', borderRadius: 20, padding:'3px 12px', fontSize: 12, fontWeight: 600 }}>{step}</span>
-              {i < arr.length - 1 && <span style={{ color:'#374151' }}>→</span>}
-            </span>
-          ))}
-        </div>
+
 
         <div style={{ ...s.card, padding: 24, marginBottom: 20 }}>
           <div style={{ color:'#9ca3af', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>SEARCH BY NAME, MRN OR PHONE</div>
@@ -479,9 +479,11 @@ export default function Patients() {
                 <div style={{ color:'#6b7280', fontSize: 14, marginBottom: 20 }}>
                   No match for "<strong style={{ color:'#9ca3af' }}>{searchQ}</strong>" — register as a new patient.
                 </div>
-                <button style={s.btnPrimary} onClick={startNewRegistration}>
-                  + Register New Patient
-                </button>
+                {canCreate && (
+                  <button style={s.btnPrimary} onClick={startNewRegistration}>
+                    + Register New Patient
+                  </button>
+                )}
               </div>
             ) : (
               <div style={{ padding: 20 }}>
@@ -524,7 +526,7 @@ export default function Patients() {
                           onClick={() => { setViewPatient(p); setView('view'); }}>
                           Use This Patient
                         </button>
-                        <button style={s.btnSec} onClick={() => openEdit(p)}>Edit</button>
+                        {canEdit && <button style={s.btnSec} onClick={() => openEdit(p)}>Edit</button>}
                       </div>
                     </div>
                   );
@@ -559,9 +561,11 @@ export default function Patients() {
           <button style={s.btnSec} onClick={() => { setSearchQ(''); setSearchResults([]); setSearchDone(false); setView('search'); }}>
             🔍 Search Patient
           </button>
-          <button style={s.btnPrimary} onClick={() => { setForm(emptyForm); setEditId(null); setError(''); setSavedMrn(''); setView('register'); }}>
-            + New Patient
-          </button>
+          {canCreate && (
+            <button style={s.btnPrimary} onClick={() => { setForm(emptyForm); setEditId(null); setError(''); setSavedMrn(''); setView('register'); }}>
+              + New Patient
+            </button>
+          )}
         </div>
       </div>
 
@@ -646,7 +650,7 @@ export default function Patients() {
                   </td>
                   <td style={s.td}>
                     <button style={s.actBtn} onClick={() => { setViewPatient(p); setView('view'); }}>View</button>
-                    <button style={{ ...s.actBtn, color:'#60a5fa' }} onClick={() => openEdit(p)}>Edit</button>
+                    {canEdit && <button style={{ ...s.actBtn, color:'#60a5fa' }} onClick={() => openEdit(p)}>Edit</button>}
                   </td>
                 </tr>
               );

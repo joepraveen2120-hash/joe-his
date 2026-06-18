@@ -35,7 +35,8 @@ public class AuthController {
                 token,
                 user.getUsername(),
                 user.getRole().name(),
-                user.getFirstName() + " " + user.getLastName()
+                user.getFirstName() + " " + user.getLastName(),
+                user.getPermissions()
         ));
     }
 }

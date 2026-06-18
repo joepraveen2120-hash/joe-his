@@ -45,7 +45,7 @@ export default function Login() {
 }
 
 const styles = {
-  page: { minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#0f1117' },
+  page: { height:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#0f1117' },
   card: { background:'#1a1d27', borderRadius:16, padding:'48px 40px', width:360, boxShadow:'0 8px 32px rgba(0,0,0,0.4)' },
   brand: { color:'#fff', fontSize:28, fontWeight:700, margin:'0 0 4px', textAlign:'center' },
   sub: { color:'#6b7280', fontSize:14, margin:'0 0 32px', textAlign:'center' },

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
 
 const STATUS_CFG = {
   BOOKED:      { label:'Waiting',     color:'#3b82f6', bg:'rgba(59,130,246,.15)'  },
@@ -16,6 +17,9 @@ const PRIORITY_COLOR = {
 
 // ── Workflow: 'search' | 'verify' | 'done'
 export default function CheckIn() {
+  const { hasPermission } = useAuth();
+  const canEdit = hasPermission('CHECKIN_EDIT');
+
   const [appointments, setAppts]   = useState([]);
   const [loading, setLoading]      = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -140,20 +144,7 @@ export default function CheckIn() {
         </div>
       </div>
 
-      {/* ── Workflow banner ── */}
-      <div style={{ background:'#111827', border:'1px solid #1e3a5f', borderRadius:10, padding:'10px 20px', marginBottom:20, display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-        {['Patient Arrives','Search Appointment','Verify Patient','Mark Checked-In','Queue Patient'].map((step, i, arr) => (
-          <span key={step} style={{ display:'flex', alignItems:'center', gap:8 }}>
-            <span style={{
-              background: i <= (workflowStep==='search'?0:workflowStep==='verify'?2:4) ? '#1e3a5f' : 'transparent',
-              border: i <= (workflowStep==='search'?0:workflowStep==='verify'?2:4) ? '1px solid #3b82f6' : '1px solid #374151',
-              color: i <= (workflowStep==='search'?0:workflowStep==='verify'?2:4) ? '#60a5fa' : '#4b5563',
-              borderRadius:20, padding:'3px 12px', fontSize:12, fontWeight:600
-            }}>{step}</span>
-            {i < arr.length - 1 && <span style={{ color:'#374151' }}>→</span>}
-          </span>
-        ))}
-      </div>
+
 
       <div style={{ display:'grid', gridTemplateColumns:'380px 1fr', gap:20, alignItems:'start' }}>
 
@@ -229,14 +220,18 @@ export default function CheckIn() {
                 {/* Actions */}
                 {searchResult.status === 'BOOKED' ? (
                   <div style={{ display:'flex', gap:8 }}>
-                    <button style={{ ...s.btnPrimary, flex:1, background:'#10b981', fontSize:15, padding:'12px' }}
-                      onClick={doCheckIn}>
-                      ✓ Mark Checked-In
-                    </button>
-                    <button style={{ ...s.btnDanger, padding:'12px 14px' }}
-                      onClick={async () => { await markNoShow(searchResult.id); resetSearch(); }}>
-                      No Show
-                    </button>
+                    {canEdit && (
+                      <>
+                        <button style={{ ...s.btnPrimary, flex:1, background:'#10b981', fontSize:15, padding:'12px' }}
+                          onClick={doCheckIn}>
+                          ✓ Mark Checked-In
+                        </button>
+                        <button style={{ ...s.btnDanger, padding:'12px 14px' }}
+                          onClick={async () => { await markNoShow(searchResult.id); resetSearch(); }}>
+                          No Show
+                        </button>
+                      </>
+                    )}
                   </div>
                 ) : (
                   <div style={{ background: searchResult.status==='CHECKED_IN'?'rgba(16,185,129,.1)':'rgba(107,114,128,.1)', borderRadius:8, padding:'10px 14px', textAlign:'center' }}>
@@ -274,9 +269,11 @@ export default function CheckIn() {
                   <DetailBox label="Arrival Time" value={checkedInAppt.arrivalTime} />
                   <DetailBox label="Doctor" value={`Dr. ${checkedInAppt.doctor?.firstName} ${checkedInAppt.doctor?.lastName}`} />
                 </div>
-                <button style={{ ...s.btnPrimary, width:'100%' }} onClick={resetSearch}>
-                  Check In Next Patient
-                </button>
+                {canEdit && (
+                  <button style={{ ...s.btnPrimary, width:'100%' }} onClick={resetSearch}>
+                    Check In Next Patient
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -374,20 +371,22 @@ export default function CheckIn() {
                       {/* Status + Actions */}
                       <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6, flexShrink:0 }}>
                         <StatusBadge status={a.status} />
-                        <div style={{ display:'flex', gap:4 }}>
-                          {a.status === 'BOOKED' && (
-                            <>
-                              <QueueBtn color="#10b981" onClick={() => updateStatus(a.id,'CHECKED_IN')}>Check In</QueueBtn>
-                              <QueueBtn color="#6b7280" onClick={() => markNoShow(a.id)}>No Show</QueueBtn>
-                            </>
-                          )}
-                          {a.status === 'CHECKED_IN' && (
-                            <QueueBtn color="#f59e0b" onClick={() => updateStatus(a.id,'IN_PROGRESS')}>Start</QueueBtn>
-                          )}
-                          {a.status === 'IN_PROGRESS' && (
-                            <QueueBtn color="#10b981" onClick={() => updateStatus(a.id,'COMPLETED')}>Done</QueueBtn>
-                          )}
-                        </div>
+                        {canEdit && (
+                          <div style={{ display:'flex', gap:4 }}>
+                            {a.status === 'BOOKED' && (
+                              <>
+                                <QueueBtn color="#10b981" onClick={() => updateStatus(a.id,'CHECKED_IN')}>Check In</QueueBtn>
+                                <QueueBtn color="#6b7280" onClick={() => markNoShow(a.id)}>No Show</QueueBtn>
+                              </>
+                            )}
+                            {a.status === 'CHECKED_IN' && (
+                              <QueueBtn color="#f59e0b" onClick={() => updateStatus(a.id,'IN_PROGRESS')}>Start</QueueBtn>
+                            )}
+                            {a.status === 'IN_PROGRESS' && (
+                              <QueueBtn color="#10b981" onClick={() => updateStatus(a.id,'COMPLETED')}>Done</QueueBtn>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   );

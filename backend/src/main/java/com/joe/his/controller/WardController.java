@@ -28,7 +28,9 @@ public class WardController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Ward> update(@PathVariable Long id, @RequestBody Ward updated) {
-        return wardRepo.findById(id).map(w -> ResponseEntity.ok(wardRepo.save(updated)))
-                .orElse(ResponseEntity.notFound().build());
+        return wardRepo.findById(id).map(w -> {
+            updated.setId(id);
+            return ResponseEntity.ok(wardRepo.save(updated));
+        }).orElse(ResponseEntity.notFound().build());
     }
 }

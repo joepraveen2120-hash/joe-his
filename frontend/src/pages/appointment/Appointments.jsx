@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
 
 const VISIT_TYPES = ['OPD','REVIEW','EMERGENCY','PROCEDURE','FOLLOW_UP'];
 const PRIORITIES  = ['NORMAL','URGENT','EMERGENCY'];
@@ -20,8 +21,6 @@ const PRIORITY_STYLE = {
   EMERGENCY: { bg:'rgba(239,68,68,.25)',   color:'#ef4444' },
 };
 
-// Booking steps
-const STEPS = ['Select Doctor', 'Select Date & Slot', 'Patient & Details', 'Confirm'];
 
 const emptyForm = {
   doctorId:'', departmentId:'',
@@ -31,6 +30,10 @@ const emptyForm = {
 };
 
 export default function Appointments() {
+  const { hasPermission } = useAuth();
+  const canCreate = hasPermission('APPOINTMENTS_CREATE');
+  const canEdit   = hasPermission('APPOINTMENTS_EDIT');
+
   const [view, setView]           = useState('list');   // 'list' | 'book'
   const [step, setStep]           = useState(0);
 
@@ -118,6 +121,7 @@ export default function Appointments() {
   function prevStep() { setError(''); setStep(s => s - 1); }
 
   function startBook() {
+    if (!canCreate) return;
     setForm(emptyForm); setStep(0); setSelDoctor(null);
     setPatientInfo(null); setMrnLookup(''); setMrnError('');
     setSlots([]); setError(''); setBookedAppt(null); setView('book');
@@ -196,7 +200,7 @@ export default function Appointments() {
           </div>
 
           <div style={{ display:'flex', gap: 12, justifyContent:'center', marginTop: 24 }}>
-            <button style={s.btnPrimary} onClick={startBook}>+ Book Another</button>
+            {canCreate && <button style={s.btnPrimary} onClick={startBook}>+ Book Another</button>}
             <button style={s.btnSec} onClick={() => { setView('list'); setBookedAppt(null); }}>Go to Appointments</button>
           </div>
         </div>
@@ -220,29 +224,7 @@ export default function Appointments() {
           <button style={s.btnSec} onClick={() => setView('list')}>← Back</button>
         </div>
 
-        {/* Step bar */}
-        <div style={{ display:'flex', alignItems:'center', marginBottom: 28 }}>
-          {STEPS.map((label, i) => (
-            <div key={i} style={{ display:'flex', alignItems:'center', flex: i < STEPS.length - 1 ? 1 : 'none' }}>
-              <div style={{ display:'flex', alignItems:'center', gap: 10 }}>
-                <div style={{
-                  width: 34, height: 34, borderRadius:'50%', display:'flex', alignItems:'center',
-                  justifyContent:'center', fontWeight: 700, fontSize: 14, flexShrink: 0,
-                  background: i < step ? '#10b981' : i === step ? '#3b82f6' : '#374151',
-                  color: i <= step ? '#fff' : '#6b7280',
-                }}>
-                  {i < step ? '✓' : i + 1}
-                </div>
-                <div style={{ color: i === step ? '#f9fafb' : i < step ? '#10b981' : '#6b7280', fontSize: 13, fontWeight: 600, whiteSpace:'nowrap' }}>
-                  {label}
-                </div>
-              </div>
-              {i < STEPS.length - 1 && (
-                <div style={{ flex: 1, height: 2, background: i < step ? '#10b981' : '#374151', margin:'0 12px' }} />
-              )}
-            </div>
-          ))}
-        </div>
+
 
         <div style={s.card}>
 
@@ -487,7 +469,7 @@ export default function Appointments() {
           <h2 style={s.title}>Appointment Management</h2>
           <p style={s.sub}>Schedule and manage patient appointments</p>
         </div>
-        <button style={s.btnPrimary} onClick={startBook}>+ Book Appointment</button>
+        {canCreate && <button style={s.btnPrimary} onClick={startBook}>+ Book Appointment</button>}
       </div>
 
       {/* Date filter row */}
@@ -581,20 +563,20 @@ export default function Appointments() {
                   </td>
                   <td style={s.td}>
                     <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
-                      {a.status === 'BOOKED' && (
+                      {canEdit && a.status === 'BOOKED' && (
                         <>
                           <ActionBtn color="#10b981" onClick={() => updateStatus(a.id,'CHECKED_IN')}>Check In</ActionBtn>
                           <ActionBtn color="#f87171" onClick={() => updateStatus(a.id,'CANCELLED')}>Cancel</ActionBtn>
                           <ActionBtn color="#6b7280" onClick={() => updateStatus(a.id,'NO_SHOW')}>No Show</ActionBtn>
                         </>
                       )}
-                      {a.status === 'CHECKED_IN' && (
+                      {canEdit && a.status === 'CHECKED_IN' && (
                         <>
                           <ActionBtn color="#f59e0b" onClick={() => updateStatus(a.id,'IN_PROGRESS')}>Start</ActionBtn>
                           <ActionBtn color="#f87171" onClick={() => updateStatus(a.id,'CANCELLED')}>Cancel</ActionBtn>
                         </>
                       )}
-                      {a.status === 'IN_PROGRESS' && (
+                      {canEdit && a.status === 'IN_PROGRESS' && (
                         <ActionBtn color="#10b981" onClick={() => updateStatus(a.id,'COMPLETED')}>Complete</ActionBtn>
                       )}
                     </div>

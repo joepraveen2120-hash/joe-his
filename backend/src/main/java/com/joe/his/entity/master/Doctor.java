@@ -34,7 +34,7 @@ public class Doctor extends BaseEntity {
     @Column(length = 100)
     private String specialization;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "department_id")
     private Department department;
 

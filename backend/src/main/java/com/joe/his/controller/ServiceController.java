@@ -31,6 +31,7 @@ public class ServiceController {
     @PutMapping("/{id}")
     public ResponseEntity<Service> update(@PathVariable Long id, @RequestBody Service updated) {
         return serviceRepo.findById(id).map(s -> {
+            updated.setId(id);
             updated.setServiceCode(s.getServiceCode());
             return ResponseEntity.ok(serviceRepo.save(updated));
         }).orElse(ResponseEntity.notFound().build());
