@@ -1,0 +1,10 @@
+package com.joe.his.repository;
+
+import com.joe.his.entity.master.Payer;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface PayerRepository extends JpaRepository<Payer, Long> {
+    List<Payer> findByStatus(String status);
+    boolean existsByPayerCode(String payerCode);
+}

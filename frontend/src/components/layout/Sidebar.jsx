@@ -6,10 +6,13 @@ const menu = [
     { path: '/', label: 'Dashboard', icon: '⊞' },
   ]},
   { section: 'Masters', items: [
-    { path: '/master/departments', label: 'Departments', icon: '🏢' },
-    { path: '/master/doctors', label: 'Doctors', icon: '👨‍⚕️' },
-    { path: '/master/services', label: 'Services', icon: '⚕️' },
-    { path: '/master/wards', label: 'Wards & Beds', icon: '🛏️' },
+    { path: '/master/departments',     label: 'Departments',      icon: '🏢' },
+    { path: '/master/doctors',         label: 'Doctors',          icon: '👨‍⚕️' },
+    { path: '/master/services',        label: 'Services',         icon: '⚕️' },
+    { path: '/master/wards',           label: 'Wards & Beds',     icon: '🛏️' },
+    { path: '/master/payers',          label: 'Payers',           icon: '🏦' },
+    { path: '/master/insurance-plans', label: 'Insurance Plans',  icon: '🛡️' },
+    { path: '/master/pharmacy',        label: 'Pharmacy Master',  icon: '💊' },
   ]},
   { section: 'Patient Flow', items: [
     { path: '/patients', label: 'Patients', icon: '👤' },
@@ -20,9 +23,9 @@ const menu = [
     { path: '/emr', label: 'EMR', icon: '📋' },
   ]},
   { section: 'Departments', items: [
-    { path: '/lab', label: 'Laboratory', icon: '🧪' },
-    { path: '/radiology', label: 'Radiology', icon: '🫁' },
-    { path: '/pharmacy', label: 'Pharmacy', icon: '💊' },
+    { path: '/lab',       label: 'Laboratory',       icon: '🧪' },
+    { path: '/radiology', label: 'Radiology',        icon: '🫁' },
+    { path: '/pharmacy',  label: 'Pharmacy Dispense', icon: '💊' },
   ]},
   { section: 'Inpatient', items: [
     { path: '/adt', label: 'Admission (ADT)', icon: '🚪' },
@@ -32,8 +35,8 @@ const menu = [
     { path: '/icu', label: 'ICU', icon: '❤️' },
   ]},
   { section: 'Finance', items: [
-    { path: '/billing', label: 'Billing', icon: '💰' },
-    { path: '/insurance', label: 'Insurance', icon: '🛡️' },
+    { path: '/billing',   label: 'Billing',             icon: '💰' },
+    { path: '/insurance', label: 'Insurance Claims',    icon: '📋' },
   ]},
   { section: 'Records', items: [
     { path: '/discharge', label: 'Discharge', icon: '🚶' },

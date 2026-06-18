@@ -27,6 +27,9 @@ import Departments from './pages/master/department/Departments';
 import Doctors from './pages/master/doctor/Doctors';
 import Services from './pages/master/service/Services';
 import Wards from './pages/master/ward/Wards';
+import Payers from './pages/master/payer/Payers';
+import InsurancePlans from './pages/master/insurance/InsurancePlans';
+import PharmacyMaster from './pages/pharmacy/Pharmacy';
 
 function App() {
   return (
@@ -55,10 +58,13 @@ function App() {
           <Route path="/mrd" element={<Layout><MRD /></Layout>} />
           <Route path="/followup" element={<Layout><FollowUp /></Layout>} />
           <Route path="/users" element={<Layout><Users /></Layout>} />
-          <Route path="/master/departments" element={<Layout><Departments /></Layout>} />
-          <Route path="/master/doctors" element={<Layout><Doctors /></Layout>} />
-          <Route path="/master/services" element={<Layout><Services /></Layout>} />
-          <Route path="/master/wards" element={<Layout><Wards /></Layout>} />
+          <Route path="/master/departments"     element={<Layout><Departments /></Layout>} />
+          <Route path="/master/doctors"         element={<Layout><Doctors /></Layout>} />
+          <Route path="/master/services"        element={<Layout><Services /></Layout>} />
+          <Route path="/master/wards"           element={<Layout><Wards /></Layout>} />
+          <Route path="/master/payers"          element={<Layout><Payers /></Layout>} />
+          <Route path="/master/insurance-plans" element={<Layout><InsurancePlans /></Layout>} />
+          <Route path="/master/pharmacy"        element={<Layout><PharmacyMaster /></Layout>} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </BrowserRouter>
