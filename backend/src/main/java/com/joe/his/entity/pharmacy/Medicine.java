@@ -26,6 +26,9 @@ public class Medicine extends BaseEntity {
     private String genericName;
 
     @Column(length = 50)
+    private String category;
+
+    @Column(length = 50)
     private String strength;
 
     @Column(length = 50)
@@ -41,7 +44,14 @@ public class Medicine extends BaseEntity {
 
     private Integer stock;
 
+    private Integer reorderLevel;
+
     private BigDecimal unitPrice;
+
+    private BigDecimal sellingPrice;
+
+    @Column(length = 100)
+    private String location;
 
     @Column(nullable = false)
     private String status = "ACTIVE";
