@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,24 @@ public class AppointmentController {
         return appointmentRepo.findAll();
     }
 
+    // Search by appointment number
+    @GetMapping("/number/{apptNumber}")
+    public ResponseEntity<Appointment> getByNumber(@PathVariable String apptNumber) {
+        return appointmentRepo.findByAppointmentNumber(apptNumber)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // Search today's appointments by patient MRN
+    @GetMapping("/today/mrn/{mrn}")
+    public ResponseEntity<?> getTodayByMrn(@PathVariable String mrn) {
+        var patient = patientRepo.findByMrn(mrn);
+        if (patient.isEmpty()) return ResponseEntity.notFound().build();
+        List<Appointment> list = appointmentRepo.findByPatientIdAndDate(
+                patient.get().getId(), LocalDate.now());
+        return ResponseEntity.ok(list);
+    }
+
     @GetMapping("/patient/{patientId}")
     public List<Appointment> getByPatient(@PathVariable Long patientId) {
         return appointmentRepo.findByPatientId(patientId);
@@ -42,7 +61,6 @@ public class AppointmentController {
         Appointment appt = new Appointment();
         appt.setAppointmentNumber(generateApptNumber());
 
-        // Resolve patient by MRN
         String mrn = (String) body.get("patientMrn");
         if (mrn != null) {
             var patient = patientRepo.findByMrn(mrn);
@@ -51,23 +69,16 @@ public class AppointmentController {
             appt.setPatient(patient.get());
         }
 
-        // Resolve doctor
-        if (body.get("doctor") instanceof Map<?,?> doc && doc.get("id") != null) {
-            Long docId = Long.valueOf(doc.get("id").toString());
-            doctorRepo.findById(docId).ifPresent(appt::setDoctor);
-        }
+        if (body.get("doctor") instanceof Map<?,?> doc && doc.get("id") != null)
+            doctorRepo.findById(Long.valueOf(doc.get("id").toString())).ifPresent(appt::setDoctor);
 
-        // Resolve department
-        if (body.get("department") instanceof Map<?,?> dept && dept.get("id") != null) {
-            Long deptId = Long.valueOf(dept.get("id").toString());
-            deptRepo.findById(deptId).ifPresent(appt::setDepartment);
-        }
+        if (body.get("department") instanceof Map<?,?> dept && dept.get("id") != null)
+            deptRepo.findById(Long.valueOf(dept.get("id").toString())).ifPresent(appt::setDepartment);
 
-        // Scalar fields
         if (body.get("appointmentDate") != null)
             appt.setAppointmentDate(LocalDate.parse((String) body.get("appointmentDate")));
         if (body.get("appointmentTime") != null)
-            appt.setAppointmentTime(java.time.LocalTime.parse((String) body.get("appointmentTime")));
+            appt.setAppointmentTime(LocalTime.parse((String) body.get("appointmentTime")));
 
         appt.setVisitType((String) body.getOrDefault("visitType", "OPD"));
         appt.setPriority((String) body.getOrDefault("priority", "NORMAL"));
@@ -78,13 +89,28 @@ public class AppointmentController {
         return ResponseEntity.ok(appointmentRepo.save(appt));
     }
 
+    // Dedicated check-in endpoint — sets arrival time + token number
+    @PostMapping("/{id}/checkin")
+    public ResponseEntity<Appointment> checkIn(@PathVariable Long id) {
+        return appointmentRepo.findById(id).map(a -> {
+            if (a.getStatus() != Appointment.Status.BOOKED)
+                return ResponseEntity.ok(a);   // idempotent
+            a.setStatus(Appointment.Status.CHECKED_IN);
+            a.setArrivalTime(LocalTime.now());
+            // Token = count of today's checked-in appointments + 1
+            long todayCheckedIn = appointmentRepo.countCheckedInToday(LocalDate.now());
+            a.setTokenNumber(String.format("%03d", todayCheckedIn + 1));
+            return ResponseEntity.ok(appointmentRepo.save(a));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
     @PatchMapping("/{id}/status")
     public ResponseEntity<Appointment> updateStatus(@PathVariable Long id,
                                                      @RequestParam Appointment.Status status) {
         return appointmentRepo.findById(id).map(a -> {
             a.setStatus(status);
-            if (status == Appointment.Status.CHECKED_IN)
-                a.setArrivalTime(java.time.LocalTime.now());
+            if (status == Appointment.Status.CHECKED_IN && a.getArrivalTime() == null)
+                a.setArrivalTime(LocalTime.now());
             return ResponseEntity.ok(appointmentRepo.save(a));
         }).orElse(ResponseEntity.notFound().build());
     }
