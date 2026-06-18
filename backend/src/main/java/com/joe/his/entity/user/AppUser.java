@@ -5,6 +5,9 @@ import com.joe.his.entity.master.Department;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Entity
 @Table(name = "app_users")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -30,7 +33,7 @@ public class AppUser extends BaseEntity {
     @Column(nullable = false)
     private Role role;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "department_id")
     private Department department;
 
@@ -39,6 +42,13 @@ public class AppUser extends BaseEntity {
 
     @Column(length = 15)
     private String phone;
+
+    // module-level permissions e.g. "PATIENTS_VIEW","PATIENTS_CREATE","BILLING_VIEW"
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_permissions", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "permission")
+    @Builder.Default
+    private Set<String> permissions = new HashSet<>();
 
     @Column(nullable = false)
     private String status = "ACTIVE";
