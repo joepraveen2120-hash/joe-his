@@ -1,8 +1,223 @@
-﻿export default function Page() {
+﻿import { useState, useEffect } from 'react';
+import api from '../../../utils/api';
+
+const emptyWard = { wardCode:'', wardName:'', wardType:'GENERAL', floor:'', capacity:'', status:'ACTIVE' };
+const emptyBed  = { bedNumber:'', wardId:'', roomNumber:'', bedType:'GENERAL', chargePerDay:'', status:'AVAILABLE' };
+const wardTypes = ['GENERAL','ICU','PRIVATE','SEMI_PRIVATE','MATERNITY','PEDIATRIC','NICU','OT','EMERGENCY'];
+const bedTypes  = ['GENERAL','ICU','PRIVATE','SEMI_PRIVATE','DELUXE'];
+const bedStatuses = ['AVAILABLE','OCCUPIED','MAINTENANCE','RESERVED'];
+
+export default function Wards() {
+  const [wards, setWards]       = useState([]);
+  const [beds, setBeds]         = useState([]);
+  const [loading, setLoading]   = useState(true);
+  const [tab, setTab]           = useState('ward');
+  const [modal, setModal]       = useState(false);
+  const [formW, setFormW]       = useState(emptyWard);
+  const [formB, setFormB]       = useState(emptyBed);
+  const [editId, setEditId]     = useState(null);
+  const [saving, setSaving]     = useState(false);
+  const [error, setError]       = useState('');
+  const [search, setSearch]     = useState('');
+
+  useEffect(() => { loadWards(); loadBeds(); }, []);
+
+  const loadWards = async () => {
+    setLoading(true);
+    try { const r = await api.get('/wards'); setWards(r.data); }
+    catch { setWards([]); } finally { setLoading(false); }
+  };
+  const loadBeds = async () => {
+    try { const r = await api.get('/beds'); setBeds(r.data); } catch { setBeds([]); }
+  };
+
+  const openAdd = () => {
+    if (tab==='ward') setFormW(emptyWard); else setFormB(emptyBed);
+    setEditId(null); setError(''); setModal(true);
+  };
+  const openEditWard = (w) => { setFormW({wardCode:w.wardCode,wardName:w.wardName,wardType:w.wardType,floor:w.floor||'',capacity:w.capacity||'',status:w.status}); setEditId(w.id); setError(''); setModal(true); };
+  const openEditBed  = (b) => { setFormB({bedNumber:b.bedNumber,wardId:b.ward?.id||'',roomNumber:b.roomNumber||'',bedType:b.bedType,chargePerDay:b.chargePerDay||'',status:b.status}); setEditId(b.id); setError(''); setModal(true); };
+  const close = () => { setModal(false); setError(''); };
+
+  const saveWard = async () => {
+    if (!formW.wardCode.trim()||!formW.wardName.trim()) { setError('Ward Code and Name required'); return; }
+    setSaving(true); setError('');
+    try {
+      if (editId) await api.put(`/wards/${editId}`, formW);
+      else        await api.post('/wards', formW);
+      await loadWards(); close();
+    } catch (e) { setError(e.response?.data?.message||'Save failed'); } finally { setSaving(false); }
+  };
+  const saveBed = async () => {
+    if (!formB.bedNumber.trim()||!formB.wardId) { setError('Bed Number and Ward required'); return; }
+    setSaving(true); setError('');
+    try {
+      const payload = { ...formB, ward: { id: formB.wardId } };
+      if (editId) await api.put(`/beds/${editId}`, payload);
+      else        await api.post('/beds', payload);
+      await loadBeds(); close();
+    } catch (e) { setError(e.response?.data?.message||'Save failed'); } finally { setSaving(false); }
+  };
+
+  const fw = (k,v) => setFormW(p=>({...p,[k]:v}));
+  const fb = (k,v) => setFormB(p=>({...p,[k]:v}));
+
+  const filteredW = wards.filter(w => `${w.wardCode} ${w.wardName} ${w.wardType}`.toLowerCase().includes(search.toLowerCase()));
+  const filteredB = beds.filter(b  => `${b.bedNumber} ${b.ward?.wardName} ${b.roomNumber}`.toLowerCase().includes(search.toLowerCase()));
+
   return (
     <div>
-      <h2 style={{ color:'#f9fafb', fontSize:22, fontWeight:700, margin:'0 0 8px' }}>Ward & Bed Master</h2>
-      <p style={{ color:'#6b7280', fontSize:14 }}>This module is under development.</p>
+      <div style={s.header}>
+        <div><h2 style={s.title}>Ward & Bed Master</h2><p style={s.sub}>Manage wards and beds</p></div>
+        <button style={s.btnPrimary} onClick={openAdd}>+ Add {tab==='ward'?'Ward':'Bed'}</button>
+      </div>
+
+      <div style={{display:'flex',gap:0,marginBottom:16,background:'#1a1d27',borderRadius:8,border:'1px solid #2d3148',width:'fit-content'}}>
+        {['ward','bed'].map(t=>(
+          <button key={t} style={{...s.tabBtn,...(tab===t?s.tabActive:{})}} onClick={()=>{setTab(t);setSearch('');}}>
+            {t==='ward'?`🏥 Wards (${wards.length})`:`🛏 Beds (${beds.length})`}
+          </button>
+        ))}
+      </div>
+
+      <input style={s.search} placeholder={`Search ${tab==='ward'?'wards':'beds'}...`}
+        value={search} onChange={e=>setSearch(e.target.value)} />
+
+      {tab==='ward' ? (
+        <div style={s.card}>
+          <table style={s.table}>
+            <thead><tr>{['Ward Code','Ward Name','Type','Floor','Capacity','Status','Actions'].map(h=><th key={h} style={s.th}>{h}</th>)}</tr></thead>
+            <tbody>
+              {loading ? <tr><td colSpan={7} style={s.empty}>Loading...</td></tr>
+              : filteredW.length===0 ? <tr><td colSpan={7} style={s.empty}>No wards found</td></tr>
+              : filteredW.map(w=>(
+                <tr key={w.id} style={s.tr}>
+                  <td style={s.td}><span style={s.code}>{w.wardCode}</span></td>
+                  <td style={s.td}><strong style={{color:'#f3f4f6'}}>{w.wardName}</strong></td>
+                  <td style={s.td}>{w.wardType}</td>
+                  <td style={s.td}>{w.floor||'—'}</td>
+                  <td style={s.td}>{w.capacity||'—'}</td>
+                  <td style={s.td}><span style={{...s.badge,...(w.status==='ACTIVE'?s.green:s.red)}}>{w.status}</span></td>
+                  <td style={s.td}><button style={s.act} onClick={()=>openEditWard(w)}>Edit</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div style={s.card}>
+          <table style={s.table}>
+            <thead><tr>{['Bed Number','Ward','Room Number','Bed Type','Charge/Day','Status','Actions'].map(h=><th key={h} style={s.th}>{h}</th>)}</tr></thead>
+            <tbody>
+              {filteredB.length===0 ? <tr><td colSpan={7} style={s.empty}>No beds found</td></tr>
+              : filteredB.map(b=>(
+                <tr key={b.id} style={s.tr}>
+                  <td style={s.td}><span style={s.code}>{b.bedNumber}</span></td>
+                  <td style={s.td}>{b.ward?.wardName||'—'}</td>
+                  <td style={s.td}>{b.roomNumber||'—'}</td>
+                  <td style={s.td}>{b.bedType}</td>
+                  <td style={s.td}>{b.chargePerDay?`₹${b.chargePerDay}`:'—'}</td>
+                  <td style={s.td}><span style={{...s.badge,...(b.status==='AVAILABLE'?s.green:b.status==='OCCUPIED'?s.red:s.yellow)}}>{b.status}</span></td>
+                  <td style={s.td}><button style={s.act} onClick={()=>openEditBed(b)}>Edit</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {modal && (
+        <div style={s.overlay} onClick={e=>e.target===e.currentTarget&&close()}>
+          <div style={{...s.modal,width:520}}>
+            <div style={s.mHead}>
+              <h3 style={s.mTitle}>{editId?'Edit':'Add'} {tab==='ward'?'Ward':'Bed'}</h3>
+              <button style={s.xBtn} onClick={close}>✕</button>
+            </div>
+            <div style={s.mBody}>
+              {tab==='ward' ? (
+                <>
+                  <div style={s.grid2}>
+                    <F label="Ward Code *" value={formW.wardCode} onChange={v=>fw('wardCode',v.toUpperCase())} placeholder="e.g. GEN01" disabled={!!editId} />
+                    <F label="Ward Type" type="select" value={formW.wardType} onChange={v=>fw('wardType',v)} options={wardTypes} />
+                  </div>
+                  <F label="Ward Name *" value={formW.wardName} onChange={v=>fw('wardName',v)} placeholder="e.g. General Ward A" />
+                  <div style={s.grid3}>
+                    <F label="Floor" value={formW.floor} onChange={v=>fw('floor',v)} placeholder="e.g. 2nd Floor" />
+                    <F label="Capacity" value={formW.capacity} onChange={v=>fw('capacity',v)} placeholder="No. of beds" />
+                    <F label="Status" type="select" value={formW.status} onChange={v=>fw('status',v)} options={['ACTIVE','INACTIVE']} />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={s.grid2}>
+                    <F label="Bed Number *" value={formB.bedNumber} onChange={v=>fb('bedNumber',v)} placeholder="e.g. B001" disabled={!!editId} />
+                    <F label="Ward *" type="select" value={formB.wardId} onChange={v=>fb('wardId',v)}
+                      options={[{value:'',label:'— Select Ward —'},...wards.map(w=>({value:w.id,label:w.wardName}))]} optObj />
+                  </div>
+                  <div style={s.grid2}>
+                    <F label="Room Number" value={formB.roomNumber} onChange={v=>fb('roomNumber',v)} placeholder="e.g. R101" />
+                    <F label="Bed Type" type="select" value={formB.bedType} onChange={v=>fb('bedType',v)} options={bedTypes} />
+                  </div>
+                  <div style={s.grid2}>
+                    <F label="Charge Per Day (₹)" value={formB.chargePerDay} onChange={v=>fb('chargePerDay',v)} placeholder="500" />
+                    <F label="Status" type="select" value={formB.status} onChange={v=>fb('status',v)} options={bedStatuses} />
+                  </div>
+                </>
+              )}
+              {error && <p style={s.err}>{error}</p>}
+            </div>
+            <div style={s.mFoot}>
+              <button style={s.btnSec} onClick={close}>Cancel</button>
+              <button style={s.btnPrimary} onClick={tab==='ward'?saveWard:saveBed} disabled={saving}>{saving?'Saving...':editId?'Update':'Save'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+function F({ label, value, onChange, placeholder, disabled, type, options, optObj }) {
+  return (
+    <div style={{marginBottom:14}}>
+      <label style={s.lbl}>{label}</label>
+      {type==='select'
+        ? <select style={s.inp} value={value} onChange={e=>onChange(e.target.value)}>
+            {optObj ? options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)
+                    : options.map(o=><option key={o} value={o}>{o}</option>)}
+          </select>
+        : <input style={{...s.inp,...(disabled?{opacity:.5,cursor:'not-allowed'}:{})}}
+            value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} disabled={disabled} />
+      }
+    </div>
+  );
+}
+
+const s = {
+  header:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
+  title:{color:'#f9fafb',fontSize:22,fontWeight:700,margin:'0 0 4px'},sub:{color:'#6b7280',fontSize:13,margin:0},
+  btnPrimary:{background:'#3b82f6',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},
+  btnSec:{background:'transparent',color:'#9ca3af',border:'1px solid #374151',borderRadius:8,padding:'10px 20px',fontSize:14,cursor:'pointer'},
+  tabBtn:{background:'transparent',border:'none',color:'#6b7280',padding:'10px 20px',fontSize:13,cursor:'pointer',borderRadius:8},
+  tabActive:{background:'#252836',color:'#3b82f6',fontWeight:600},
+  search:{width:'100%',background:'#1a1d27',border:'1px solid #2d3148',borderRadius:8,padding:'10px 16px',color:'#fff',fontSize:14,marginBottom:16,boxSizing:'border-box',outline:'none'},
+  card:{background:'#1a1d27',borderRadius:12,border:'1px solid #2d3148',overflow:'hidden'},
+  table:{width:'100%',borderCollapse:'collapse'},
+  th:{background:'#252836',color:'#6b7280',padding:'12px 16px',textAlign:'left',fontSize:11,fontWeight:600,letterSpacing:.5,textTransform:'uppercase',borderBottom:'1px solid #2d3148'},
+  tr:{borderBottom:'1px solid #1f2230'},td:{padding:'12px 16px',color:'#d1d5db',fontSize:13},
+  empty:{padding:'40px',textAlign:'center',color:'#4b5563',fontSize:14},
+  code:{background:'#1e3a5f',color:'#60a5fa',padding:'2px 8px',borderRadius:4,fontSize:12,fontWeight:600},
+  badge:{padding:'3px 10px',borderRadius:20,fontSize:11,fontWeight:600},
+  green:{background:'rgba(16,185,129,.15)',color:'#10b981'},red:{background:'rgba(239,68,68,.15)',color:'#ef4444'},
+  yellow:{background:'rgba(245,158,11,.15)',color:'#f59e0b'},
+  act:{background:'transparent',border:'1px solid #374151',color:'#9ca3af',borderRadius:6,padding:'5px 12px',fontSize:12,cursor:'pointer',marginRight:6},
+  overlay:{position:'fixed',inset:0,background:'rgba(0,0,0,.7)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000},
+  modal:{background:'#1a1d27',borderRadius:16,maxWidth:'95vw',border:'1px solid #2d3148'},
+  mHead:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'20px 24px',borderBottom:'1px solid #2d3148'},
+  mTitle:{color:'#f9fafb',fontSize:16,fontWeight:700,margin:0},xBtn:{background:'transparent',border:'none',color:'#6b7280',fontSize:18,cursor:'pointer'},
+  mBody:{padding:'24px'},mFoot:{display:'flex',justifyContent:'flex-end',gap:12,padding:'16px 24px',borderTop:'1px solid #2d3148'},
+  grid2:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16},grid3:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16},
+  lbl:{display:'block',color:'#9ca3af',fontSize:11,fontWeight:600,marginBottom:5,textTransform:'uppercase',letterSpacing:.5},
+  inp:{width:'100%',background:'#252836',border:'1px solid #374151',borderRadius:8,padding:'10px 14px',color:'#f3f4f6',fontSize:14,outline:'none',boxSizing:'border-box'},
+  err:{color:'#ef4444',fontSize:13,margin:'8px 0 0'},
+};

@@ -1,0 +1,39 @@
+package com.joe.his.controller;
+
+import com.joe.his.entity.master.Doctor;
+import com.joe.his.repository.DoctorRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/doctors")
+@RequiredArgsConstructor
+public class DoctorController {
+
+    private final DoctorRepository doctorRepo;
+
+    @GetMapping
+    public List<Doctor> getAll() { return doctorRepo.findAll(); }
+
+    @GetMapping("/active")
+    public List<Doctor> getActive() { return doctorRepo.findByStatus("ACTIVE"); }
+
+    @GetMapping("/department/{deptId}")
+    public List<Doctor> getByDept(@PathVariable Long deptId) { return doctorRepo.findByDepartmentId(deptId); }
+
+    @PostMapping
+    public ResponseEntity<Doctor> create(@RequestBody Doctor doctor) {
+        return ResponseEntity.ok(doctorRepo.save(doctor));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Doctor> update(@PathVariable Long id, @RequestBody Doctor updated) {
+        return doctorRepo.findById(id).map(d -> {
+            updated.setDoctorId(d.getDoctorId());
+            return ResponseEntity.ok(doctorRepo.save(updated));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+}
