@@ -3,6 +3,7 @@ package com.joe.his.controller;
 import com.joe.his.entity.appointment.Appointment;
 import com.joe.his.repository.AppointmentRepository;
 import com.joe.his.repository.DoctorRepository;
+import com.joe.his.repository.DoctorScheduleRepository;
 import com.joe.his.repository.DepartmentRepository;
 import com.joe.his.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,9 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -21,10 +24,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AppointmentController {
 
-    private final AppointmentRepository appointmentRepo;
-    private final PatientRepository     patientRepo;
-    private final DoctorRepository      doctorRepo;
-    private final DepartmentRepository  deptRepo;
+    private final AppointmentRepository  appointmentRepo;
+    private final PatientRepository      patientRepo;
+    private final DoctorRepository       doctorRepo;
+    private final DepartmentRepository   deptRepo;
+    private final DoctorScheduleRepository scheduleRepo;
 
     @GetMapping
     public List<Appointment> getByDate(
@@ -91,12 +95,19 @@ public class AppointmentController {
         if (body.get("appointmentTime") != null)
             time = LocalTime.parse((String) body.get("appointmentTime"));
 
-        // Conflict check: same doctor + date + time already booked
+        // Overlap check: block any new booking whose window overlaps an existing one
         if (doctorId != null && date != null && time != null) {
-            boolean conflict = appointmentRepo.existsByDoctorDateTimeNotCancelled(doctorId, date, time);
+            // Look up slot duration from doctor schedule for that day; default 30 min
+            String dayAbbr = date.getDayOfWeek()
+                    .getDisplayName(TextStyle.SHORT, Locale.ENGLISH).toUpperCase().substring(0, 3);
+            int slotMins = scheduleRepo.findByDoctorIdAndDayOfWeek(doctorId, dayAbbr)
+                    .stream().mapToInt(s -> s.getSlotDurationMinutes()).findFirst().orElse(30);
+
+            boolean conflict = appointmentRepo.existsOverlap(
+                    doctorId, date.toString(), time.toString(), slotMins);
             if (conflict)
                 return ResponseEntity.badRequest()
-                        .body(Map.of("message", "This time slot is already booked for the selected doctor."));
+                        .body(Map.of("message", "This time slot overlaps an existing appointment for the selected doctor."));
         }
 
         appt.setAppointmentDate(date);

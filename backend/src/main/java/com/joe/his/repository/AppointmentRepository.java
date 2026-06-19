@@ -27,6 +27,21 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query("SELECT a FROM Appointment a WHERE a.doctor.id = :doctorId ORDER BY a.appointmentDate DESC, a.appointmentTime ASC")
     List<Appointment> findByDoctorIdOrderByDateTimeDesc(@Param("doctorId") Long doctorId);
 
+    // Exact-time check (legacy, kept for reference)
     @Query("SELECT COUNT(a) > 0 FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentDate = :date AND a.appointmentTime = :time AND a.status NOT IN ('CANCELLED', 'NO_SHOW')")
     boolean existsByDoctorDateTimeNotCancelled(@Param("doctorId") Long doctorId, @Param("date") LocalDate date, @Param("time") java.time.LocalTime time);
+
+    // Overlap check: new slot [newTime, newTime+slotMins) must not overlap existing [apptTime, apptTime+slotMins).
+    // Uses make_interval() to avoid :: cast syntax which Spring parameter binding corrupts.
+    @Query(value =
+        "SELECT COUNT(*) > 0 FROM appointments a " +
+        "WHERE a.doctor_id = :doctorId AND a.appointment_date = CAST(:date AS date) " +
+        "AND a.status NOT IN ('CANCELLED','NO_SHOW') " +
+        "AND a.appointment_time < CAST(:newTime AS time) + make_interval(mins => :slotMins) " +
+        "AND CAST(:newTime AS time) < a.appointment_time + make_interval(mins => :slotMins)",
+        nativeQuery = true)
+    boolean existsOverlap(@Param("doctorId") Long doctorId,
+                          @Param("date")     String date,
+                          @Param("newTime")  String newTime,
+                          @Param("slotMins") int slotMins);
 }
