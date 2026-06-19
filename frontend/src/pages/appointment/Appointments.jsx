@@ -39,14 +39,22 @@ const emptyForm = {
 };
 
 // Build 7 ISO date strings starting from Sunday of the week containing `date`
+// Format a Date object to local YYYY-MM-DD (avoids UTC offset shifting the date)
+function localISO(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function getWeekDates(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
   const sunday = new Date(d);
-  sunday.setDate(d.getDate() - d.getDay()); // d.getDay() 0=Sun, so Sun-0=Sun itself
+  sunday.setDate(d.getDate() - d.getDay());
   return Array.from({ length: 7 }, (_, i) => {
     const x = new Date(sunday);
     x.setDate(sunday.getDate() + i);
-    return x.toISOString().split('T')[0];
+    return localISO(x);
   });
 }
 
@@ -312,7 +320,7 @@ export default function Appointments() {
     setWeekDates(getWeekDates(calDate));
   }, [calDate]);
 
-  function today() { return new Date().toISOString().split('T')[0]; }
+  function today() { return localISO(new Date()); }
 
   async function loadAppts() {
     setLoading(true);
@@ -610,13 +618,13 @@ export default function Appointments() {
     // Week nav: go to prev/next week
     function prevWeek() {
       const d = new Date(weekDates[0] + 'T00:00:00');
-      d.setDate(d.getDate() - 7); // back 7 days from Sunday → previous Sunday
-      setCalDate(d.toISOString().split('T')[0]);
+      d.setDate(d.getDate() - 7);
+      setCalDate(localISO(d));
     }
     function nextWeek() {
       const d = new Date(weekDates[0] + 'T00:00:00');
-      d.setDate(d.getDate() + 7); // forward 7 days from Sunday → next Sunday
-      setCalDate(d.toISOString().split('T')[0]);
+      d.setDate(d.getDate() + 7);
+      setCalDate(localISO(d));
     }
 
     return (
