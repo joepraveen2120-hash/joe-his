@@ -257,21 +257,53 @@ export default function Triage() {
           </Section>
         </div>
 
-        {/* ── VITALS SUMMARY CARD ── */}
-        {(form.temperature || form.pulseRate || form.spo2 || form.bloodPressure) && (
+        {/* ── VITALS SUMMARY GRAPHS ── */}
+        {(form.temperature || form.pulseRate || form.spo2 || form.bloodPressure || form.respirationRate || form.bloodSugar || form.bmi) && (
           <div style={s.summaryCard}>
             <div style={s.summaryTitle}>Vitals Summary</div>
-            <div style={s.summaryRow}>
-              {form.temperature  && <Chip label="Temp"   value={`${form.temperature}°C`} warn={parseFloat(form.temperature) > 38 || parseFloat(form.temperature) < 36} />}
-              {form.pulseRate    && <Chip label="Pulse"  value={`${form.pulseRate} bpm`}  warn={parseInt(form.pulseRate) > 100 || parseInt(form.pulseRate) < 60} />}
-              {form.respirationRate && <Chip label="Resp" value={`${form.respirationRate}/min`} warn={parseInt(form.respirationRate) > 20 || parseInt(form.respirationRate) < 12} />}
-              {form.bloodPressure && <Chip label="BP"    value={form.bloodPressure} />}
-              {form.spo2         && <Chip label="SpO2"  value={`${form.spo2}%`}          warn={parseInt(form.spo2) < 95} />}
-              {form.bloodSugar   && <Chip label="Sugar" value={`${form.bloodSugar} mg/dL`} warn={parseFloat(form.bloodSugar) > 140 || parseFloat(form.bloodSugar) < 70} />}
-              {form.bmi          && bmi && <Chip label="BMI" value={`${form.bmi} (${bmi.label})`} />}
+            <div style={{ display:'flex', gap:16, flexWrap:'wrap', justifyContent:'center' }}>
+              {form.temperature && (
+                <VitalGauge label="Temperature" value={parseFloat(form.temperature)}
+                  unit="°C" min={34} max={42} low={36} high={38}
+                  display={`${form.temperature}°C`} />
+              )}
+              {form.pulseRate && (
+                <VitalGauge label="Pulse Rate" value={parseInt(form.pulseRate)}
+                  unit="bpm" min={30} max={160} low={60} high={100}
+                  display={`${form.pulseRate} bpm`} />
+              )}
+              {form.respirationRate && (
+                <VitalGauge label="Respiration" value={parseInt(form.respirationRate)}
+                  unit="/min" min={6} max={40} low={12} high={20}
+                  display={`${form.respirationRate}/min`} />
+              )}
+              {form.spo2 && (
+                <VitalGauge label="SpO₂" value={parseInt(form.spo2)}
+                  unit="%" min={80} max={100} low={95} high={100}
+                  display={`${form.spo2}%`} invertWarn />
+              )}
+              {form.bloodSugar && (
+                <VitalGauge label="Blood Sugar" value={parseFloat(form.bloodSugar)}
+                  unit="mg/dL" min={40} max={300} low={70} high={140}
+                  display={`${form.bloodSugar} mg/dL`} />
+              )}
+              {form.bmi && bmi && (
+                <VitalGauge label="BMI" value={parseFloat(form.bmi)}
+                  unit="" min={10} max={45} low={18.5} high={25}
+                  display={`${form.bmi} (${bmi.label})`} />
+              )}
+              {form.bloodPressure && (
+                <BPGauge value={form.bloodPressure} />
+              )}
             </div>
           </div>
         )}
+
+        {/* ── RISK ASSESSMENT GRAPH ── */}
+        <div style={s.summaryCard}>
+          <div style={s.summaryTitle}>Risk Assessment</div>
+          <RiskMeter risk={form.riskAssessment} />
+        </div>
 
         {/* ── ACTIONS ── */}
         <div style={s.actions}>
@@ -296,19 +328,18 @@ export default function Triage() {
       </div>
 
       {/* Stats */}
-      <div style={s.statsRow}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:10, marginBottom:16 }}>
         {[
-          { label:'Waiting for Triage', key:'CHECKED_IN',  color:'#3b82f6', icon:'⏳' },
-          { label:'In Progress',        key:'IN_PROGRESS', color:'#f59e0b', icon:'🔄' },
-          { label:'Completed Today',    key:'COMPLETED',   color:'#22c55e', icon:'✅' },
-        ].map(({ label, key, color, icon }) => (
-          <button key={key} onClick={() => setStatusFilter(statusFilter === key ? 'ALL' : key)}
-            style={{ ...s.statCard, borderColor: statusFilter === key ? color : 'transparent',
-                     background: statusFilter === key ? color + '18' : '#1a1d27' }}>
-            <div style={{ fontSize: 28 }}>{icon}</div>
-            <div style={{ fontSize: 28, fontWeight: 800, color }}>{stats[key]}</div>
-            <div style={{ fontSize: 12, color: '#9ca3af' }}>{label}</div>
-          </button>
+          { label:'Waiting for Triage', key:'CHECKED_IN',  color:'#3b82f6' },
+          { label:'In Progress',        key:'IN_PROGRESS', color:'#f59e0b' },
+          { label:'Completed Today',    key:'COMPLETED',   color:'#22c55e' },
+        ].map(({ label, key, color }) => (
+          <div key={key} onClick={() => setStatusFilter(statusFilter === key ? 'ALL' : key)}
+            style={{ background:'#1f2937', borderRadius:8, padding:'10px 12px', cursor:'pointer',
+                     border:`1px solid ${statusFilter === key ? color : 'transparent'}` }}>
+            <div style={{ color:'#6b7280', fontSize:10, marginBottom:2 }}>{label.toUpperCase()}</div>
+            <div style={{ color, fontSize:20, fontWeight:700 }}>{stats[key]}</div>
+          </div>
         ))}
       </div>
 
@@ -372,6 +403,173 @@ export default function Triage() {
   );
 }
 
+// ── Semicircular gauge for a single vital ─────────────────────────────────
+function VitalGauge({ label, value, unit, min, max, low, high, display, invertWarn }) {
+  const W = 130, H = 80, CX = 65, CY = 78, R = 56;
+  // Arc from 180° to 0° (left to right) across the top semicircle
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // Map value to angle: 180° (left) → 0° (right)
+  const pct = (clamp(value, min, max) - min) / (max - min);
+  const angle = 180 - pct * 180; // degrees, 180=left end, 0=right end
+  const rad = toRad(angle);
+  const nx = CX + R * Math.cos(rad);
+  const ny = CY - R * Math.sin(rad);
+
+  // Normal zone arc
+  const pctLow  = (clamp(low,  min, max) - min) / (max - min);
+  const pctHigh = (clamp(high, min, max) - min) / (max - min);
+  const angLow  = toRad(180 - pctLow  * 180);
+  const angHigh = toRad(180 - pctHigh * 180);
+
+  const arcPt = (ang) => ({ x: CX + R * Math.cos(ang), y: CY - R * Math.sin(ang) });
+  const ptLow  = arcPt(angLow);
+  const ptHigh = arcPt(angHigh);
+
+  // Determine status color
+  const isWarn = invertWarn
+    ? value < low
+    : value < low || value > high;
+  const color = isWarn
+    ? (value > high * 1.1 || (invertWarn && value < low - 5) ? '#ef4444' : '#f59e0b')
+    : '#22c55e';
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', alignItems:'center', width:W }}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        {/* Background arc */}
+        <path d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`}
+          fill="none" stroke="#374151" strokeWidth={10} strokeLinecap="round" />
+        {/* Normal zone arc (green) */}
+        <path d={`M ${ptLow.x} ${ptLow.y} A ${R} ${R} 0 0 1 ${ptHigh.x} ${ptHigh.y}`}
+          fill="none" stroke="#22c55e33" strokeWidth={10} />
+        {/* Value arc */}
+        <path d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${nx} ${ny}`}
+          fill="none" stroke={color} strokeWidth={10} strokeLinecap="round" />
+        {/* Needle dot */}
+        <circle cx={nx} cy={ny} r={5} fill={color} />
+        {/* Min/max labels */}
+        <text x={CX - R - 2} y={CY + 14} fontSize={8} fill="#4b5563" textAnchor="middle">{min}</text>
+        <text x={CX + R + 2} y={CY + 14} fontSize={8} fill="#4b5563" textAnchor="middle">{max}</text>
+      </svg>
+      <div style={{ fontSize:14, fontWeight:700, color, marginTop:-8 }}>{display}</div>
+      <div style={{ fontSize:11, color:'#6b7280', marginTop:2 }}>{label}</div>
+      {isWarn && <div style={{ fontSize:10, color, marginTop:2, fontWeight:600 }}>⚠ Abnormal</div>}
+    </div>
+  );
+}
+
+// ── Blood pressure bar chart ───────────────────────────────────────────────
+function BPGauge({ value }) {
+  const parts = String(value).split('/');
+  const sys = parseInt(parts[0]) || 0;
+  const dia = parseInt(parts[1]) || 0;
+  const sysBad = sys > 140 || sys < 90;
+  const diaBad = dia > 90  || dia < 60;
+
+  const bar = (val, lo, hi, label, badColor) => {
+    const pct = Math.min(100, Math.max(0, ((val - lo + 20) / (hi - lo + 40)) * 100));
+    const bad = val > hi || val < lo;
+    const col = bad ? badColor : '#22c55e';
+    return (
+      <div style={{ marginBottom:8 }}>
+        <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
+          <span style={{ color:'#9ca3af', fontSize:11 }}>{label}</span>
+          <span style={{ color:col, fontWeight:700, fontSize:13 }}>{val} mmHg</span>
+        </div>
+        <div style={{ background:'#374151', borderRadius:4, height:8, overflow:'hidden' }}>
+          <div style={{ width:`${pct}%`, background:col, height:'100%', borderRadius:4, transition:'width .4s' }} />
+        </div>
+        <div style={{ display:'flex', justifyContent:'space-between', marginTop:2 }}>
+          <span style={{ fontSize:9, color:'#4b5563' }}>{lo}</span>
+          <span style={{ fontSize:9, color:'#22c55e' }}>Normal: {lo}–{hi}</span>
+          <span style={{ fontSize:9, color:'#4b5563' }}>{hi + 20}</span>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div style={{ width:200 }}>
+      <div style={{ fontSize:11, color:'#6b7280', marginBottom:8, fontWeight:600, textTransform:'uppercase', letterSpacing:1 }}>Blood Pressure</div>
+      {sys > 0 && bar(sys, 90, 140, 'Systolic', '#ef4444')}
+      {dia > 0 && bar(dia, 60, 90,  'Diastolic', '#f59e0b')}
+      {(sysBad || diaBad) && <div style={{ color:'#f87171', fontSize:11, fontWeight:600 }}>⚠ Abnormal BP</div>}
+    </div>
+  );
+}
+
+// ── Risk assessment meter ──────────────────────────────────────────────────
+function RiskMeter({ risk }) {
+  const levels = [
+    { key:'LOW',      label:'Low',      color:'#22c55e', desc:'Patient is stable. Routine monitoring.' },
+    { key:'MEDIUM',   label:'Medium',   color:'#f59e0b', desc:'Needs closer observation. Prioritize.' },
+    { key:'HIGH',     label:'High',     color:'#f97316', desc:'Urgent attention required.' },
+    { key:'CRITICAL', label:'Critical', color:'#ef4444', desc:'Immediate intervention needed!' },
+  ];
+  const idx = levels.findIndex(l => l.key === risk);
+  const current = levels[idx] || levels[0];
+  const pct = ((idx + 1) / levels.length) * 100;
+
+  return (
+    <div>
+      {/* Gradient bar */}
+      <div style={{ position:'relative', height:20, borderRadius:10, overflow:'hidden',
+                    background:'linear-gradient(to right, #22c55e, #f59e0b, #f97316, #ef4444)',
+                    marginBottom:10 }}>
+        {/* Pointer */}
+        <div style={{
+          position:'absolute', top:0, bottom:0,
+          left:`${pct}%`, transform:'translateX(-50%)',
+          width:4, background:'#fff', borderRadius:2,
+          boxShadow:'0 0 6px rgba(255,255,255,.8)',
+        }} />
+      </div>
+      {/* Level labels */}
+      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:14 }}>
+        {levels.map((l, i) => (
+          <div key={l.key} style={{ textAlign:'center', flex:1 }}>
+            <div style={{ width:10, height:10, borderRadius:'50%', background:l.color,
+                          margin:'0 auto 3px',
+                          boxShadow: risk === l.key ? `0 0 8px ${l.color}` : 'none' }} />
+            <span style={{ fontSize:11, fontWeight: risk === l.key ? 700 : 400,
+                           color: risk === l.key ? l.color : '#6b7280' }}>{l.label}</span>
+          </div>
+        ))}
+      </div>
+      {/* Current status card */}
+      <div style={{
+        background: current.color + '18', border:`1.5px solid ${current.color}`,
+        borderRadius:10, padding:'14px 20px', display:'flex', alignItems:'center', gap:16,
+      }}>
+        <div style={{ fontSize:36 }}>
+          {risk === 'LOW' ? '🟢' : risk === 'MEDIUM' ? '🟡' : risk === 'HIGH' ? '🟠' : '🔴'}
+        </div>
+        <div>
+          <div style={{ color:current.color, fontWeight:800, fontSize:18, letterSpacing:1 }}>{current.label}</div>
+          <div style={{ color:'#9ca3af', fontSize:13, marginTop:2 }}>{current.desc}</div>
+        </div>
+        {/* Mini bar chart — show all 4 levels as bars, active one taller */}
+        <div style={{ marginLeft:'auto', display:'flex', alignItems:'flex-end', gap:6, height:40 }}>
+          {levels.map((l, i) => {
+            const isActive = l.key === risk;
+            const h = isActive ? 40 : 16 + i * 5;
+            return (
+              <div key={l.key} style={{
+                width:16, height:h, borderRadius:3,
+                background: l.color,
+                opacity: isActive ? 1 : 0.25,
+                transition:'all .3s',
+              }} />
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Section({ title, children }) {
   return (
     <div style={sx.section}>
@@ -416,7 +614,7 @@ function StatusBadge({ status }) {
 }
 
 const s = {
-  page:         { padding: 24, maxWidth: 1200, margin: '0 auto' },
+  page:         { padding: 24 },
   header:       { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom: 24 },
   title:        { color:'#f9fafb', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
   sub:          { color:'#9ca3af', fontSize: 14, margin: 0 },
@@ -425,9 +623,6 @@ const s = {
   tokenBadge:   { background:'#1c2a1c', color:'#22c55e', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:6, fontWeight:700 },
   statusDot:    { padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:6, color:'#fff', fontWeight:600 },
   apptInfo:     { color:'#9ca3af', fontSize:13, marginBottom:2 },
-  statsRow:     { display:'flex', gap:16, marginBottom:24 },
-  statCard:     { flex:1, background:'#1a1d27', border:'2px solid transparent', borderRadius:12, padding:'16px 20px',
-                  textAlign:'center', cursor:'pointer', transition:'all .2s' },
   searchBar:    { display:'flex', gap:12, marginBottom:16, alignItems:'center' },
   searchInput:  { flex:1, background:'#252836', border:'1px solid #374151', borderRadius:8, padding:'10px 14px',
                   color:'#f9fafb', fontSize:14, outline:'none' },
