@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
+import { phoneError, normalizePhone } from '../../utils/validation';
+
+const onlyDigits = (v) => v.replace(/\D/g, '').slice(0, 10);
 
 const TITLES        = ['Mr','Mrs','Ms','Dr','Prof','Baby','Master'];
 const GENDERS       = ['MALE','FEMALE','OTHER'];
@@ -111,7 +114,12 @@ export default function Patients() {
     if (!form.firstName.trim()) return setError('First Name is required');
     if (!form.lastName.trim())  return setError('Last Name is required');
     if (!form.dateOfBirth)      return setError('Date of Birth is required');
-    if (!form.phone.trim())     return setError('Phone Number is required');
+    const phoneErr = phoneError(form.phone, true);
+    if (phoneErr) return setError(phoneErr);
+    if (form.alternatePhone && phoneError(form.alternatePhone, false))
+      return setError('Alternate phone: ' + phoneError(form.alternatePhone, false));
+    if (form.emergencyContactPhone && phoneError(form.emergencyContactPhone, false))
+      return setError('Emergency contact phone: ' + phoneError(form.emergencyContactPhone, false));
     setSaving(true); setError('');
     try {
       const payload = {
@@ -319,12 +327,20 @@ export default function Patients() {
         <FormSection title="2. Contact Information" icon="📞">
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 12 }}>
             <Field label="Phone Number *">
-              <input style={s.input} value={form.phone}
-                onChange={e => set('phone', e.target.value)} placeholder="+91 XXXXX XXXXX" />
+              <input style={{ ...s.input, borderColor: form.phone && phoneError(form.phone) ? '#ef4444' : undefined }}
+                value={form.phone} maxLength={10} inputMode="numeric"
+                onChange={e => set('phone', onlyDigits(e.target.value))}
+                onBlur={e => set('phone', normalizePhone(e.target.value))}
+                placeholder="10-digit mobile number" />
+              {form.phone && phoneError(form.phone) && <span style={s.fieldErr}>Enter valid 10-digit number</span>}
             </Field>
             <Field label="Alternate Number">
-              <input style={s.input} value={form.alternatePhone}
-                onChange={e => set('alternatePhone', e.target.value)} placeholder="Optional" />
+              <input style={{ ...s.input, borderColor: form.alternatePhone && phoneError(form.alternatePhone, false) ? '#ef4444' : undefined }}
+                value={form.alternatePhone} maxLength={10} inputMode="numeric"
+                onChange={e => set('alternatePhone', onlyDigits(e.target.value))}
+                onBlur={e => set('alternatePhone', normalizePhone(e.target.value))}
+                placeholder="Optional" />
+              {form.alternatePhone && phoneError(form.alternatePhone, false) && <span style={s.fieldErr}>Enter valid 10-digit number</span>}
             </Field>
             <Field label="Email">
               <input style={s.input} type="email" value={form.email}
@@ -382,8 +398,12 @@ export default function Patients() {
               </select>
             </Field>
             <Field label="Phone Number">
-              <input style={s.input} value={form.emergencyContactPhone}
-                onChange={e => set('emergencyContactPhone', e.target.value)} placeholder="+91 XXXXX XXXXX" />
+              <input style={{ ...s.input, borderColor: form.emergencyContactPhone && phoneError(form.emergencyContactPhone, false) ? '#ef4444' : undefined }}
+                value={form.emergencyContactPhone} maxLength={10} inputMode="numeric"
+                onChange={e => set('emergencyContactPhone', onlyDigits(e.target.value))}
+                onBlur={e => set('emergencyContactPhone', normalizePhone(e.target.value))}
+                placeholder="Optional" />
+              {form.emergencyContactPhone && phoneError(form.emergencyContactPhone, false) && <span style={s.fieldErr}>Enter valid 10-digit number</span>}
             </Field>
           </div>
         </FormSection>
@@ -718,4 +738,5 @@ const s = {
   input: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none', width:'100%', boxSizing:'border-box' },
   select: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none', width:'100%' },
   label: { color:'#9ca3af', fontSize: 11, fontWeight: 600, textTransform:'uppercase', letterSpacing:.5 },
+  fieldErr: { color:'#ef4444', fontSize:11, marginTop:3, display:'block' },
 };

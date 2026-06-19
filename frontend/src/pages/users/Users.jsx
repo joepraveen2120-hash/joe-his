@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import api from '../../utils/api';
+import { phoneError, normalizePhone } from '../../utils/validation';
+
+const onlyDigits = (v) => v.replace(/\D/g, '').slice(0, 10);
 
 // All 9 roles
 const ROLES = [
@@ -355,8 +358,12 @@ export default function Users() {
                 </div>
                 <div style={s.field}>
                   <label style={s.label}>Phone</label>
-                  <input style={s.input} value={form.phone}
-                    onChange={e => set('phone', e.target.value)} placeholder="+91 XXXXX XXXXX" />
+                  <input style={{ ...s.input, borderColor: form.phone && phoneError(form.phone, false) ? '#ef4444' : undefined }}
+                    value={form.phone} maxLength={10} inputMode="numeric"
+                    onChange={e => set('phone', onlyDigits(e.target.value))}
+                    onBlur={e => set('phone', normalizePhone(e.target.value))}
+                    placeholder="10-digit mobile number" />
+                  {form.phone && phoneError(form.phone, false) && <span style={{ color:'#ef4444', fontSize:11, marginTop:3, display:'block' }}>Enter valid 10-digit number</span>}
                 </div>
               </div>
             </div>

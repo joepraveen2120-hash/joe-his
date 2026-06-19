@@ -1,5 +1,8 @@
 ﻿import { useState, useEffect } from 'react';
 import api from '../../../utils/api';
+import { phoneError, normalizePhone } from '../../../utils/validation';
+
+const onlyDigits = (v) => v.replace(/\D/g, '').slice(0, 10);
 
 const empty = {
   doctorId:'', firstName:'', lastName:'', gender:'MALE', dob:'',
@@ -48,6 +51,9 @@ export default function Doctors() {
   const save = async () => {
     if (!form.firstName.trim() || !form.lastName.trim() || !form.specialization.trim()) {
       setError('First Name, Last Name and Specialization are required'); return;
+    }
+    if (form.mobile && phoneError(form.mobile, false)) {
+      setError('Enter a valid 10-digit mobile number'); return;
     }
     setSaving(true); setError('');
     try {
@@ -136,7 +142,11 @@ export default function Doctors() {
               </Sec>
               <Sec title="Contact & Fees">
                 <div style={s.grid2}>
-                  <F label="Mobile Number" value={form.mobile} onChange={v=>f('mobile',v)} placeholder="+91 XXXXX XXXXX" />
+                  <F label="Mobile Number" value={form.mobile}
+                    onChange={v=>f('mobile', onlyDigits(v))}
+                    onBlur={v=>f('mobile', normalizePhone(v))}
+                    placeholder="10-digit mobile number"
+                    invalid={!!(form.mobile && phoneError(form.mobile, false))} />
                   <F label="Email" value={form.email} onChange={v=>f('email',v)} placeholder="doctor@hospital.com" />
                 </div>
                 <div style={s.grid2}>
@@ -166,7 +176,7 @@ function Sec({ title, children }) {
   );
 }
 
-function F({ label, value, onChange, placeholder, disabled, type, options, optObj }) {
+function F({ label, value, onChange, onBlur, placeholder, disabled, type, options, optObj, invalid }) {
   return (
     <div style={{marginBottom:14}}>
       <label style={s.lbl}>{label}</label>
@@ -176,10 +186,14 @@ function F({ label, value, onChange, placeholder, disabled, type, options, optOb
               ? options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)
               : options.map(o=><option key={o} value={o}>{o}</option>)}
           </select>
-        : <input style={{...s.inp,...(disabled?{opacity:.5,cursor:'not-allowed'}:{})}}
-            type={type||'text'} value={value}
-            onChange={e=>onChange(e.target.value)} placeholder={placeholder} disabled={disabled} />
+        : <input style={{...s.inp,...(disabled?{opacity:.5,cursor:'not-allowed'}:{}),...(invalid?{borderColor:'#ef4444'}:{})}}
+            type={type||'text'} value={value} maxLength={label.toLowerCase().includes('mobile')?10:undefined}
+            inputMode={label.toLowerCase().includes('mobile')?'numeric':undefined}
+            onChange={e=>onChange(e.target.value)}
+            onBlur={onBlur ? e=>onBlur(e.target.value) : undefined}
+            placeholder={placeholder} disabled={disabled} />
       }
+      {invalid && <span style={{color:'#ef4444',fontSize:11,marginTop:3,display:'block'}}>Enter valid 10-digit number</span>}
     </div>
   );
 }

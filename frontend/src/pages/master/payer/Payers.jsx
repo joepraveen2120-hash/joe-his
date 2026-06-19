@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import api from '../../../utils/api';
+import { phoneError, normalizePhone } from '../../../utils/validation';
+
+const onlyDigits = (v) => v.replace(/\D/g, '').slice(0, 10);
 
 const PAYER_TYPES = ['CASH','INSURANCE','CORPORATE','GOVERNMENT','NGO'];
 
@@ -144,7 +147,12 @@ export default function Payers() {
           <div style={{ ...s.grid3, marginBottom: 14 }}>
             <div style={s.field}>
               <label style={s.label}>Phone</label>
-              <input style={s.input} value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="Main phone number" />
+              <input style={{ ...s.input, borderColor: form.phone && phoneError(form.phone, false) ? '#ef4444' : undefined }}
+                value={form.phone} maxLength={10} inputMode="numeric"
+                onChange={e => set('phone', onlyDigits(e.target.value))}
+                onBlur={e => set('phone', normalizePhone(e.target.value))}
+                placeholder="10-digit mobile number" />
+              {form.phone && phoneError(form.phone, false) && <span style={{ color:'#ef4444', fontSize:11, marginTop:3, display:'block' }}>Enter valid 10-digit number</span>}
             </div>
             <div style={s.field}>
               <label style={s.label}>Email</label>
@@ -164,7 +172,12 @@ export default function Payers() {
             </div>
             <div style={s.field}>
               <label style={s.label}>Contact Person Phone</label>
-              <input style={s.input} value={form.contactPhone} onChange={e => set('contactPhone', e.target.value)} placeholder="Direct phone number" />
+              <input style={{ ...s.input, borderColor: form.contactPhone && phoneError(form.contactPhone, false) ? '#ef4444' : undefined }}
+                value={form.contactPhone} maxLength={10} inputMode="numeric"
+                onChange={e => set('contactPhone', onlyDigits(e.target.value))}
+                onBlur={e => set('contactPhone', normalizePhone(e.target.value))}
+                placeholder="10-digit mobile number" />
+              {form.contactPhone && phoneError(form.contactPhone, false) && <span style={{ color:'#ef4444', fontSize:11, marginTop:3, display:'block' }}>Enter valid 10-digit number</span>}
             </div>
           </div>
 
