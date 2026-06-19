@@ -25,7 +25,7 @@ import MRD from './pages/mrd/MRD';
 import FollowUp from './pages/followup/FollowUp';
 import Users from './pages/users/Users';
 import Departments from './pages/master/department/Departments';
-import Doctors from './pages/master/doctor/Doctors';
+import StaffDirectory from './pages/master/doctor/Doctors';
 import Services from './pages/master/service/Services';
 import Wards from './pages/master/ward/Wards';
 import Payers from './pages/master/payer/Payers';
@@ -73,7 +73,8 @@ function App() {
           <Route path="/users"        element={<Guard perm="USERS_VIEW"><Users /></Guard>} />
 
           <Route path="/master/departments"     element={<Guard perm="MASTERS_VIEW"><Departments /></Guard>} />
-          <Route path="/master/doctors"         element={<Guard perm="MASTERS_VIEW"><Doctors /></Guard>} />
+          <Route path="/master/staff"            element={<Guard perm="MASTERS_VIEW"><StaffDirectory /></Guard>} />
+          <Route path="/master/doctors"         element={<Navigate to="/master/staff" replace />} />
           <Route path="/master/services"        element={<Guard perm="MASTERS_VIEW"><Services /></Guard>} />
           <Route path="/master/wards"           element={<Guard perm="MASTERS_VIEW"><Wards /></Guard>} />
           <Route path="/master/payers"          element={<Guard perm="MASTERS_VIEW"><Payers /></Guard>} />

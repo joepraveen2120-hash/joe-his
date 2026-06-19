@@ -7,7 +7,7 @@ const menu = [
   ]},
   { section: 'Masters', items: [
     { path: '/master/departments',     label: 'Departments',        icon: '🏢', perm: 'MASTERS_VIEW' },
-    { path: '/master/doctors',         label: 'Doctors',            icon: '👨‍⚕️', perm: 'MASTERS_VIEW' },
+    { path: '/master/staff',            label: 'Staff Directory',    icon: '👥', perm: 'MASTERS_VIEW' },
     { path: '/master/services',        label: 'Services',           icon: '⚕️', perm: 'MASTERS_VIEW' },
     { path: '/master/wards',           label: 'Wards & Beds',       icon: '🛏️', perm: 'MASTERS_VIEW' },
     { path: '/master/payers',          label: 'Payers',             icon: '🏦', perm: 'MASTERS_VIEW' },

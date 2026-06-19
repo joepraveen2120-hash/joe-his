@@ -22,7 +22,15 @@ public class UserController {
     private final PasswordEncoder passwordEncoder;
 
     @GetMapping
-    public List<AppUser> getAll() { return userRepo.findAll(); }
+    public List<AppUser> getAll(@RequestParam(required = false) String role) {
+        if (role != null && !role.isBlank()) {
+            try {
+                AppUser.Role r = AppUser.Role.valueOf(role.toUpperCase());
+                return userRepo.findAll().stream().filter(u -> u.getRole() == r).toList();
+            } catch (IllegalArgumentException ignored) {}
+        }
+        return userRepo.findAll();
+    }
 
     @GetMapping("/{id}")
     public ResponseEntity<AppUser> getOne(@PathVariable Long id) {
