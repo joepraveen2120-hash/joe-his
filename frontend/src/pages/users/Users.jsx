@@ -372,6 +372,33 @@ export default function Users() {
                   {form.phone && phoneError(form.phone, false) && <span style={{ color:'#ef4444', fontSize:11, marginTop:3, display:'block' }}>Enter valid 10-digit number</span>}
                 </div>
               </div>
+
+              {isEdit && form.role === 'DOCTOR' && (
+                <>
+                  <div style={{ borderTop:'1px solid #374151', marginBottom: 14, marginTop: 4 }} />
+                  <div style={s.sectionTitle}>Doctor Details</div>
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 14 }}>
+                    <div style={s.field}>
+                      <label style={s.label}>Specialization</label>
+                      <input style={s.input} value={form.specialization}
+                        onChange={e => set('specialization', e.target.value)}
+                        placeholder="e.g. Cardiology, General Medicine" />
+                    </div>
+                    <div style={s.field}>
+                      <label style={s.label}>License / Reg. Number</label>
+                      <input style={s.input} value={form.licenseNumber}
+                        onChange={e => set('licenseNumber', e.target.value)}
+                        placeholder="Medical registration no." />
+                    </div>
+                    <div style={s.field}>
+                      <label style={s.label}>Consultation Fee (₹)</label>
+                      <input style={s.input} type="number" min="0" step="0.01" value={form.consultationFee}
+                        onChange={e => set('consultationFee', e.target.value)}
+                        placeholder="e.g. 500" />
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
