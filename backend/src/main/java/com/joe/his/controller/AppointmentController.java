@@ -95,6 +95,15 @@ public class AppointmentController {
         if (body.get("appointmentTime") != null)
             time = LocalTime.parse((String) body.get("appointmentTime"));
 
+        // Reject past date/time
+        if (date != null && time != null) {
+            if (date.isBefore(java.time.LocalDate.now()) ||
+               (date.isEqual(java.time.LocalDate.now()) && time.isBefore(java.time.LocalTime.now()))) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("message", "Cannot book an appointment in the past."));
+            }
+        }
+
         // Overlap check: block any new booking whose window overlaps an existing one
         if (doctorId != null && date != null && time != null) {
             // Look up slot duration from doctor schedule for that day; default 30 min

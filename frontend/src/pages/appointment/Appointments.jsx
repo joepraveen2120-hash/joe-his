@@ -454,6 +454,13 @@ export default function Appointments() {
       finalEnd = `${String(Math.floor(nm/60)).padStart(2,'0')}:${String(nm%60).padStart(2,'0')}`;
     }
 
+    // Block drag on past date/time
+    if (isPast(calDate, startTime)) {
+      setDrag(null);
+      setError('Cannot book an appointment in the past.');
+      return;
+    }
+
     // Snap form time to startTime
     set('appointmentDate', calDate);
     set('appointmentTime', startTime);
@@ -470,8 +477,19 @@ export default function Appointments() {
     }
   }
 
+  // Returns true if the given date+time is in the past
+  function isPast(dateStr, timeStr) {
+    if (!dateStr) return false;
+    const t = timeStr ? timeStr.slice(0, 5) : '00:00';
+    return new Date(`${dateStr}T${t}:00`) < new Date();
+  }
+
   // ── Save appointment ───────────────────────────────────────
   async function save() {
+    if (isPast(form.appointmentDate, form.appointmentTime)) {
+      setError('Cannot book an appointment in the past.');
+      return;
+    }
     setSaving(true); setError('');
     try {
       const payload = {
@@ -600,6 +618,7 @@ export default function Appointments() {
 
     // Slot click handler
     function handleSlotClick(slot) {
+      if (isPast(calDate, slot.time)) return;
       set('appointmentDate', calDate);
       set('appointmentTime', slot.time);
       setTooltip(null);
@@ -613,7 +632,8 @@ export default function Appointments() {
     }
 
     // Confirm button enabled check
-    const canConfirm = !!form.doctorId && !!form.appointmentTime && !!patientInfo && !!form.reasonForVisit.trim();
+    const isSlotPast = isPast(form.appointmentDate, form.appointmentTime);
+    const canConfirm = !!form.doctorId && !!form.appointmentTime && !!patientInfo && !!form.reasonForVisit.trim() && !isSlotPast;
 
     // Week nav: go to prev/next week
     function prevWeek() {
@@ -743,18 +763,25 @@ export default function Appointments() {
               {/* Date buttons row */}
               <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2 }}>
                 {weekDates.map(wd => {
-                  const isToday = wd === today();
-                  const isSel   = wd === calDate;
+                  const isToday  = wd === today();
+                  const isSel    = wd === calDate;
+                  const isPastDay = wd < today();
                   return (
-                    <button key={wd} onClick={() => { setCalDate(wd); set('appointmentTime',''); }}
+                    <button key={wd}
+                      onClick={() => { if (!isPastDay) { setCalDate(wd); set('appointmentTime',''); } }}
+                      disabled={isPastDay}
                       style={{
                         display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
-                        height:34, borderRadius:6, cursor:'pointer', border:'none',
+                        height:34, borderRadius:6,
+                        cursor: isPastDay ? 'not-allowed' : 'pointer',
+                        border:'none',
                         background: isSel ? '#3b82f6' : isToday ? 'rgba(59,130,246,.15)' : 'transparent',
-                        color: isSel ? '#fff' : isToday ? '#60a5fa' : '#9ca3af',
+                        color: isPastDay ? '#2d3748' : isSel ? '#fff' : isToday ? '#60a5fa' : '#9ca3af',
                         fontWeight: isSel || isToday ? 700 : 400,
                         fontSize:13, transition:'background .1s',
                         outline: isSel ? 'none' : isToday ? '1px solid rgba(59,130,246,.35)' : 'none',
+                        textDecoration: isPastDay ? 'line-through' : 'none',
+                        opacity: isPastDay ? 0.4 : 1,
                       }}>
                       {new Date(wd + 'T00:00').getDate()}
                     </button>
@@ -829,9 +856,10 @@ export default function Appointments() {
                 {saving ? 'Booking...' : '✓ Confirm Appointment'}
               </button>
               {!canConfirm && (
-                <div style={{ color:'#4b5563', fontSize:10, textAlign:'center', marginTop:6 }}>
+                <div style={{ color: isSlotPast ? '#f87171' : '#4b5563', fontSize:10, textAlign:'center', marginTop:6 }}>
                   {!form.doctorId ? 'Select a doctor' :
                    !form.appointmentTime ? 'Select a time slot' :
+                   isSlotPast ? 'Cannot book a past date/time' :
                    !patientInfo ? 'Select a patient' :
                    'Enter reason for visit'}
                 </div>
@@ -1011,6 +1039,37 @@ export default function Appointments() {
                       )}
                     </div>
 
+                    {/* Past-time dimming overlay (today: dim rows before now; past days: dim entire grid) */}
+                    {(() => {
+                      if (calDate < today()) {
+                        // Entire day is past — full overlay
+                        return (
+                          <div style={{
+                            position:'absolute', top:0, left:0, right:0, height:GRID_HEIGHT,
+                            background:'rgba(0,0,0,.45)', zIndex:15, pointerEvents:'none',
+                            display:'flex', alignItems:'center', justifyContent:'center',
+                          }}>
+                            <span style={{ color:'#4b5563', fontSize:13, fontWeight:600, letterSpacing:1 }}>PAST DATE</span>
+                          </div>
+                        );
+                      }
+                      if (calDate === today()) {
+                        const now = new Date();
+                        const h = now.getHours(), m = now.getMinutes();
+                        if (h < GRID_START_H) return null;
+                        const pastH = Math.min(h, GRID_END_H);
+                        const pastHeight = timeToOffset(`${String(pastH).padStart(2,'0')}:${String(pastH >= GRID_END_H ? 0 : m).padStart(2,'0')}`);
+                        if (pastHeight <= 0) return null;
+                        return (
+                          <div style={{
+                            position:'absolute', top:0, left:0, right:0, height:pastHeight,
+                            background:'rgba(0,0,0,.35)', zIndex:15, pointerEvents:'none',
+                          }} />
+                        );
+                      }
+                      return null;
+                    })()}
+
                     {/* Current time indicator (only if calDate === today) */}
                     {calDate === today() && (() => {
                       const now = new Date();
@@ -1020,7 +1079,7 @@ export default function Appointments() {
                       return (
                         <div style={{
                           position:'absolute', top, left:0, right:0, height:2,
-                          background:'#ef4444', zIndex:10, pointerEvents:'none',
+                          background:'#ef4444', zIndex:16, pointerEvents:'none',
                           boxShadow:'0 0 4px #ef4444',
                         }}>
                           <div style={{ position:'absolute', left:-4, top:-4, width:10, height:10, borderRadius:'50%', background:'#ef4444' }} />
