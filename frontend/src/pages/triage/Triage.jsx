@@ -379,7 +379,7 @@ function VitalsOverviewChart({ form, bmi }) {
     if (!isNaN(dia)) SERIES.push({ key:'bp_dia', label:'BP Dia', color:'#e879f9', min:40, max:130, normal:[60,90],  unit:' mmHg', val:dia });
   }
 
-  const W = 800, H = 240, PAD_L = 48, PAD_R = 20, PAD_T = 20, PAD_B = 40;
+  const W = 800, H = 150, PAD_L = 36, PAD_R = 20, PAD_T = 14, PAD_B = 28;
   const chartW = W - PAD_L - PAD_R;
   const chartH = H - PAD_T - PAD_B;
 
@@ -407,9 +407,9 @@ function VitalsOverviewChart({ form, bmi }) {
   if (SERIES.length === 0) return null;
 
   return (
-    <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:12, padding:'16px 20px', marginBottom:20 }}>
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
-        <div style={{ color:'#f9fafb', fontSize:14, fontWeight:700 }}>Vitals Overview</div>
+    <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:12, padding:'10px 16px', marginBottom:16 }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
+        <div style={{ color:'#f9fafb', fontSize:13, fontWeight:700 }}>Vitals Overview</div>
         {/* Risk badge */}
         <div style={{ display:'flex', alignItems:'center', gap:8 }}>
           <span style={{ color:'#6b7280', fontSize:11 }}>Risk:</span>
@@ -463,15 +463,15 @@ function VitalsOverviewChart({ form, bmi }) {
                 <line x1={x} y1={y} x2={x} y2={PAD_T + chartH}
                   stroke={col} strokeWidth={1} strokeDasharray="2,3" opacity={0.4} />
                 {/* Dot */}
-                <circle cx={x} cy={y} r={6} fill={col} stroke="#1a1d27" strokeWidth={2} />
+                <circle cx={x} cy={y} r={4} fill={col} stroke="#1a1d27" strokeWidth={1.5} />
                 {/* Glow for abnormal */}
-                {isWarn && <circle cx={x} cy={y} r={10} fill="none" stroke={col} strokeWidth={1} opacity={0.4} />}
+                {isWarn && <circle cx={x} cy={y} r={7} fill="none" stroke={col} strokeWidth={1} opacity={0.4} />}
                 {/* Value label above dot */}
-                <text x={x} y={y - 12} fontSize={11} fill={col} textAnchor="middle" fontWeight="700">
+                <text x={x} y={y - 8} fontSize={9} fill={col} textAnchor="middle" fontWeight="700">
                   {s.val}{s.unit}
                 </text>
                 {/* Series name on x-axis */}
-                <text x={x} y={PAD_T + chartH + 14} fontSize={10} fill={s.color} textAnchor="middle">
+                <text x={x} y={PAD_T + chartH + 12} fontSize={9} fill={s.color} textAnchor="middle">
                   {s.label}
                 </text>
               </g>
@@ -480,7 +480,7 @@ function VitalsOverviewChart({ form, bmi }) {
 
           {/* Risk meter bar at right edge */}
           {(() => {
-            const bx = W - PAD_R + 6, by = PAD_T, bh = chartH, bw = 14;
+            const bx = W - PAD_R + 4, by = PAD_T, bh = chartH, bw = 10;
             const filledH = riskPct * bh;
             return (
               <g>
@@ -502,7 +502,7 @@ function VitalsOverviewChart({ form, bmi }) {
       </div>
 
       {/* Legend row */}
-      <div style={{ display:'flex', gap:16, flexWrap:'wrap', marginTop:8, paddingTop:8, borderTop:'1px solid #1f2937' }}>
+      <div style={{ display:'flex', gap:12, flexWrap:'wrap', marginTop:6, paddingTop:6, borderTop:'1px solid #1f2937' }}>
         {SERIES.map(s => {
           const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
           return (
