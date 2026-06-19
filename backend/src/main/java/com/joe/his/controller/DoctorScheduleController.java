@@ -80,15 +80,17 @@ public class DoctorScheduleController {
             LocalTime cursor = sch.getStartTime();
             while (cursor.plusMinutes(sch.getSlotDurationMinutes()).compareTo(sch.getEndTime()) <= 0) {
                 String timeStr = cursor.toString();
+                LocalTime slotEnd = cursor.plusMinutes(sch.getSlotDurationMinutes());
                 long bookedCount = bookedTimes.stream().filter(t -> t.equals(timeStr)).count();
                 Map<String, Object> slot = new LinkedHashMap<>();
                 slot.put("time", timeStr);
-                slot.put("display", formatTime(cursor));
+                slot.put("endTime", slotEnd.toString());
+                slot.put("display", formatTime(cursor) + " – " + formatTime(slotEnd));
                 slot.put("available", bookedCount < sch.getMaxPatients());
                 slot.put("bookedCount", bookedCount);
                 slot.put("maxPatients", sch.getMaxPatients());
                 slots.add(slot);
-                cursor = cursor.plusMinutes(sch.getSlotDurationMinutes());
+                cursor = slotEnd;
             }
         }
         return slots;

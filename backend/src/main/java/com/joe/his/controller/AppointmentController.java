@@ -56,6 +56,11 @@ public class AppointmentController {
         return appointmentRepo.findByPatientId(patientId);
     }
 
+    @GetMapping("/doctor/{doctorId}")
+    public List<Appointment> getByDoctor(@PathVariable Long doctorId) {
+        return appointmentRepo.findByDoctorIdOrderByDateTimeDesc(doctorId);
+    }
+
     @PostMapping
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         Appointment appt = new Appointment();
@@ -69,17 +74,33 @@ public class AppointmentController {
             appt.setPatient(patient.get());
         }
 
-        if (body.get("doctor") instanceof Map<?,?> doc && doc.get("id") != null)
-            doctorRepo.findById(Long.valueOf(doc.get("id").toString())).ifPresent(appt::setDoctor);
+        Long doctorId = null;
+        if (body.get("doctor") instanceof Map<?,?> doc && doc.get("id") != null) {
+            doctorId = Long.valueOf(doc.get("id").toString());
+            final Long fDoctorId = doctorId;
+            doctorRepo.findById(fDoctorId).ifPresent(appt::setDoctor);
+        }
 
         if (body.get("department") instanceof Map<?,?> dept && dept.get("id") != null)
             deptRepo.findById(Long.valueOf(dept.get("id").toString())).ifPresent(appt::setDepartment);
 
+        LocalDate date = null;
+        LocalTime time = null;
         if (body.get("appointmentDate") != null)
-            appt.setAppointmentDate(LocalDate.parse((String) body.get("appointmentDate")));
+            date = LocalDate.parse((String) body.get("appointmentDate"));
         if (body.get("appointmentTime") != null)
-            appt.setAppointmentTime(LocalTime.parse((String) body.get("appointmentTime")));
+            time = LocalTime.parse((String) body.get("appointmentTime"));
 
+        // Conflict check: same doctor + date + time already booked
+        if (doctorId != null && date != null && time != null) {
+            boolean conflict = appointmentRepo.existsByDoctorDateTimeNotCancelled(doctorId, date, time);
+            if (conflict)
+                return ResponseEntity.badRequest()
+                        .body(Map.of("message", "This time slot is already booked for the selected doctor."));
+        }
+
+        appt.setAppointmentDate(date);
+        appt.setAppointmentTime(time);
         appt.setVisitType((String) body.getOrDefault("visitType", "OPD"));
         appt.setPriority((String) body.getOrDefault("priority", "NORMAL"));
         appt.setReasonForVisit((String) body.get("reasonForVisit"));

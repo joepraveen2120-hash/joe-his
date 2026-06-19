@@ -42,6 +42,7 @@ export default function Appointments() {
   const [depts, setDepts]         = useState([]);
   const [slots, setSlots]         = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [doctorAppts, setDoctorAppts] = useState([]);   // appointments for selected doctor
 
   // List view
   const [appointments, setAppts]  = useState([]);
@@ -86,6 +87,13 @@ export default function Appointments() {
     } catch { setSlots([]); }
     finally { setLoadingSlots(false); }
   }
+  async function loadDoctorAppts(doctorId) {
+    if (!doctorId) { setDoctorAppts([]); return; }
+    try {
+      const r = await api.get(`/appointments/doctor/${doctorId}`);
+      setDoctorAppts(r.data.filter(a => a.status !== 'CANCELLED' && a.status !== 'NO_SHOW'));
+    } catch { setDoctorAppts([]); }
+  }
 
   // ── MRN lookup ────────────────────────────────────────────
   async function lookupMrn() {
@@ -124,7 +132,15 @@ export default function Appointments() {
     if (!canCreate) return;
     setForm(emptyForm); setStep(0); setSelDoctor(null);
     setPatientInfo(null); setMrnLookup(''); setMrnError('');
-    setSlots([]); setError(''); setBookedAppt(null); setView('book');
+    setSlots([]); setError(''); setBookedAppt(null); setDoctorAppts([]); setView('book');
+  }
+
+  function fmt12(timeStr) {
+    if (!timeStr) return '';
+    const [h, m] = timeStr.split(':').map(Number);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
   }
 
   // ── Save appointment ───────────────────────────────────────
@@ -245,30 +261,92 @@ export default function Appointments() {
                 </div>
               </div>
 
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 12 }}>
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 12, marginBottom: form.doctorId ? 20 : 0 }}>
                 {doctors
                   .filter(d => d.status === 'ACTIVE' && (!form.departmentId || String(d.department?.id) === String(form.departmentId)))
-                  .map(d => (
-                    <button key={d.id} onClick={() => { set('doctorId', String(d.id)); setSelDoctor(d); set('departmentId', String(d.department?.id || '')); }}
-                      style={{
-                        background: String(form.doctorId) === String(d.id) ? 'rgba(59,130,246,.15)' : '#111827',
-                        border: `2px solid ${String(form.doctorId) === String(d.id) ? '#3b82f6' : '#374151'}`,
-                        borderRadius: 10, padding: 16, cursor:'pointer', textAlign:'left', transition:'all .15s',
-                      }}>
-                      <div style={{ color:'#f9fafb', fontWeight: 700, fontSize: 14 }}>Dr. {d.firstName} {d.lastName}</div>
-                      <div style={{ color:'#60a5fa', fontSize: 12, marginTop: 4 }}>{d.specialization || 'General'}</div>
-                      <div style={{ color:'#6b7280', fontSize: 11, marginTop: 2 }}>{d.department?.name || '—'}</div>
-                      {d.consultationFee && (
-                        <div style={{ color:'#10b981', fontSize: 12, marginTop: 6 }}>₹{d.consultationFee}</div>
-                      )}
-                    </button>
-                  ))}
+                  .map(d => {
+                    const isSelected = String(form.doctorId) === String(d.id);
+                    return (
+                      <button key={d.id} onClick={() => {
+                        set('doctorId', String(d.id)); setSelDoctor(d);
+                        set('departmentId', String(d.department?.id || ''));
+                        loadDoctorAppts(d.id);
+                      }}
+                        style={{
+                          background: isSelected ? 'rgba(59,130,246,.15)' : '#111827',
+                          border: `2px solid ${isSelected ? '#3b82f6' : '#374151'}`,
+                          borderRadius: 10, padding: 16, cursor:'pointer', textAlign:'left', transition:'all .15s',
+                        }}>
+                        <div style={{ color:'#f9fafb', fontWeight: 700, fontSize: 14 }}>Dr. {d.firstName} {d.lastName}</div>
+                        <div style={{ color:'#60a5fa', fontSize: 12, marginTop: 4 }}>{d.specialization || 'General'}</div>
+                        <div style={{ color:'#6b7280', fontSize: 11, marginTop: 2 }}>{d.department?.name || '—'}</div>
+                        {d.consultationFee && (
+                          <div style={{ color:'#10b981', fontSize: 12, marginTop: 6 }}>₹{d.consultationFee}</div>
+                        )}
+                      </button>
+                    );
+                  })}
                 {doctors.filter(d => d.status === 'ACTIVE').length === 0 && (
                   <div style={{ gridColumn:'1/-1', textAlign:'center', color:'#6b7280', padding: 40 }}>
                     No active doctors found. Add doctors in Master Management first.
                   </div>
                 )}
               </div>
+
+              {/* ── Existing appointments for selected doctor ── */}
+              {form.doctorId && (() => {
+                const grouped = doctorAppts.reduce((acc, a) => {
+                  const key = a.appointmentDate;
+                  if (!acc[key]) acc[key] = [];
+                  acc[key].push(a);
+                  return acc;
+                }, {});
+                const dates = Object.keys(grouped).sort().reverse();
+                return (
+                  <div>
+                    <div style={{ color:'#9ca3af', fontSize:12, fontWeight:600, textTransform:'uppercase', letterSpacing:1, marginBottom:10 }}>
+                      Existing Appointments · Dr. {selectedDoctor?.firstName} {selectedDoctor?.lastName}
+                      <span style={{ marginLeft:8, color:'#4b5563', fontWeight:400, textTransform:'none', fontSize:11 }}>
+                        ({doctorAppts.length} active)
+                      </span>
+                    </div>
+                    {dates.length === 0 ? (
+                      <div style={{ background:'#111827', borderRadius:8, padding:'14px 16px', color:'#4b5563', fontSize:13 }}>
+                        No appointments booked yet for this doctor.
+                      </div>
+                    ) : (
+                      <div style={{ display:'flex', flexDirection:'column', gap:8, maxHeight:260, overflowY:'auto' }}>
+                        {dates.map(date => (
+                          <div key={date} style={{ background:'#111827', borderRadius:8, overflow:'hidden', border:'1px solid #1f2937' }}>
+                            <div style={{ background:'#1a1d27', padding:'8px 14px', display:'flex', alignItems:'center', gap:10 }}>
+                              <span style={{ color:'#60a5fa', fontWeight:700, fontSize:13 }}>
+                                {new Date(date + 'T00:00').toLocaleDateString('en-GB', { weekday:'short', day:'2-digit', month:'short', year:'numeric' })}
+                              </span>
+                              <span style={{ color:'#4b5563', fontSize:11 }}>{grouped[date].length} appointment{grouped[date].length > 1 ? 's' : ''}</span>
+                            </div>
+                            <div style={{ display:'flex', flexWrap:'wrap', gap:6, padding:'10px 14px' }}>
+                              {grouped[date]
+                                .sort((a, b) => (a.appointmentTime > b.appointmentTime ? 1 : -1))
+                                .map(a => {
+                                  const ss = STATUS_STYLE[a.status] || {};
+                                  return (
+                                    <div key={a.id} style={{ background:'#1e293b', border:`1px solid #2d3748`, borderRadius:6, padding:'6px 10px', fontSize:12 }}>
+                                      <div style={{ color:'#f9fafb', fontWeight:600 }}>{fmt12(a.appointmentTime)}</div>
+                                      <div style={{ color:'#9ca3af', fontSize:11 }}>{a.patient?.firstName} {a.patient?.lastName}</div>
+                                      <span style={{ ...ss, padding:'1px 6px', borderRadius:10, fontSize:10, fontWeight:600, background:ss.bg, color:ss.color, marginTop:2, display:'inline-block' }}>
+                                        {a.status}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -307,23 +385,50 @@ export default function Appointments() {
                       <div style={{ fontSize: 12, marginTop: 8, color:'#4b5563' }}>Configure doctor schedule in Doctor Master → Schedule tab.</div>
                     </div>
                   ) : (
-                    <div style={{ display:'flex', flexWrap:'wrap', gap: 10, marginTop: 8 }}>
-                      {slots.map(slot => (
-                        <button key={slot.time}
-                          disabled={!slot.available}
-                          onClick={() => set('appointmentTime', slot.time)}
-                          style={{
-                            padding: '10px 16px', borderRadius: 8, cursor: slot.available ? 'pointer' : 'not-allowed',
-                            border: `2px solid ${form.appointmentTime === slot.time ? '#3b82f6' : slot.available ? '#374151' : '#1f2937'}`,
-                            background: form.appointmentTime === slot.time ? 'rgba(59,130,246,.2)' : slot.available ? '#111827' : '#111827',
-                            color: form.appointmentTime === slot.time ? '#60a5fa' : slot.available ? '#f9fafb' : '#374151',
-                            fontSize: 13, fontWeight: 600, minWidth: 90, textAlign:'center',
-                          }}>
-                          {slot.display}
-                          {!slot.available && <div style={{ fontSize: 10, color:'#4b5563' }}>Full</div>}
-                        </button>
-                      ))}
-                    </div>
+                    <>
+                      <div style={{ display:'flex', alignItems:'center', gap:16, marginBottom:10, marginTop:6 }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                          <div style={{ width:12, height:12, borderRadius:3, background:'#374151', border:'2px solid #4b5563' }} />
+                          <span style={{ color:'#9ca3af', fontSize:11 }}>Available</span>
+                        </div>
+                        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                          <div style={{ width:12, height:12, borderRadius:3, background:'rgba(239,68,68,.15)', border:'2px solid #ef4444' }} />
+                          <span style={{ color:'#9ca3af', fontSize:11 }}>Booked / Full</span>
+                        </div>
+                        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                          <div style={{ width:12, height:12, borderRadius:3, background:'rgba(59,130,246,.2)', border:'2px solid #3b82f6' }} />
+                          <span style={{ color:'#9ca3af', fontSize:11 }}>Selected</span>
+                        </div>
+                      </div>
+                      <div style={{ display:'flex', flexWrap:'wrap', gap: 10 }}>
+                        {slots.map(slot => {
+                          const isSelected = form.appointmentTime === slot.time;
+                          const isFull = !slot.available;
+                          return (
+                            <button key={slot.time}
+                              disabled={isFull}
+                              onClick={() => set('appointmentTime', slot.time)}
+                              style={{
+                                padding: '10px 14px', borderRadius: 8,
+                                cursor: isFull ? 'not-allowed' : 'pointer',
+                                border: `2px solid ${isSelected ? '#3b82f6' : isFull ? '#7f1d1d' : '#374151'}`,
+                                background: isSelected ? 'rgba(59,130,246,.2)' : isFull ? 'rgba(239,68,68,.08)' : '#111827',
+                                color: isSelected ? '#60a5fa' : isFull ? '#6b7280' : '#f9fafb',
+                                fontSize: 13, fontWeight: 600, textAlign:'center', minWidth: 130,
+                                opacity: isFull ? 0.6 : 1,
+                              }}>
+                              <div>{slot.display}</div>
+                              {isFull && (
+                                <div style={{ fontSize: 10, color:'#ef4444', marginTop:2, fontWeight:400 }}>Booked · {slot.bookedCount}/{slot.maxPatients}</div>
+                              )}
+                              {!isFull && slot.bookedCount > 0 && (
+                                <div style={{ fontSize: 10, color:'#f59e0b', marginTop:2, fontWeight:400 }}>{slot.bookedCount}/{slot.maxPatients} booked</div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
                   )}
                   {/* Manual time fallback */}
                   <div style={{ marginTop: 16 }}>
