@@ -35,8 +35,9 @@ export default function CheckIn() {
   const [checkedInAppt, setCheckedInAppt] = useState(null);
 
   const searchRef = useRef();
-  const todayStr  = new Date().toISOString().split('T')[0];
-  const todayLabel = new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  const _now = new Date();
+  const todayStr  = `${_now.getFullYear()}-${String(_now.getMonth()+1).padStart(2,'0')}-${String(_now.getDate()).padStart(2,'0')}`;
+  const todayLabel = _now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
 
   useEffect(() => {
     load();
@@ -90,6 +91,7 @@ export default function CheckIn() {
       const r = await api.post(`/appointments/${searchResult.id}/checkin`);
       setCheckedInAppt(r.data);
       setWorkflowStep('done');
+      setQueueFilter('CHECKED_IN');
       load();
     } catch { setSearchError('Check-in failed. Please try again.'); }
   }

@@ -94,7 +94,19 @@ export default function OPD() {
       }
     }
 
-    if (vitalsRes.status === 'fulfilled') setVitals(vitalsRes.value.data);
+    if (vitalsRes.status === 'fulfilled') {
+      const v = vitalsRes.value.data;
+      setVitals(v);
+      // Pre-fill history fields from Triage vitals only when no consultation draft exists
+      if (consultRes.status !== 'fulfilled' && v) {
+        setForm(f => ({
+          ...f,
+          subjective:         v.chiefComplaint       || f.subjective,
+          pastMedicalHistory: v.pastMedicalHistory   || f.pastMedicalHistory,
+          familyHistory:      v.familyHistory         || f.familyHistory,
+        }));
+      }
+    }
     if (historyRes.status === 'fulfilled') setHistory(historyRes.value.data || []);
 
     setView('consult');
@@ -206,12 +218,47 @@ IMPORTANT INSTRUCTIONS:
     if (!aiSuggest) return;
     // Parse AI prescription text into structured rows
     if (aiSuggest.prescription) {
+      const freqMap = {
+        OD:'Once daily (OD)', BD:'Twice daily (BD)', BID:'Twice daily (BD)',
+        TDS:'Three times daily (TID)', TID:'Three times daily (TID)',
+        QID:'Four times daily (QID)', QDS:'Four times daily (QID)',
+        Q6H:'Every 6 hours (Q6H)', Q8H:'Every 8 hours (Q8H)', Q12H:'Every 12 hours (Q12H)',
+        HS:'At bedtime (HS)', SOS:'As needed (SOS/PRN)', PRN:'As needed (SOS/PRN)',
+        AC:'Before meals (AC)', PC:'After meals (PC)', STAT:'Stat (immediately)',
+      };
+      const durMap = {
+        '1 day':'1 day','2 days':'2 days','3 days':'3 days','5 days':'5 days',
+        '7 days':'7 days','10 days':'10 days','14 days':'14 days',
+        '1 month':'1 month','2 months':'2 months','3 months':'3 months',
+        'ongoing':'Ongoing','till review':'Till review',
+      };
       const lines = aiSuggest.prescription.split('\n').filter(l => l.trim());
       const newRows = lines.map(line => {
-        // Try to match "Tab. DrugName Dose - Qty frequency × duration"
-        const m = line.match(/^(?:Tab\.|Cap\.|Syr\.|Inj\.|Oint\.|Drop[s]?\.?)?\s*(.+?)\s+(\d+\s*mg[\w/]*|\d+\s*mcg[\w/]*|\d+\s*ml[\w/]*|\d+\s*IU[\w/]*)?\s*[-–]\s*(.+?)\s*([\w\s]+)\s*[×x]\s*(.+)$/i);
+        // Group 4 anchored to known freq keywords so group 3 captures full quantity
+        const m = line.match(/^(?:Tab\.|Cap\.|Syr\.|Inj\.|Oint\.|Drop[s]?\.?)?\s*(.+?)\s+(\d+\s*mg[\w/]*|\d+\s*mcg[\w/]*|\d+\s*ml[\w/]*|\d+\s*IU[\w/]*)?\s*[-–]\s*(.+?)\s+(OD|BD|BID|TDS|TID|QID|QDS|Q6H|Q8H|Q12H|HS|SOS|PRN|AC|PC|STAT)\s*[×x]\s*(.+)$/i);
         if (m) {
-          return { drugName: m[1].trim(), strength: m[2] || '', quantity: m[3]?.trim() || '', directions: `${m[4]?.trim() || ''} × ${m[5]?.trim() || ''}`, indication: aiSuggest.primaryDiagnosis || '' };
+          const freqKey = m[4].trim().toUpperCase();
+          const durRaw  = m[5].trim().toLowerCase();
+          return {
+            drugName:   m[1].trim(),
+            strength:   m[2] || '',
+            quantity:   m[3]?.trim() || '',
+            directions: `${freqMap[freqKey] || m[4].trim()} | ${durMap[durRaw] || m[5].trim()}`,
+            indication: aiSuggest.primaryDiagnosis || ''
+          };
+        }
+        // Fallback: "Syrup DrugName FREQ x duration" — no dash/strength/quantity
+        const m2 = line.match(/^(?:Syrup|Tablet|Capsule|Injection|Ointment|Drops?|Tab\.?|Cap\.?|Syr\.?|Inj\.?|Oint\.?)?\s*(.+?)\s+(OD|BD|BID|TDS|TID|QID|QDS|Q6H|Q8H|Q12H|HS|SOS|PRN|AC|PC|STAT)\s*[×x]\s*(.+)$/i);
+        if (m2) {
+          const freqKey = m2[2].trim().toUpperCase();
+          const durRaw  = m2[3].trim().toLowerCase();
+          return {
+            drugName:   m2[1].trim(),
+            strength:   '',
+            quantity:   '',
+            directions: `${freqMap[freqKey] || m2[2].trim()} | ${durMap[durRaw] || m2[3].trim()}`,
+            indication: aiSuggest.primaryDiagnosis || ''
+          };
         }
         return { drugName: line, strength: '', quantity: '', directions: '', indication: aiSuggest.primaryDiagnosis || '' };
       });

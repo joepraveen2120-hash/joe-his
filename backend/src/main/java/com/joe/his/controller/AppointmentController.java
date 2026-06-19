@@ -137,7 +137,7 @@ public class AppointmentController {
             if (a.getStatus() != Appointment.Status.BOOKED)
                 return ResponseEntity.ok(a);   // idempotent
             a.setStatus(Appointment.Status.CHECKED_IN);
-            a.setArrivalTime(LocalTime.now());
+            a.setArrivalTime(LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
             // Token = count of today's checked-in appointments + 1
             long todayCheckedIn = appointmentRepo.countCheckedInToday(LocalDate.now());
             a.setTokenNumber(String.format("%03d", todayCheckedIn + 1));

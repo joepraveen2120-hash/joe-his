@@ -38,7 +38,8 @@ export default function Triage() {
 
   const loadQueue = useCallback(async () => {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const _d = new Date();
+      const today = `${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;
       const res = await api.get(`/appointments?date=${today}`);
       setQueue(Array.isArray(res.data) ? res.data : []);
     } catch { setQueue([]); }
@@ -83,7 +84,74 @@ export default function Triage() {
     setView('vitals');
   };
 
-  // Auto-calculate BMI when height/weight change
+  // Score 0=LOW 1=MEDIUM 2=HIGH 3=CRITICAL; returns highest across all entered vitals
+  const calcRisk = (f, tu) => {
+    let score = 0;
+    const s = (v) => { if (v > score) score = v; };
+
+    // SpO2
+    const spo2 = parseFloat(f.spo2);
+    if (!isNaN(spo2)) {
+      if (spo2 < 90)                      s(3);
+      else if (spo2 < 94)                 s(2);
+      else if (spo2 < 97)                 s(1);
+    }
+
+    // Temperature — normalise to °C
+    const rawTemp = parseFloat(f.temperature);
+    if (!isNaN(rawTemp)) {
+      const t = tu === 'F' ? (rawTemp - 32) * 5 / 9 : rawTemp;
+      if (t < 35.0 || t >= 40.0)         s(3);
+      else if (t < 36.0 || t >= 39.0)    s(2);
+      else if (t < 36.5 || t >= 38.5)    s(1);
+    }
+
+    // Pulse rate
+    const pr = parseFloat(f.pulseRate);
+    if (!isNaN(pr)) {
+      if (pr < 40  || pr >= 130)          s(3);
+      else if (pr < 50  || pr >= 110)     s(2);
+      else if (pr < 60  || pr >= 100)     s(1);
+    }
+
+    // Respiration rate
+    const rr = parseFloat(f.respirationRate);
+    if (!isNaN(rr)) {
+      if (rr < 8   || rr >= 25)           s(3);
+      else if (rr < 11  || rr >= 21)      s(2);
+      else if (rr < 12  || rr >= 18)      s(1);
+    }
+
+    // Systolic blood pressure (parse "120/80")
+    if (f.bloodPressure && f.bloodPressure.includes('/')) {
+      const sys = parseInt(f.bloodPressure.split('/')[0]);
+      if (!isNaN(sys)) {
+        if (sys < 70  || sys >= 200)      s(3);
+        else if (sys < 90  || sys >= 180) s(2);
+        else if (sys < 100 || sys >= 160) s(1);
+      }
+    }
+
+    // Blood sugar (mg/dL)
+    const bs = parseFloat(f.bloodSugar);
+    if (!isNaN(bs)) {
+      if (bs < 50  || bs >= 400)          s(3);
+      else if (bs < 70  || bs >= 300)     s(2);
+      else if (bs < 80  || bs >= 200)     s(1);
+    }
+
+    // Pain score
+    const pain = parseInt(f.painScore);
+    if (!isNaN(pain)) {
+      if (pain >= 9)                      s(3);
+      else if (pain >= 7)                 s(2);
+      else if (pain >= 4)                 s(1);
+    }
+
+    return ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'][score];
+  };
+
+  // Auto-calculate BMI and risk whenever a vital changes
   const set = (k, v) => {
     setForm(f => {
       const next = { ...f, [k]: v };
@@ -92,6 +160,7 @@ export default function Triage() {
         const w = parseFloat(next.weight);
         if (h > 0) next.bmi = (w / (h * h)).toFixed(1);
       }
+      next.riskAssessment = calcRisk(next, tempUnit);
       return next;
     });
   };
@@ -338,9 +407,12 @@ export default function Triage() {
 
           {/* ── RISK ASSESSMENT ── */}
           <Section title="Risk Assessment">
+            <div style={{ marginBottom: 8, fontSize: 11, color: '#6b7280' }}>
+              Auto-calculated from vitals — click to override manually
+            </div>
             <div style={{ display:'flex', gap: 12 }}>
               {RISK_OPTIONS.map(r => (
-                <button key={r} onClick={() => set('riskAssessment', r)}
+                <button key={r} onClick={() => setForm(f => ({ ...f, riskAssessment: r }))}
                   style={{ ...s.riskBtn,
                     background: form.riskAssessment === r ? RISK_COLOR[r] + '33' : '#252836',
                     border: `2px solid ${form.riskAssessment === r ? RISK_COLOR[r] : '#374151'}`,

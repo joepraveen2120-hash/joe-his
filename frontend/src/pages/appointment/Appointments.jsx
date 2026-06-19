@@ -516,7 +516,11 @@ export default function Appointments() {
   }
 
   async function updateStatus(id, status) {
-    try { await api.patch(`/appointments/${id}/status?status=${status}`); loadAppts(); }
+    try {
+      await api.patch(`/appointments/${id}/status?status=${status}`);
+      setStatusFilter('ALL');
+      loadAppts();
+    }
     catch {}
   }
 
