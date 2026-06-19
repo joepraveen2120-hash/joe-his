@@ -38,15 +38,14 @@ const emptyForm = {
   reasonForVisit:'', remarks:'',
 };
 
-// Build 7 ISO date strings starting from Monday of the week containing `date`
+// Build 7 ISO date strings starting from Sunday of the week containing `date`
 function getWeekDates(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
-  const day = d.getDay(); // 0=Sun
-  const monday = new Date(d);
-  monday.setDate(d.getDate() - (day === 0 ? 6 : day - 1));
+  const sunday = new Date(d);
+  sunday.setDate(d.getDate() - d.getDay()); // d.getDay() 0=Sun, so Sun-0=Sun itself
   return Array.from({ length: 7 }, (_, i) => {
-    const x = new Date(monday);
-    x.setDate(monday.getDate() + i);
+    const x = new Date(sunday);
+    x.setDate(sunday.getDate() + i);
     return x.toISOString().split('T')[0];
   });
 }
@@ -611,15 +610,13 @@ export default function Appointments() {
     // Week nav: go to prev/next week
     function prevWeek() {
       const d = new Date(weekDates[0] + 'T00:00:00');
-      d.setDate(d.getDate() - 7);
-      const nd = d.toISOString().split('T')[0];
-      setCalDate(nd);
+      d.setDate(d.getDate() - 7); // back 7 days from Sunday → previous Sunday
+      setCalDate(d.toISOString().split('T')[0]);
     }
     function nextWeek() {
       const d = new Date(weekDates[0] + 'T00:00:00');
-      d.setDate(d.getDate() + 7);
-      const nd = d.toISOString().split('T')[0];
-      setCalDate(nd);
+      d.setDate(d.getDate() + 7); // forward 7 days from Sunday → next Sunday
+      setCalDate(d.toISOString().split('T')[0]);
     }
 
     return (
