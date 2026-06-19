@@ -147,6 +147,11 @@ export default function Appointments() {
   const [hoveredSlot, setHoveredSlot] = useState(null); // slot.time string
   const gridRef = useRef(null);
 
+  // Drag-to-book state
+  const [drag, setDrag]               = useState(null);  // { startY, currentY, startTime, endTime }
+  const [dragPopup, setDragPopup]     = useState(null);  // { startTime, endTime, anchorY }
+  const isDragging = useRef(false);
+
   useEffect(() => { loadDoctors(); loadDepts(); }, []);
   useEffect(() => { loadAppts(); }, [dateFilter]);
 
@@ -243,6 +248,74 @@ export default function Appointments() {
     const ampm = h >= 12 ? 'PM' : 'AM';
     const h12 = h % 12 === 0 ? 12 : h % 12;
     return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+  }
+
+  // Convert pixel Y offset (relative to grid top) to "HH:MM" snapped to 15-min
+  function yToTime(y, gridHeight) {
+    const GRID_START_H = 8, SLOT_H = 48;
+    const clampedY = Math.max(0, Math.min(y, gridHeight));
+    const totalMins = (clampedY / SLOT_H) * 30 + GRID_START_H * 60;
+    const snapped = Math.round(totalMins / 15) * 15;
+    const hh = Math.floor(snapped / 60);
+    const mm = snapped % 60;
+    const safeh = Math.max(8, Math.min(19, hh));
+    return `${String(safeh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+  }
+
+  function onGridMouseDown(e) {
+    if (!form.doctorId) return;   // must have doctor selected
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const rect = gridRef.current.getBoundingClientRect();
+    const startY = e.clientY - rect.top + gridRef.current.parentElement.scrollTop;
+    const startTime = yToTime(startY, gridRef.current.offsetHeight);
+    isDragging.current = true;
+    setDrag({ startY, currentY: startY, startTime, endTime: startTime });
+    setDragPopup(null);
+    setTooltip(null);
+  }
+
+  function onGridMouseMove(e) {
+    if (!isDragging.current || !drag) return;
+    const rect = gridRef.current.getBoundingClientRect();
+    const currentY = e.clientY - rect.top + gridRef.current.parentElement.scrollTop;
+    const endTime = yToTime(currentY, gridRef.current.offsetHeight);
+    setDrag(d => ({ ...d, currentY, endTime }));
+  }
+
+  function onGridMouseUp(e) {
+    if (!isDragging.current || !drag) return;
+    isDragging.current = false;
+    const rect = gridRef.current.getBoundingClientRect();
+    const endY = e.clientY - rect.top + gridRef.current.parentElement.scrollTop;
+    const endTime = yToTime(endY, gridRef.current.offsetHeight);
+
+    // Determine order (drag up or down)
+    let startTime = drag.startTime;
+    let finalEnd  = endTime;
+    if (startTime > finalEnd) { [startTime, finalEnd] = [finalEnd, startTime]; }
+
+    // Minimum 15 min
+    if (startTime === finalEnd) {
+      const [h, m] = startTime.split(':').map(Number);
+      const nm = h * 60 + m + 15;
+      finalEnd = `${String(Math.floor(nm/60)).padStart(2,'0')}:${String(nm%60).padStart(2,'0')}`;
+    }
+
+    // Snap form time to startTime
+    set('appointmentDate', calDate);
+    set('appointmentTime', startTime);
+
+    // Show popup anchored to mouse position on screen
+    setDragPopup({ startTime, endTime: finalEnd, anchorY: e.clientY, anchorX: e.clientX });
+    setDrag(null);
+  }
+
+  function onGridMouseLeave() {
+    if (isDragging.current && drag) {
+      isDragging.current = false;
+      setDrag(null);
+    }
   }
 
   // ── Save appointment ───────────────────────────────────────
@@ -684,7 +757,14 @@ export default function Appointments() {
                   </div>
 
                   {/* Grid column */}
-                  <div style={{ flex:1, position:'relative', marginRight:16 }} ref={gridRef}>
+                  <div
+                    style={{ flex:1, position:'relative', marginRight:16, cursor: form.doctorId ? 'crosshair' : 'default', userSelect:'none' }}
+                    ref={gridRef}
+                    onMouseDown={onGridMouseDown}
+                    onMouseMove={onGridMouseMove}
+                    onMouseUp={onGridMouseUp}
+                    onMouseLeave={onGridMouseLeave}
+                  >
 
                     {/* Background row stripes */}
                     {timeLabels.map((tl, i) => (
@@ -791,6 +871,27 @@ export default function Appointments() {
                         </div>
                       );
                     })()}
+
+                    {/* Live drag selection rectangle */}
+                    {drag && (() => {
+                      const top    = Math.min(drag.startY, drag.currentY);
+                      const height = Math.max(8, Math.abs(drag.currentY - drag.startY));
+                      const t0 = drag.startY < drag.currentY ? drag.startTime : drag.endTime;
+                      const t1 = drag.startY < drag.currentY ? drag.endTime   : drag.startTime;
+                      return (
+                        <div style={{
+                          position:'absolute', top, left:2, right:2, height,
+                          background:'rgba(59,130,246,.25)',
+                          border:'1.5px solid #3b82f6',
+                          borderRadius:6, zIndex:20, pointerEvents:'none',
+                          display:'flex', flexDirection:'column', justifyContent:'space-between',
+                          padding:'3px 8px', boxSizing:'border-box',
+                        }}>
+                          <span style={{ color:'#93c5fd', fontSize:10, fontWeight:700 }}>{fmt12(t0)}</span>
+                          {height > 24 && <span style={{ color:'#93c5fd', fontSize:10, fontWeight:700, alignSelf:'flex-end' }}>{fmt12(t1)}</span>}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
@@ -803,6 +904,34 @@ export default function Appointments() {
           <div style={{ position:'fixed', top:tooltip.y, left:tooltip.x, zIndex:9999 }} onClick={e => e.stopPropagation()}>
             <SlotTooltip appt={tooltip.appt} onClose={() => setTooltip(null)} />
           </div>
+        )}
+
+        {/* Drag-to-book popup */}
+        {dragPopup && (
+          <DragBookPopup
+            startTime={dragPopup.startTime}
+            endTime={dragPopup.endTime}
+            anchorY={dragPopup.anchorY}
+            anchorX={dragPopup.anchorX}
+            calDate={calDate}
+            doctor={doctors.find(d => String(d.id) === String(form.doctorId))}
+            mrnLookup={mrnLookup}
+            setMrnLookup={setMrnLookup}
+            mrnLoading={mrnLoading}
+            mrnError={mrnError}
+            patientInfo={patientInfo}
+            lookupMrn={lookupMrn}
+            form={form}
+            set={set}
+            saving={saving}
+            error={error}
+            onConfirm={() => { save(); setDragPopup(null); }}
+            onClose={() => { setDragPopup(null); set('appointmentTime',''); }}
+            fmt12={fmt12}
+            fmtLongDate={fmtLongDate}
+            setPatientInfo={setPatientInfo}
+            setMrnError={setMrnError}
+          />
         )}
       </div>
     );
@@ -970,6 +1099,156 @@ function ActionBtn({ children, color, onClick }) {
       background:'transparent', border:`1px solid ${color}33`, color, borderRadius:6,
       padding:'4px 10px', fontSize:11, cursor:'pointer', fontWeight:600,
     }}>{children}</button>
+  );
+}
+
+function DragBookPopup({
+  startTime, endTime, anchorY, anchorX, calDate, doctor,
+  mrnLookup, setMrnLookup, mrnLoading, mrnError, patientInfo, lookupMrn,
+  form, set, saving, error, onConfirm, onClose, fmt12, fmtLongDate,
+  setPatientInfo, setMrnError,
+}) {
+  const VISIT_TYPES = ['OPD','REVIEW','EMERGENCY','PROCEDURE','FOLLOW_UP'];
+  const PRIORITIES  = ['NORMAL','URGENT','EMERGENCY'];
+
+  // Position popup: prefer left of click, adjust so it doesn't go off-screen
+  const popW = 320, popH = 480;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let left = anchorX + 12;
+  if (left + popW > vw - 12) left = anchorX - popW - 12;
+  let top = anchorY - 40;
+  if (top + popH > vh - 12) top = vh - popH - 12;
+  if (top < 12) top = 12;
+
+  const canConfirm = !!patientInfo && !!form.reasonForVisit?.trim();
+
+  return (
+    <div
+      style={{
+        position:'fixed', top, left, width:popW, zIndex:10000,
+        background:'#1e2433', border:'1px solid #374151', borderRadius:12,
+        boxShadow:'0 16px 48px rgba(0,0,0,.7)',
+        display:'flex', flexDirection:'column', overflow:'hidden',
+      }}
+      onClick={e => e.stopPropagation()}
+    >
+      {/* Header */}
+      <div style={{ background:'#252d3d', padding:'14px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid #374151' }}>
+        <div>
+          <div style={{ color:'#f9fafb', fontWeight:700, fontSize:14 }}>New Appointment</div>
+          <div style={{ color:'#6b7280', fontSize:11, marginTop:2 }}>{fmtLongDate(calDate)}</div>
+        </div>
+        <button onClick={onClose} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:20, lineHeight:1, padding:'2px 6px' }}>×</button>
+      </div>
+
+      <div style={{ padding:'14px 16px', display:'flex', flexDirection:'column', gap:12, overflowY:'auto' }}>
+
+        {/* Selected time range */}
+        <div style={{ background:'rgba(59,130,246,.12)', border:'1px solid rgba(59,130,246,.3)', borderRadius:8, padding:'10px 14px', display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ color:'#3b82f6', fontSize:18 }}>🕐</div>
+          <div>
+            <div style={{ color:'#93c5fd', fontWeight:700, fontSize:15 }}>
+              {fmt12(startTime)} — {fmt12(endTime)}
+            </div>
+            {doctor && (
+              <div style={{ color:'#6b7280', fontSize:11, marginTop:1 }}>
+                Dr. {doctor.firstName} {doctor.lastName}
+                {doctor.specialization && <span> · {doctor.specialization}</span>}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Patient MRN */}
+        <div>
+          <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:5 }}>Patient MRN *</label>
+          <div style={{ display:'flex', gap:6 }}>
+            <input
+              style={{ flex:1, background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 10px', color:'#f9fafb', fontSize:13, outline:'none' }}
+              value={mrnLookup}
+              onChange={e => { setMrnLookup(e.target.value.toUpperCase()); setMrnError(''); setPatientInfo(null); }}
+              onKeyDown={e => e.key === 'Enter' && lookupMrn()}
+              placeholder="e.g. MRN20250101"
+              autoFocus
+            />
+            <button
+              onClick={lookupMrn}
+              disabled={mrnLoading}
+              style={{ background:'#3b82f6', color:'#fff', border:'none', borderRadius:6, padding:'7px 12px', fontSize:12, fontWeight:600, cursor:'pointer', flexShrink:0 }}
+            >{mrnLoading ? '...' : 'Verify'}</button>
+          </div>
+          {mrnError && <div style={{ color:'#f87171', fontSize:11, marginTop:4 }}>{mrnError}</div>}
+          {patientInfo && (
+            <div style={{ marginTop:6, background:'#052e16', border:'1px solid #065f46', borderRadius:6, padding:'7px 10px' }}>
+              <div style={{ color:'#6ee7b7', fontWeight:700, fontSize:12 }}>✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}</div>
+              <div style={{ color:'#a7f3d0', fontSize:11 }}>{patientInfo.mrn} · {patientInfo.gender} · {patientInfo.phone}</div>
+            </div>
+          )}
+        </div>
+
+        {/* Visit Type + Priority */}
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+          <div>
+            <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Visit Type</label>
+            <select style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 8px', color:'#f9fafb', fontSize:12, outline:'none' }}
+              value={form.visitType} onChange={e => set('visitType', e.target.value)}>
+              {VISIT_TYPES.map(v => <option key={v}>{v}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Priority</label>
+            <select style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 8px', color:'#f9fafb', fontSize:12, outline:'none' }}
+              value={form.priority} onChange={e => set('priority', e.target.value)}>
+              {PRIORITIES.map(p => <option key={p}>{p}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {/* Reason for visit */}
+        <div>
+          <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Reason for Visit *</label>
+          <input
+            style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 10px', color:'#f9fafb', fontSize:13, outline:'none', boxSizing:'border-box' }}
+            value={form.reasonForVisit}
+            onChange={e => set('reasonForVisit', e.target.value)}
+            placeholder="Chief complaint..."
+          />
+        </div>
+
+        {/* Remarks */}
+        <div>
+          <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Remarks</label>
+          <textarea
+            rows={2}
+            style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 10px', color:'#f9fafb', fontSize:13, outline:'none', resize:'none', boxSizing:'border-box' }}
+            value={form.remarks}
+            onChange={e => set('remarks', e.target.value)}
+            placeholder="Optional notes..."
+          />
+        </div>
+
+        {error && <div style={{ color:'#f87171', fontSize:12, background:'rgba(239,68,68,.08)', border:'1px solid rgba(239,68,68,.2)', borderRadius:6, padding:'6px 10px' }}>{error}</div>}
+      </div>
+
+      {/* Footer actions */}
+      <div style={{ padding:'12px 16px', borderTop:'1px solid #374151', display:'flex', gap:8 }}>
+        <button onClick={onClose}
+          style={{ flex:1, background:'transparent', border:'1px solid #374151', color:'#9ca3af', borderRadius:8, padding:'9px 0', fontSize:13, cursor:'pointer' }}>
+          Cancel
+        </button>
+        <button
+          onClick={onConfirm}
+          disabled={!canConfirm || saving}
+          style={{
+            flex:2, background: canConfirm ? '#3b82f6' : '#1f2937',
+            color: canConfirm ? '#fff' : '#4b5563',
+            border:'none', borderRadius:8, padding:'9px 0', fontSize:13,
+            fontWeight:700, cursor: canConfirm ? 'pointer' : 'not-allowed',
+          }}>
+          {saving ? 'Booking...' : canConfirm ? '✓ Book Appointment' : !patientInfo ? 'Verify patient first' : 'Enter reason'}
+        </button>
+      </div>
+    </div>
   );
 }
 
