@@ -167,6 +167,9 @@ export default function Triage() {
           </div>
         )}
 
+        {/* ── COMBINED VITALS + RISK GRAPH — top of page ── */}
+        <VitalsOverviewChart form={form} bmi={bmiCategory(form.bmi)} />
+
         <div style={s.formGrid}>
           {/* ── ANTHROPOMETRICS ── */}
           <Section title="Anthropometrics">
@@ -255,54 +258,6 @@ export default function Triage() {
               ))}
             </div>
           </Section>
-        </div>
-
-        {/* ── VITALS SUMMARY GRAPHS ── */}
-        {(form.temperature || form.pulseRate || form.spo2 || form.bloodPressure || form.respirationRate || form.bloodSugar || form.bmi) && (
-          <div style={s.summaryCard}>
-            <div style={s.summaryTitle}>Vitals Summary</div>
-            <div style={{ display:'flex', gap:16, flexWrap:'wrap', justifyContent:'center' }}>
-              {form.temperature && (
-                <VitalGauge label="Temperature" value={parseFloat(form.temperature)}
-                  unit="°C" min={34} max={42} low={36} high={38}
-                  display={`${form.temperature}°C`} />
-              )}
-              {form.pulseRate && (
-                <VitalGauge label="Pulse Rate" value={parseInt(form.pulseRate)}
-                  unit="bpm" min={30} max={160} low={60} high={100}
-                  display={`${form.pulseRate} bpm`} />
-              )}
-              {form.respirationRate && (
-                <VitalGauge label="Respiration" value={parseInt(form.respirationRate)}
-                  unit="/min" min={6} max={40} low={12} high={20}
-                  display={`${form.respirationRate}/min`} />
-              )}
-              {form.spo2 && (
-                <VitalGauge label="SpO₂" value={parseInt(form.spo2)}
-                  unit="%" min={80} max={100} low={95} high={100}
-                  display={`${form.spo2}%`} invertWarn />
-              )}
-              {form.bloodSugar && (
-                <VitalGauge label="Blood Sugar" value={parseFloat(form.bloodSugar)}
-                  unit="mg/dL" min={40} max={300} low={70} high={140}
-                  display={`${form.bloodSugar} mg/dL`} />
-              )}
-              {form.bmi && bmi && (
-                <VitalGauge label="BMI" value={parseFloat(form.bmi)}
-                  unit="" min={10} max={45} low={18.5} high={25}
-                  display={`${form.bmi} (${bmi.label})`} />
-              )}
-              {form.bloodPressure && (
-                <BPGauge value={form.bloodPressure} />
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── RISK ASSESSMENT GRAPH ── */}
-        <div style={s.summaryCard}>
-          <div style={s.summaryTitle}>Risk Assessment</div>
-          <RiskMeter risk={form.riskAssessment} />
         </div>
 
         {/* ── ACTIONS ── */}
@@ -398,6 +353,170 @@ export default function Triage() {
             })}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+// ── Combined multi-line vitals chart + risk meter ─────────────────────────
+function VitalsOverviewChart({ form, bmi }) {
+  const RISK_COLOR = { LOW:'#22c55e', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
+
+  // Each series: normalized 0–100 for the chart, raw value for label
+  const SERIES = [
+    { key:'temperature',    label:'Temp (°C)',    color:'#f87171', min:34, max:42,  normal:[36,38],   unit:'°C',    val: parseFloat(form.temperature) },
+    { key:'pulseRate',      label:'Pulse (bpm)',  color:'#60a5fa', min:30, max:160, normal:[60,100],  unit:' bpm',  val: parseInt(form.pulseRate) },
+    { key:'respirationRate',label:'Resp (/min)',  color:'#a78bfa', min:6,  max:40,  normal:[12,20],   unit:'/min',  val: parseInt(form.respirationRate) },
+    { key:'spo2',           label:'SpO₂ (%)',     color:'#34d399', min:80, max:100, normal:[95,100],  unit:'%',     val: parseInt(form.spo2) },
+    { key:'bloodSugar',     label:'Sugar (mg/dL)',color:'#fbbf24', min:40, max:300, normal:[70,140],  unit:' mg/dL',val: parseFloat(form.bloodSugar) },
+    { key:'bmi',            label:'BMI',          color:'#f472b6', min:10, max:45,  normal:[18.5,25], unit:'',      val: parseFloat(form.bmi) },
+  ].filter(s => form[s.key] && !isNaN(s.val));
+
+  const hasBP = form.bloodPressure && form.bloodPressure.includes('/');
+  if (hasBP) {
+    const [sys, dia] = form.bloodPressure.split('/').map(Number);
+    if (!isNaN(sys)) SERIES.push({ key:'bp_sys', label:'BP Sys', color:'#fb923c', min:60, max:200, normal:[90,140], unit:' mmHg', val:sys });
+    if (!isNaN(dia)) SERIES.push({ key:'bp_dia', label:'BP Dia', color:'#e879f9', min:40, max:130, normal:[60,90],  unit:' mmHg', val:dia });
+  }
+
+  const W = 800, H = 240, PAD_L = 48, PAD_R = 20, PAD_T = 20, PAD_B = 40;
+  const chartW = W - PAD_L - PAD_R;
+  const chartH = H - PAD_T - PAD_B;
+
+  // X positions: evenly spaced per series
+  const xPos = (i) => PAD_L + (SERIES.length <= 1 ? chartW / 2 : (i / (SERIES.length - 1)) * chartW);
+  // Y position: normalize each value within its own range
+  const yPos = (s) => {
+    const pct = Math.max(0, Math.min(1, (s.val - s.min) / (s.max - s.min)));
+    return PAD_T + chartH - pct * chartH;
+  };
+
+  // Build polyline points
+  const points = SERIES.map((s, i) => `${xPos(i)},${yPos(s)}`).join(' ');
+
+  // Y-axis grid lines (0%, 25%, 50%, 75%, 100%)
+  const gridLines = [0, 25, 50, 75, 100].map(pct => ({
+    y: PAD_T + chartH - (pct / 100) * chartH,
+    label: pct + '%',
+  }));
+
+  const riskIdx = { LOW:0, MEDIUM:1, HIGH:2, CRITICAL:3 };
+  const riskColor = RISK_COLOR[form.riskAssessment] || '#22c55e';
+  const riskPct = ((riskIdx[form.riskAssessment] ?? 0) + 1) / 4;
+
+  if (SERIES.length === 0) return null;
+
+  return (
+    <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:12, padding:'16px 20px', marginBottom:20 }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
+        <div style={{ color:'#f9fafb', fontSize:14, fontWeight:700 }}>Vitals Overview</div>
+        {/* Risk badge */}
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <span style={{ color:'#6b7280', fontSize:11 }}>Risk:</span>
+          <span style={{ background: riskColor + '22', border:`1px solid ${riskColor}`, color:riskColor,
+                         padding:'2px 12px', borderRadius:20, fontWeight:700, fontSize:12 }}>
+            {form.riskAssessment || 'LOW'}
+          </span>
+        </div>
+      </div>
+
+      <div style={{ overflowX:'auto' }}>
+        <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display:'block', minWidth:400 }}>
+          {/* Grid lines */}
+          {gridLines.map(gl => (
+            <g key={gl.y}>
+              <line x1={PAD_L} y1={gl.y} x2={W - PAD_R} y2={gl.y}
+                stroke="#1f2937" strokeWidth={1} strokeDasharray="4,4" />
+              <text x={PAD_L - 6} y={gl.y + 4} fontSize={9} fill="#4b5563" textAnchor="end">{gl.label}</text>
+            </g>
+          ))}
+
+          {/* X-axis */}
+          <line x1={PAD_L} y1={PAD_T + chartH} x2={W - PAD_R} y2={PAD_T + chartH}
+            stroke="#374151" strokeWidth={1} />
+
+          {/* Normal range band — use average of all series' normal zones */}
+          {SERIES.length > 1 && (() => {
+            const avgLowPct  = SERIES.reduce((a, s) => a + (s.normal[0] - s.min) / (s.max - s.min), 0) / SERIES.length;
+            const avgHighPct = SERIES.reduce((a, s) => a + (s.normal[1] - s.min) / (s.max - s.min), 0) / SERIES.length;
+            const yLow  = PAD_T + chartH - avgHighPct * chartH;
+            const yHigh = PAD_T + chartH - avgLowPct  * chartH;
+            return (
+              <rect x={PAD_L} y={yLow} width={chartW} height={yHigh - yLow}
+                fill="rgba(34,197,94,.06)" stroke="rgba(34,197,94,.15)" strokeWidth={1} rx={2} />
+            );
+          })()}
+
+          {/* Connecting polyline */}
+          {SERIES.length > 1 && (
+            <polyline points={points} fill="none" stroke="#374151" strokeWidth={1} strokeDasharray="3,3" />
+          )}
+
+          {/* Per-series: dot + value label + x-axis label */}
+          {SERIES.map((s, i) => {
+            const x = xPos(i), y = yPos(s);
+            const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
+            const col = isWarn ? (s.val > s.normal[1] * 1.1 || s.val < s.normal[0] * 0.9 ? '#ef4444' : '#f59e0b') : s.color;
+            return (
+              <g key={s.key}>
+                {/* Vertical drop line */}
+                <line x1={x} y1={y} x2={x} y2={PAD_T + chartH}
+                  stroke={col} strokeWidth={1} strokeDasharray="2,3" opacity={0.4} />
+                {/* Dot */}
+                <circle cx={x} cy={y} r={6} fill={col} stroke="#1a1d27" strokeWidth={2} />
+                {/* Glow for abnormal */}
+                {isWarn && <circle cx={x} cy={y} r={10} fill="none" stroke={col} strokeWidth={1} opacity={0.4} />}
+                {/* Value label above dot */}
+                <text x={x} y={y - 12} fontSize={11} fill={col} textAnchor="middle" fontWeight="700">
+                  {s.val}{s.unit}
+                </text>
+                {/* Series name on x-axis */}
+                <text x={x} y={PAD_T + chartH + 14} fontSize={10} fill={s.color} textAnchor="middle">
+                  {s.label}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Risk meter bar at right edge */}
+          {(() => {
+            const bx = W - PAD_R + 6, by = PAD_T, bh = chartH, bw = 14;
+            const filledH = riskPct * bh;
+            return (
+              <g>
+                <rect x={bx} y={by} width={bw} height={bh} rx={4} fill="#252836" />
+                <defs>
+                  <linearGradient id="riskGrad" x1="0" y1="1" x2="0" y2="0">
+                    <stop offset="0%" stopColor="#22c55e" />
+                    <stop offset="33%" stopColor="#f59e0b" />
+                    <stop offset="66%" stopColor="#f97316" />
+                    <stop offset="100%" stopColor="#ef4444" />
+                  </linearGradient>
+                </defs>
+                <rect x={bx} y={by + bh - filledH} width={bw} height={filledH} rx={4} fill="url(#riskGrad)" />
+                <text x={bx + bw/2} y={by - 6} fontSize={8} fill="#6b7280" textAnchor="middle">RISK</text>
+              </g>
+            );
+          })()}
+        </svg>
+      </div>
+
+      {/* Legend row */}
+      <div style={{ display:'flex', gap:16, flexWrap:'wrap', marginTop:8, paddingTop:8, borderTop:'1px solid #1f2937' }}>
+        {SERIES.map(s => {
+          const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
+          return (
+            <div key={s.key} style={{ display:'flex', alignItems:'center', gap:5 }}>
+              <div style={{ width:10, height:10, borderRadius:'50%', background: s.color, flexShrink:0 }} />
+              <span style={{ color:'#9ca3af', fontSize:11 }}>{s.label}</span>
+              {isWarn && <span style={{ color:'#f59e0b', fontSize:10 }}>⚠</span>}
+            </div>
+          );
+        })}
+        <div style={{ display:'flex', alignItems:'center', gap:5, marginLeft:'auto' }}>
+          <div style={{ width:24, height:8, borderRadius:2, background:'rgba(34,197,94,.2)', border:'1px solid rgba(34,197,94,.3)' }} />
+          <span style={{ color:'#6b7280', fontSize:10 }}>Normal range</span>
+        </div>
       </div>
     </div>
   );
