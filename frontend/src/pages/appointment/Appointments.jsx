@@ -411,7 +411,13 @@ export default function Appointments() {
     );
 
     // Appointments for the selected day (for calendar rendering)
-    const dayAppts = doctorAppts.filter(a => a.appointmentDate === calDate);
+    // Guard: skip appts whose time falls outside the 08:00-20:00 grid
+    const dayAppts = doctorAppts.filter(a => {
+      if (a.appointmentDate !== calDate) return false;
+      if (!a.appointmentTime) return false;
+      const h = parseInt(a.appointmentTime.split(':')[0], 10);
+      return h >= 8 && h < 20;
+    });
 
     // Free slots for the selected day
     const freeSlots = slots.filter(sl => sl.available);
