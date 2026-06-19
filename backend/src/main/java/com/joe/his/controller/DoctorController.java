@@ -32,6 +32,7 @@ public class DoctorController {
     @PutMapping("/{id}")
     public ResponseEntity<Doctor> update(@PathVariable Long id, @RequestBody Doctor updated) {
         return doctorRepo.findById(id).map(d -> {
+            updated.setId(id);
             updated.setDoctorId(d.getDoctorId());
             return ResponseEntity.ok(doctorRepo.save(updated));
         }).orElse(ResponseEntity.notFound().build());

@@ -454,15 +454,7 @@ export default function Users() {
         <button style={s.btnPrimary} onClick={startCreate}>+ Create User</button>
       </div>
 
-      {/* Workflow banner */}
-      <div style={{ background:'#111827', border:'1px solid #1e3a5f', borderRadius: 10, padding: '12px 20px', marginBottom: 20, display:'flex', alignItems:'center', gap: 12, flexWrap:'wrap' }}>
-        {['Admin Creates User','Assign Role','Assign Permissions','User Login'].map((step, i, arr) => (
-          <span key={step} style={{ display:'flex', alignItems:'center', gap: 8 }}>
-            <span style={{ background:'#1e3a5f', color:'#60a5fa', borderRadius: 20, padding:'3px 12px', fontSize: 12, fontWeight: 600 }}>{step}</span>
-            {i < arr.length - 1 && <span style={{ color:'#374151', fontSize: 16 }}>→</span>}
-          </span>
-        ))}
-      </div>
+
 
       {/* Role stats */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap: 12, marginBottom: 20 }}>

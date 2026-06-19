@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import PrivateRoute from './components/PrivateRoute';
 import Layout from './components/layout/Layout';
 import Login from './pages/auth/Login';
@@ -32,6 +32,13 @@ import Payers from './pages/master/payer/Payers';
 import InsurancePlans from './pages/master/insurance/InsurancePlans';
 import PharmacyMaster from './pages/pharmacy/Pharmacy';
 
+function Guard({ perm, children }) {
+  const { hasPermission } = useAuth();
+  return hasPermission(perm)
+    ? <Layout>{children}</Layout>
+    : <Navigate to="/" replace />;
+}
+
 const P = ({ children }) => (
   <PrivateRoute><Layout>{children}</Layout></PrivateRoute>
 );
@@ -42,34 +49,37 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/"                        element={<P><Dashboard /></P>} />
-          <Route path="/patients"                element={<P><Patients /></P>} />
-          <Route path="/appointments"            element={<P><Appointments /></P>} />
-          <Route path="/checkin"                 element={<P><CheckIn /></P>} />
-          <Route path="/triage"                  element={<P><Triage /></P>} />
-          <Route path="/opd"                     element={<P><OPD /></P>} />
-          <Route path="/emr"                     element={<P><EMR /></P>} />
-          <Route path="/lab"                     element={<P><Lab /></P>} />
-          <Route path="/radiology"               element={<P><Radiology /></P>} />
-          <Route path="/pharmacy"                element={<P><Pharmacy /></P>} />
-          <Route path="/adt"                     element={<P><ADT /></P>} />
-          <Route path="/ipd"                     element={<P><IPD /></P>} />
-          <Route path="/nursing"                 element={<P><Nursing /></P>} />
-          <Route path="/ot"                      element={<P><OT /></P>} />
-          <Route path="/icu"                     element={<P><ICU /></P>} />
-          <Route path="/billing"                 element={<P><Billing /></P>} />
-          <Route path="/insurance"               element={<P><Insurance /></P>} />
-          <Route path="/discharge"               element={<P><Discharge /></P>} />
-          <Route path="/mrd"                     element={<P><MRD /></P>} />
-          <Route path="/followup"                element={<P><FollowUp /></P>} />
-          <Route path="/users"                   element={<P><Users /></P>} />
-          <Route path="/master/departments"      element={<P><Departments /></P>} />
-          <Route path="/master/doctors"          element={<P><Doctors /></P>} />
-          <Route path="/master/services"         element={<P><Services /></P>} />
-          <Route path="/master/wards"            element={<P><Wards /></P>} />
-          <Route path="/master/payers"           element={<P><Payers /></P>} />
-          <Route path="/master/insurance-plans"  element={<P><InsurancePlans /></P>} />
-          <Route path="/master/pharmacy"         element={<P><PharmacyMaster /></P>} />
+          <Route path="/" element={<P><Dashboard /></P>} />
+
+          <Route path="/patients"     element={<Guard perm="PATIENTS_VIEW"><Patients /></Guard>} />
+          <Route path="/appointments" element={<Guard perm="APPOINTMENTS_VIEW"><Appointments /></Guard>} />
+          <Route path="/checkin"      element={<Guard perm="CHECKIN_VIEW"><CheckIn /></Guard>} />
+          <Route path="/triage"       element={<Guard perm="TRIAGE_VIEW"><Triage /></Guard>} />
+          <Route path="/opd"          element={<Guard perm="OPD_VIEW"><OPD /></Guard>} />
+          <Route path="/emr"          element={<Guard perm="EMR_VIEW"><EMR /></Guard>} />
+          <Route path="/lab"          element={<Guard perm="LAB_VIEW"><Lab /></Guard>} />
+          <Route path="/radiology"    element={<Guard perm="RADIOLOGY_VIEW"><Radiology /></Guard>} />
+          <Route path="/pharmacy"     element={<Guard perm="PHARMACY_VIEW"><Pharmacy /></Guard>} />
+          <Route path="/adt"          element={<Guard perm="ADT_VIEW"><ADT /></Guard>} />
+          <Route path="/ipd"          element={<Guard perm="IPD_VIEW"><IPD /></Guard>} />
+          <Route path="/nursing"      element={<Guard perm="NURSING_VIEW"><Nursing /></Guard>} />
+          <Route path="/ot"           element={<Guard perm="OT_VIEW"><OT /></Guard>} />
+          <Route path="/icu"          element={<Guard perm="ICU_VIEW"><ICU /></Guard>} />
+          <Route path="/billing"      element={<Guard perm="BILLING_VIEW"><Billing /></Guard>} />
+          <Route path="/insurance"    element={<Guard perm="INSURANCE_VIEW"><Insurance /></Guard>} />
+          <Route path="/discharge"    element={<Guard perm="DISCHARGE_VIEW"><Discharge /></Guard>} />
+          <Route path="/mrd"          element={<Guard perm="MRD_VIEW"><MRD /></Guard>} />
+          <Route path="/followup"     element={<Guard perm="DISCHARGE_VIEW"><FollowUp /></Guard>} />
+          <Route path="/users"        element={<Guard perm="USERS_VIEW"><Users /></Guard>} />
+
+          <Route path="/master/departments"     element={<Guard perm="MASTERS_VIEW"><Departments /></Guard>} />
+          <Route path="/master/doctors"         element={<Guard perm="MASTERS_VIEW"><Doctors /></Guard>} />
+          <Route path="/master/services"        element={<Guard perm="MASTERS_VIEW"><Services /></Guard>} />
+          <Route path="/master/wards"           element={<Guard perm="MASTERS_VIEW"><Wards /></Guard>} />
+          <Route path="/master/payers"          element={<Guard perm="MASTERS_VIEW"><Payers /></Guard>} />
+          <Route path="/master/insurance-plans" element={<Guard perm="MASTERS_VIEW"><InsurancePlans /></Guard>} />
+          <Route path="/master/pharmacy"        element={<Guard perm="MASTERS_VIEW"><PharmacyMaster /></Guard>} />
+
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </BrowserRouter>

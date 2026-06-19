@@ -31,7 +31,9 @@ public class BedController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Bed> update(@PathVariable Long id, @RequestBody Bed updated) {
-        return bedRepo.findById(id).map(b -> ResponseEntity.ok(bedRepo.save(updated)))
-                .orElse(ResponseEntity.notFound().build());
+        return bedRepo.findById(id).map(b -> {
+            updated.setId(id);
+            return ResponseEntity.ok(bedRepo.save(updated));
+        }).orElse(ResponseEntity.notFound().build());
     }
 }

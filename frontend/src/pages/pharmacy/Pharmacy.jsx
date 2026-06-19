@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
 
 const DOSAGE_FORMS = ['Tablet','Capsule','Syrup','Injection','Cream','Ointment','Drops','Inhaler','Patch','Suppository','Powder','Gel','Lotion','Suspension'];
 const CATEGORIES  = ['Antibiotic','Analgesic','Antifungal','Antiviral','Antidiabetic','Antihypertensive','Antihistamine','Vitamin','Supplement','Vaccine','Contraceptive','Psychotropic','Cardiovascular','Gastrointestinal','Respiratory','Other'];
@@ -44,6 +45,10 @@ const emptyForm = {
 };
 
 export default function Pharmacy() {
+  const { hasPermission } = useAuth();
+  const canCreate = hasPermission('PHARMACY_CREATE');
+  const canEdit   = hasPermission('PHARMACY_EDIT');
+
   const [medicines, setMedicines]   = useState([]);
   const [showForm, setShowForm]     = useState(false);
   const [form, setForm]             = useState(emptyForm);
@@ -61,6 +66,7 @@ export default function Pharmacy() {
   }
 
   function openNew() {
+    if (!canCreate) return;
     setForm(emptyForm); setEditId(null); setError(''); setShowForm(true);
   }
 
@@ -122,7 +128,7 @@ export default function Pharmacy() {
     <div style={s.page}>
       <div style={s.header}>
         <h2 style={s.title}>Pharmacy Master</h2>
-        <button style={s.btnPrimary} onClick={openNew}>+ Add Medicine</button>
+        {canCreate && <button style={s.btnPrimary} onClick={openNew}>+ Add Medicine</button>}
       </div>
 
       {/* Stats */}
@@ -324,12 +330,14 @@ export default function Pharmacy() {
                   <td style={s.td}>{m.sellingPrice ? `₹${Number(m.sellingPrice).toFixed(2)}` : '—'}</td>
                   <td style={s.td}><span style={s.badge(m.status)}>{m.status}</span></td>
                   <td style={s.td}>
-                    <button style={s.actionBtn} onClick={() => openEdit(m)}>Edit</button>
-                    <button style={{ ...s.actionBtn, color: m.status==='ACTIVE'?'#f87171':'#10b981' }}
-                      onClick={async () => {
-                        await api.put(`/medicines/${m.id}`, { ...m, status: m.status==='ACTIVE'?'INACTIVE':'ACTIVE' });
-                        load();
-                      }}>{m.status==='ACTIVE'?'Deactivate':'Activate'}</button>
+                    {canEdit && <button style={s.actionBtn} onClick={() => openEdit(m)}>Edit</button>}
+                    {canEdit && (
+                      <button style={{ ...s.actionBtn, color: m.status==='ACTIVE'?'#f87171':'#10b981' }}
+                        onClick={async () => {
+                          await api.put(`/medicines/${m.id}`, { ...m, status: m.status==='ACTIVE'?'INACTIVE':'ACTIVE' });
+                          load();
+                        }}>{m.status==='ACTIVE'?'Deactivate':'Activate'}</button>
+                    )}
                   </td>
                 </tr>
               );
