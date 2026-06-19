@@ -63,7 +63,8 @@ const STEPS = ['User Details', 'Assign Role', 'Set Permissions'];
 
 const emptyForm = {
   username:'', password:'', confirmPassword:'', firstName:'', lastName:'',
-  role:'', department:{ id:'' }, email:'', phone:'', status:'ACTIVE'
+  role:'', department:{ id:'' }, email:'', phone:'', status:'ACTIVE',
+  specialization:'', licenseNumber:'', consultationFee:'',
 };
 
 export default function Users() {
@@ -103,6 +104,8 @@ export default function Users() {
       firstName: u.firstName, lastName: u.lastName,
       role: u.role, department:{ id: u.department?.id || '' },
       email: u.email||'', phone: u.phone||'', status: u.status,
+      specialization: u.specialization||'', licenseNumber: u.licenseNumber||'',
+      consultationFee: u.consultationFee != null ? String(u.consultationFee) : '',
     });
     setPerms(new Set(u.permissions || []));
     setEditId(u.id); setStep(0); setError(''); setView('edit');
@@ -155,6 +158,9 @@ export default function Users() {
         role: form.role, email: form.email, phone: form.phone, status: form.status,
         department: form.department?.id ? { id: Number(form.department.id) } : null,
         password: form.password || undefined,
+        specialization: form.specialization || null,
+        licenseNumber: form.licenseNumber || null,
+        consultationFee: form.consultationFee !== '' ? Number(form.consultationFee) : null,
       };
       let saved;
       if (editId) {
@@ -402,6 +408,36 @@ export default function Users() {
                   </select>
                 </div>
               </div>
+
+              {form.role === 'DOCTOR' && (
+                <>
+                  <div style={{ borderTop:'1px solid #374151', marginBottom: 14, marginTop: 16 }} />
+                  <div style={s.sectionTitle}>Doctor Details</div>
+                  <p style={{ color:'#6b7280', fontSize: 12, margin:'-8px 0 14px' }}>
+                    These details will appear in appointment booking.
+                  </p>
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 14 }}>
+                    <div style={s.field}>
+                      <label style={s.label}>Specialization</label>
+                      <input style={s.input} value={form.specialization}
+                        onChange={e => set('specialization', e.target.value)}
+                        placeholder="e.g. Cardiology, General Medicine" />
+                    </div>
+                    <div style={s.field}>
+                      <label style={s.label}>License / Reg. Number</label>
+                      <input style={s.input} value={form.licenseNumber}
+                        onChange={e => set('licenseNumber', e.target.value)}
+                        placeholder="Medical registration no." />
+                    </div>
+                    <div style={s.field}>
+                      <label style={s.label}>Consultation Fee (₹)</label>
+                      <input style={s.input} type="number" min="0" step="0.01" value={form.consultationFee}
+                        onChange={e => set('consultationFee', e.target.value)}
+                        placeholder="e.g. 500" />
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 

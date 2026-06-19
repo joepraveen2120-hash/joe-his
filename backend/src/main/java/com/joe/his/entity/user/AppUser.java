@@ -43,6 +43,15 @@ public class AppUser extends BaseEntity {
     @Column(length = 15)
     private String phone;
 
+    // Doctor-specific fields (only used when role = DOCTOR)
+    @Column(length = 100)
+    private String specialization;
+
+    @Column(length = 50)
+    private String licenseNumber;
+
+    private java.math.BigDecimal consultationFee;
+
     // module-level permissions e.g. "PATIENTS_VIEW","PATIENTS_CREATE","BILLING_VIEW"
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_permissions", joinColumns = @JoinColumn(name = "user_id"))

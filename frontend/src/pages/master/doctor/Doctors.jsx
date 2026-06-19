@@ -14,7 +14,7 @@ const ROLES = [
 ];
 
 const COLS = {
-  DOCTOR:                ['Name', 'Username', 'Department', 'Email', 'Phone', 'Status'],
+  DOCTOR:                ['Name', 'Username', 'Specialization', 'Department', 'Fee', 'Phone', 'Status'],
   NURSE:                 ['Name', 'Username', 'Department', 'Email', 'Phone', 'Status'],
   RECEPTIONIST:          ['Name', 'Username', 'Department', 'Email', 'Phone', 'Status'],
   LAB_TECHNICIAN:        ['Name', 'Username', 'Department', 'Email', 'Phone', 'Status'],
@@ -134,10 +134,22 @@ export default function StaffDirectory() {
                   <td style={{ ...s.td, fontFamily:'monospace' }}>
                     <span style={s.usernameBadge}>{u.username}</span>
                   </td>
+                  {activeTab === 'DOCTOR' && (
+                    <td style={s.td}>{u.specialization || <span style={{color:'#4b5563'}}>—</span>}</td>
+                  )}
                   {activeTab !== 'ADMIN' && (
                     <td style={s.td}>{u.department?.name || <span style={{color:'#4b5563'}}>—</span>}</td>
                   )}
-                  <td style={s.td}>{u.email || <span style={{color:'#4b5563'}}>—</span>}</td>
+                  {activeTab === 'DOCTOR' && (
+                    <td style={s.td}>
+                      {u.consultationFee != null
+                        ? <span style={{color:'#10b981', fontWeight:600}}>₹{u.consultationFee}</span>
+                        : <span style={{color:'#4b5563'}}>—</span>}
+                    </td>
+                  )}
+                  {activeTab !== 'DOCTOR' && (
+                    <td style={s.td}>{u.email || <span style={{color:'#4b5563'}}>—</span>}</td>
+                  )}
                   <td style={s.td}>{u.phone || <span style={{color:'#4b5563'}}>—</span>}</td>
                   <td style={s.td}>
                     <span style={{ ...s.badge, ...(u.status === 'ACTIVE' ? s.green : s.red) }}>

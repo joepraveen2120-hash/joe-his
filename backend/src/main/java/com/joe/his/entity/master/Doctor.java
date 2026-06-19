@@ -38,7 +38,7 @@ public class Doctor extends BaseEntity {
     @JoinColumn(name = "department_id")
     private Department department;
 
-    @Column(unique = true, length = 50)
+    @Column(length = 50)
     private String licenseNumber;
 
     @Column(length = 15)
