@@ -22,7 +22,7 @@ public class Bill extends BaseEntity {
     @Column(unique = true, nullable = false, length = 20)
     private String billNumber;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "patient_id", nullable = false)
     private Patient patient;
 
@@ -54,3 +54,4 @@ public class Bill extends BaseEntity {
 
     public enum Status { PENDING, PARTIAL, PAID, CANCELLED }
 }
+

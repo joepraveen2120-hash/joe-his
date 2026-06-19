@@ -20,15 +20,15 @@ public class RadiologyOrder extends BaseEntity {
     @Column(unique = true, nullable = false, length = 20)
     private String orderNumber;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "patient_id", nullable = false)
     private Patient patient;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "referring_doctor_id", nullable = false)
     private Doctor referringDoctor;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "radiologist_id")
     private Doctor radiologist;
 
@@ -73,3 +73,4 @@ public class RadiologyOrder extends BaseEntity {
 
     public enum Status { ORDERED, SCHEDULED, IN_PROGRESS, REPORTED, APPROVED, DELIVERED }
 }
+

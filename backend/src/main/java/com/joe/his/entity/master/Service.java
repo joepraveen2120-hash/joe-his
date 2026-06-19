@@ -21,7 +21,7 @@ public class Service extends BaseEntity {
     @Column(nullable = false, length = 100)
     private String serviceName;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "department_id")
     private Department department;
 
@@ -35,3 +35,4 @@ public class Service extends BaseEntity {
     @Column(nullable = false)
     private String status = "ACTIVE";
 }
+

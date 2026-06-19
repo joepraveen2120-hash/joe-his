@@ -15,7 +15,7 @@ public class BillItem extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "bill_id", nullable = false)
     private Bill bill;
 
@@ -34,3 +34,4 @@ public class BillItem extends BaseEntity {
     private BigDecimal tax = BigDecimal.ZERO;
     private BigDecimal netAmount = BigDecimal.ZERO;
 }
+

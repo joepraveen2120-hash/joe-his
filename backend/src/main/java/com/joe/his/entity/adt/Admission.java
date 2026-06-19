@@ -23,18 +23,18 @@ public class Admission extends BaseEntity {
     @Column(unique = true, nullable = false, length = 20)
     private String admissionNumber;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "patient_id", nullable = false)
     private Patient patient;
 
     @Column(nullable = false)
     private LocalDateTime admissionDate;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "department_id")
     private Department department;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "doctor_id", nullable = false)
     private Doctor doctor;
 
@@ -47,11 +47,11 @@ public class Admission extends BaseEntity {
     @Column(length = 50)
     private String admissionType;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "ward_id")
     private Ward ward;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "bed_id")
     private Bed bed;
 
@@ -73,3 +73,4 @@ public class Admission extends BaseEntity {
 
     public enum Status { ADMITTED, DISCHARGED, TRANSFERRED, ABSCONDED }
 }
+
