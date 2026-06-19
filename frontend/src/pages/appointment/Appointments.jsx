@@ -79,29 +79,174 @@ function durationToHeight(mins) {
   return (mins / 30) * 48;
 }
 
-// Tooltip popover for booked slots
-function SlotTooltip({ appt, onClose }) {
+// Patient search for the left panel — search by name or MRN, pick from dropdown
+function LeftPanelPatientSearch({ patientInfo, setPatientInfo, set }) {
+  const [query, setQuery]         = useState('');
+  const [results, setResults]     = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [showDrop, setShowDrop]   = useState(false);
+  const debounceRef               = useRef(null);
+
+  function handleChange(e) {
+    const v = e.target.value;
+    setQuery(v);
+    setPatientInfo(null);
+    set('patientMrn', '');
+    if (!v.trim()) { setResults([]); setShowDrop(false); return; }
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const r = await api.get(`/patients/search?q=${encodeURIComponent(v.trim())}`);
+        setResults(r.data.slice(0, 8));
+        setShowDrop(true);
+      } catch { setResults([]); }
+      finally { setSearching(false); }
+    }, 280);
+  }
+
+  function selectPatient(p) {
+    setPatientInfo(p);
+    set('patientMrn', p.mrn);
+    setQuery(`${p.title ? p.title + ' ' : ''}${p.firstName} ${p.lastName}`);
+    setResults([]);
+    setShowDrop(false);
+  }
+
+  function clearPatient() {
+    setPatientInfo(null);
+    set('patientMrn', '');
+    setQuery('');
+    setResults([]);
+    setShowDrop(false);
+  }
+
+  if (patientInfo) {
+    return (
+      <div style={{ background:'#052e16', border:'1px solid #065f46', borderRadius:7, padding:'8px 10px', display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
+        <div>
+          <div style={{ color:'#6ee7b7', fontWeight:700, fontSize:12 }}>
+            ✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
+          </div>
+          <div style={{ color:'#a7f3d0', fontSize:11, marginTop:2 }}>{patientInfo.mrn} · {patientInfo.gender}</div>
+          {patientInfo.phone && <div style={{ color:'#6ee7b7', fontSize:11 }}>{patientInfo.phone}</div>}
+        </div>
+        <button onClick={clearPatient} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:14, padding:'0 2px', flexShrink:0 }}>✕</button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ position:'relative' }}>
+      <div style={{ position:'relative' }}>
+        <input
+          style={{
+            width:'100%', background:'#1f2937', border:'1px solid #374151',
+            borderRadius:6, padding:'6px 28px 6px 8px', color:'#f9fafb',
+            fontSize:12, outline:'none', boxSizing:'border-box',
+          }}
+          value={query}
+          onChange={handleChange}
+          onFocus={() => results.length > 0 && setShowDrop(true)}
+          onBlur={() => setTimeout(() => setShowDrop(false), 150)}
+          placeholder="Search by name or MRN..."
+        />
+        <span style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', color:'#6b7280', fontSize:12, pointerEvents:'none' }}>
+          {searching ? '⟳' : '🔍'}
+        </span>
+      </div>
+      {showDrop && results.length > 0 && (
+        <div style={{
+          position:'absolute', top:'calc(100% + 4px)', left:0, right:0, zIndex:500,
+          background:'#1f2937', border:'1px solid #374151', borderRadius:8,
+          boxShadow:'0 8px 24px rgba(0,0,0,.5)', maxHeight:200, overflowY:'auto',
+        }}>
+          {results.map(p => (
+            <div key={p.id}
+              onMouseDown={() => selectPatient(p)}
+              style={{ padding:'8px 10px', cursor:'pointer', borderBottom:'1px solid #111827' }}
+              onMouseEnter={e => e.currentTarget.style.background='#2d3748'}
+              onMouseLeave={e => e.currentTarget.style.background=''}
+            >
+              <div style={{ color:'#f9fafb', fontSize:12, fontWeight:600 }}>
+                {p.title} {p.firstName} {p.lastName}
+              </div>
+              <div style={{ color:'#6b7280', fontSize:11 }}>{p.mrn} · {p.phone}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {showDrop && results.length === 0 && !searching && query.length > 1 && (
+        <div style={{
+          position:'absolute', top:'calc(100% + 4px)', left:0, right:0, zIndex:500,
+          background:'#1f2937', border:'1px solid #374151', borderRadius:8,
+          padding:'8px 10px', color:'#6b7280', fontSize:12,
+        }}>
+          No patients found
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Tooltip popover for booked slots — shown on hover
+function SlotTooltip({ appt }) {
   const ss = STATUS_STYLE[appt.status] || {};
+  function fmt12t(t) {
+    if (!t) return '';
+    const [h, m] = t.split(':').map(Number);
+    const ap = h >= 12 ? 'PM' : 'AM';
+    return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2,'0')} ${ap}`;
+  }
   return (
     <div style={{
-      position:'fixed', zIndex:9999, background:'#1f2937', border:'1px solid #374151',
-      borderRadius:10, padding:'12px 16px', boxShadow:'0 8px 32px rgba(0,0,0,.5)',
-      minWidth:200, maxWidth:260,
+      background:'#1f2937', border:'1px solid #374151',
+      borderRadius:10, padding:'12px 14px', boxShadow:'0 8px 32px rgba(0,0,0,.6)',
+      minWidth:210, maxWidth:270, pointerEvents:'none',
     }}>
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-        <span style={{ color:'#f9fafb', fontWeight:700, fontSize:13 }}>
-          {appt.patient?.firstName} {appt.patient?.lastName}
-        </span>
-        <button onClick={onClose} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:16, lineHeight:1 }}>×</button>
+      {/* Patient name */}
+      <div style={{ color:'#f9fafb', fontWeight:700, fontSize:13, marginBottom:2 }}>
+        {appt.patient?.title} {appt.patient?.firstName} {appt.patient?.lastName}
       </div>
-      <div style={{ color:'#9ca3af', fontSize:12, marginBottom:6 }}>{appt.patient?.mrn}</div>
-      <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-        <span style={{ padding:'2px 8px', borderRadius:10, fontSize:11, fontWeight:600, background:ss.bg, color:ss.color }}>
+      <div style={{ color:'#6b7280', fontSize:11, marginBottom:8 }}>{appt.patient?.mrn}</div>
+
+      {/* Time + status badges */}
+      <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginBottom:8 }}>
+        <span style={{ padding:'2px 8px', borderRadius:10, fontSize:11, fontWeight:700, background: ss.bg, color: ss.color }}>
           {appt.status?.replace(/_/g,' ')}
         </span>
-        <span style={{ color:'#6b7280', fontSize:11 }}>{appt.appointmentTime}</span>
+        <span style={{ padding:'2px 8px', borderRadius:10, fontSize:11, fontWeight:600, background:'rgba(59,130,246,.12)', color:'#60a5fa' }}>
+          {fmt12t(appt.appointmentTime)}
+        </span>
       </div>
-      {appt.visitType && <div style={{ color:'#6b7280', fontSize:11, marginTop:6 }}>{appt.visitType}</div>}
+
+      {/* Details grid */}
+      <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
+        {appt.visitType && (
+          <div style={{ display:'flex', gap:6 }}>
+            <span style={{ color:'#4b5563', fontSize:11, width:72 }}>Visit Type</span>
+            <span style={{ color:'#d1d5db', fontSize:11, fontWeight:600 }}>{appt.visitType}</span>
+          </div>
+        )}
+        {appt.priority && appt.priority !== 'NORMAL' && (
+          <div style={{ display:'flex', gap:6 }}>
+            <span style={{ color:'#4b5563', fontSize:11, width:72 }}>Priority</span>
+            <span style={{ color:'#f59e0b', fontSize:11, fontWeight:600 }}>{appt.priority}</span>
+          </div>
+        )}
+        {appt.reasonForVisit && (
+          <div style={{ display:'flex', gap:6 }}>
+            <span style={{ color:'#4b5563', fontSize:11, width:72, flexShrink:0 }}>Reason</span>
+            <span style={{ color:'#d1d5db', fontSize:11 }}>{appt.reasonForVisit}</span>
+          </div>
+        )}
+        {appt.patient?.phone && (
+          <div style={{ display:'flex', gap:6 }}>
+            <span style={{ color:'#4b5563', fontSize:11, width:72 }}>Phone</span>
+            <span style={{ color:'#d1d5db', fontSize:11 }}>{appt.patient.phone}</span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -336,7 +481,12 @@ export default function Appointments() {
       const r = await api.post('/appointments', payload);
       setBookedAppt(r.data);
       await loadAppts();
-    } catch (e) { setError(e.response?.data?.message || 'Booking failed'); }
+      // Refresh doctor calendar so the new slot appears immediately
+      if (form.doctorId) await loadDoctorAppts(form.doctorId);
+    } catch (e) {
+      const msg = e.response?.data?.message || e.response?.data || 'Booking failed';
+      setError(typeof msg === 'string' ? msg : 'This time slot is already booked for the selected doctor.');
+    }
     finally { setSaving(false); }
   }
 
@@ -571,67 +721,51 @@ export default function Appointments() {
             {/* 3. Week navigator */}
             <div style={{ padding:'12px 14px 10px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
               <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Date</div>
-              <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+              {/* Month label + arrows */}
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
                 <button onClick={prevWeek} style={calNavBtn}>‹</button>
-                <div style={{ display:'flex', gap:2, flex:1, justifyContent:'center', flexWrap:'wrap' }}>
-                  {weekDates.map(wd => {
-                    const isToday = wd === today();
-                    const isSel   = wd === calDate;
-                    return (
-                      <button key={wd} onClick={() => { setCalDate(wd); set('appointmentTime',''); }}
-                        style={{
-                          display:'flex', flexDirection:'column', alignItems:'center',
-                          padding:'4px 5px', borderRadius:6, cursor:'pointer', minWidth:28,
-                          background: isSel ? '#3b82f6' : isToday ? 'rgba(59,130,246,.12)' : 'transparent',
-                          border: isSel ? '1px solid #3b82f6' : isToday ? '1px solid rgba(59,130,246,.3)' : '1px solid transparent',
-                          color: isSel ? '#fff' : isToday ? '#60a5fa' : '#9ca3af',
-                          transition:'background .1s',
-                        }}>
-                        <span style={{ fontSize:9, fontWeight:600, textTransform:'uppercase' }}>
-                          {new Date(wd + 'T00:00').toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2)}
-                        </span>
-                        <span style={{ fontSize:13, fontWeight:700 }}>
-                          {new Date(wd + 'T00:00').getDate()}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <span style={{ color:'#9ca3af', fontSize:11, fontWeight:600 }}>
+                  {new Date(weekDates[0] + 'T00:00').toLocaleDateString('en-GB',{ month:'short', year:'numeric' })}
+                </span>
                 <button onClick={nextWeek} style={calNavBtn}>›</button>
+              </div>
+              {/* Day header row */}
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2, marginBottom:2 }}>
+                {['S','M','T','W','T','F','S'].map((d,i) => (
+                  <div key={i} style={{ textAlign:'center', color:'#4b5563', fontSize:9, fontWeight:700, textTransform:'uppercase', paddingBottom:2 }}>{d}</div>
+                ))}
+              </div>
+              {/* Date buttons row */}
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2 }}>
+                {weekDates.map(wd => {
+                  const isToday = wd === today();
+                  const isSel   = wd === calDate;
+                  return (
+                    <button key={wd} onClick={() => { setCalDate(wd); set('appointmentTime',''); }}
+                      style={{
+                        display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
+                        height:34, borderRadius:6, cursor:'pointer', border:'none',
+                        background: isSel ? '#3b82f6' : isToday ? 'rgba(59,130,246,.15)' : 'transparent',
+                        color: isSel ? '#fff' : isToday ? '#60a5fa' : '#9ca3af',
+                        fontWeight: isSel || isToday ? 700 : 400,
+                        fontSize:13, transition:'background .1s',
+                        outline: isSel ? 'none' : isToday ? '1px solid rgba(59,130,246,.35)' : 'none',
+                      }}>
+                      {new Date(wd + 'T00:00').getDate()}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* 4. Patient MRN */}
+            {/* 4. Patient search */}
             <div style={{ padding:'12px 14px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
-              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Patient MRN *</div>
-              <div style={{ display:'flex', gap:6 }}>
-                <input
-                  style={{ ...s.input, fontSize:12, padding:'6px 8px', background:'#1f2937', flex:1 }}
-                  value={mrnLookup}
-                  onChange={e => { setMrnLookup(e.target.value.toUpperCase()); setMrnError(''); setPatientInfo(null); }}
-                  onKeyDown={e => e.key === 'Enter' && lookupMrn()}
-                  placeholder="e.g. MRN20250101"
-                />
-                <button
-                  onClick={lookupMrn}
-                  disabled={mrnLoading}
-                  style={{ ...s.btnPrimary, padding:'6px 10px', fontSize:11, borderRadius:6, flexShrink:0 }}
-                >
-                  {mrnLoading ? '...' : 'Verify'}
-                </button>
-              </div>
-              {mrnError && <div style={{ color:'#f87171', fontSize:11, marginTop:6 }}>{mrnError}</div>}
-              {patientInfo && (
-                <div style={{ marginTop:8, background:'#052e16', border:'1px solid #065f46', borderRadius:7, padding:'8px 10px' }}>
-                  <div style={{ color:'#6ee7b7', fontWeight:700, fontSize:12 }}>
-                    ✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
-                  </div>
-                  <div style={{ color:'#a7f3d0', fontSize:11, marginTop:2 }}>
-                    {patientInfo.mrn} · {patientInfo.gender}
-                  </div>
-                  {patientInfo.phone && <div style={{ color:'#6ee7b7', fontSize:11 }}>{patientInfo.phone}</div>}
-                </div>
-              )}
+              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Patient *</div>
+              <LeftPanelPatientSearch
+                patientInfo={patientInfo}
+                setPatientInfo={setPatientInfo}
+                set={set}
+              />
             </div>
 
             {/* 5. Visit details */}
@@ -693,7 +827,7 @@ export default function Appointments() {
                 <div style={{ color:'#4b5563', fontSize:10, textAlign:'center', marginTop:6 }}>
                   {!form.doctorId ? 'Select a doctor' :
                    !form.appointmentTime ? 'Select a time slot' :
-                   !patientInfo ? 'Verify patient MRN' :
+                   !patientInfo ? 'Select a patient' :
                    'Enter reason for visit'}
                 </div>
               )}
@@ -828,18 +962,29 @@ export default function Appointments() {
                       {/* Booked appointments as colored blocks */}
                       {dayAppts.map(appt => {
                         const top = timeToOffset(appt.appointmentTime);
-                        const ht  = durationToHeight(30); // assume 30min per appt display
+                        const ht  = durationToHeight(30);
                         const ss  = STATUS_STYLE[appt.status] || {};
+                        const isHovered = hoveredSlot === `appt-${appt.id}`;
                         return (
                           <div key={appt.id}
+                            onMouseEnter={e => {
+                              setHoveredSlot(`appt-${appt.id}`);
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              setTooltip({ appt, x: rect.right + 10, y: rect.top });
+                            }}
+                            onMouseLeave={() => { setHoveredSlot(null); setTooltip(null); }}
                             onClick={e => handleApptClick(e, appt)}
                             style={{
                               position:'absolute', top, left:2, right:2, height:ht - 2,
-                              background: ss.bg || 'rgba(100,100,100,.2)',
+                              background: isHovered
+                                ? (ss.color ? ss.color + '33' : 'rgba(100,100,100,.35)')
+                                : (ss.bg || 'rgba(100,100,100,.2)'),
                               border: `1.5px solid ${ss.color || '#6b7280'}`,
                               borderRadius:4, cursor:'pointer', pointerEvents:'all',
                               padding:'3px 8px', zIndex:2, overflow:'hidden',
                               boxSizing:'border-box',
+                              transition:'background .1s',
+                              boxShadow: isHovered ? `0 2px 12px ${ss.color || '#6b7280'}44` : 'none',
                             }}
                           >
                             <div style={{ color: ss.color, fontWeight:700, fontSize:11, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
@@ -905,10 +1050,13 @@ export default function Appointments() {
           </div>
         </div>
 
-        {/* Tooltip */}
+        {/* Hover tooltip for booked slots */}
         {tooltip && (
-          <div style={{ position:'fixed', top:tooltip.y, left:tooltip.x, zIndex:9999 }} onClick={e => e.stopPropagation()}>
-            <SlotTooltip appt={tooltip.appt} onClose={() => setTooltip(null)} />
+          <div style={{
+            position:'fixed', top:tooltip.y, left:tooltip.x, zIndex:9999,
+            transform: tooltip.x > window.innerWidth - 290 ? 'translateX(calc(-100% - 20px))' : 'none',
+          }}>
+            <SlotTooltip appt={tooltip.appt} />
           </div>
         )}
 
