@@ -1,0 +1,37 @@
+package com.joe.his.repository;
+
+import com.joe.his.entity.clinical.Consultation;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+public interface ConsultationRepository extends JpaRepository<Consultation, Long> {
+
+    Optional<Consultation> findByAppointmentId(Long appointmentId);
+
+    List<Consultation> findByPatientIdOrderByConsultedAtDesc(Long patientId);
+
+    // Today's appointments for a specific doctor (IN_PROGRESS status = triaged and ready)
+    @Query("""
+        SELECT a FROM com.joe.his.entity.appointment.Appointment a
+        WHERE a.appointmentDate = :date
+        AND a.doctor.id = :doctorId
+        AND a.status IN ('CHECKED_IN','IN_PROGRESS','COMPLETED')
+        ORDER BY a.tokenNumber ASC
+        """)
+    List<com.joe.his.entity.appointment.Appointment> findTodayQueueForDoctor(
+            @Param("doctorId") Long doctorId, @Param("date") LocalDate date);
+
+    // All today's appointments (for ADMIN)
+    @Query("""
+        SELECT a FROM com.joe.his.entity.appointment.Appointment a
+        WHERE a.appointmentDate = :date
+        AND a.status IN ('CHECKED_IN','IN_PROGRESS','COMPLETED')
+        ORDER BY a.doctor.id ASC, a.tokenNumber ASC
+        """)
+    List<com.joe.his.entity.appointment.Appointment> findTodayQueueAll(@Param("date") LocalDate date);
+}

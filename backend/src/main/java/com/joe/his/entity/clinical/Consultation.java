@@ -66,6 +66,9 @@ public class Consultation extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String treatmentPlan;
 
+    @Column(columnDefinition = "TEXT")
+    private String prescription;
+
     @Column(length = 255)
     private String advice;
 
