@@ -921,22 +921,16 @@ export default function Appointments() {
             anchorX={dragPopup.anchorX}
             calDate={calDate}
             doctor={doctors.find(d => String(d.id) === String(form.doctorId))}
-            mrnLookup={mrnLookup}
-            setMrnLookup={setMrnLookup}
-            mrnLoading={mrnLoading}
-            mrnError={mrnError}
             patientInfo={patientInfo}
-            lookupMrn={lookupMrn}
+            setPatientInfo={setPatientInfo}
             form={form}
             set={set}
             saving={saving}
             error={error}
             onConfirm={() => { save(); setDragPopup(null); }}
-            onClose={() => { setDragPopup(null); set('appointmentTime',''); }}
+            onClose={() => { setDragPopup(null); set('appointmentTime',''); setPatientInfo(null); }}
             fmt12={fmt12}
             fmtLongDate={fmtLongDate}
-            setPatientInfo={setPatientInfo}
-            setMrnError={setMrnError}
           />
         )}
       </div>
@@ -1110,23 +1104,61 @@ function ActionBtn({ children, color, onClick }) {
 
 function DragBookPopup({
   startTime, endTime, anchorY, anchorX, calDate, doctor,
-  mrnLookup, setMrnLookup, mrnLoading, mrnError, patientInfo, lookupMrn,
   form, set, saving, error, onConfirm, onClose, fmt12, fmtLongDate,
-  setPatientInfo, setMrnError,
+  patientInfo, setPatientInfo,
 }) {
+  const [query, setQuery]         = useState('');
+  const [results, setResults]     = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [showDrop, setShowDrop]   = useState(false);
+  const debounceRef               = useRef(null);
+
   const VISIT_TYPES = ['OPD','REVIEW','EMERGENCY','PROCEDURE','FOLLOW_UP'];
   const PRIORITIES  = ['NORMAL','URGENT','EMERGENCY'];
 
-  // Position popup: prefer left of click, adjust so it doesn't go off-screen
-  const popW = 320, popH = 480;
+  // Position popup: prefer right of click, flip left if near right edge
+  const popW = 340, popH = 520;
   const vw = window.innerWidth, vh = window.innerHeight;
-  let left = anchorX + 12;
-  if (left + popW > vw - 12) left = anchorX - popW - 12;
+  let left = anchorX + 14;
+  if (left + popW > vw - 12) left = anchorX - popW - 14;
   let top = anchorY - 40;
   if (top + popH > vh - 12) top = vh - popH - 12;
   if (top < 12) top = 12;
 
   const canConfirm = !!patientInfo && !!form.reasonForVisit?.trim();
+
+  function handleQueryChange(e) {
+    const v = e.target.value;
+    setQuery(v);
+    setPatientInfo(null);
+    if (!v.trim()) { setResults([]); setShowDrop(false); return; }
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const r = await api.get(`/patients/search?q=${encodeURIComponent(v.trim())}`);
+        setResults(r.data.slice(0, 8));
+        setShowDrop(true);
+      } catch { setResults([]); }
+      finally { setSearching(false); }
+    }, 280);
+  }
+
+  function selectPatient(p) {
+    setPatientInfo(p);
+    set('patientMrn', p.mrn);
+    setQuery(`${p.title ? p.title + ' ' : ''}${p.firstName} ${p.lastName} — ${p.mrn}`);
+    setResults([]);
+    setShowDrop(false);
+  }
+
+  function clearPatient() {
+    setPatientInfo(null);
+    set('patientMrn', '');
+    setQuery('');
+    setResults([]);
+    setShowDrop(false);
+  }
 
   return (
     <div
@@ -1134,12 +1166,12 @@ function DragBookPopup({
         position:'fixed', top, left, width:popW, zIndex:10000,
         background:'#1e2433', border:'1px solid #374151', borderRadius:12,
         boxShadow:'0 16px 48px rgba(0,0,0,.7)',
-        display:'flex', flexDirection:'column', overflow:'hidden',
+        display:'flex', flexDirection:'column', overflow:'visible',
       }}
       onClick={e => e.stopPropagation()}
     >
       {/* Header */}
-      <div style={{ background:'#252d3d', padding:'14px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid #374151' }}>
+      <div style={{ background:'#252d3d', padding:'14px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid #374151', borderRadius:'12px 12px 0 0' }}>
         <div>
           <div style={{ color:'#f9fafb', fontWeight:700, fontSize:14 }}>New Appointment</div>
           <div style={{ color:'#6b7280', fontSize:11, marginTop:2 }}>{fmtLongDate(calDate)}</div>
@@ -1147,11 +1179,11 @@ function DragBookPopup({
         <button onClick={onClose} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:20, lineHeight:1, padding:'2px 6px' }}>×</button>
       </div>
 
-      <div style={{ padding:'14px 16px', display:'flex', flexDirection:'column', gap:12, overflowY:'auto' }}>
+      <div style={{ padding:'14px 16px', display:'flex', flexDirection:'column', gap:12, overflowY:'auto', overflowX:'visible' }}>
 
-        {/* Selected time range */}
+        {/* Time range badge */}
         <div style={{ background:'rgba(59,130,246,.12)', border:'1px solid rgba(59,130,246,.3)', borderRadius:8, padding:'10px 14px', display:'flex', alignItems:'center', gap:10 }}>
-          <div style={{ color:'#3b82f6', fontSize:18 }}>🕐</div>
+          <div style={{ color:'#3b82f6', fontSize:16 }}>🕐</div>
           <div>
             <div style={{ color:'#93c5fd', fontWeight:700, fontSize:15 }}>
               {fmt12(startTime)} — {fmt12(endTime)}
@@ -1165,30 +1197,87 @@ function DragBookPopup({
           </div>
         </div>
 
-        {/* Patient MRN */}
-        <div>
-          <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:5 }}>Patient MRN *</label>
-          <div style={{ display:'flex', gap:6 }}>
-            <input
-              style={{ flex:1, background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 10px', color:'#f9fafb', fontSize:13, outline:'none' }}
-              value={mrnLookup}
-              onChange={e => { setMrnLookup(e.target.value.toUpperCase()); setMrnError(''); setPatientInfo(null); }}
-              onKeyDown={e => e.key === 'Enter' && lookupMrn()}
-              placeholder="e.g. MRN20250101"
-              autoFocus
-            />
-            <button
-              onClick={lookupMrn}
-              disabled={mrnLoading}
-              style={{ background:'#3b82f6', color:'#fff', border:'none', borderRadius:6, padding:'7px 12px', fontSize:12, fontWeight:600, cursor:'pointer', flexShrink:0 }}
-            >{mrnLoading ? '...' : 'Verify'}</button>
-          </div>
-          {mrnError && <div style={{ color:'#f87171', fontSize:11, marginTop:4 }}>{mrnError}</div>}
-          {patientInfo && (
-            <div style={{ marginTop:6, background:'#052e16', border:'1px solid #065f46', borderRadius:6, padding:'7px 10px' }}>
-              <div style={{ color:'#6ee7b7', fontWeight:700, fontSize:12 }}>✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}</div>
-              <div style={{ color:'#a7f3d0', fontSize:11 }}>{patientInfo.mrn} · {patientInfo.gender} · {patientInfo.phone}</div>
+        {/* Patient search */}
+        <div style={{ position:'relative' }}>
+          <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:5 }}>Patient *</label>
+
+          {patientInfo ? (
+            /* Selected patient card */
+            <div style={{ background:'#052e16', border:'1px solid #065f46', borderRadius:8, padding:'9px 12px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+              <div>
+                <div style={{ color:'#6ee7b7', fontWeight:700, fontSize:13 }}>
+                  ✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
+                </div>
+                <div style={{ color:'#a7f3d0', fontSize:11, marginTop:2 }}>
+                  {patientInfo.mrn} · {patientInfo.gender} · {patientInfo.phone}
+                </div>
+              </div>
+              <button onClick={clearPatient}
+                style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:16, padding:'2px 4px' }}>✕</button>
             </div>
+          ) : (
+            /* Search input */
+            <>
+              <div style={{ position:'relative' }}>
+                <input
+                  autoFocus
+                  style={{
+                    width:'100%', background:'#111827', border:'1px solid #374151',
+                    borderRadius:6, padding:'8px 32px 8px 10px', color:'#f9fafb',
+                    fontSize:13, outline:'none', boxSizing:'border-box',
+                  }}
+                  value={query}
+                  onChange={handleQueryChange}
+                  onFocus={() => results.length > 0 && setShowDrop(true)}
+                  onBlur={() => setTimeout(() => setShowDrop(false), 150)}
+                  placeholder="Search by name or MRN..."
+                />
+                <div style={{ position:'absolute', right:9, top:'50%', transform:'translateY(-50%)', color:'#6b7280', fontSize:13, pointerEvents:'none' }}>
+                  {searching ? '⟳' : '🔍'}
+                </div>
+              </div>
+
+              {/* Dropdown results */}
+              {showDrop && results.length > 0 && (
+                <div style={{
+                  position:'absolute', top:'100%', left:0, right:0, zIndex:10001,
+                  background:'#1f2937', border:'1px solid #374151', borderRadius:8,
+                  boxShadow:'0 8px 24px rgba(0,0,0,.6)', marginTop:4,
+                  maxHeight:220, overflowY:'auto',
+                }}>
+                  {results.map(p => (
+                    <div key={p.id}
+                      onMouseDown={() => selectPatient(p)}
+                      style={{
+                        padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #111827',
+                        display:'flex', justifyContent:'space-between', alignItems:'center',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background='#2d3748'}
+                      onMouseLeave={e => e.currentTarget.style.background=''}
+                    >
+                      <div>
+                        <div style={{ color:'#f9fafb', fontSize:13, fontWeight:600 }}>
+                          {p.title} {p.firstName} {p.lastName}
+                        </div>
+                        <div style={{ color:'#6b7280', fontSize:11, marginTop:1 }}>
+                          {p.mrn} · {p.gender} · {p.phone}
+                        </div>
+                      </div>
+                      <div style={{ color:'#3b82f6', fontSize:11, fontWeight:600, flexShrink:0, marginLeft:8 }}>Select</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {showDrop && results.length === 0 && !searching && query.length > 1 && (
+                <div style={{
+                  position:'absolute', top:'100%', left:0, right:0, zIndex:10001,
+                  background:'#1f2937', border:'1px solid #374151', borderRadius:8,
+                  padding:'10px 12px', marginTop:4, color:'#6b7280', fontSize:12,
+                }}>
+                  No patients found for "{query}"
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -1236,7 +1325,7 @@ function DragBookPopup({
         {error && <div style={{ color:'#f87171', fontSize:12, background:'rgba(239,68,68,.08)', border:'1px solid rgba(239,68,68,.2)', borderRadius:6, padding:'6px 10px' }}>{error}</div>}
       </div>
 
-      {/* Footer actions */}
+      {/* Footer */}
       <div style={{ padding:'12px 16px', borderTop:'1px solid #374151', display:'flex', gap:8 }}>
         <button onClick={onClose}
           style={{ flex:1, background:'transparent', border:'1px solid #374151', color:'#9ca3af', borderRadius:8, padding:'9px 0', fontSize:13, cursor:'pointer' }}>
@@ -1251,7 +1340,7 @@ function DragBookPopup({
             border:'none', borderRadius:8, padding:'9px 0', fontSize:13,
             fontWeight:700, cursor: canConfirm ? 'pointer' : 'not-allowed',
           }}>
-          {saving ? 'Booking...' : canConfirm ? '✓ Book Appointment' : !patientInfo ? 'Verify patient first' : 'Enter reason'}
+          {saving ? 'Booking...' : canConfirm ? '✓ Book Appointment' : !patientInfo ? 'Select a patient' : 'Enter reason'}
         </button>
       </div>
     </div>
