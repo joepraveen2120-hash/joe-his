@@ -47,5 +47,30 @@ public class Vitals extends BaseEntity {
 
     @Column(length = 255)
     private String riskAssessment;
+
+    // Extended clinical history for AI-assisted diagnosis
+    @Column(length = 200)
+    private String symptomDuration;       // e.g. "3 days", "2 weeks"
+
+    @Column(length = 50)
+    private String symptomOnset;          // SUDDEN / GRADUAL / INTERMITTENT
+
+    @Column(length = 1000)
+    private String associatedSymptoms;    // free text: fever, cough, nausea...
+
+    @Column(length = 1000)
+    private String pastMedicalHistory;    // diabetes, hypertension, asthma...
+
+    @Column(length = 500)
+    private String currentMedications;   // ongoing drugs
+
+    @Column(length = 100)
+    private String smokingStatus;         // Never / Ex-smoker / Current
+
+    @Column(length = 100)
+    private String alcoholUse;            // None / Occasional / Regular
+
+    @Column(length = 500)
+    private String familyHistory;         // relevant family conditions
 }
 

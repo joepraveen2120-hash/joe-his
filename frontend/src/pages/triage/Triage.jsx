@@ -19,6 +19,9 @@ const empty = () => ({
   temperature:'', pulseRate:'', respirationRate:'',
   bloodPressure:'', spo2:'', painScore:'', bloodSugar:'',
   chiefComplaint:'', allergies:'', riskAssessment:'LOW',
+  symptomDuration:'', symptomOnset:'',
+  associatedSymptoms:'', pastMedicalHistory:'',
+  currentMedications:'', smokingStatus:'', alcoholUse:'', familyHistory:'',
 });
 
 export default function Triage() {
@@ -31,6 +34,7 @@ export default function Triage() {
   const [saved, setSaved]         = useState(false);
   const [searchQ, setSearchQ]     = useState('');
   const [statusFilter, setStatusFilter] = useState('CHECKED_IN');
+  const [tempUnit, setTempUnit]   = useState('C');
 
   const loadQueue = useCallback(async () => {
     try {
@@ -65,6 +69,14 @@ export default function Triage() {
           chiefComplaint:   res.data.chiefComplaint   ?? '',
           allergies:        res.data.allergies        ?? '',
           riskAssessment:   res.data.riskAssessment   ?? 'LOW',
+          symptomDuration:    res.data.symptomDuration    ?? '',
+          symptomOnset:       res.data.symptomOnset       ?? '',
+          associatedSymptoms: res.data.associatedSymptoms ?? '',
+          pastMedicalHistory: res.data.pastMedicalHistory ?? '',
+          currentMedications: res.data.currentMedications ?? '',
+          smokingStatus:      res.data.smokingStatus      ?? '',
+          alcoholUse:         res.data.alcoholUse         ?? '',
+          familyHistory:      res.data.familyHistory      ?? '',
         });
       }
     } catch { /* no existing vitals */ }
@@ -168,7 +180,7 @@ export default function Triage() {
         )}
 
         {/* ── COMBINED VITALS + RISK GRAPH — top of page ── */}
-        <VitalsOverviewChart form={form} bmi={bmiCategory(form.bmi)} />
+        <VitalsOverviewChart form={form} bmi={bmiCategory(form.bmi)} tempUnit={tempUnit} />
 
         <div style={s.formGrid}>
           {/* ── ANTHROPOMETRICS ── */}
@@ -186,7 +198,26 @@ export default function Triage() {
           {/* ── VITAL SIGNS ── */}
           <Section title="Vital Signs">
             <div style={s.row3}>
-              <Field label="Temperature (°C)" value={form.temperature} onChange={v => set('temperature', v)} type="number" placeholder="e.g. 37.0" />
+              <div>
+                <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:4 }}>
+                  <label style={s.label}>Temperature (°{tempUnit})</label>
+                  <button type="button" onClick={() => {
+                    const v = parseFloat(form.temperature);
+                    if (!isNaN(v)) {
+                      const converted = tempUnit === 'C'
+                        ? +((v * 9/5) + 32).toFixed(1)
+                        : +((v - 32) * 5/9).toFixed(1);
+                      set('temperature', String(converted));
+                    }
+                    setTempUnit(u => u === 'C' ? 'F' : 'C');
+                  }} style={{ fontSize:10, padding:'1px 7px', borderRadius:10, border:'1px solid #374151', background:'#252836', color:'#9ca3af', cursor:'pointer' }}>
+                    Switch to °{tempUnit === 'C' ? 'F' : 'C'}
+                  </button>
+                </div>
+                <input style={s.input} type="number" step="any"
+                  value={form.temperature} placeholder={tempUnit === 'C' ? 'e.g. 37.0' : 'e.g. 98.6'}
+                  onChange={e => set('temperature', e.target.value)} />
+              </div>
               <Field label="Pulse Rate (bpm)"  value={form.pulseRate}   onChange={v => set('pulseRate', v)}   type="number" placeholder="e.g. 72" />
               <Field label="Respiration Rate (breaths/min)" value={form.respirationRate} onChange={v => set('respirationRate', v)} type="number" placeholder="e.g. 16" />
             </div>
@@ -236,6 +267,71 @@ export default function Triage() {
                 <label style={s.label}>Known Allergies</label>
                 <textarea style={s.textarea} rows={3} placeholder="List any known allergies (NKDA if none)..."
                   value={form.allergies} onChange={e => set('allergies', e.target.value)} />
+              </div>
+            </div>
+            <div style={s.row2} >
+              <div>
+                <label style={s.label}>Symptom Duration</label>
+                <input style={s.input} placeholder="e.g. 3 days, 2 weeks"
+                  value={form.symptomDuration} onChange={e => set('symptomDuration', e.target.value)} />
+              </div>
+              <div>
+                <label style={s.label}>Symptom Onset</label>
+                <select style={s.input} value={form.symptomOnset} onChange={e => set('symptomOnset', e.target.value)}>
+                  <option value="">Select onset type</option>
+                  <option>Sudden</option>
+                  <option>Gradual</option>
+                  <option>Intermittent</option>
+                  <option>Progressive</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style={s.label}>Associated Symptoms</label>
+              <textarea style={s.textarea} rows={2} placeholder="e.g. fever, cough, nausea, headache, shortness of breath, vomiting..."
+                value={form.associatedSymptoms} onChange={e => set('associatedSymptoms', e.target.value)} />
+            </div>
+          </Section>
+
+          {/* ── MEDICAL HISTORY ── */}
+          <Section title="Medical History">
+            <div style={s.row2}>
+              <div>
+                <label style={s.label}>Past Medical History</label>
+                <textarea style={s.textarea} rows={3} placeholder="e.g. Diabetes (T2DM), Hypertension, Asthma, CAD, CKD..."
+                  value={form.pastMedicalHistory} onChange={e => set('pastMedicalHistory', e.target.value)} />
+              </div>
+              <div>
+                <label style={s.label}>Current Medications</label>
+                <textarea style={s.textarea} rows={3} placeholder="e.g. Metformin 500mg OD, Amlodipine 5mg OD..."
+                  value={form.currentMedications} onChange={e => set('currentMedications', e.target.value)} />
+              </div>
+            </div>
+            <div style={s.row2}>
+              <div>
+                <label style={s.label}>Family History</label>
+                <input style={s.input} placeholder="e.g. Father: T2DM, Mother: Hypertension"
+                  value={form.familyHistory} onChange={e => set('familyHistory', e.target.value)} />
+              </div>
+              <div style={{ display:'flex', gap:12 }}>
+                <div style={{ flex:1 }}>
+                  <label style={s.label}>Smoking Status</label>
+                  <select style={s.input} value={form.smokingStatus} onChange={e => set('smokingStatus', e.target.value)}>
+                    <option value="">Select</option>
+                    <option>Never</option>
+                    <option>Ex-smoker</option>
+                    <option>Current smoker</option>
+                  </select>
+                </div>
+                <div style={{ flex:1 }}>
+                  <label style={s.label}>Alcohol Use</label>
+                  <select style={s.input} value={form.alcoholUse} onChange={e => set('alcoholUse', e.target.value)}>
+                    <option value="">Select</option>
+                    <option>None</option>
+                    <option>Occasional</option>
+                    <option>Regular</option>
+                  </select>
+                </div>
               </div>
             </div>
           </Section>
@@ -359,12 +455,12 @@ export default function Triage() {
 }
 
 // ── Combined multi-line vitals chart + risk meter ─────────────────────────
-function VitalsOverviewChart({ form, bmi }) {
+function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
   const RISK_COLOR = { LOW:'#22c55e', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
 
   // Each series: normalized 0–100 for the chart, raw value for label
   const SERIES = [
-    { key:'temperature',    label:'Temp (°C)',    color:'#f87171', min:34, max:42,  normal:[36,38],   unit:'°C',    val: parseFloat(form.temperature) },
+    { key:'temperature',    label:'Temp (°C)',    color:'#f87171', min:34, max:42,  normal:[36,38],   unit:'°C',    val: (() => { const t = parseFloat(form.temperature); return tempUnit === 'F' ? +((t - 32) * 5/9).toFixed(1) : t; })() },
     { key:'pulseRate',      label:'Pulse (bpm)',  color:'#60a5fa', min:30, max:160, normal:[60,100],  unit:' bpm',  val: parseInt(form.pulseRate) },
     { key:'respirationRate',label:'Resp (/min)',  color:'#a78bfa', min:6,  max:40,  normal:[12,20],   unit:'/min',  val: parseInt(form.respirationRate) },
     { key:'spo2',           label:'SpO₂ (%)',     color:'#34d399', min:80, max:100, normal:[95,100],  unit:'%',     val: parseInt(form.spo2) },
@@ -379,7 +475,7 @@ function VitalsOverviewChart({ form, bmi }) {
     if (!isNaN(dia)) SERIES.push({ key:'bp_dia', label:'BP Dia', color:'#e879f9', min:40, max:130, normal:[60,90],  unit:' mmHg', val:dia });
   }
 
-  const W = 800, H = 150, PAD_L = 36, PAD_R = 20, PAD_T = 14, PAD_B = 28;
+  const W = 800, H = 150, PAD_L = 36, PAD_R = 16, PAD_T = 14, PAD_B = 28;
   const chartW = W - PAD_L - PAD_R;
   const chartH = H - PAD_T - PAD_B;
 
@@ -409,25 +505,25 @@ function VitalsOverviewChart({ form, bmi }) {
   return (
     <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:12, padding:'10px 16px', marginBottom:16 }}>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
-        <div style={{ color:'#f9fafb', fontSize:13, fontWeight:700 }}>Vitals Overview</div>
+        <div style={{ color:'#f9fafb', fontSize:11, fontWeight:700 }}>Vitals Overview</div>
         {/* Risk badge */}
-        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-          <span style={{ color:'#6b7280', fontSize:11 }}>Risk:</span>
+        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+          <span style={{ color:'#6b7280', fontSize:9 }}>Risk:</span>
           <span style={{ background: riskColor + '22', border:`1px solid ${riskColor}`, color:riskColor,
-                         padding:'2px 12px', borderRadius:20, fontWeight:700, fontSize:12 }}>
+                         padding:'1px 8px', borderRadius:20, fontWeight:700, fontSize:10 }}>
             {form.riskAssessment || 'LOW'}
           </span>
         </div>
       </div>
 
-      <div style={{ overflowX:'auto' }}>
-        <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display:'block', minWidth:400 }}>
+      <div style={{ overflowX:'auto', display:'flex', gap:8, alignItems:'stretch' }}>
+        <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display:'block', minWidth:400, flex:1 }}>
           {/* Grid lines */}
           {gridLines.map(gl => (
             <g key={gl.y}>
               <line x1={PAD_L} y1={gl.y} x2={W - PAD_R} y2={gl.y}
                 stroke="#1f2937" strokeWidth={1} strokeDasharray="4,4" />
-              <text x={PAD_L - 6} y={gl.y + 4} fontSize={9} fill="#4b5563" textAnchor="end">{gl.label}</text>
+              <text x={PAD_L - 6} y={gl.y + 4} fontSize={7} fill="#4b5563" textAnchor="end">{gl.label}</text>
             </g>
           ))}
 
@@ -457,48 +553,42 @@ function VitalsOverviewChart({ form, bmi }) {
             const x = xPos(i), y = yPos(s);
             const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
             const col = isWarn ? (s.val > s.normal[1] * 1.1 || s.val < s.normal[0] * 0.9 ? '#ef4444' : '#f59e0b') : s.color;
+            const labelAbove = y > PAD_T + 16;
+            const labelY = labelAbove ? y - 8 : y + 18;
             return (
               <g key={s.key}>
-                {/* Vertical drop line */}
                 <line x1={x} y1={y} x2={x} y2={PAD_T + chartH}
                   stroke={col} strokeWidth={1} strokeDasharray="2,3" opacity={0.4} />
-                {/* Dot */}
                 <circle cx={x} cy={y} r={4} fill={col} stroke="#1a1d27" strokeWidth={1.5} />
-                {/* Glow for abnormal */}
                 {isWarn && <circle cx={x} cy={y} r={7} fill="none" stroke={col} strokeWidth={1} opacity={0.4} />}
-                {/* Value label above dot */}
-                <text x={x} y={y - 8} fontSize={9} fill={col} textAnchor="middle" fontWeight="700">
+                <text x={x} y={labelY} fontSize={7} fill={col} textAnchor="middle" fontWeight="700">
                   {s.val}{s.unit}
                 </text>
-                {/* Series name on x-axis */}
-                <text x={x} y={PAD_T + chartH + 12} fontSize={9} fill={s.color} textAnchor="middle">
+                <text x={x} y={PAD_T + chartH + 11} fontSize={7} fill={s.color} textAnchor="middle">
                   {s.label}
                 </text>
               </g>
             );
           })}
-
-          {/* Risk meter bar at right edge */}
-          {(() => {
-            const bx = W - PAD_R + 4, by = PAD_T, bh = chartH, bw = 10;
-            const filledH = riskPct * bh;
-            return (
-              <g>
-                <rect x={bx} y={by} width={bw} height={bh} rx={4} fill="#252836" />
-                <defs>
-                  <linearGradient id="riskGrad" x1="0" y1="1" x2="0" y2="0">
-                    <stop offset="0%" stopColor="#22c55e" />
-                    <stop offset="33%" stopColor="#f59e0b" />
-                    <stop offset="66%" stopColor="#f97316" />
-                    <stop offset="100%" stopColor="#ef4444" />
-                  </linearGradient>
-                </defs>
-                <rect x={bx} y={by + bh - filledH} width={bw} height={filledH} rx={4} fill="url(#riskGrad)" />
-                <text x={bx + bw/2} y={by - 6} fontSize={8} fill="#6b7280" textAnchor="middle">RISK</text>
-              </g>
-            );
-          })()}
         </svg>
+
+        {/* Risk bar — outside SVG so it never overlaps chart dots */}
+        <div style={{ display:'flex', flexDirection:'column', alignItems:'center', width:20, flexShrink:0, paddingTop: PAD_T, paddingBottom: PAD_B }}>
+          <span style={{ color:'#6b7280', fontSize:8, marginBottom:4, letterSpacing:1 }}>RISK</span>
+          <div style={{ flex:1, width:12, borderRadius:4, background:'#252836', position:'relative', overflow:'hidden' }}>
+            <div style={{
+              position:'absolute', bottom:0, left:0, right:0,
+              height:`${riskPct * 100}%`,
+              background:'linear-gradient(to top, #22c55e, #f59e0b, #f97316, #ef4444)',
+              borderRadius:4,
+            }} />
+            <div style={{
+              position:'absolute', left:'50%', transform:'translateX(-50%)',
+              width:16, height:3, background:'rgba(255,255,255,0.9)',
+              top:`${(1 - riskPct) * 100}%`, borderRadius:2,
+            }} />
+          </div>
+        </div>
       </div>
 
       {/* Legend row */}
@@ -506,16 +596,16 @@ function VitalsOverviewChart({ form, bmi }) {
         {SERIES.map(s => {
           const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
           return (
-            <div key={s.key} style={{ display:'flex', alignItems:'center', gap:5 }}>
-              <div style={{ width:10, height:10, borderRadius:'50%', background: s.color, flexShrink:0 }} />
-              <span style={{ color:'#9ca3af', fontSize:11 }}>{s.label}</span>
-              {isWarn && <span style={{ color:'#f59e0b', fontSize:10 }}>⚠</span>}
+            <div key={s.key} style={{ display:'flex', alignItems:'center', gap:4 }}>
+              <div style={{ width:7, height:7, borderRadius:'50%', background: s.color, flexShrink:0 }} />
+              <span style={{ color:'#9ca3af', fontSize:9 }}>{s.label}</span>
+              {isWarn && <span style={{ color:'#f59e0b', fontSize:8 }}>⚠</span>}
             </div>
           );
         })}
-        <div style={{ display:'flex', alignItems:'center', gap:5, marginLeft:'auto' }}>
-          <div style={{ width:24, height:8, borderRadius:2, background:'rgba(34,197,94,.2)', border:'1px solid rgba(34,197,94,.3)' }} />
-          <span style={{ color:'#6b7280', fontSize:10 }}>Normal range</span>
+        <div style={{ display:'flex', alignItems:'center', gap:4, marginLeft:'auto' }}>
+          <div style={{ width:18, height:6, borderRadius:2, background:'rgba(34,197,94,.2)', border:'1px solid rgba(34,197,94,.3)' }} />
+          <span style={{ color:'#6b7280', fontSize:9 }}>Normal range</span>
         </div>
       </div>
     </div>

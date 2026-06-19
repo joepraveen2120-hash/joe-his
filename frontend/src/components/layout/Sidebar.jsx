@@ -34,6 +34,9 @@ const menu = [
     { path: '/ot',      label: 'Operation Theatre',  icon: '🔬', perm: 'OT_VIEW' },
     { path: '/icu',     label: 'ICU',               icon: '❤️', perm: 'ICU_VIEW' },
   ]},
+  { section: 'Inventory', items: [
+    { path: '/inventory', label: 'Inventory', icon: '📦', perm: 'MASTERS_VIEW' },
+  ]},
   { section: 'Finance', items: [
     { path: '/billing',   label: 'Billing',           icon: '💰', perm: 'BILLING_VIEW' },
     { path: '/insurance', label: 'Insurance Claims',  icon: '📋', perm: 'INSURANCE_VIEW' },
@@ -87,18 +90,19 @@ export default function Sidebar() {
 }
 
 const styles = {
-  sidebar:   { width:240, height:'100vh', background:'#1a1d27', display:'flex',
+  sidebar:   { width:220, height:'100vh', background:'#1a1d27', display:'flex',
                flexDirection:'column', borderRight:'1px solid #2d3148', flexShrink:0, overflow:'hidden' },
-  brand:     { padding:'20px 16px', borderBottom:'1px solid #2d3148', flexShrink:0 },
-  brandName: { color:'#fff', fontSize:20, fontWeight:700 },
-  nav:       { flex:1, overflowY:'auto', overflowX:'hidden', padding:'8px 0' },
-  section:   { color:'#4b5563', fontSize:10, fontWeight:600, letterSpacing:1,
-               padding:'16px 16px 4px', margin:0, textTransform:'uppercase' },
-  link:      { display:'flex', alignItems:'center', gap:10, padding:'8px 16px',
-               color:'#9ca3af', textDecoration:'none', fontSize:13, borderRadius:6, margin:'1px 8px' },
+  brand:     { padding:'14px 14px', borderBottom:'1px solid #2d3148', flexShrink:0 },
+  brandName: { color:'#fff', fontSize:17, fontWeight:700 },
+  nav:       { flex:1, overflowY:'auto', overflowX:'hidden', padding:'4px 0',
+               scrollbarWidth:'thin', scrollbarColor:'#2d3148 transparent' },
+  section:   { color:'#4b5563', fontSize:9, fontWeight:600, letterSpacing:1,
+               padding:'10px 12px 2px', margin:0, textTransform:'uppercase' },
+  link:      { display:'flex', alignItems:'center', gap:8, padding:'5px 12px',
+               color:'#9ca3af', textDecoration:'none', fontSize:12, borderRadius:5, margin:'1px 6px' },
   active:    { background:'#252836', color:'#3b82f6' },
-  footer:    { padding:'16px', borderTop:'1px solid #2d3148', flexShrink:0 },
-  userInfo:  { display:'block', color:'#6b7280', fontSize:11, marginBottom:8 },
+  footer:    { padding:'12px', borderTop:'1px solid #2d3148', flexShrink:0 },
+  userInfo:  { display:'block', color:'#6b7280', fontSize:10, marginBottom:6 },
   logout:    { background:'transparent', border:'1px solid #374151', color:'#9ca3af',
-               borderRadius:6, padding:'6px 12px', cursor:'pointer', fontSize:12, width:'100%' },
+               borderRadius:5, padding:'5px 10px', cursor:'pointer', fontSize:11, width:'100%' },
 };

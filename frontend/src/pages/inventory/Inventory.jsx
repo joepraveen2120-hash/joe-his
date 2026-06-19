@@ -1,0 +1,1023 @@
+import { useState, useEffect, useCallback } from 'react';
+import api from '../../utils/api';
+
+const TABS = [
+  { key: 'items',       label: 'Item Master' },
+  { key: 'categories',  label: 'Categories' },
+  { key: 'vendors',     label: 'Vendors' },
+  { key: 'pr',          label: 'Purchase Requisition' },
+  { key: 'po',          label: 'Purchase Orders' },
+  { key: 'grn',         label: 'GRN' },
+  { key: 'batches',     label: 'Batch / Stock' },
+  { key: 'issues',      label: 'Stock Issue' },
+  { key: 'transfers',   label: 'Stock Transfer' },
+  { key: 'returns',     label: 'Stock Return' },
+  { key: 'consumption', label: 'Consumption' },
+  { key: 'expiry',      label: 'Expiry Alerts' },
+  { key: 'audit',       label: 'Stock Audit' },
+  { key: 'reorder',     label: 'Reorder' },
+  { key: 'reports',     label: 'Reports' },
+];
+
+const ITEM_CATEGORIES = ['Medicine','Consumables','Laboratory Reagents','Radiology Supplies',
+  'Surgical Items','Equipment','Stationery','Housekeeping'];
+const UOM_OPTIONS = ['Tablet','Capsule','Vial','Ampoule','Bottle','Strip','Box','Bag','Roll','Pair','Unit','ml','Litre','Kg','Gram','Each'];
+const DEPARTMENTS = ['Pharmacy','Laboratory','Radiology','OT','ICU','IPD','OPD','Nursing','Emergency','Administration'];
+const PRIORITY_OPTIONS = ['LOW','NORMAL','HIGH','URGENT'];
+
+export default function Inventory() {
+  const [tab, setTab] = useState('items');
+  const [items, setItems]           = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [vendors, setVendors]       = useState([]);
+  const [prs, setPrs]               = useState([]);
+  const [pos, setPos]               = useState([]);
+  const [grns, setGrns]             = useState([]);
+  const [batches, setBatches]       = useState([]);
+  const [issues, setIssues]         = useState([]);
+  const [transfers, setTransfers]   = useState([]);
+  const [returns, setReturns]       = useState([]);
+  const [consumption, setConsumption] = useState([]);
+  const [audits, setAudits]         = useState([]);
+  const [expiryItems, setExpiryItems] = useState([]);
+  const [reorderItems, setReorderItems] = useState([]);
+
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({});
+  const [editId, setEditId]     = useState(null);
+  const [saving, setSaving]     = useState(false);
+  const [search, setSearch]     = useState('');
+  const [msg, setMsg]           = useState('');
+
+  const flash = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3000); };
+
+  const load = useCallback(async () => {
+    try {
+      const [iRes, cRes, vRes, prRes, poRes, gRes, bRes, isRes, trRes, retRes, conRes, audRes, expRes, reordRes] =
+        await Promise.allSettled([
+          api.get('/inventory/items'),
+          api.get('/inventory/categories'),
+          api.get('/inventory/vendors'),
+          api.get('/inventory/purchase-requisitions'),
+          api.get('/inventory/purchase-orders'),
+          api.get('/inventory/grn'),
+          api.get('/inventory/batches'),
+          api.get('/inventory/issues'),
+          api.get('/inventory/transfers'),
+          api.get('/inventory/returns'),
+          api.get('/inventory/consumption'),
+          api.get('/inventory/audits'),
+          api.get('/inventory/batches/expiring?days=90'),
+          api.get('/inventory/items/reorder'),
+        ]);
+      if (iRes.status === 'fulfilled')   setItems(iRes.value.data || []);
+      if (cRes.status === 'fulfilled')   setCategories(cRes.value.data || []);
+      if (vRes.status === 'fulfilled')   setVendors(vRes.value.data || []);
+      if (prRes.status === 'fulfilled')  setPrs(prRes.value.data || []);
+      if (poRes.status === 'fulfilled')  setPos(poRes.value.data || []);
+      if (gRes.status === 'fulfilled')   setGrns(gRes.value.data || []);
+      if (bRes.status === 'fulfilled')   setBatches(bRes.value.data || []);
+      if (isRes.status === 'fulfilled')  setIssues(isRes.value.data || []);
+      if (trRes.status === 'fulfilled')  setTransfers(trRes.value.data || []);
+      if (retRes.status === 'fulfilled') setReturns(retRes.value.data || []);
+      if (conRes.status === 'fulfilled') setConsumption(conRes.value.data || []);
+      if (audRes.status === 'fulfilled') setAudits(audRes.value.data || []);
+      if (expRes.status === 'fulfilled') setExpiryItems(expRes.value.data || []);
+      if (reordRes.status === 'fulfilled') setReorderItems(reordRes.value.data || []);
+    } catch {}
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const openForm = (data = {}, id = null) => { setFormData(data); setEditId(id); setShowForm(true); };
+  const closeForm = () => { setShowForm(false); setFormData({}); setEditId(null); };
+  const setF = (k, v) => setFormData(f => ({ ...f, [k]: v }));
+
+  const save = async (endpoint, buildBody, putEndpoint) => {
+    setSaving(true);
+    try {
+      if (editId) await api.put(`${putEndpoint || endpoint}/${editId}`, buildBody());
+      else        await api.post(endpoint, buildBody());
+      flash(editId ? 'Updated successfully' : 'Created successfully');
+      closeForm();
+      load();
+    } catch (e) {
+      flash('Error: ' + (e.response?.data?.message || e.message));
+    } finally { setSaving(false); }
+  };
+
+  const patchStatus = async (endpoint, id, status) => {
+    try { await api.patch(`${endpoint}/${id}/status?status=${status}`); load(); }
+    catch {}
+  };
+
+  const stockColor = (item) => {
+    if (!item.currentStock || item.currentStock === 0) return '#ef4444';
+    if (item.reorderLevel && item.currentStock <= item.reorderLevel) return '#f59e0b';
+    return '#22c55e';
+  };
+
+  const expiryColor = (dateStr) => {
+    if (!dateStr) return '#6b7280';
+    const days = Math.ceil((new Date(dateStr) - new Date()) / 86400000);
+    if (days < 0) return '#ef4444';
+    if (days <= 30) return '#ef4444';
+    if (days <= 60) return '#f97316';
+    if (days <= 90) return '#f59e0b';
+    return '#22c55e';
+  };
+
+  const fmt = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+
+  // ── Dashboard stats ──────────────────────────────────────────────────────
+  const stats = [
+    { label:'Total Items', value: items.length, color:'#3b82f6' },
+    { label:'Active Items', value: items.filter(i => i.status === 'ACTIVE').length, color:'#22c55e' },
+    { label:'Low / No Stock', value: items.filter(i => !i.currentStock || i.currentStock === 0 || (i.reorderLevel && i.currentStock <= i.reorderLevel)).length, color:'#f59e0b' },
+    { label:'Expiring ≤90d', value: expiryItems.length, color:'#f97316' },
+    { label:'Reorder Needed', value: reorderItems.length, color:'#ef4444' },
+    { label:'Vendors', value: vendors.length, color:'#a78bfa' },
+    { label:'Pending PRs', value: prs.filter(p => p.status === 'PENDING').length, color:'#60a5fa' },
+    { label:'Open POs', value: pos.filter(p => p.status === 'PENDING' || p.status === 'SENT').length, color:'#34d399' },
+  ];
+
+  return (
+    <div style={s.page}>
+      {/* Header */}
+      <div style={s.header}>
+        <div>
+          <h2 style={s.title}>Inventory Management</h2>
+          <p style={s.sub}>Item Master · Vendors · Procurement · Stock · Audits</p>
+        </div>
+        <button onClick={load} style={s.btnRefresh}>↻ Refresh</button>
+      </div>
+
+      {/* Flash message */}
+      {msg && <div style={{ background: msg.startsWith('Error') ? '#1a0a0a' : '#0a1a0a',
+        border:`1px solid ${msg.startsWith('Error') ? '#ef4444' : '#22c55e'}`,
+        color: msg.startsWith('Error') ? '#f87171' : '#4ade80',
+        borderRadius:8, padding:'8px 16px', marginBottom:12, fontSize:13 }}>{msg}</div>}
+
+      {/* Stats strip */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(8,1fr)', gap:8, marginBottom:16 }}>
+        {stats.map(st => (
+          <div key={st.label} style={{ background:'#1f2937', borderRadius:8, padding:'10px 12px',
+            borderLeft:`3px solid ${st.color}` }}>
+            <div style={{ color: st.color, fontSize:20, fontWeight:800 }}>{st.value}</div>
+            <div style={{ color:'#6b7280', fontSize:10, marginTop:2 }}>{st.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Tab bar */}
+      <div style={s.tabBar}>
+        {TABS.map(t => (
+          <button key={t.key} onClick={() => setTab(t.key)}
+            style={{ ...s.tabBtn, borderBottom: tab === t.key ? '2px solid #3b82f6' : '2px solid transparent',
+                     color: tab === t.key ? '#3b82f6' : '#6b7280' }}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ── ITEM MASTER ─────────────────────────────────────────────────────── */}
+      {tab === 'items' && (
+        <Section title="Item Master" onAdd={() => openForm({ status:'ACTIVE' })}>
+          <SearchBar value={search} onChange={setSearch} placeholder="Search items..." />
+          <Table cols={['Code','Name','Category','Sub-Cat','UOM','Stock','Reorder','Location','Status','']}>
+            {items.filter(i => !search || i.itemName?.toLowerCase().includes(search.toLowerCase()) ||
+              i.itemCode?.toLowerCase().includes(search.toLowerCase()) ||
+              i.genericName?.toLowerCase().includes(search.toLowerCase())).map(item => (
+              <tr key={item.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{item.itemCode}</td>
+                <td style={s.td}>
+                  <div style={{ fontWeight:600, color:'#f9fafb' }}>{item.itemName}</div>
+                  {item.genericName && <div style={{ color:'#6b7280', fontSize:11 }}>{item.genericName}</div>}
+                  {item.brand && <div style={{ color:'#9ca3af', fontSize:10 }}>{item.manufacturer} · {item.brand}</div>}
+                </td>
+                <td style={s.td}>{item.category || '—'}</td>
+                <td style={s.td}>{item.subCategory || '—'}</td>
+                <td style={s.td}>{item.unitOfMeasure || '—'}</td>
+                <td style={s.td}>
+                  <span style={{ background: stockColor(item) + '22', color: stockColor(item),
+                    padding:'2px 8px', borderRadius:12, fontWeight:700, fontSize:12 }}>
+                    {item.currentStock ?? 0}
+                  </span>
+                </td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{item.reorderLevel ?? '—'}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{item.storageLocation || '—'}</td>
+                <td style={s.td}><StatusBadge status={item.status} /></td>
+                <td style={s.td}>
+                  <button style={s.btnEdit} onClick={() => openForm(item, item.id)}>Edit</button>
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title={editId ? 'Edit Item' : 'Add Item'} onClose={closeForm}>
+              <Grid3>
+                <LabelInput label="Item Code" value={formData.itemCode || ''} onChange={v => setF('itemCode', v)} required disabled={!!editId} />
+                <LabelInput label="Item Name" value={formData.itemName || ''} onChange={v => setF('itemName', v)} required />
+                <LabelInput label="Generic Name" value={formData.genericName || ''} onChange={v => setF('genericName', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelSelect label="Category" value={formData.category || ''} onChange={v => setF('category', v)} options={ITEM_CATEGORIES} />
+                <LabelInput label="Sub Category" value={formData.subCategory || ''} onChange={v => setF('subCategory', v)} />
+                <LabelSelect label="Unit of Measure" value={formData.unitOfMeasure || ''} onChange={v => setF('unitOfMeasure', v)} options={UOM_OPTIONS} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Manufacturer" value={formData.manufacturer || ''} onChange={v => setF('manufacturer', v)} />
+                <LabelInput label="Brand" value={formData.brand || ''} onChange={v => setF('brand', v)} />
+                <LabelInput label="HSN Code" value={formData.hsnCode || ''} onChange={v => setF('hsnCode', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="GST %" type="number" value={formData.gstPercentage || ''} onChange={v => setF('gstPercentage', v)} />
+                <LabelInput label="Min Stock" type="number" value={formData.minimumStock || ''} onChange={v => setF('minimumStock', v)} />
+                <LabelInput label="Max Stock" type="number" value={formData.maximumStock || ''} onChange={v => setF('maximumStock', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Reorder Level" type="number" value={formData.reorderLevel || ''} onChange={v => setF('reorderLevel', v)} />
+                <LabelInput label="Storage Location" value={formData.storageLocation || ''} onChange={v => setF('storageLocation', v)} />
+                <LabelSelect label="Status" value={formData.status || 'ACTIVE'} onChange={v => setF('status', v)} options={['ACTIVE','INACTIVE','DISCONTINUED']} />
+              </Grid3>
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/items', () => ({
+                  itemCode: formData.itemCode, itemName: formData.itemName,
+                  genericName: formData.genericName, category: formData.category,
+                  subCategory: formData.subCategory, unitOfMeasure: formData.unitOfMeasure,
+                  manufacturer: formData.manufacturer, brand: formData.brand,
+                  hsnCode: formData.hsnCode, gstPercentage: formData.gstPercentage,
+                  minimumStock: formData.minimumStock, maximumStock: formData.maximumStock,
+                  reorderLevel: formData.reorderLevel, storageLocation: formData.storageLocation,
+                  status: formData.status || 'ACTIVE',
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── CATEGORIES ───────────────────────────────────────────────────────── */}
+      {tab === 'categories' && (
+        <Section title="Category Master" onAdd={() => openForm({ status:'ACTIVE' })}>
+          <Table cols={['Code','Name','Description','Status','']}>
+            {categories.map(c => (
+              <tr key={c.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{c.categoryCode}</td>
+                <td style={{ ...s.td, fontWeight:600, color:'#f9fafb' }}>{c.categoryName}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{c.description || '—'}</td>
+                <td style={s.td}><StatusBadge status={c.status} /></td>
+                <td style={s.td}><button style={s.btnEdit} onClick={() => openForm(c, c.id)}>Edit</button></td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title={editId ? 'Edit Category' : 'Add Category'} onClose={closeForm}>
+              <Grid3>
+                <LabelInput label="Category Code" value={formData.categoryCode || ''} onChange={v => setF('categoryCode', v)} required disabled={!!editId} />
+                <LabelInput label="Category Name" value={formData.categoryName || ''} onChange={v => setF('categoryName', v)} required />
+                <LabelSelect label="Status" value={formData.status || 'ACTIVE'} onChange={v => setF('status', v)} options={['ACTIVE','INACTIVE']} />
+              </Grid3>
+              <LabelInput label="Description" value={formData.description || ''} onChange={v => setF('description', v)} />
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/categories', () => ({
+                  categoryCode: formData.categoryCode, categoryName: formData.categoryName,
+                  description: formData.description, status: formData.status || 'ACTIVE',
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── VENDORS ──────────────────────────────────────────────────────────── */}
+      {tab === 'vendors' && (
+        <Section title="Vendor Management" onAdd={() => openForm({ status:'ACTIVE' })}>
+          <Table cols={['Code','Vendor Name','Contact','Phone','Email','GST','Payment Terms','Status','']}>
+            {vendors.map(v => (
+              <tr key={v.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{v.vendorCode}</td>
+                <td style={{ ...s.td, fontWeight:600, color:'#f9fafb' }}>{v.vendorName}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{v.contactPerson || '—'}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{v.phoneNumber || '—'}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{v.email || '—'}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{v.gstNumber || '—'}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{v.paymentTerms || '—'}</td>
+                <td style={s.td}><StatusBadge status={v.status} /></td>
+                <td style={s.td}><button style={s.btnEdit} onClick={() => openForm(v, v.id)}>Edit</button></td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title={editId ? 'Edit Vendor' : 'Add Vendor'} onClose={closeForm}>
+              <Grid3>
+                <LabelInput label="Vendor Code" value={formData.vendorCode || ''} onChange={v => setF('vendorCode', v)} required disabled={!!editId} />
+                <LabelInput label="Vendor Name" value={formData.vendorName || ''} onChange={v => setF('vendorName', v)} required />
+                <LabelInput label="Contact Person" value={formData.contactPerson || ''} onChange={v => setF('contactPerson', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Phone Number" value={formData.phoneNumber || ''} onChange={v => setF('phoneNumber', v)} />
+                <LabelInput label="Email" value={formData.email || ''} onChange={v => setF('email', v)} />
+                <LabelInput label="GST Number" value={formData.gstNumber || ''} onChange={v => setF('gstNumber', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="PAN Number" value={formData.panNumber || ''} onChange={v => setF('panNumber', v)} />
+                <LabelInput label="Payment Terms" value={formData.paymentTerms || ''} onChange={v => setF('paymentTerms', v)} />
+                <LabelSelect label="Status" value={formData.status || 'ACTIVE'} onChange={v => setF('status', v)} options={['ACTIVE','INACTIVE']} />
+              </Grid3>
+              <LabelInput label="Address" value={formData.address || ''} onChange={v => setF('address', v)} />
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/vendors', () => ({
+                  vendorCode: formData.vendorCode, vendorName: formData.vendorName,
+                  contactPerson: formData.contactPerson, phoneNumber: formData.phoneNumber,
+                  email: formData.email, gstNumber: formData.gstNumber, panNumber: formData.panNumber,
+                  address: formData.address, paymentTerms: formData.paymentTerms, status: formData.status || 'ACTIVE',
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── PURCHASE REQUISITION ─────────────────────────────────────────────── */}
+      {tab === 'pr' && (
+        <Section title="Purchase Requisitions" onAdd={() => openForm({ priority:'NORMAL' })}>
+          <Table cols={['PR#','Date','Department','Requested By','Item','Qty','Priority','Status','Actions']}>
+            {prs.map(pr => (
+              <tr key={pr.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{pr.prNumber}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(pr.requestDate)}</td>
+                <td style={s.td}>{pr.department || '—'}</td>
+                <td style={s.td}>{pr.requestedBy || '—'}</td>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{pr.item?.itemName || '—'}</td>
+                <td style={s.td}>{pr.quantity ?? '—'}</td>
+                <td style={s.td}><PriorityBadge p={pr.priority} /></td>
+                <td style={s.td}><StatusBadge status={pr.status} /></td>
+                <td style={s.td}>
+                  {pr.status === 'PENDING' && <>
+                    <button style={{ ...s.btnSmall, background:'#0a2a0a', color:'#22c55e', border:'1px solid #22c55e44' }}
+                      onClick={() => patchStatus('/inventory/purchase-requisitions', pr.id, 'APPROVED')}>Approve</button>
+                    <button style={{ ...s.btnSmall, background:'#1a0a0a', color:'#ef4444', border:'1px solid #ef444444', marginLeft:4 }}
+                      onClick={() => patchStatus('/inventory/purchase-requisitions', pr.id, 'REJECTED')}>Reject</button>
+                  </>}
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="New Purchase Requisition" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Department" value={formData.department || ''} onChange={v => setF('department', v)} options={DEPARTMENTS} />
+                <LabelInput label="Requested By" value={formData.requestedBy || ''} onChange={v => setF('requestedBy', v)} />
+                <LabelSelect label="Priority" value={formData.priority || 'NORMAL'} onChange={v => setF('priority', v)} options={PRIORITY_OPTIONS} />
+              </Grid3>
+              <Grid3>
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => setF('itemId', v)}
+                  options={items.map(i => ({ value: i.id, label: i.itemName }))} />
+                <LabelInput label="Quantity" type="number" value={formData.quantity || ''} onChange={v => setF('quantity', v)} />
+                <LabelInput label="Remarks" value={formData.remarks || ''} onChange={v => setF('remarks', v)} />
+              </Grid3>
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/purchase-requisitions', () => ({
+                  department: formData.department, requestedBy: formData.requestedBy,
+                  itemId: formData.itemId, quantity: formData.quantity,
+                  priority: formData.priority || 'NORMAL', remarks: formData.remarks,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── PURCHASE ORDERS ──────────────────────────────────────────────────── */}
+      {tab === 'po' && (
+        <Section title="Purchase Orders" onAdd={() => openForm({})}>
+          <Table cols={['PO#','Date','Vendor','Item','Qty','Rate','Tax%','Disc%','Total','Status','Actions']}>
+            {pos.map(po => (
+              <tr key={po.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{po.poNumber}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(po.poDate)}</td>
+                <td style={s.td}>{po.vendor?.vendorName || '—'}</td>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{po.item?.itemName || '—'}</td>
+                <td style={s.td}>{po.quantity ?? '—'}</td>
+                <td style={{ ...s.td, color:'#34d399' }}>₹{po.rate ?? '—'}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{po.taxPercent ?? 0}%</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{po.discountPercent ?? 0}%</td>
+                <td style={{ ...s.td, fontWeight:700, color:'#f59e0b' }}>₹{po.totalAmount ?? '—'}</td>
+                <td style={s.td}><StatusBadge status={po.status} /></td>
+                <td style={s.td}>
+                  {po.status === 'PENDING' &&
+                    <button style={{ ...s.btnSmall, background:'#0a1e3a', color:'#60a5fa', border:'1px solid #60a5fa44' }}
+                      onClick={() => patchStatus('/inventory/purchase-orders', po.id, 'SENT')}>Send to Vendor</button>}
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="New Purchase Order" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Vendor" value={formData.vendorId || ''} onChange={v => setF('vendorId', v)}
+                  options={vendors.map(v => ({ value: v.id, label: v.vendorName }))} />
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => setF('itemId', v)}
+                  options={items.map(i => ({ value: i.id, label: i.itemName }))} />
+                <LabelInput label="Expected Delivery" type="date" value={formData.expectedDeliveryDate || ''} onChange={v => setF('expectedDeliveryDate', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Quantity" type="number" value={formData.quantity || ''} onChange={v => setF('quantity', v)} />
+                <LabelInput label="Rate (₹)" type="number" value={formData.rate || ''} onChange={v => setF('rate', v)} />
+                <LabelInput label="Tax %" type="number" value={formData.taxPercent || '0'} onChange={v => setF('taxPercent', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Discount %" type="number" value={formData.discountPercent || '0'} onChange={v => setF('discountPercent', v)} />
+                <LabelSelect label="From PR" value={formData.prId || ''} onChange={v => setF('prId', v)}
+                  options={[{ value:'', label:'None' }, ...prs.filter(p => p.status === 'APPROVED').map(p => ({ value: p.id, label: p.prNumber }))]} />
+                <div />
+              </Grid3>
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/purchase-orders', () => ({
+                  vendorId: formData.vendorId, itemId: formData.itemId,
+                  prId: formData.prId || null,
+                  expectedDeliveryDate: formData.expectedDeliveryDate,
+                  quantity: formData.quantity, rate: formData.rate,
+                  taxPercent: formData.taxPercent || 0, discountPercent: formData.discountPercent || 0,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── GRN ──────────────────────────────────────────────────────────────── */}
+      {tab === 'grn' && (
+        <Section title="Goods Receipt Note" onAdd={() => openForm({})}>
+          <Table cols={['GRN#','Received','Vendor','Item','Batch','Expiry','Received','Accepted','Rejected','Status']}>
+            {grns.map(g => (
+              <tr key={g.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{g.grnNumber}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(g.receivedDate)}</td>
+                <td style={s.td}>{g.vendor?.vendorName || '—'}</td>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{g.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace' }}>{g.batchNumber || '—'}</td>
+                <td style={{ ...s.td, color: expiryColor(g.expiryDate) }}>{fmt(g.expiryDate)}</td>
+                <td style={s.td}>{g.receivedQuantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#22c55e' }}>{g.acceptedQuantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#ef4444' }}>{g.rejectedQuantity ?? 0}</td>
+                <td style={s.td}><StatusBadge status={g.status} /></td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="New GRN" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Vendor" value={formData.vendorId || ''} onChange={v => setF('vendorId', v)}
+                  options={vendors.map(v => ({ value: v.id, label: v.vendorName }))} />
+                <LabelSelect label="Purchase Order" value={formData.poId || ''} onChange={v => setF('poId', v)}
+                  options={[{ value:'', label:'Direct / No PO' }, ...pos.map(p => ({ value: p.id, label: p.poNumber }))]} />
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => setF('itemId', v)}
+                  options={items.map(i => ({ value: i.id, label: i.itemName }))} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Batch Number" value={formData.batchNumber || ''} onChange={v => setF('batchNumber', v)} />
+                <LabelInput label="Manufacturing Date" type="date" value={formData.manufacturingDate || ''} onChange={v => setF('manufacturingDate', v)} />
+                <LabelInput label="Expiry Date" type="date" value={formData.expiryDate || ''} onChange={v => setF('expiryDate', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Received Qty" type="number" value={formData.receivedQuantity || ''} onChange={v => setF('receivedQuantity', v)} />
+                <LabelInput label="Accepted Qty" type="number" value={formData.acceptedQuantity || ''} onChange={v => setF('acceptedQuantity', v)} />
+                <LabelInput label="Rejected Qty" type="number" value={formData.rejectedQuantity || '0'} onChange={v => setF('rejectedQuantity', v)} />
+              </Grid3>
+              <LabelInput label="Remarks" value={formData.remarks || ''} onChange={v => setF('remarks', v)} />
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/grn', () => ({
+                  vendorId: formData.vendorId, poId: formData.poId || null, itemId: formData.itemId,
+                  batchNumber: formData.batchNumber, manufacturingDate: formData.manufacturingDate,
+                  expiryDate: formData.expiryDate, receivedQuantity: formData.receivedQuantity,
+                  acceptedQuantity: formData.acceptedQuantity, rejectedQuantity: formData.rejectedQuantity || 0,
+                  remarks: formData.remarks,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── BATCH / STOCK ────────────────────────────────────────────────────── */}
+      {tab === 'batches' && (
+        <Section title="Batch & Stock Management" onAdd={() => openForm({})}>
+          <Table cols={['Item','Batch#','Mfg Date','Expiry','Purchase Cost','Sell Cost','Available','Reserved','Issued','Status']}>
+            {batches.map(b => (
+              <tr key={b.id} style={s.tr}>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{b.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{b.batchNumber}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(b.manufacturingDate)}</td>
+                <td style={{ ...s.td, color: expiryColor(b.expiryDate) }}>{fmt(b.expiryDate)}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>₹{b.purchaseCost ?? '—'}</td>
+                <td style={{ ...s.td, color:'#34d399' }}>₹{b.sellingCost ?? '—'}</td>
+                <td style={{ ...s.td, color:'#22c55e', fontWeight:700 }}>{b.quantityAvailable ?? 0}</td>
+                <td style={{ ...s.td, color:'#f59e0b' }}>{b.quantityReserved ?? 0}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{b.quantityIssued ?? 0}</td>
+                <td style={s.td}><StatusBadge status={b.status} /></td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="Add Batch" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => setF('itemId', v)}
+                  options={items.map(i => ({ value: i.id, label: i.itemName }))} />
+                <LabelInput label="Batch Number" value={formData.batchNumber || ''} onChange={v => setF('batchNumber', v)} required />
+                <LabelInput label="Quantity Available" type="number" value={formData.quantityAvailable || ''} onChange={v => setF('quantityAvailable', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Manufacturing Date" type="date" value={formData.manufacturingDate || ''} onChange={v => setF('manufacturingDate', v)} />
+                <LabelInput label="Expiry Date" type="date" value={formData.expiryDate || ''} onChange={v => setF('expiryDate', v)} />
+                <LabelInput label="Purchase Cost (₹)" type="number" value={formData.purchaseCost || ''} onChange={v => setF('purchaseCost', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Selling Cost (₹)" type="number" value={formData.sellingCost || ''} onChange={v => setF('sellingCost', v)} />
+                <div /><div />
+              </Grid3>
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/batches', () => ({
+                  itemId: formData.itemId, batchNumber: formData.batchNumber,
+                  quantityAvailable: formData.quantityAvailable, manufacturingDate: formData.manufacturingDate,
+                  expiryDate: formData.expiryDate, purchaseCost: formData.purchaseCost, sellingCost: formData.sellingCost,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── STOCK ISSUE ──────────────────────────────────────────────────────── */}
+      {tab === 'issues' && (
+        <Section title="Stock Issue" onAdd={() => openForm({})}>
+          <Table cols={['Issue#','Date','Department','Item','Batch','Qty','Issued By','Status']}>
+            {issues.map(iss => (
+              <tr key={iss.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{iss.issueNumber}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(iss.issueDate)}</td>
+                <td style={s.td}>{iss.department || '—'}</td>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{iss.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace' }}>{iss.batchNumber || '—'}</td>
+                <td style={{ ...s.td, fontWeight:700 }}>{iss.quantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{iss.issuedBy || '—'}</td>
+                <td style={s.td}><StatusBadge status={iss.status} /></td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="Issue Stock" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Department" value={formData.department || ''} onChange={v => setF('department', v)} options={DEPARTMENTS} />
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => setF('itemId', v)}
+                  options={items.filter(i => i.status === 'ACTIVE').map(i => ({ value: i.id, label: `${i.itemName} (Stock: ${i.currentStock ?? 0})` }))} />
+                <LabelInput label="Batch Number" value={formData.batchNumber || ''} onChange={v => setF('batchNumber', v)} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Quantity" type="number" value={formData.quantity || ''} onChange={v => setF('quantity', v)} required />
+                <LabelInput label="Issued By" value={formData.issuedBy || ''} onChange={v => setF('issuedBy', v)} />
+                <LabelInput label="Remarks" value={formData.remarks || ''} onChange={v => setF('remarks', v)} />
+              </Grid3>
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/issues', () => ({
+                  department: formData.department, itemId: formData.itemId,
+                  batchNumber: formData.batchNumber, quantity: formData.quantity,
+                  issuedBy: formData.issuedBy, remarks: formData.remarks,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── STOCK TRANSFER ───────────────────────────────────────────────────── */}
+      {tab === 'transfers' && (
+        <Section title="Stock Transfer" onAdd={() => openForm({})}>
+          <Table cols={['Transfer#','Date','From','To','Item','Batch','Qty','Transferred By']}>
+            {transfers.map(t => (
+              <tr key={t.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{t.transferNumber}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(t.transferDate)}</td>
+                <td style={s.td}>{t.sourceLocation || '—'}</td>
+                <td style={{ ...s.td, color:'#34d399' }}>{t.destinationLocation || '—'}</td>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{t.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace' }}>{t.batchNumber || '—'}</td>
+                <td style={{ ...s.td, fontWeight:700 }}>{t.quantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{t.transferredBy || '—'}</td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="Stock Transfer" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Source Location" value={formData.sourceLocation || ''} onChange={v => setF('sourceLocation', v)} options={['Main Store','Pharmacy','Laboratory','OT Store','ICU Store','Radiology Store']} />
+                <LabelSelect label="Destination Location" value={formData.destinationLocation || ''} onChange={v => setF('destinationLocation', v)} options={['Pharmacy','Laboratory','OT Store','ICU Store','Radiology Store','Ward Store','Emergency']} />
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => setF('itemId', v)}
+                  options={items.map(i => ({ value: i.id, label: i.itemName }))} />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Batch Number" value={formData.batchNumber || ''} onChange={v => setF('batchNumber', v)} />
+                <LabelInput label="Quantity" type="number" value={formData.quantity || ''} onChange={v => setF('quantity', v)} required />
+                <LabelInput label="Transferred By" value={formData.transferredBy || ''} onChange={v => setF('transferredBy', v)} />
+              </Grid3>
+              <LabelInput label="Remarks" value={formData.remarks || ''} onChange={v => setF('remarks', v)} />
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/transfers', () => ({
+                  sourceLocation: formData.sourceLocation, destinationLocation: formData.destinationLocation,
+                  itemId: formData.itemId, batchNumber: formData.batchNumber,
+                  quantity: formData.quantity, transferredBy: formData.transferredBy, remarks: formData.remarks,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── STOCK RETURN ─────────────────────────────────────────────────────── */}
+      {tab === 'returns' && (
+        <Section title="Stock Return" onAdd={() => openForm({})}>
+          <Table cols={['Return#','Date','Item','Batch','Qty','Reason','Returned By']}>
+            {returns.map(r => (
+              <tr key={r.id} style={s.tr}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{r.returnNumber}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(r.returnDate)}</td>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{r.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace' }}>{r.batchNumber || '—'}</td>
+                <td style={{ ...s.td, fontWeight:700 }}>{r.quantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{r.reason || '—'}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{r.returnedBy || '—'}</td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="Stock Return" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => setF('itemId', v)}
+                  options={items.map(i => ({ value: i.id, label: i.itemName }))} />
+                <LabelInput label="Batch Number" value={formData.batchNumber || ''} onChange={v => setF('batchNumber', v)} />
+                <LabelInput label="Quantity" type="number" value={formData.quantity || ''} onChange={v => setF('quantity', v)} required />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Reason" value={formData.reason || ''} onChange={v => setF('reason', v)} />
+                <LabelInput label="Returned By" value={formData.returnedBy || ''} onChange={v => setF('returnedBy', v)} />
+                <div />
+              </Grid3>
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/returns', () => ({
+                  itemId: formData.itemId, batchNumber: formData.batchNumber,
+                  quantity: formData.quantity, reason: formData.reason, returnedBy: formData.returnedBy,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── CONSUMPTION ──────────────────────────────────────────────────────── */}
+      {tab === 'consumption' && (
+        <Section title="Consumption Tracking" onAdd={() => openForm({})}>
+          <Table cols={['Date','Department','Item','Qty Used','Type','Patient Ref','Remarks']}>
+            {consumption.map(c => (
+              <tr key={c.id} style={s.tr}>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(c.consumptionDate)}</td>
+                <td style={s.td}>{c.department || '—'}</td>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{c.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontWeight:700, color:'#f59e0b' }}>{c.quantityUsed ?? 0}</td>
+                <td style={s.td}><span style={{ background:'#1f2937', color:'#a78bfa', padding:'2px 7px', borderRadius:8, fontSize:11 }}>{c.consumptionType || '—'}</span></td>
+                <td style={{ ...s.td, color:'#60a5fa', fontFamily:'monospace' }}>{c.patientReference || '—'}</td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{c.remarks || '—'}</td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="Record Consumption" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Department" value={formData.department || ''} onChange={v => setF('department', v)} options={DEPARTMENTS} />
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => setF('itemId', v)}
+                  options={items.map(i => ({ value: i.id, label: `${i.itemName} (Stock: ${i.currentStock ?? 0})` }))} />
+                <LabelInput label="Quantity Used" type="number" value={formData.quantityUsed || ''} onChange={v => setF('quantityUsed', v)} required />
+              </Grid3>
+              <Grid3>
+                <LabelSelect label="Type" value={formData.consumptionType || ''} onChange={v => setF('consumptionType', v)}
+                  options={['MEDICINE_DISPENSED','LAB_REAGENT','OT_CONSUMABLE','ICU_SUPPLIES','RADIOLOGY','GENERAL']} />
+                <LabelInput label="Patient Reference" value={formData.patientReference || ''} onChange={v => setF('patientReference', v)} />
+                <LabelInput label="Remarks" value={formData.remarks || ''} onChange={v => setF('remarks', v)} />
+              </Grid3>
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/consumption', () => ({
+                  department: formData.department, itemId: formData.itemId,
+                  quantityUsed: formData.quantityUsed, consumptionType: formData.consumptionType,
+                  patientReference: formData.patientReference, remarks: formData.remarks,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── EXPIRY ALERTS ────────────────────────────────────────────────────── */}
+      {tab === 'expiry' && (
+        <Section title="Expiry Management (Next 90 Days)">
+          <Table cols={['Item','Batch#','Expiry Date','Days Left','Qty Available','Status','Alert']}>
+            {expiryItems.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate)).map(b => {
+              const days = Math.ceil((new Date(b.expiryDate) - new Date()) / 86400000);
+              return (
+                <tr key={b.id} style={s.tr}>
+                  <td style={{ ...s.td, color:'#f9fafb' }}>{b.item?.itemName || '—'}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{b.batchNumber}</td>
+                  <td style={{ ...s.td, color: expiryColor(b.expiryDate), fontWeight:700 }}>{fmt(b.expiryDate)}</td>
+                  <td style={{ ...s.td, color: expiryColor(b.expiryDate), fontWeight:700 }}>
+                    {days < 0 ? 'EXPIRED' : `${days} days`}
+                  </td>
+                  <td style={s.td}>{b.quantityAvailable ?? 0}</td>
+                  <td style={s.td}><StatusBadge status={b.status} /></td>
+                  <td style={s.td}>
+                    <span style={{ background: days < 0 ? '#1a0a0a' : days <= 30 ? '#1a0a0a' : days <= 60 ? '#1a0a00' : '#1a0f00',
+                      color: days < 0 ? '#ef4444' : days <= 30 ? '#ef4444' : days <= 60 ? '#f97316' : '#f59e0b',
+                      padding:'2px 8px', borderRadius:8, fontSize:11, fontWeight:700 }}>
+                      {days < 0 ? '🔴 EXPIRED' : days <= 30 ? '🔴 30d Alert' : days <= 60 ? '🟠 60d Alert' : '🟡 90d Alert'}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+            {expiryItems.length === 0 && (
+              <tr><td colSpan={7} style={{ ...s.td, textAlign:'center', color:'#22c55e', padding:24 }}>✓ No items expiring within 90 days</td></tr>
+            )}
+          </Table>
+        </Section>
+      )}
+
+      {/* ── STOCK AUDIT ──────────────────────────────────────────────────────── */}
+      {tab === 'audit' && (
+        <Section title="Physical Stock Audit" onAdd={() => openForm({})}>
+          <Table cols={['Date','Item','System Qty','Physical Qty','Difference','Audited By','Status','Action']}>
+            {audits.map(a => (
+              <tr key={a.id} style={s.tr}>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(a.auditDate)}</td>
+                <td style={{ ...s.td, color:'#f9fafb' }}>{a.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, color:'#60a5fa' }}>{a.systemQuantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#34d399' }}>{a.physicalQuantity ?? 0}</td>
+                <td style={{ ...s.td, fontWeight:700,
+                  color: (a.difference ?? 0) === 0 ? '#22c55e' : (a.difference ?? 0) > 0 ? '#34d399' : '#ef4444' }}>
+                  {(a.difference ?? 0) > 0 ? '+' : ''}{a.difference ?? 0}
+                </td>
+                <td style={{ ...s.td, color:'#9ca3af' }}>{a.auditedBy || '—'}</td>
+                <td style={s.td}><StatusBadge status={a.status} /></td>
+                <td style={s.td}>
+                  {a.status === 'PENDING' && a.difference !== 0 && (
+                    <button style={{ ...s.btnSmall, background:'#0a2a0a', color:'#22c55e', border:'1px solid #22c55e44' }}
+                      onClick={async () => { await api.patch(`/inventory/audits/${a.id}/adjust`); load(); }}>
+                      Adjust Stock
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {showForm && (
+            <Modal title="New Stock Audit" onClose={closeForm}>
+              <Grid3>
+                <LabelSelect label="Item" value={formData.itemId || ''} onChange={v => {
+                  setF('itemId', v);
+                  const item = items.find(i => String(i.id) === String(v));
+                  if (item) setFormData(f => ({ ...f, itemId: v, systemQuantity: item.currentStock ?? 0 }));
+                }} options={items.map(i => ({ value: i.id, label: i.itemName }))} />
+                <LabelInput label="System Quantity" type="number" value={formData.systemQuantity ?? ''} onChange={v => setF('systemQuantity', v)} disabled />
+                <LabelInput label="Physical Quantity" type="number" value={formData.physicalQuantity ?? ''} onChange={v => setF('physicalQuantity', v)} required />
+              </Grid3>
+              <Grid3>
+                <LabelInput label="Audited By" value={formData.auditedBy || ''} onChange={v => setF('auditedBy', v)} />
+                <LabelInput label="Remarks" value={formData.remarks || ''} onChange={v => setF('remarks', v)} />
+                <div />
+              </Grid3>
+              <ModalActions saving={saving} onCancel={closeForm}
+                onSave={() => save('/inventory/audits', () => ({
+                  itemId: formData.itemId, systemQuantity: formData.systemQuantity,
+                  physicalQuantity: formData.physicalQuantity, auditedBy: formData.auditedBy, remarks: formData.remarks,
+                }))} />
+            </Modal>
+          )}
+        </Section>
+      )}
+
+      {/* ── REORDER ──────────────────────────────────────────────────────────── */}
+      {tab === 'reorder' && (
+        <Section title="Reorder Management">
+          <Table cols={['Item Code','Item Name','Category','Current Stock','Reorder Level','Suggested Qty','Action']}>
+            {reorderItems.map(item => {
+              const suggested = (item.maximumStock ?? (item.reorderLevel ?? 0) * 3) - (item.currentStock ?? 0);
+              return (
+                <tr key={item.id} style={s.tr}>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{item.itemCode}</td>
+                  <td style={{ ...s.td, color:'#f9fafb', fontWeight:600 }}>{item.itemName}</td>
+                  <td style={{ ...s.td, color:'#9ca3af' }}>{item.category || '—'}</td>
+                  <td style={{ ...s.td, color:'#ef4444', fontWeight:700 }}>{item.currentStock ?? 0}</td>
+                  <td style={{ ...s.td, color:'#f59e0b' }}>{item.reorderLevel ?? '—'}</td>
+                  <td style={{ ...s.td, color:'#22c55e', fontWeight:700 }}>{Math.max(0, suggested)}</td>
+                  <td style={s.td}>
+                    <button style={{ ...s.btnSmall, background:'#0a1e3a', color:'#60a5fa', border:'1px solid #60a5fa44' }}
+                      onClick={async () => {
+                        try {
+                          await api.post('/inventory/purchase-requisitions', {
+                            itemId: item.id, quantity: Math.max(1, suggested),
+                            department: 'Inventory', requestedBy: 'System', priority: 'HIGH',
+                            remarks: `Auto-generated reorder for ${item.itemName}`,
+                          });
+                          flash(`PR created for ${item.itemName}`);
+                          load();
+                        } catch { flash('Error creating PR'); }
+                      }}>Generate PR</button>
+                  </td>
+                </tr>
+              );
+            })}
+            {reorderItems.length === 0 && (
+              <tr><td colSpan={7} style={{ ...s.td, textAlign:'center', color:'#22c55e', padding:24 }}>✓ All stock levels are adequate</td></tr>
+            )}
+          </Table>
+        </Section>
+      )}
+
+      {/* ── REPORTS ──────────────────────────────────────────────────────────── */}
+      {tab === 'reports' && (
+        <Section title="Inventory Reports">
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16 }}>
+            {[
+              { title:'Stock Availability', icon:'📦', desc:`${items.length} items · ${items.filter(i=>i.currentStock>0).length} in stock`, color:'#3b82f6',
+                data: items, cols:['Item Code','Item Name','Category','UOM','Current Stock','Min','Max','Reorder Lvl','Status'],
+                row: i => [i.itemCode, i.itemName, i.category||'—', i.unitOfMeasure||'—', i.currentStock??0, i.minimumStock??'—', i.maximumStock??'—', i.reorderLevel??'—', i.status] },
+              { title:'Expiry Report', icon:'⏰', desc:`${expiryItems.length} batches expiring ≤90d`, color:'#f97316',
+                data: expiryItems, cols:['Item','Batch','Expiry Date','Days Left','Qty'],
+                row: b => [b.item?.itemName||'—', b.batchNumber, b.expiryDate, Math.ceil((new Date(b.expiryDate)-new Date())/86400000)+' days', b.quantityAvailable??0] },
+              { title:'Reorder Report', icon:'🔁', desc:`${reorderItems.length} items need reorder`, color:'#ef4444',
+                data: reorderItems, cols:['Item Code','Item Name','Current Stock','Reorder Level'],
+                row: i => [i.itemCode, i.itemName, i.currentStock??0, i.reorderLevel??'—'] },
+              { title:'GRN Report', icon:'📥', desc:`${grns.length} GRNs recorded`, color:'#22c55e',
+                data: grns, cols:['GRN#','Date','Vendor','Item','Received','Accepted','Rejected'],
+                row: g => [g.grnNumber, g.receivedDate, g.vendor?.vendorName||'—', g.item?.itemName||'—', g.receivedQuantity??0, g.acceptedQuantity??0, g.rejectedQuantity??0] },
+              { title:'Issue Report', icon:'📤', desc:`${issues.length} issues`, color:'#a78bfa',
+                data: issues, cols:['Issue#','Date','Department','Item','Qty','Issued By'],
+                row: i => [i.issueNumber, i.issueDate, i.department||'—', i.item?.itemName||'—', i.quantity??0, i.issuedBy||'—'] },
+              { title:'Consumption Report', icon:'📊', desc:`${consumption.length} records`, color:'#f59e0b',
+                data: consumption, cols:['Date','Department','Item','Qty Used','Type','Patient'],
+                row: c => [c.consumptionDate, c.department||'—', c.item?.itemName||'—', c.quantityUsed??0, c.consumptionType||'—', c.patientReference||'—'] },
+              { title:'Return Report', icon:'↩️', desc:`${returns.length} returns`, color:'#34d399',
+                data: returns, cols:['Return#','Date','Item','Batch','Qty','Reason'],
+                row: r => [r.returnNumber, r.returnDate, r.item?.itemName||'—', r.batchNumber||'—', r.quantity??0, r.reason||'—'] },
+              { title:'Audit Report', icon:'🔍', desc:`${audits.length} audits · ${audits.filter(a=>a.status==='ADJUSTED').length} adjusted`, color:'#60a5fa',
+                data: audits, cols:['Date','Item','System Qty','Physical Qty','Difference','Status'],
+                row: a => [a.auditDate, a.item?.itemName||'—', a.systemQuantity??0, a.physicalQuantity??0, a.difference??0, a.status] },
+            ].map(rpt => (
+              <div key={rpt.title} style={{ background:'#1f2937', borderRadius:10, padding:16, borderTop:`3px solid ${rpt.color}` }}>
+                <div style={{ fontSize:28, marginBottom:8 }}>{rpt.icon}</div>
+                <div style={{ color:'#f9fafb', fontWeight:700, fontSize:14, marginBottom:4 }}>{rpt.title}</div>
+                <div style={{ color:'#6b7280', fontSize:12, marginBottom:12 }}>{rpt.desc}</div>
+                <button onClick={() => {
+                  const csv = [rpt.cols.join(','), ...rpt.data.map(d => rpt.row(d).map(v => `"${v}"`).join(','))].join('\n');
+                  const blob = new Blob([csv], { type:'text/csv' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a'); a.href = url;
+                  a.download = `${rpt.title.replace(/ /g,'_')}.csv`; a.click();
+                  URL.revokeObjectURL(url);
+                }} style={{ background: rpt.color + '22', border:`1px solid ${rpt.color}55`, color: rpt.color,
+                  borderRadius:7, padding:'6px 14px', fontSize:12, cursor:'pointer', fontWeight:600, width:'100%' }}>
+                  ↓ Export CSV
+                </button>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+    </div>
+  );
+}
+
+// ── Sub-components ───────────────────────────────────────────────────────────
+
+function Section({ title, onAdd, children }) {
+  return (
+    <div>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
+        <h3 style={{ color:'#f9fafb', fontSize:16, fontWeight:700, margin:0 }}>{title}</h3>
+        {onAdd && <button onClick={onAdd} style={s.btnAdd}>+ Add New</button>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function SearchBar({ value, onChange, placeholder }) {
+  return (
+    <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+      style={{ background:'#1f2937', border:'1px solid #374151', borderRadius:8, color:'#f9fafb',
+        padding:'8px 14px', width:'100%', maxWidth:320, marginBottom:12, fontSize:13, outline:'none' }} />
+  );
+}
+
+function Table({ cols, children }) {
+  return (
+    <div style={{ overflowX:'auto', borderRadius:10, border:'1px solid #1f2937' }}>
+      <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
+        <thead>
+          <tr style={{ background:'#111827' }}>
+            {cols.map(c => <th key={c} style={{ padding:'10px 12px', textAlign:'left', color:'#6b7280',
+              fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5,
+              borderBottom:'1px solid #1f2937', whiteSpace:'nowrap' }}>{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function Modal({ title, onClose, children }) {
+  return (
+    <div style={{ position:'fixed', inset:0, background:'#000a', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}>
+      <div style={{ background:'#111827', borderRadius:14, width:'100%', maxWidth:760, maxHeight:'90vh',
+        overflowY:'auto', border:'1px solid #374151', padding:24 }}>
+        <div style={{ display:'flex', justifyContent:'space-between', marginBottom:20 }}>
+          <h3 style={{ color:'#f9fafb', margin:0, fontSize:16, fontWeight:700 }}>{title}</h3>
+          <button onClick={onClose} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:20 }}>✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Grid3({ children }) {
+  return <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12, marginBottom:12 }}>{children}</div>;
+}
+
+function LabelInput({ label, value, onChange, type = 'text', required, disabled }) {
+  return (
+    <div>
+      <label style={s.label}>{label}{required && <span style={{ color:'#ef4444' }}> *</span>}</label>
+      <input type={type} value={value ?? ''} onChange={e => onChange(e.target.value)} disabled={disabled}
+        step={type === 'number' ? 'any' : undefined}
+        style={{ ...s.input, opacity: disabled ? 0.5 : 1 }} />
+    </div>
+  );
+}
+
+function LabelSelect({ label, value, onChange, options }) {
+  return (
+    <div>
+      <label style={s.label}>{label}</label>
+      <select value={value ?? ''} onChange={e => onChange(e.target.value)} style={s.input}>
+        <option value="">-- Select --</option>
+        {options.map(o => typeof o === 'string'
+          ? <option key={o} value={o}>{o}</option>
+          : <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function ModalActions({ saving, onCancel, onSave }) {
+  return (
+    <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:20, paddingTop:16, borderTop:'1px solid #1f2937' }}>
+      <button onClick={onCancel} style={s.btnCancel}>Cancel</button>
+      <button onClick={onSave} disabled={saving} style={s.btnSave}>{saving ? 'Saving...' : 'Save'}</button>
+    </div>
+  );
+}
+
+function StatusBadge({ status }) {
+  const m = {
+    ACTIVE:    { bg:'#0a2a0a', color:'#22c55e' },
+    INACTIVE:  { bg:'#1f2937', color:'#6b7280' },
+    DISCONTINUED: { bg:'#1a0a0a', color:'#ef4444' },
+    PENDING:   { bg:'#1a1000', color:'#f59e0b' },
+    APPROVED:  { bg:'#0a2a0a', color:'#22c55e' },
+    REJECTED:  { bg:'#1a0a0a', color:'#ef4444' },
+    ORDERED:   { bg:'#0a1e3a', color:'#60a5fa' },
+    SENT:      { bg:'#0a1e3a', color:'#60a5fa' },
+    RECEIVED:  { bg:'#0a2a0a', color:'#34d399' },
+    CANCELLED: { bg:'#1a0a0a', color:'#f87171' },
+    ACCEPTED:  { bg:'#0a2a0a', color:'#34d399' },
+    ISSUED:    { bg:'#1e0a3a', color:'#a78bfa' },
+    COMPLETED: { bg:'#0a2a0a', color:'#22c55e' },
+    RETURNED:  { bg:'#1a1000', color:'#f59e0b' },
+    ADJUSTED:  { bg:'#0a2a0a', color:'#22c55e' },
+    EXPIRED:   { bg:'#1a0a0a', color:'#ef4444' },
+    EXHAUSTED: { bg:'#1f2937', color:'#6b7280' },
+  }[status] || { bg:'#1f2937', color:'#9ca3af' };
+  return <span style={{ background:m.bg, color:m.color, padding:'2px 8px', borderRadius:20, fontSize:11, fontWeight:700 }}>{status}</span>;
+}
+
+function PriorityBadge({ p }) {
+  const c = { LOW:'#6b7280', NORMAL:'#60a5fa', HIGH:'#f59e0b', URGENT:'#ef4444' }[p] || '#6b7280';
+  return <span style={{ background: c + '22', color: c, padding:'2px 8px', borderRadius:8, fontSize:11, fontWeight:700 }}>{p}</span>;
+}
+
+const s = {
+  page:       { padding:24 },
+  header:     { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20 },
+  title:      { color:'#f9fafb', fontSize:22, fontWeight:700, margin:'0 0 4px' },
+  sub:        { color:'#9ca3af', fontSize:14, margin:0 },
+  btnRefresh: { background:'#1f2937', border:'1px solid #374151', color:'#f9fafb', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
+  tabBar:     { display:'flex', gap:4, borderBottom:'1px solid #1f2937', marginBottom:16, overflowX:'auto', flexWrap:'nowrap' },
+  tabBtn:     { background:'none', border:'none', padding:'10px 14px', cursor:'pointer', fontSize:13, fontWeight:600, whiteSpace:'nowrap', transition:'color .15s' },
+  tr:         { borderBottom:'1px solid #111827' },
+  td:         { padding:'10px 12px', color:'#d1d5db', verticalAlign:'middle' },
+  btnEdit:    { background:'#1f2937', border:'1px solid #374151', color:'#9ca3af', padding:'4px 12px', borderRadius:6, cursor:'pointer', fontSize:12 },
+  btnAdd:     { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
+  btnSmall:   { padding:'3px 10px', borderRadius:6, cursor:'pointer', fontSize:11, fontWeight:600 },
+  btnCancel:  { background:'#374151', border:'none', color:'#f9fafb', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14 },
+  btnSave:    { background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
+  label:      { display:'block', color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 },
+  input:      { background:'#1f2937', border:'1px solid #374151', borderRadius:7, color:'#f9fafb', fontSize:13, padding:'8px 10px', width:'100%', outline:'none', boxSizing:'border-box' },
+};

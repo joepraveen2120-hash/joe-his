@@ -88,6 +88,16 @@ public class VitalsController {
         if (body.get("allergies") != null) v.setAllergies(body.get("allergies").toString());
         if (body.get("riskAssessment") != null) v.setRiskAssessment(body.get("riskAssessment").toString());
 
+        // Extended clinical history
+        if (body.get("symptomDuration") != null) v.setSymptomDuration(body.get("symptomDuration").toString());
+        if (body.get("symptomOnset") != null) v.setSymptomOnset(body.get("symptomOnset").toString());
+        if (body.get("associatedSymptoms") != null) v.setAssociatedSymptoms(body.get("associatedSymptoms").toString());
+        if (body.get("pastMedicalHistory") != null) v.setPastMedicalHistory(body.get("pastMedicalHistory").toString());
+        if (body.get("currentMedications") != null) v.setCurrentMedications(body.get("currentMedications").toString());
+        if (body.get("smokingStatus") != null) v.setSmokingStatus(body.get("smokingStatus").toString());
+        if (body.get("alcoholUse") != null) v.setAlcoholUse(body.get("alcoholUse").toString());
+        if (body.get("familyHistory") != null) v.setFamilyHistory(body.get("familyHistory").toString());
+
         return ResponseEntity.ok(vitalsRepo.save(v));
     }
 

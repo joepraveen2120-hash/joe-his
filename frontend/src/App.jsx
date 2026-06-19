@@ -31,6 +31,7 @@ import Wards from './pages/master/ward/Wards';
 import Payers from './pages/master/payer/Payers';
 import InsurancePlans from './pages/master/insurance/InsurancePlans';
 import PharmacyMaster from './pages/pharmacy/Pharmacy';
+import Inventory from './pages/inventory/Inventory';
 
 function Guard({ perm, children }) {
   const { hasPermission } = useAuth();
@@ -80,6 +81,7 @@ function App() {
           <Route path="/master/payers"          element={<Guard perm="MASTERS_VIEW"><Payers /></Guard>} />
           <Route path="/master/insurance-plans" element={<Guard perm="MASTERS_VIEW"><InsurancePlans /></Guard>} />
           <Route path="/master/pharmacy"        element={<Guard perm="MASTERS_VIEW"><PharmacyMaster /></Guard>} />
+          <Route path="/inventory"              element={<Guard perm="MASTERS_VIEW"><Inventory /></Guard>} />
 
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>

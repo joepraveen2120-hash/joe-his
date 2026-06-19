@@ -12,7 +12,7 @@ const TABS = [
 const empty = () => ({
   subjective: '', pastMedicalHistory: '', familyHistory: '', surgicalHistory: '',
   objective: '', assessment: '', icd10Code: '', diagnosisDescription: '',
-  plan: '', prescription: '', advice: '', followUpDate: '',
+  plan: '', prescription: '', treatmentPlan: '', advice: '', followUpDate: '',
 });
 
 export default function OPD() {
@@ -31,6 +31,11 @@ export default function OPD() {
   const [saved, setSaved]       = useState(false);
   const [isDraft, setIsDraft]   = useState(true);
   const [filter, setFilter]     = useState('IN_PROGRESS');
+  const [aiSuggest, setAiSuggest] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError]   = useState('');
+  const [medicines, setMedicines] = useState([]);
+  const [rxRows, setRxRows]     = useState([]);  // structured prescription rows
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
@@ -43,6 +48,10 @@ export default function OPD() {
 
   useEffect(() => { loadQueue(); }, [loadQueue]);
 
+  useEffect(() => {
+    api.get('/medicines/active').then(r => setMedicines(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+  }, []);
+
   const openConsult = async (appt) => {
     setSelected(appt);
     setForm(empty());
@@ -50,6 +59,9 @@ export default function OPD() {
     setHistory([]);
     setSaved(false);
     setTab('history');
+    setAiSuggest(null);
+    setAiError('');
+    setRxRows([]);
 
     // Load in parallel: existing consultation, latest vitals, patient history
     const [consultRes, vitalsRes, historyRes] = await Promise.allSettled([
@@ -71,10 +83,15 @@ export default function OPD() {
         diagnosisDescription:c.diagnosisDescription || '',
         plan:                c.plan                 || '',
         prescription:        c.prescription         || '',
+        treatmentPlan:       c.treatmentPlan        || '',
         advice:              c.advice               || '',
         followUpDate:        c.followUpDate         || '',
       });
       setIsDraft(c.status === 'DRAFT');
+      // Restore structured prescription rows if saved as JSON
+      if (c.prescription) {
+        try { setRxRows(JSON.parse(c.prescription)); } catch { setRxRows([]); }
+      }
     }
 
     if (vitalsRes.status === 'fulfilled') setVitals(vitalsRes.value.data);
@@ -91,6 +108,7 @@ export default function OPD() {
     try {
       await api.post('/consultations', {
         ...form,
+        prescription:  JSON.stringify(rxRows),
         patientId:     selected.patient.id,
         appointmentId: selected.id,
         status,
@@ -104,6 +122,116 @@ export default function OPD() {
     } catch (e) {
       alert('Save failed: ' + (e.response?.data || e.message));
     } finally { setSaving(false); }
+  };
+
+  const getAISuggestion = async () => {
+    if (!selected) return;
+    setAiLoading(true);
+    setAiError('');
+    setAiSuggest(null);
+    const p = selected.patient;
+    const age = p.dateOfBirth
+      ? Math.floor((Date.now() - new Date(p.dateOfBirth)) / 31557600000) : '?';
+
+    const prompt = `You are a clinical decision support AI assisting a doctor in an OPD consultation. Analyze the following patient data and provide structured suggestions.
+
+PATIENT:
+- Age: ${age} years, Gender: ${p.gender || '?'}, Blood Group: ${p.bloodGroup || '?'}
+
+VITALS:
+- Temperature: ${vitals?.temperature ? vitals.temperature + '°C' : 'N/A'}
+- Pulse Rate: ${vitals?.pulseRate ? vitals.pulseRate + ' bpm' : 'N/A'}
+- Blood Pressure: ${vitals?.bloodPressure || 'N/A'}
+- SpO2: ${vitals?.spo2 ? vitals.spo2 + '%' : 'N/A'}
+- Respiration Rate: ${vitals?.respirationRate ? vitals.respirationRate + '/min' : 'N/A'}
+- Blood Sugar: ${vitals?.bloodSugar ? vitals.bloodSugar + ' mg/dL' : 'N/A'}
+- BMI: ${vitals?.bmi || 'N/A'}
+- Pain Score: ${vitals?.painScore != null ? vitals.painScore + '/10' : 'N/A'}
+- Risk Assessment: ${vitals?.riskAssessment || 'N/A'}
+
+PRESENTING COMPLAINT:
+- Chief Complaint: ${vitals?.chiefComplaint || form.subjective || 'Not provided'}
+- Symptom Duration: ${vitals?.symptomDuration || 'Not recorded'}
+- Onset: ${vitals?.symptomOnset || 'Not recorded'}
+- Associated Symptoms: ${vitals?.associatedSymptoms || 'None reported'}
+
+ALLERGIES: ${vitals?.allergies || 'None known'}
+
+HISTORY:
+- Past Medical History: ${vitals?.pastMedicalHistory || form.pastMedicalHistory || 'None'}
+- Current Medications: ${vitals?.currentMedications || 'None'}
+- Family History: ${vitals?.familyHistory || form.familyHistory || 'None'}
+- Surgical History: ${form.surgicalHistory || 'None'}
+- Smoking: ${vitals?.smokingStatus || 'Not recorded'}
+- Alcohol: ${vitals?.alcoholUse || 'Not recorded'}
+
+EXAMINATION FINDINGS:
+- General Examination: ${form.objective || 'Not recorded'}
+- Systemic Findings: ${form.assessment || 'Not recorded'}
+
+PREVIOUS DIAGNOSES: ${history.slice(0, 3).map(h => h.diagnosisDescription).filter(Boolean).join('; ') || 'None'}
+
+IMPORTANT INSTRUCTIONS:
+- Always provide your best clinical assessment based on available data — never return "Incomplete data" as a diagnosis.
+- Use the vitals and any available information to give a probable diagnosis. If data is limited, state the most likely cause given the abnormal findings.
+- Every field in the JSON MUST be filled. "differentials" must have at least 2 entries. "prescription" must suggest at least one medication relevant to the likely diagnosis.
+- Respond ONLY with the JSON object below — no markdown, no explanation, no text outside the JSON.
+
+{
+  "primaryDiagnosis": "Most likely diagnosis based on all available data",
+  "icd10Code": "ICD-10 code e.g. J06.9",
+  "differentials": ["Second most likely diagnosis", "Third possibility", "Fourth possibility"],
+  "urgency": "ROUTINE or URGENT or EMERGENCY",
+  "recommendedTests": ["Specific test 1", "Specific test 2", "Specific test 3"],
+  "prescription": "Tab. MedicineName DoseMg - N tablet(s) FREQUENCY x DURATION\\nTab. NextMedicine DoseMg - N tablet(s) FREQUENCY x DURATION",
+  "treatmentPlan": "Specific treatment plan with procedures and follow-up",
+  "advice": "Specific patient advice and lifestyle instructions",
+  "redFlags": ["Specific warning sign 1", "Specific warning sign 2"]
+}`;
+
+    try {
+      const { data } = await api.post('/ai/suggest', { prompt });
+      const text = data.text || '';
+      console.log('AI raw response:', text);
+      const json = JSON.parse(text);
+      setAiSuggest(json);
+    } catch (e) {
+      setAiError(e.message || 'AI request failed');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const applyAISuggestion = () => {
+    if (!aiSuggest) return;
+    // Parse AI prescription text into structured rows
+    if (aiSuggest.prescription) {
+      const lines = aiSuggest.prescription.split('\n').filter(l => l.trim());
+      const newRows = lines.map(line => {
+        // Try to match "Tab. DrugName Dose - Qty frequency × duration"
+        const m = line.match(/^(?:Tab\.|Cap\.|Syr\.|Inj\.|Oint\.|Drop[s]?\.?)?\s*(.+?)\s+(\d+\s*mg[\w/]*|\d+\s*mcg[\w/]*|\d+\s*ml[\w/]*|\d+\s*IU[\w/]*)?\s*[-–]\s*(.+?)\s*([\w\s]+)\s*[×x]\s*(.+)$/i);
+        if (m) {
+          return { drugName: m[1].trim(), strength: m[2] || '', quantity: m[3]?.trim() || '', directions: `${m[4]?.trim() || ''} × ${m[5]?.trim() || ''}`, indication: aiSuggest.primaryDiagnosis || '' };
+        }
+        return { drugName: line, strength: '', quantity: '', directions: '', indication: aiSuggest.primaryDiagnosis || '' };
+      });
+      setRxRows(prev => [...prev, ...newRows]);
+    }
+    setForm(f => ({
+      ...f,
+      icd10Code:           aiSuggest.icd10Code          || f.icd10Code,
+      diagnosisDescription:aiSuggest.primaryDiagnosis   || f.diagnosisDescription,
+      plan:                [
+        aiSuggest.primaryDiagnosis ? `Primary: ${aiSuggest.primaryDiagnosis}` : '',
+        aiSuggest.differentials?.length ? `Differentials: ${aiSuggest.differentials.join(', ')}` : '',
+        aiSuggest.redFlags?.length ? `⚠ Watch for: ${aiSuggest.redFlags.join(', ')}` : '',
+      ].filter(Boolean).join('\n') || f.plan,
+      treatmentPlan:       [
+        aiSuggest.treatmentPlan || '',
+        aiSuggest.recommendedTests?.length ? `Tests: ${aiSuggest.recommendedTests.join(', ')}` : '',
+      ].filter(Boolean).join('\n') || f.treatmentPlan,
+      advice:              aiSuggest.advice              || f.advice,
+    }));
   };
 
   const stats = {
@@ -266,6 +394,97 @@ export default function OPD() {
           {/* DIAGNOSIS TAB */}
           {tab === 'diagnosis' && (
             <div style={s.singleCol}>
+
+              {/* ── AI Assist panel ── */}
+              <div style={{ background:'#0f172a', border:'1px solid #1e3a5f', borderRadius:12, padding:16, marginBottom:16 }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: aiSuggest || aiLoading || aiError ? 12 : 0 }}>
+                  <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                    <span style={{ fontSize:16 }}>✦</span>
+                    <span style={{ color:'#93c5fd', fontWeight:700, fontSize:13 }}>AI Clinical Assist</span>
+                    <span style={{ color:'#334155', fontSize:10 }}>powered by Claude</span>
+                  </div>
+                  <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                    {aiSuggest && (
+                      <button onClick={applyAISuggestion} style={{ background:'#22c55e22', border:'1px solid #22c55e66', color:'#22c55e', borderRadius:8, padding:'4px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                        ✓ Apply to Form
+                      </button>
+                    )}
+                    <button onClick={getAISuggestion} disabled={aiLoading}
+                      style={{ background: aiLoading ? '#1e3a5f' : '#1d4ed8', border:'none', color:'#fff', borderRadius:8, padding:'6px 18px', fontSize:12, cursor: aiLoading ? 'wait' : 'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
+                      {aiLoading ? (
+                        <><span style={{ display:'inline-block', width:10, height:10, border:'2px solid #93c5fd', borderTopColor:'transparent', borderRadius:'50%', animation:'spin 0.8s linear infinite' }} /> Analyzing...</>
+                      ) : '✦ Get AI Suggestion'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Spinner keyframe */}
+                <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+
+                {aiError && (
+                  <div style={{ color:'#f87171', fontSize:12, background:'#1a0a0a', borderRadius:8, padding:'8px 12px' }}>
+                    ⚠ {aiError}
+                  </div>
+                )}
+
+                {aiSuggest && (
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+                    {/* Left column */}
+                    <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                      <AIBlock title="Primary Diagnosis" color="#60a5fa">
+                        <div style={{ fontWeight:700, color:'#e2e8f0', fontSize:13 }}>{aiSuggest.primaryDiagnosis}</div>
+                        <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>ICD-10: {aiSuggest.icd10Code}</div>
+                        {aiSuggest.urgency && (
+                          <span style={{ display:'inline-block', marginTop:6, fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:6,
+                            background: aiSuggest.urgency === 'EMERGENCY' ? '#ef444433' : aiSuggest.urgency === 'URGENT' ? '#f5900033' : '#22c55e22',
+                            color:       aiSuggest.urgency === 'EMERGENCY' ? '#f87171'  : aiSuggest.urgency === 'URGENT' ? '#fb923c'  : '#4ade80' }}>
+                            {aiSuggest.urgency}
+                          </span>
+                        )}
+                      </AIBlock>
+
+                      <AIBlock title="Differential Diagnoses" color="#a78bfa">
+                        {aiSuggest.differentials?.map((d, i) => (
+                          <div key={i} style={{ color:'#cbd5e1', fontSize:12, padding:'2px 0' }}>• {d}</div>
+                        ))}
+                      </AIBlock>
+
+                      <AIBlock title="Recommended Tests" color="#fbbf24">
+                        {aiSuggest.recommendedTests?.map((t, i) => (
+                          <div key={i} style={{ color:'#cbd5e1', fontSize:12, padding:'2px 0' }}>• {t}</div>
+                        ))}
+                      </AIBlock>
+
+                      {aiSuggest.redFlags?.length > 0 && (
+                        <AIBlock title="⚠ Red Flags to Watch" color="#ef4444">
+                          {aiSuggest.redFlags.map((r, i) => (
+                            <div key={i} style={{ color:'#fca5a5', fontSize:12, padding:'2px 0' }}>• {r}</div>
+                          ))}
+                        </AIBlock>
+                      )}
+                    </div>
+
+                    {/* Right column */}
+                    <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                      <AIBlock title="Prescription" color="#34d399">
+                        <pre style={{ color:'#a7f3d0', fontSize:11, whiteSpace:'pre-wrap', fontFamily:'monospace', margin:0 }}>
+                          {aiSuggest.prescription}
+                        </pre>
+                      </AIBlock>
+
+                      <AIBlock title="Treatment Plan" color="#38bdf8">
+                        <div style={{ color:'#bae6fd', fontSize:12, whiteSpace:'pre-wrap' }}>{aiSuggest.treatmentPlan}</div>
+                      </AIBlock>
+
+                      <AIBlock title="Advice to Patient" color="#f472b6">
+                        <div style={{ color:'#fbcfe8', fontSize:12, whiteSpace:'pre-wrap' }}>{aiSuggest.advice}</div>
+                      </AIBlock>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Manual fields */}
               <div style={s.row2}>
                 <Field label="ICD-10 Code" value={form.icd10Code} onChange={v => set('icd10Code', v)}
                   placeholder="e.g. J06.9" />
@@ -280,8 +499,11 @@ export default function OPD() {
           {/* TREATMENT TAB */}
           {tab === 'treatment' && (
             <div style={s.singleCol}>
-              <TArea label="Prescription" value={form.prescription} onChange={v => set('prescription', v)} rows={7}
-                placeholder={`Tab. Paracetamol 500mg - 1 tablet TID × 5 days\nSyr. Amoxicillin 250mg/5ml - 10ml BD × 7 days\n...`} />
+              <PrescriptionTable
+                rows={rxRows}
+                onChange={setRxRows}
+                medicines={medicines}
+              />
               <TArea label="Treatment Plan / Procedures Advised" value={form.treatmentPlan}
                 onChange={v => set('treatmentPlan', v)} rows={4}
                 placeholder="Lab tests ordered, radiology, procedures, referrals..." />
@@ -393,6 +615,173 @@ function TArea({ label, value, onChange, rows, placeholder }) {
   );
 }
 
+// ── Prescription Table ──────────────────────────────────────────────────────
+const EMPTY_ROW = () => ({ drugName:'', strength:'', quantity:'', directions:'', indication:'' });
+
+const FREQ_OPTIONS = ['Once daily (OD)','Twice daily (BD)','Three times daily (TID)','Four times daily (QID)',
+  'Every 6 hours (Q6H)','Every 8 hours (Q8H)','Every 12 hours (Q12H)','At bedtime (HS)','As needed (SOS/PRN)',
+  'Before meals (AC)','After meals (PC)','Stat (immediately)'];
+
+const DUR_OPTIONS = ['1 day','2 days','3 days','5 days','7 days','10 days','14 days','1 month','2 months','3 months','Ongoing','Till review'];
+
+function PrescriptionTable({ rows, onChange, medicines }) {
+  const [drugSearch, setDrugSearch] = useState({});   // rowIndex -> search text
+  const [drugOpen, setDrugOpen]   = useState(null);   // rowIndex with open dropdown
+
+  const addRow = () => onChange([...rows, EMPTY_ROW()]);
+  const removeRow = (i) => onChange(rows.filter((_, idx) => idx !== i));
+  const setCell = (i, key, val) => {
+    const next = rows.map((r, idx) => idx === i ? { ...r, [key]: val } : r);
+    onChange(next);
+  };
+
+  const pickDrug = (i, med) => {
+    const next = rows.map((r, idx) => idx === i
+      ? { ...r, drugName: med.medicineName, strength: med.strength || '' }
+      : r);
+    onChange(next);
+    setDrugSearch(d => ({ ...d, [i]: '' }));
+    setDrugOpen(null);
+  };
+
+  const filteredMeds = (i) => {
+    const q = (drugSearch[i] || '').toLowerCase();
+    if (!q) return [];
+    return medicines.filter(m =>
+      m.medicineName?.toLowerCase().includes(q) ||
+      m.genericName?.toLowerCase().includes(q)
+    ).slice(0, 10);
+  };
+
+  const th = { background:'#111827', color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase',
+    letterSpacing:0.5, padding:'8px 10px', textAlign:'left', borderBottom:'1px solid #1f2937', whiteSpace:'nowrap' };
+  const td = { padding:'6px 4px', verticalAlign:'top', borderBottom:'1px solid #1a2030' };
+  const inp = { background:'#0d1117', border:'1px solid #1f2937', borderRadius:6, color:'#e5e7eb',
+    fontSize:12, padding:'5px 8px', width:'100%', outline:'none' };
+  const sel = { ...inp, cursor:'pointer' };
+
+  return (
+    <div style={{ marginBottom:16 }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
+        <label style={s.label}>Prescription</label>
+        <button onClick={addRow} style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:7,
+          padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>+ Add Drug</button>
+      </div>
+
+      {rows.length === 0 ? (
+        <div style={{ background:'#0d1117', border:'1px dashed #1f2937', borderRadius:8, padding:'24px',
+          textAlign:'center', color:'#374151', fontSize:13 }}>
+          No drugs added. Click <strong style={{ color:'#3b82f6' }}>+ Add Drug</strong> or use <strong style={{ color:'#a78bfa' }}>✦ AI Suggest</strong> in Diagnosis tab.
+        </div>
+      ) : (
+        <div style={{ overflowX:'auto', borderRadius:10, border:'1px solid #1f2937' }}>
+          <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
+            <thead>
+              <tr>
+                <th style={{ ...th, width:30 }}>#</th>
+                <th style={{ ...th, width:'22%' }}>Drug Name <span style={{ color:'#374151', fontWeight:400 }}>(from inventory)</span></th>
+                <th style={{ ...th, width:'10%' }}>Strength</th>
+                <th style={{ ...th, width:'10%' }}>Quantity</th>
+                <th style={{ ...th, width:'16%' }}>Frequency</th>
+                <th style={{ ...th, width:'12%' }}>Duration</th>
+                <th style={{ ...th, width:'22%' }}>Indication / Intended Use</th>
+                <th style={{ ...th, width:36 }}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={i} style={{ background: i % 2 === 0 ? '#0a0f1a' : '#0d1117' }}>
+                  <td style={{ ...td, color:'#4b5563', textAlign:'center', paddingLeft:8 }}>{i + 1}</td>
+
+                  {/* Drug Name with inventory search */}
+                  <td style={{ ...td, position:'relative', minWidth:160 }}>
+                    <input style={{ ...inp, color: row.drugName ? '#e5e7eb' : '#6b7280' }}
+                      value={drugOpen === i ? (drugSearch[i] ?? row.drugName) : row.drugName}
+                      placeholder="Search inventory..."
+                      onFocus={() => { setDrugOpen(i); setDrugSearch(d => ({ ...d, [i]: '' })); }}
+                      onChange={e => { setDrugSearch(d => ({ ...d, [i]: e.target.value })); setDrugOpen(i); }}
+                      onBlur={() => setTimeout(() => setDrugOpen(null), 150)}
+                    />
+                    {drugOpen === i && filteredMeds(i).length > 0 && (
+                      <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999,
+                        background:'#111827', border:'1px solid #374151', borderRadius:6, boxShadow:'0 8px 24px #000a',
+                        maxHeight:200, overflowY:'auto' }}>
+                        {filteredMeds(i).map(med => (
+                          <div key={med.id}
+                            onMouseDown={() => pickDrug(i, med)}
+                            style={{ padding:'8px 10px', cursor:'pointer', borderBottom:'1px solid #1f2937' }}
+                            onMouseEnter={e => e.currentTarget.style.background='#1f2937'}
+                            onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+                            <div style={{ color:'#e5e7eb', fontWeight:600 }}>{med.medicineName}</div>
+                            <div style={{ color:'#6b7280', fontSize:10 }}>
+                              {med.genericName && <span>{med.genericName} · </span>}
+                              {med.dosageForm && <span>{med.dosageForm} · </span>}
+                              <span style={{ color: med.stock > 10 ? '#22c55e' : '#ef4444' }}>Stock: {med.stock ?? '?'}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </td>
+
+                  {/* Strength */}
+                  <td style={td}>
+                    <input style={inp} value={row.strength} placeholder="e.g. 500mg"
+                      onChange={e => setCell(i, 'strength', e.target.value)} />
+                  </td>
+
+                  {/* Quantity */}
+                  <td style={td}>
+                    <input style={inp} value={row.quantity} placeholder="e.g. 1 tab"
+                      onChange={e => setCell(i, 'quantity', e.target.value)} />
+                  </td>
+
+                  {/* Frequency */}
+                  <td style={td}>
+                    <select style={sel} value={row.directions?.split(' | ')[0] || ''}
+                      onChange={e => {
+                        const dur = row.directions?.split(' | ')[1] || '';
+                        setCell(i, 'directions', e.target.value + (dur ? ' | ' + dur : ''));
+                      }}>
+                      <option value="">-- Frequency --</option>
+                      {FREQ_OPTIONS.map(f => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                  </td>
+
+                  {/* Duration */}
+                  <td style={td}>
+                    <select style={sel} value={row.directions?.split(' | ')[1] || ''}
+                      onChange={e => {
+                        const freq = row.directions?.split(' | ')[0] || '';
+                        setCell(i, 'directions', (freq ? freq + ' | ' : '') + e.target.value);
+                      }}>
+                      <option value="">-- Duration --</option>
+                      {DUR_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                  </td>
+
+                  {/* Indication */}
+                  <td style={td}>
+                    <input style={inp} value={row.indication} placeholder="e.g. For fever / pain"
+                      onChange={e => setCell(i, 'indication', e.target.value)} />
+                  </td>
+
+                  {/* Delete */}
+                  <td style={{ ...td, textAlign:'center' }}>
+                    <button onClick={() => removeRow(i)}
+                      style={{ background:'#1a0a0a', border:'1px solid #3a1a1a', color:'#ef4444',
+                        borderRadius:5, padding:'4px 8px', cursor:'pointer', fontSize:13 }}>✕</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Field({ label, value, onChange, placeholder, type = 'text' }) {
   return (
     <div style={{ marginBottom: 16 }}>
@@ -418,6 +807,15 @@ function VChip({ label, val, warn }) {
       <span style={{ color:'#6b7280', marginRight:4 }}>{label}:</span>{val}
       {warn && ' ⚠'}
     </span>
+  );
+}
+
+function AIBlock({ title, color, children }) {
+  return (
+    <div style={{ background:'#0a1628', border:`1px solid ${color}33`, borderRadius:8, padding:'10px 12px' }}>
+      <div style={{ color, fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:6 }}>{title}</div>
+      {children}
+    </div>
   );
 }
 
