@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -21,6 +21,15 @@ const PRIORITY_STYLE = {
   EMERGENCY: { bg:'rgba(239,68,68,.25)',   color:'#ef4444' },
 };
 
+// Department → color mapping for avatar circles
+const DEPT_COLORS = [
+  '#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444',
+  '#06b6d4','#ec4899','#84cc16','#f97316','#6366f1',
+];
+function deptColor(deptId) {
+  if (!deptId) return '#6b7280';
+  return DEPT_COLORS[Number(deptId) % DEPT_COLORS.length];
+}
 
 const emptyForm = {
   doctorId:'', departmentId:'',
@@ -28,6 +37,74 @@ const emptyForm = {
   patientMrn:'', visitType:'OPD', priority:'NORMAL',
   reasonForVisit:'', remarks:'',
 };
+
+// Build 7 ISO date strings starting from Monday of the week containing `date`
+function getWeekDates(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const day = d.getDay(); // 0=Sun
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - (day === 0 ? 6 : day - 1));
+  return Array.from({ length: 7 }, (_, i) => {
+    const x = new Date(monday);
+    x.setDate(monday.getDate() + i);
+    return x.toISOString().split('T')[0];
+  });
+}
+
+// Format ISO date → "Thursday, 19 Jun 2026"
+function fmtLongDate(dateStr) {
+  if (!dateStr) return '';
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-GB', {
+    weekday:'long', day:'2-digit', month:'short', year:'numeric'
+  });
+}
+
+// Format ISO date → "Mon 19"
+function fmtShortDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  const wd = d.toLocaleDateString('en-GB', { weekday:'short' });
+  return `${wd} ${d.getDate()}`;
+}
+
+// "08:30" → pixel offset from top of grid (grid starts at 08:00, each 30min = 48px)
+function timeToOffset(timeStr) {
+  if (!timeStr) return 0;
+  const [h, m] = timeStr.split(':').map(Number);
+  return ((h - 8) * 60 + m) / 30 * 48;
+}
+
+// Duration in minutes → pixel height
+function durationToHeight(mins) {
+  return (mins / 30) * 48;
+}
+
+// Tooltip popover for booked slots
+function SlotTooltip({ appt, onClose }) {
+  const ss = STATUS_STYLE[appt.status] || {};
+  return (
+    <div style={{
+      position:'fixed', zIndex:9999, background:'#1f2937', border:'1px solid #374151',
+      borderRadius:10, padding:'12px 16px', boxShadow:'0 8px 32px rgba(0,0,0,.5)',
+      minWidth:200, maxWidth:260,
+    }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
+        <span style={{ color:'#f9fafb', fontWeight:700, fontSize:13 }}>
+          {appt.patient?.firstName} {appt.patient?.lastName}
+        </span>
+        <button onClick={onClose} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:16, lineHeight:1 }}>×</button>
+      </div>
+      <div style={{ color:'#9ca3af', fontSize:12, marginBottom:6 }}>{appt.patient?.mrn}</div>
+      <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+        <span style={{ padding:'2px 8px', borderRadius:10, fontSize:11, fontWeight:600, background:ss.bg, color:ss.color }}>
+          {appt.status?.replace(/_/g,' ')}
+        </span>
+        <span style={{ color:'#6b7280', fontSize:11 }}>{appt.appointmentTime}</span>
+      </div>
+      {appt.visitType && <div style={{ color:'#6b7280', fontSize:11, marginTop:6 }}>{appt.visitType}</div>}
+    </div>
+  );
+}
 
 export default function Appointments() {
   const { hasPermission } = useAuth();
@@ -62,8 +139,29 @@ export default function Appointments() {
   const [error, setError]          = useState('');
   const [bookedAppt, setBookedAppt] = useState(null);   // confirmation
 
+  // Calendar / Teams-style state
+  const [calDate, setCalDate]         = useState(today());
+  const [weekDates, setWeekDates]     = useState(() => getWeekDates(today()));
+  const [deptFilter, setDeptFilter]   = useState('');
+  const [tooltip, setTooltip]         = useState(null); // { appt, x, y }
+  const [hoveredSlot, setHoveredSlot] = useState(null); // slot.time string
+  const gridRef = useRef(null);
+
   useEffect(() => { loadDoctors(); loadDepts(); }, []);
   useEffect(() => { loadAppts(); }, [dateFilter]);
+
+  // When doctor or calDate changes in book view, reload slots + appts
+  useEffect(() => {
+    if (view === 'book' && form.doctorId) {
+      loadSlots(form.doctorId, calDate);
+      loadDoctorAppts(form.doctorId);
+    }
+  }, [form.doctorId, calDate, view]);
+
+  // Keep weekDates in sync with calDate
+  useEffect(() => {
+    setWeekDates(getWeekDates(calDate));
+  }, [calDate]);
 
   function today() { return new Date().toISOString().split('T')[0]; }
 
@@ -130,9 +228,13 @@ export default function Appointments() {
 
   function startBook() {
     if (!canCreate) return;
+    const t = today();
     setForm(emptyForm); setStep(0); setSelDoctor(null);
     setPatientInfo(null); setMrnLookup(''); setMrnError('');
-    setSlots([]); setError(''); setBookedAppt(null); setDoctorAppts([]); setView('book');
+    setSlots([]); setError(''); setBookedAppt(null); setDoctorAppts([]);
+    setCalDate(t); setWeekDates(getWeekDates(t));
+    setDeptFilter(''); setTooltip(null); setHoveredSlot(null);
+    setView('book');
   }
 
   function fmt12(timeStr) {
@@ -225,341 +327,483 @@ export default function Appointments() {
   }
 
   // ════════════════════════════════════════════════════════════
-  // BOOKING WIZARD
+  // BOOKING WIZARD — Teams/Outlook-style calendar UI
   // ════════════════════════════════════════════════════════════
   if (view === 'book') {
     const doc = doctors.find(d => String(d.id) === String(form.doctorId));
 
+    // Doctors filtered by dept selector in left panel
+    const visibleDoctors = doctors.filter(d =>
+      d.status === 'ACTIVE' && (!deptFilter || String(d.department?.id) === deptFilter)
+    );
+
+    // Appointments for the selected day (for calendar rendering)
+    const dayAppts = doctorAppts.filter(a => a.appointmentDate === calDate);
+
+    // Free slots for the selected day
+    const freeSlots = slots.filter(sl => sl.available);
+
+    // Grid constants
+    const GRID_START_H = 8;   // 08:00
+    const GRID_END_H   = 20;  // 20:00
+    const SLOT_H       = 48;  // px per 30-min row
+    const TOTAL_ROWS   = (GRID_END_H - GRID_START_H) * 2; // 24 rows
+    const GRID_HEIGHT  = TOTAL_ROWS * SLOT_H; // 1152px
+    const TIME_GUTTER  = 56;  // px
+
+    // Build time labels for left gutter
+    const timeLabels = [];
+    for (let h = GRID_START_H; h < GRID_END_H; h++) {
+      for (let m = 0; m < 60; m += 30) {
+        const hh = h % 12 === 0 ? 12 : h % 12;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        const label = m === 0 ? `${hh}:00 ${ampm}` : `${hh}:30`;
+        timeLabels.push({ label, h, m });
+      }
+    }
+
+    // Slot click handler
+    function handleSlotClick(slot) {
+      set('appointmentDate', calDate);
+      set('appointmentTime', slot.time);
+      setTooltip(null);
+    }
+
+    // Booked appt click — show tooltip
+    function handleApptClick(e, appt) {
+      e.stopPropagation();
+      const rect = e.currentTarget.getBoundingClientRect();
+      setTooltip({ appt, x: rect.right + 8, y: rect.top });
+    }
+
+    // Confirm button enabled check
+    const canConfirm = !!form.doctorId && !!form.appointmentTime && !!patientInfo && !!form.reasonForVisit.trim();
+
+    // Week nav: go to prev/next week
+    function prevWeek() {
+      const d = new Date(weekDates[0] + 'T00:00:00');
+      d.setDate(d.getDate() - 7);
+      const nd = d.toISOString().split('T')[0];
+      setCalDate(nd);
+    }
+    function nextWeek() {
+      const d = new Date(weekDates[6] + 'T00:00:00');
+      d.setDate(d.getDate() + 1);
+      const nd = d.toISOString().split('T')[0];
+      setCalDate(nd);
+    }
+
     return (
-      <div style={s.page}>
+      <div style={s.page} onClick={() => setTooltip(null)}>
+        {/* Page header */}
         <div style={s.header}>
           <div>
             <h2 style={s.title}>Book Appointment</h2>
-            <p style={s.sub}>Follow the steps to schedule a patient appointment</p>
+            <p style={s.sub}>Teams-style scheduler — select doctor, pick a slot, fill details</p>
           </div>
-          <button style={s.btnSec} onClick={() => setView('list')}>← Back</button>
+          <button style={s.btnSec} onClick={() => setView('list')}>← Back to List</button>
         </div>
 
+        {error && (
+          <div style={{ background:'rgba(239,68,68,.12)', border:'1px solid rgba(239,68,68,.3)', color:'#f87171', borderRadius:8, padding:'10px 16px', marginBottom:16, fontSize:13 }}>
+            {error}
+          </div>
+        )}
 
+        {/* Two-column layout */}
+        <div style={{ display:'flex', gap:0, height:'calc(100vh - 160px)', minHeight:600, background:'#1f2937', borderRadius:12, border:'1px solid #374151', overflow:'hidden' }}>
 
-        <div style={s.card}>
+          {/* ── LEFT PANEL ── */}
+          <div style={{
+            width:280, minWidth:280, maxWidth:280,
+            borderRight:'1px solid #374151',
+            display:'flex', flexDirection:'column',
+            background:'#161d2b',
+            overflowY:'auto',
+          }}>
 
-          {/* ── STEP 0: Select Doctor ── */}
-          {step === 0 && (
-            <div>
-              <SectionTitle>Select Doctor</SectionTitle>
-              <p style={{ color:'#6b7280', fontSize: 13, marginBottom: 20 }}>Choose the doctor for this appointment. You can filter by department.</p>
+            {/* 1. Department filter */}
+            <div style={{ padding:'16px 14px 10px', borderBottom:'1px solid #1f2937' }}>
+              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:6 }}>Department</div>
+              <select
+                style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#1f2937' }}
+                value={deptFilter}
+                onChange={e => setDeptFilter(e.target.value)}
+              >
+                <option value="">All Departments</option>
+                {depts.map(d => <option key={d.id} value={String(d.id)}>{d.name}</option>)}
+              </select>
+            </div>
 
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: 12, marginBottom: 16 }}>
-                <div>
-                  <label style={s.label}>Filter by Department</label>
-                  <select style={s.select} value={form.departmentId}
-                    onChange={e => { set('departmentId', e.target.value); set('doctorId', ''); setSelDoctor(null); }}>
-                    <option value="">All Departments</option>
-                    {depts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 12, marginBottom: form.doctorId ? 20 : 0 }}>
-                {doctors
-                  .filter(d => d.status === 'ACTIVE' && (!form.departmentId || String(d.department?.id) === String(form.departmentId)))
-                  .map(d => {
-                    const isSelected = String(form.doctorId) === String(d.id);
-                    return (
-                      <button key={d.id} onClick={() => {
-                        set('doctorId', String(d.id)); setSelDoctor(d);
+            {/* 2. Doctor list */}
+            <div style={{ padding:'10px 10px 0', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
+              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8, paddingLeft:4 }}>Doctor</div>
+              <div style={{ display:'flex', flexDirection:'column', gap:2, maxHeight:220, overflowY:'auto', paddingBottom:10 }}>
+                {visibleDoctors.length === 0 && (
+                  <div style={{ color:'#4b5563', fontSize:12, padding:'12px 4px' }}>No active doctors found.</div>
+                )}
+                {visibleDoctors.map(d => {
+                  const isSelected = String(form.doctorId) === String(d.id);
+                  const color = deptColor(d.department?.id);
+                  const initials = `${d.firstName?.[0] || ''}${d.lastName?.[0] || ''}`.toUpperCase();
+                  return (
+                    <button key={d.id}
+                      onClick={() => {
+                        set('doctorId', String(d.id));
+                        setSelDoctor(d);
                         set('departmentId', String(d.department?.id || ''));
-                        loadDoctorAppts(d.id);
+                        set('appointmentTime', '');
                       }}
+                      style={{
+                        display:'flex', alignItems:'center', gap:10,
+                        background: isSelected ? 'rgba(59,130,246,.18)' : 'transparent',
+                        border: `1px solid ${isSelected ? '#3b82f6' : 'transparent'}`,
+                        borderRadius:8, padding:'8px 10px', cursor:'pointer', textAlign:'left',
+                        transition:'background .12s',
+                      }}
+                    >
+                      {/* Avatar */}
+                      <div style={{
+                        width:34, height:34, borderRadius:'50%', background:color,
+                        display:'flex', alignItems:'center', justifyContent:'center',
+                        color:'#fff', fontWeight:700, fontSize:12, flexShrink:0,
+                      }}>{initials}</div>
+                      {/* Info */}
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ color: isSelected ? '#93c5fd' : '#f3f4f6', fontWeight:600, fontSize:12, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                          Dr. {d.firstName} {d.lastName}
+                        </div>
+                        <div style={{ color:'#6b7280', fontSize:11, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                          {d.specialization || 'General'}
+                        </div>
+                      </div>
+                      {/* Fee */}
+                      {d.consultationFee && (
+                        <div style={{ color:'#10b981', fontSize:11, fontWeight:600, flexShrink:0 }}>
+                          ₹{d.consultationFee}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Week navigator */}
+            <div style={{ padding:'12px 14px 10px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
+              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Date</div>
+              <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+                <button onClick={prevWeek} style={calNavBtn}>‹</button>
+                <div style={{ display:'flex', gap:2, flex:1, justifyContent:'center', flexWrap:'wrap' }}>
+                  {weekDates.map(wd => {
+                    const isToday = wd === today();
+                    const isSel   = wd === calDate;
+                    return (
+                      <button key={wd} onClick={() => { setCalDate(wd); set('appointmentTime',''); }}
                         style={{
-                          background: isSelected ? 'rgba(59,130,246,.15)' : '#111827',
-                          border: `2px solid ${isSelected ? '#3b82f6' : '#374151'}`,
-                          borderRadius: 10, padding: 16, cursor:'pointer', textAlign:'left', transition:'all .15s',
+                          display:'flex', flexDirection:'column', alignItems:'center',
+                          padding:'4px 5px', borderRadius:6, cursor:'pointer', minWidth:28,
+                          background: isSel ? '#3b82f6' : isToday ? 'rgba(59,130,246,.12)' : 'transparent',
+                          border: isSel ? '1px solid #3b82f6' : isToday ? '1px solid rgba(59,130,246,.3)' : '1px solid transparent',
+                          color: isSel ? '#fff' : isToday ? '#60a5fa' : '#9ca3af',
+                          transition:'background .1s',
                         }}>
-                        <div style={{ color:'#f9fafb', fontWeight: 700, fontSize: 14 }}>Dr. {d.firstName} {d.lastName}</div>
-                        <div style={{ color:'#60a5fa', fontSize: 12, marginTop: 4 }}>{d.specialization || 'General'}</div>
-                        <div style={{ color:'#6b7280', fontSize: 11, marginTop: 2 }}>{d.department?.name || '—'}</div>
-                        {d.consultationFee && (
-                          <div style={{ color:'#10b981', fontSize: 12, marginTop: 6 }}>₹{d.consultationFee}</div>
-                        )}
+                        <span style={{ fontSize:9, fontWeight:600, textTransform:'uppercase' }}>
+                          {new Date(wd + 'T00:00').toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2)}
+                        </span>
+                        <span style={{ fontSize:13, fontWeight:700 }}>
+                          {new Date(wd + 'T00:00').getDate()}
+                        </span>
                       </button>
                     );
                   })}
-                {doctors.filter(d => d.status === 'ACTIVE').length === 0 && (
-                  <div style={{ gridColumn:'1/-1', textAlign:'center', color:'#6b7280', padding: 40 }}>
-                    No active doctors found. Add doctors in Master Management first.
-                  </div>
-                )}
-              </div>
-
-              {/* ── Existing appointments for selected doctor ── */}
-              {form.doctorId && (() => {
-                const grouped = doctorAppts.reduce((acc, a) => {
-                  const key = a.appointmentDate;
-                  if (!acc[key]) acc[key] = [];
-                  acc[key].push(a);
-                  return acc;
-                }, {});
-                const dates = Object.keys(grouped).sort().reverse();
-                return (
-                  <div>
-                    <div style={{ color:'#9ca3af', fontSize:12, fontWeight:600, textTransform:'uppercase', letterSpacing:1, marginBottom:10 }}>
-                      Existing Appointments · Dr. {selectedDoctor?.firstName} {selectedDoctor?.lastName}
-                      <span style={{ marginLeft:8, color:'#4b5563', fontWeight:400, textTransform:'none', fontSize:11 }}>
-                        ({doctorAppts.length} active)
-                      </span>
-                    </div>
-                    {dates.length === 0 ? (
-                      <div style={{ background:'#111827', borderRadius:8, padding:'14px 16px', color:'#4b5563', fontSize:13 }}>
-                        No appointments booked yet for this doctor.
-                      </div>
-                    ) : (
-                      <div style={{ display:'flex', flexDirection:'column', gap:8, maxHeight:260, overflowY:'auto' }}>
-                        {dates.map(date => (
-                          <div key={date} style={{ background:'#111827', borderRadius:8, overflow:'hidden', border:'1px solid #1f2937' }}>
-                            <div style={{ background:'#1a1d27', padding:'8px 14px', display:'flex', alignItems:'center', gap:10 }}>
-                              <span style={{ color:'#60a5fa', fontWeight:700, fontSize:13 }}>
-                                {new Date(date + 'T00:00').toLocaleDateString('en-GB', { weekday:'short', day:'2-digit', month:'short', year:'numeric' })}
-                              </span>
-                              <span style={{ color:'#4b5563', fontSize:11 }}>{grouped[date].length} appointment{grouped[date].length > 1 ? 's' : ''}</span>
-                            </div>
-                            <div style={{ display:'flex', flexWrap:'wrap', gap:6, padding:'10px 14px' }}>
-                              {grouped[date]
-                                .sort((a, b) => (a.appointmentTime > b.appointmentTime ? 1 : -1))
-                                .map(a => {
-                                  const ss = STATUS_STYLE[a.status] || {};
-                                  return (
-                                    <div key={a.id} style={{ background:'#1e293b', border:`1px solid #2d3748`, borderRadius:6, padding:'6px 10px', fontSize:12 }}>
-                                      <div style={{ color:'#f9fafb', fontWeight:600 }}>{fmt12(a.appointmentTime)}</div>
-                                      <div style={{ color:'#9ca3af', fontSize:11 }}>{a.patient?.firstName} {a.patient?.lastName}</div>
-                                      <span style={{ ...ss, padding:'1px 6px', borderRadius:10, fontSize:10, fontWeight:600, background:ss.bg, color:ss.color, marginTop:2, display:'inline-block' }}>
-                                        {a.status}
-                                      </span>
-                                    </div>
-                                  );
-                                })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-
-          {/* ── STEP 1: Date & Slot ── */}
-          {step === 1 && (
-            <div>
-              <SectionTitle>Select Date & Time Slot</SectionTitle>
-              {doc && (
-                <div style={{ background:'#111827', borderRadius: 8, padding: '10px 16px', marginBottom: 20, display:'flex', gap: 16, alignItems:'center' }}>
-                  <span style={{ color:'#60a5fa', fontWeight: 700 }}>Dr. {doc.firstName} {doc.lastName}</span>
-                  <span style={{ color:'#6b7280', fontSize: 13 }}>{doc.specialization}</span>
-                  <span style={{ color:'#6b7280', fontSize: 13 }}>{doc.department?.name}</span>
                 </div>
-              )}
-
-              <div style={{ marginBottom: 20 }}>
-                <label style={s.label}>Appointment Date *</label>
-                <input style={{ ...s.input, colorScheme:'dark', maxWidth: 220 }}
-                  type="date" value={form.appointmentDate}
-                  min={today()}
-                  onChange={e => {
-                    set('appointmentDate', e.target.value);
-                    set('appointmentTime', '');
-                    loadSlots(form.doctorId, e.target.value);
-                  }} />
+                <button onClick={nextWeek} style={calNavBtn}>›</button>
               </div>
+            </div>
 
-              {form.appointmentDate && (
-                <div>
-                  <label style={s.label}>Available Time Slots *</label>
-                  {loadingSlots ? (
-                    <div style={{ color:'#6b7280', padding: 20 }}>Loading slots...</div>
-                  ) : slots.length === 0 ? (
-                    <div style={{ background:'#111827', borderRadius: 8, padding: 20, color:'#6b7280' }}>
-                      No schedule found for this doctor on {new Date(form.appointmentDate + 'T00:00').toLocaleDateString('en-US', { weekday:'long' })}.
-                      <div style={{ fontSize: 12, marginTop: 8, color:'#4b5563' }}>Configure doctor schedule in Doctor Master → Schedule tab.</div>
-                    </div>
-                  ) : (
-                    <>
-                      <div style={{ display:'flex', alignItems:'center', gap:16, marginBottom:10, marginTop:6 }}>
-                        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                          <div style={{ width:12, height:12, borderRadius:3, background:'#374151', border:'2px solid #4b5563' }} />
-                          <span style={{ color:'#9ca3af', fontSize:11 }}>Available</span>
-                        </div>
-                        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                          <div style={{ width:12, height:12, borderRadius:3, background:'rgba(239,68,68,.15)', border:'2px solid #ef4444' }} />
-                          <span style={{ color:'#9ca3af', fontSize:11 }}>Booked / Full</span>
-                        </div>
-                        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                          <div style={{ width:12, height:12, borderRadius:3, background:'rgba(59,130,246,.2)', border:'2px solid #3b82f6' }} />
-                          <span style={{ color:'#9ca3af', fontSize:11 }}>Selected</span>
-                        </div>
-                      </div>
-                      <div style={{ display:'flex', flexWrap:'wrap', gap: 10 }}>
-                        {slots.map(slot => {
-                          const isSelected = form.appointmentTime === slot.time;
-                          const isFull = !slot.available;
-                          return (
-                            <button key={slot.time}
-                              disabled={isFull}
-                              onClick={() => set('appointmentTime', slot.time)}
-                              style={{
-                                padding: '10px 14px', borderRadius: 8,
-                                cursor: isFull ? 'not-allowed' : 'pointer',
-                                border: `2px solid ${isSelected ? '#3b82f6' : isFull ? '#7f1d1d' : '#374151'}`,
-                                background: isSelected ? 'rgba(59,130,246,.2)' : isFull ? 'rgba(239,68,68,.08)' : '#111827',
-                                color: isSelected ? '#60a5fa' : isFull ? '#6b7280' : '#f9fafb',
-                                fontSize: 13, fontWeight: 600, textAlign:'center', minWidth: 130,
-                                opacity: isFull ? 0.6 : 1,
-                              }}>
-                              <div>{slot.display}</div>
-                              {isFull && (
-                                <div style={{ fontSize: 10, color:'#ef4444', marginTop:2, fontWeight:400 }}>Booked · {slot.bookedCount}/{slot.maxPatients}</div>
-                              )}
-                              {!isFull && slot.bookedCount > 0 && (
-                                <div style={{ fontSize: 10, color:'#f59e0b', marginTop:2, fontWeight:400 }}>{slot.bookedCount}/{slot.maxPatients} booked</div>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
-                  {/* Manual time fallback */}
-                  <div style={{ marginTop: 16 }}>
-                    <label style={{ ...s.label, marginBottom: 4 }}>Or enter time manually</label>
-                    <input style={{ ...s.input, maxWidth: 160, colorScheme:'dark' }}
-                      type="time" value={form.appointmentTime}
-                      onChange={e => set('appointmentTime', e.target.value)} />
+            {/* 4. Patient MRN */}
+            <div style={{ padding:'12px 14px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
+              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Patient MRN *</div>
+              <div style={{ display:'flex', gap:6 }}>
+                <input
+                  style={{ ...s.input, fontSize:12, padding:'6px 8px', background:'#1f2937', flex:1 }}
+                  value={mrnLookup}
+                  onChange={e => { setMrnLookup(e.target.value.toUpperCase()); setMrnError(''); setPatientInfo(null); }}
+                  onKeyDown={e => e.key === 'Enter' && lookupMrn()}
+                  placeholder="e.g. MRN20250101"
+                />
+                <button
+                  onClick={lookupMrn}
+                  disabled={mrnLoading}
+                  style={{ ...s.btnPrimary, padding:'6px 10px', fontSize:11, borderRadius:6, flexShrink:0 }}
+                >
+                  {mrnLoading ? '...' : 'Verify'}
+                </button>
+              </div>
+              {mrnError && <div style={{ color:'#f87171', fontSize:11, marginTop:6 }}>{mrnError}</div>}
+              {patientInfo && (
+                <div style={{ marginTop:8, background:'#052e16', border:'1px solid #065f46', borderRadius:7, padding:'8px 10px' }}>
+                  <div style={{ color:'#6ee7b7', fontWeight:700, fontSize:12 }}>
+                    ✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
                   </div>
+                  <div style={{ color:'#a7f3d0', fontSize:11, marginTop:2 }}>
+                    {patientInfo.mrn} · {patientInfo.gender}
+                  </div>
+                  {patientInfo.phone && <div style={{ color:'#6ee7b7', fontSize:11 }}>{patientInfo.phone}</div>}
                 </div>
               )}
             </div>
-          )}
 
-          {/* ── STEP 2: Patient & Details ── */}
-          {step === 2 && (
-            <div>
-              <SectionTitle>Patient & Appointment Details</SectionTitle>
+            {/* 5. Visit details */}
+            <div style={{ padding:'12px 14px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
+              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Visit Details</div>
 
-              {/* MRN lookup */}
-              <div style={{ background:'#111827', borderRadius: 10, padding: 16, marginBottom: 20 }}>
-                <div style={{ color:'#9ca3af', fontSize: 12, fontWeight: 600, marginBottom: 10 }}>PATIENT MRN *</div>
-                <div style={{ display:'flex', gap: 10, alignItems:'flex-start' }}>
-                  <input style={{ ...s.input, flex: 1 }}
-                    value={mrnLookup} onChange={e => { setMrnLookup(e.target.value.toUpperCase()); setMrnError(''); setPatientInfo(null); }}
-                    onKeyDown={e => e.key === 'Enter' && lookupMrn()}
-                    placeholder="Type MRN and press Verify (e.g. MRN20250101)" />
-                  <button style={s.btnPrimary} onClick={lookupMrn} disabled={mrnLoading}>
-                    {mrnLoading ? 'Searching...' : 'Verify'}
-                  </button>
-                </div>
-                {mrnError && <div style={{ color:'#f87171', fontSize: 12, marginTop: 8 }}>{mrnError}</div>}
-                {patientInfo && (
-                  <div style={{ marginTop: 12, background:'#064e3b', borderRadius: 8, padding: '10px 14px', display:'flex', gap: 16, alignItems:'center' }}>
-                    <div style={{ fontSize: 20 }}>✓</div>
-                    <div>
-                      <div style={{ color:'#6ee7b7', fontWeight: 700 }}>
-                        {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
-                      </div>
-                      <div style={{ color:'#a7f3d0', fontSize: 12 }}>
-                        {patientInfo.mrn} · {patientInfo.gender} · {patientInfo.phone}
-                        {patientInfo.insurancePayer && ` · 🛡 ${patientInfo.insurancePayer.payerName}`}
-                      </div>
-                    </div>
-                  </div>
-                )}
+              <div style={{ marginBottom:8 }}>
+                <label style={{ ...s.label, fontSize:10, marginBottom:4 }}>Visit Type</label>
+                <select style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#1f2937' }}
+                  value={form.visitType} onChange={e => set('visitType', e.target.value)}>
+                  {VISIT_TYPES.map(v => <option key={v}>{v}</option>)}
+                </select>
               </div>
 
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: 14, marginBottom: 14 }}>
-                <div>
-                  <label style={s.label}>Visit Type</label>
-                  <select style={s.select} value={form.visitType} onChange={e => set('visitType', e.target.value)}>
-                    {VISIT_TYPES.map(v => <option key={v}>{v}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={s.label}>Priority</label>
-                  <select style={s.select} value={form.priority} onChange={e => set('priority', e.target.value)}>
-                    {PRIORITIES.map(p => <option key={p}>{p}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: 14 }}>
-                <label style={s.label}>Reason for Visit *</label>
-                <input style={s.input} value={form.reasonForVisit}
-                  onChange={e => set('reasonForVisit', e.target.value)}
-                  placeholder="Chief complaint / reason for appointment" />
+              <div style={{ marginBottom:8 }}>
+                <label style={{ ...s.label, fontSize:10, marginBottom:4 }}>Priority</label>
+                <select style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#1f2937' }}
+                  value={form.priority} onChange={e => set('priority', e.target.value)}>
+                  {PRIORITIES.map(p => <option key={p}>{p}</option>)}
+                </select>
               </div>
 
               <div>
-                <label style={s.label}>Remarks</label>
-                <textarea style={{ ...s.input, resize:'vertical', minHeight: 70 }}
-                  value={form.remarks} onChange={e => set('remarks', e.target.value)}
-                  placeholder="Additional notes or instructions" />
+                <label style={{ ...s.label, fontSize:10, marginBottom:4 }}>Reason for Visit *</label>
+                <input style={{ ...s.input, fontSize:12, padding:'6px 8px', background:'#1f2937' }}
+                  value={form.reasonForVisit}
+                  onChange={e => set('reasonForVisit', e.target.value)}
+                  placeholder="Chief complaint..." />
               </div>
             </div>
-          )}
 
-          {/* ── STEP 3: Confirm ── */}
-          {step === 3 && (
-            <div>
-              <SectionTitle>Confirm Appointment</SectionTitle>
-              <p style={{ color:'#6b7280', fontSize: 13, marginBottom: 20 }}>Review the details before confirming the booking.</p>
+            {/* 6. Selected slot summary */}
+            {form.appointmentTime && (
+              <div style={{ padding:'10px 14px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
+                <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:6 }}>Selected Slot</div>
+                <div style={{ background:'rgba(59,130,246,.12)', border:'1px solid rgba(59,130,246,.3)', borderRadius:7, padding:'8px 10px' }}>
+                  <div style={{ color:'#93c5fd', fontWeight:700, fontSize:13 }}>{fmt12(form.appointmentTime)}</div>
+                  <div style={{ color:'#6b7280', fontSize:11 }}>{fmtLongDate(calDate)}</div>
+                </div>
+              </div>
+            )}
 
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: 16, marginBottom: 20 }}>
-                <SummaryCard title="Patient">
-                  <ConfirmRow label="Name" value={`${patientInfo?.title} ${patientInfo?.firstName} ${patientInfo?.lastName}`} />
-                  <ConfirmRow label="MRN" value={patientInfo?.mrn} mono />
-                  <ConfirmRow label="Phone" value={patientInfo?.phone} />
-                  {patientInfo?.insurancePayer && <ConfirmRow label="Insurance" value={patientInfo.insurancePayer.payerName} />}
-                </SummaryCard>
+            {/* 7. Confirm button */}
+            <div style={{ padding:'14px', marginTop:'auto' }}>
+              <button
+                onClick={save}
+                disabled={!canConfirm || saving}
+                style={{
+                  width:'100%', padding:'11px 0', borderRadius:8, border:'none',
+                  background: canConfirm ? '#3b82f6' : '#1f2937',
+                  color: canConfirm ? '#fff' : '#4b5563',
+                  fontWeight:700, fontSize:13, cursor: canConfirm ? 'pointer' : 'not-allowed',
+                  transition:'background .15s',
+                }}
+              >
+                {saving ? 'Booking...' : '✓ Confirm Appointment'}
+              </button>
+              {!canConfirm && (
+                <div style={{ color:'#4b5563', fontSize:10, textAlign:'center', marginTop:6 }}>
+                  {!form.doctorId ? 'Select a doctor' :
+                   !form.appointmentTime ? 'Select a time slot' :
+                   !patientInfo ? 'Verify patient MRN' :
+                   'Enter reason for visit'}
+                </div>
+              )}
+            </div>
+          </div>
 
-                <SummaryCard title="Doctor">
-                  <ConfirmRow label="Name" value={`Dr. ${doc?.firstName} ${doc?.lastName}`} />
-                  <ConfirmRow label="Specialization" value={doc?.specialization} />
-                  <ConfirmRow label="Department" value={doc?.department?.name} />
-                  {doc?.consultationFee && <ConfirmRow label="Fee" value={`₹${doc.consultationFee}`} />}
-                </SummaryCard>
+          {/* ── RIGHT PANEL — Calendar grid ── */}
+          <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden', background:'#111827' }}>
 
-                <SummaryCard title="Schedule">
-                  <ConfirmRow label="Date" value={form.appointmentDate} />
-                  <ConfirmRow label="Time" value={slots.find(sl => sl.time === form.appointmentTime)?.display || form.appointmentTime} />
-                  <ConfirmRow label="Visit Type" value={form.visitType} />
-                  <ConfirmRow label="Priority" value={form.priority} />
-                </SummaryCard>
-
-                <SummaryCard title="Notes">
-                  <ConfirmRow label="Reason" value={form.reasonForVisit} />
-                  {form.remarks && <ConfirmRow label="Remarks" value={form.remarks} />}
-                </SummaryCard>
+            {/* Calendar header */}
+            <div style={{
+              padding:'14px 20px', borderBottom:'1px solid #1f2937',
+              display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0,
+            }}>
+              <div>
+                <div style={{ color:'#f9fafb', fontSize:18, fontWeight:700 }}>{fmtLongDate(calDate)}</div>
+                {doc && (
+                  <div style={{ color:'#6b7280', fontSize:12, marginTop:2 }}>
+                    Dr. {doc.firstName} {doc.lastName}
+                    {doc.specialization && <span style={{ color:'#4b5563' }}> · {doc.specialization}</span>}
+                  </div>
+                )}
+              </div>
+              {/* Legend */}
+              <div style={{ display:'flex', gap:14, alignItems:'center' }}>
+                {[
+                  { color:'#60a5fa', label:'Booked' },
+                  { color:'#10b981', label:'Checked In' },
+                  { color:'#f59e0b', label:'In Progress' },
+                  { color:'#9ca3af', label:'Completed' },
+                  { color:'rgba(16,185,129,.25)', label:'Free Slot', border:'#10b981' },
+                ].map(l => (
+                  <div key={l.label} style={{ display:'flex', alignItems:'center', gap:5 }}>
+                    <div style={{ width:10, height:10, borderRadius:2, background:l.color, border: l.border ? `1px solid ${l.border}` : 'none' }} />
+                    <span style={{ color:'#6b7280', fontSize:11 }}>{l.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
-          )}
 
-          {error && <div style={{ color:'#f87171', fontSize: 13, marginTop: 12 }}>{error}</div>}
+            {/* Scrollable grid area */}
+            <div style={{ flex:1, overflowY:'auto', overflowX:'hidden' }}>
+              {!form.doctorId ? (
+                <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100%', color:'#374151' }}>
+                  <div style={{ fontSize:48, marginBottom:12 }}>📅</div>
+                  <div style={{ color:'#4b5563', fontSize:15, fontWeight:600 }}>Select a doctor to view schedule</div>
+                  <div style={{ color:'#374151', fontSize:12, marginTop:6 }}>Choose a doctor from the left panel to see available slots</div>
+                </div>
+              ) : loadingSlots ? (
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100%', color:'#6b7280', fontSize:14 }}>
+                  Loading schedule...
+                </div>
+              ) : (
+                <div style={{ display:'flex', paddingTop:8, paddingBottom:16 }}>
 
-          <div style={{ display:'flex', justifyContent:'space-between', marginTop: 24 }}>
-            <div>
-              {step > 0 && <button style={s.btnSec} onClick={prevStep}>← Back</button>}
-            </div>
-            <div style={{ display:'flex', gap: 10 }}>
-              <button style={s.btnSec} onClick={() => setView('list')}>Cancel</button>
-              {step < 3
-                ? <button style={s.btnPrimary} onClick={nextStep}>Next →</button>
-                : <button style={{ ...s.btnPrimary, background:'#10b981' }} onClick={save} disabled={saving}>
-                    {saving ? 'Booking...' : '✓ Confirm Appointment'}
-                  </button>
-              }
+                  {/* Time gutter */}
+                  <div style={{ width:TIME_GUTTER, flexShrink:0 }}>
+                    {timeLabels.map((tl, i) => (
+                      <div key={i} style={{
+                        height:SLOT_H, display:'flex', alignItems:'flex-start', justifyContent:'flex-end',
+                        paddingRight:8, paddingTop:2,
+                        color:'#6b7280', fontSize:10, fontWeight:500, userSelect:'none',
+                      }}>
+                        {tl.m === 0 ? tl.label : ''}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Grid column */}
+                  <div style={{ flex:1, position:'relative', marginRight:16 }} ref={gridRef}>
+
+                    {/* Background row stripes */}
+                    {timeLabels.map((tl, i) => (
+                      <div key={i} style={{
+                        height:SLOT_H,
+                        borderTop: tl.m === 0 ? '1px solid #1f2937' : '1px dashed #181f2e',
+                        boxSizing:'border-box',
+                      }} />
+                    ))}
+
+                    {/* Absolute-positioned container for blocks */}
+                    <div style={{ position:'absolute', top:0, left:0, right:0, height:GRID_HEIGHT, pointerEvents:'none' }}>
+
+                      {/* Free slots — subtle green, clickable */}
+                      {freeSlots.map(slot => {
+                        const top = timeToOffset(slot.time);
+                        const ht  = durationToHeight(slot.slotDurationMinutes || 30);
+                        const isSelSlot = form.appointmentTime === slot.time && form.appointmentDate === calDate;
+                        return (
+                          <div key={slot.time}
+                            onClick={() => handleSlotClick(slot)}
+                            onMouseEnter={() => setHoveredSlot(slot.time)}
+                            onMouseLeave={() => setHoveredSlot(null)}
+                            style={{
+                              position:'absolute', top, left:2, right:2, height:ht - 2,
+                              background: isSelSlot
+                                ? 'rgba(59,130,246,.35)'
+                                : hoveredSlot === slot.time
+                                  ? 'rgba(16,185,129,.2)'
+                                  : 'rgba(16,185,129,.07)',
+                              border: isSelSlot
+                                ? '1.5px solid #3b82f6'
+                                : hoveredSlot === slot.time
+                                  ? '1px solid rgba(16,185,129,.5)'
+                                  : '1px solid rgba(16,185,129,.15)',
+                              borderRadius:4, cursor:'pointer', pointerEvents:'all',
+                              display:'flex', alignItems:'center', paddingLeft:8,
+                              transition:'background .1s, border .1s',
+                              zIndex:1,
+                            }}
+                          >
+                            {isSelSlot ? (
+                              <span style={{ color:'#93c5fd', fontSize:11, fontWeight:700 }}>
+                                New Appointment · {fmt12(slot.time)}
+                              </span>
+                            ) : (
+                              <span style={{ color:hoveredSlot === slot.time ? '#6ee7b7' : '#065f46', fontSize:10, fontWeight:600 }}>
+                                {fmt12(slot.time)}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {/* Booked appointments as colored blocks */}
+                      {dayAppts.map(appt => {
+                        const top = timeToOffset(appt.appointmentTime);
+                        const ht  = durationToHeight(30); // assume 30min per appt display
+                        const ss  = STATUS_STYLE[appt.status] || {};
+                        return (
+                          <div key={appt.id}
+                            onClick={e => handleApptClick(e, appt)}
+                            style={{
+                              position:'absolute', top, left:2, right:2, height:ht - 2,
+                              background: ss.bg || 'rgba(100,100,100,.2)',
+                              border: `1.5px solid ${ss.color || '#6b7280'}`,
+                              borderRadius:4, cursor:'pointer', pointerEvents:'all',
+                              padding:'3px 8px', zIndex:2, overflow:'hidden',
+                              boxSizing:'border-box',
+                            }}
+                          >
+                            <div style={{ color: ss.color, fontWeight:700, fontSize:11, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                              {appt.patient?.firstName} {appt.patient?.lastName}
+                            </div>
+                            <div style={{ color:'#6b7280', fontSize:10 }}>
+                              {fmt12(appt.appointmentTime)} · {appt.status?.replace(/_/g,' ')}
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {/* No schedule message (no free slots and no booked appts) */}
+                      {freeSlots.length === 0 && dayAppts.length === 0 && (
+                        <div style={{ position:'absolute', top:0, left:0, right:0, bottom:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', pointerEvents:'none' }}>
+                          <div style={{ color:'#374151', fontSize:13, fontWeight:600 }}>No schedule configured for this day</div>
+                          <div style={{ color:'#1f2937', fontSize:11, marginTop:4 }}>Configure doctor schedule in Doctor Master → Schedule tab</div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Current time indicator (only if calDate === today) */}
+                    {calDate === today() && (() => {
+                      const now = new Date();
+                      const h = now.getHours(), m = now.getMinutes();
+                      if (h < GRID_START_H || h >= GRID_END_H) return null;
+                      const top = timeToOffset(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+                      return (
+                        <div style={{
+                          position:'absolute', top, left:0, right:0, height:2,
+                          background:'#ef4444', zIndex:10, pointerEvents:'none',
+                          boxShadow:'0 0 4px #ef4444',
+                        }}>
+                          <div style={{ position:'absolute', left:-4, top:-4, width:10, height:10, borderRadius:'50%', background:'#ef4444' }} />
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
+
+        {/* Tooltip */}
+        {tooltip && (
+          <div style={{ position:'fixed', top:tooltip.y, left:tooltip.x, zIndex:9999 }} onClick={e => e.stopPropagation()}>
+            <SlotTooltip appt={tooltip.appt} onClose={() => setTooltip(null)} />
+          </div>
+        )}
       </div>
     );
   }
@@ -728,6 +972,12 @@ function ActionBtn({ children, color, onClick }) {
     }}>{children}</button>
   );
 }
+
+const calNavBtn = {
+  background:'transparent', border:'1px solid #374151', color:'#9ca3af',
+  borderRadius:6, padding:'4px 8px', cursor:'pointer', fontSize:14, lineHeight:1,
+  flexShrink:0,
+};
 
 const s = {
   page: { padding:24 },
