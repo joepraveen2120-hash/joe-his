@@ -616,8 +616,8 @@ export default function Appointments() {
       setCalDate(nd);
     }
     function nextWeek() {
-      const d = new Date(weekDates[6] + 'T00:00:00');
-      d.setDate(d.getDate() + 1);
+      const d = new Date(weekDates[0] + 'T00:00:00');
+      d.setDate(d.getDate() + 7);
       const nd = d.toISOString().split('T')[0];
       setCalDate(nd);
     }
