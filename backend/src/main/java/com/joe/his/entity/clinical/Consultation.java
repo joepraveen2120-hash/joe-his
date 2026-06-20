@@ -24,7 +24,7 @@ public class Consultation extends BaseEntity {
     private Patient patient;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "doctor_id", nullable = false)
+    @JoinColumn(name = "doctor_id", nullable = true)
     private Doctor doctor;
 
     @ManyToOne(fetch = FetchType.EAGER)

@@ -33,6 +33,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         username, null,
                         List.of(new SimpleGrantedAuthority("ROLE_" + role)));
                 SecurityContextHolder.getContext().setAuthentication(auth);
+            } else {
+                // Token present but invalid/expired — tell client to re-authenticate
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write("{\"error\":\"Token expired. Please log in again.\"}");
+                return;
             }
         }
         chain.doFilter(request, response);

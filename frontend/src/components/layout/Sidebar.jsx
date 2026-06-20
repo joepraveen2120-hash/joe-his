@@ -12,7 +12,8 @@ const menu = [
     { path: '/master/wards',           label: 'Wards & Beds',       icon: '🛏️', perm: 'MASTERS_VIEW' },
     { path: '/master/payers',          label: 'Payers',             icon: '🏦', perm: 'MASTERS_VIEW' },
     { path: '/master/insurance-plans', label: 'Insurance Plans',    icon: '🛡️', perm: 'MASTERS_VIEW' },
-    { path: '/master/pharmacy',        label: 'Pharmacy Master',    icon: '💊', perm: 'MASTERS_VIEW' },
+    { path: '/master/pharmacy',              label: 'Pharmacy Master',       icon: '💊', perm: 'MASTERS_VIEW' },
+    { path: '/master/radiology-procedures',  label: 'Radiology Procedures',  icon: '🔬', perm: 'MASTERS_VIEW' },
   ]},
   { section: 'Patient Flow', items: [
     { path: '/patients',     label: 'Patients',         icon: '👤', perm: 'PATIENTS_VIEW' },

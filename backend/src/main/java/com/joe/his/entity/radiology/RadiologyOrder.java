@@ -25,7 +25,7 @@ public class RadiologyOrder extends BaseEntity {
     private Patient patient;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "referring_doctor_id", nullable = false)
+    @JoinColumn(name = "referring_doctor_id", nullable = true)
     private Doctor referringDoctor;
 
     @ManyToOne(fetch = FetchType.EAGER)

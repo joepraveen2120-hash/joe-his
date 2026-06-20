@@ -373,20 +373,10 @@ export default function CheckIn() {
                       {/* Status + Actions */}
                       <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6, flexShrink:0 }}>
                         <StatusBadge status={a.status} />
-                        {canEdit && (
+                        {canEdit && a.status === 'BOOKED' && (
                           <div style={{ display:'flex', gap:4 }}>
-                            {a.status === 'BOOKED' && (
-                              <>
-                                <QueueBtn color="#10b981" onClick={() => updateStatus(a.id,'CHECKED_IN')}>Check In</QueueBtn>
-                                <QueueBtn color="#6b7280" onClick={() => markNoShow(a.id)}>No Show</QueueBtn>
-                              </>
-                            )}
-                            {a.status === 'CHECKED_IN' && (
-                              <QueueBtn color="#f59e0b" onClick={() => updateStatus(a.id,'IN_PROGRESS')}>Start</QueueBtn>
-                            )}
-                            {a.status === 'IN_PROGRESS' && (
-                              <QueueBtn color="#10b981" onClick={() => updateStatus(a.id,'COMPLETED')}>Done</QueueBtn>
-                            )}
+                            <QueueBtn color="#10b981" onClick={() => updateStatus(a.id,'CHECKED_IN')}>Check In</QueueBtn>
+                            <QueueBtn color="#6b7280" onClick={() => markNoShow(a.id)}>No Show</QueueBtn>
                           </div>
                         )}
                       </div>

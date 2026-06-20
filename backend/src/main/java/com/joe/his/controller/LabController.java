@@ -1,0 +1,281 @@
+package com.joe.his.controller;
+
+import com.joe.his.entity.lab.LabOrder;
+import com.joe.his.repository.DoctorRepository;
+import com.joe.his.repository.LabOrderRepository;
+import com.joe.his.repository.PatientRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/lab")
+@RequiredArgsConstructor
+public class LabController {
+
+    private final LabOrderRepository labRepo;
+    private final PatientRepository  patientRepo;
+    private final DoctorRepository   doctorRepo;
+
+    // ── List / filter ─────────────────────────────────────────────────────────
+
+    @GetMapping("/orders")
+    public List<LabOrder> getAll(@RequestParam(required = false) String status) {
+        if (status != null && !status.isBlank()) {
+            try { return labRepo.findByStatusOrderByIdDesc(LabOrder.Status.valueOf(status)); }
+            catch (IllegalArgumentException ignored) {}
+        }
+        return labRepo.findAllByOrderByIdDesc();
+    }
+
+    @GetMapping("/orders/patient/{patientId}")
+    public List<LabOrder> getByPatient(@PathVariable Long patientId) {
+        return labRepo.findByPatientIdOrderByIdDesc(patientId);
+    }
+
+    @GetMapping("/orders/{id}")
+    public ResponseEntity<?> getById(@PathVariable Long id) {
+        return labRepo.findById(id).map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/orders/critical/unacknowledged")
+    public List<LabOrder> getUnacknowledgedCritical() {
+        return labRepo.findUnacknowledgedCritical();
+    }
+
+    // ── Create order ──────────────────────────────────────────────────────────
+
+    @PostMapping("/orders")
+    public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
+        LabOrder o = new LabOrder();
+
+        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        long count  = labRepo.count() + 1;
+        o.setOrderNumber(String.format("LAB-%s-%04d", date, count));
+
+        Long patientId = body.get("patientId") != null ? Long.valueOf(body.get("patientId").toString()) : null;
+        if (patientId == null) return ResponseEntity.badRequest().body("patientId required");
+        patientRepo.findById(patientId).ifPresent(o::setPatient);
+
+        if (body.get("doctorId") != null)
+            doctorRepo.findById(Long.valueOf(body.get("doctorId").toString())).ifPresent(o::setDoctor);
+
+        o.setTestCategory(str(body, "testCategory"));
+        o.setTestName(str(body, "testName"));
+        o.setPriority(body.get("priority") != null ? body.get("priority").toString() : "ROUTINE");
+        o.setClinicalNotes(str(body, "clinicalNotes"));
+        o.setBillingType(str(body, "billingType"));
+        o.setInsuranceProvider(str(body, "insuranceProvider"));
+
+        // Default status flow based on billing type
+        if ("INSURANCE".equals(o.getBillingType())) {
+            o.setStatus(LabOrder.Status.PENDING_PAYMENT);
+        } else if ("CASH".equals(o.getBillingType())) {
+            o.setStatus(LabOrder.Status.PENDING_PAYMENT);
+        } else {
+            // If no billing type (e.g. ordered from OPD), go directly to COLLECTION_PENDING
+            o.setStatus(LabOrder.Status.COLLECTION_PENDING);
+        }
+
+        return ResponseEntity.ok(labRepo.save(o));
+    }
+
+    // ── Update (generic field + status transitions) ───────────────────────────
+
+    @PutMapping("/orders/{id}")
+    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return labRepo.findById(id).map(o -> {
+            // Basic fields
+            if (body.get("testCategory")     != null) o.setTestCategory(str(body, "testCategory"));
+            if (body.get("testName")         != null) o.setTestName(str(body, "testName"));
+            if (body.get("priority")         != null) o.setPriority(str(body, "priority"));
+            if (body.get("clinicalNotes")    != null) o.setClinicalNotes(str(body, "clinicalNotes"));
+            if (body.get("billingType")      != null) o.setBillingType(str(body, "billingType"));
+            if (body.get("insuranceProvider")!= null) o.setInsuranceProvider(str(body, "insuranceProvider"));
+            if (body.get("authorizationCode")!= null) o.setAuthorizationCode(str(body, "authorizationCode"));
+
+            // Sample collection
+            if (body.get("sampleType")       != null) o.setSampleType(str(body, "sampleType"));
+            if (body.get("collectedBy")      != null) o.setCollectedBy(str(body, "collectedBy"));
+            if (body.get("barcode")          != null) o.setBarcode(str(body, "barcode"));
+            if (body.get("specimenNumber")   != null) o.setSpecimenNumber(str(body, "specimenNumber"));
+            if (body.get("collectionDate")   != null && !body.get("collectionDate").toString().isBlank())
+                o.setCollectionDate(LocalDateTime.parse(body.get("collectionDate").toString()));
+
+            // Sample receipt
+            if (body.get("receivedBy")       != null) o.setReceivedBy(str(body, "receivedBy"));
+            if (body.get("sampleCondition")  != null) o.setSampleCondition(str(body, "sampleCondition"));
+            if (body.get("rejectionReason")  != null) o.setRejectionReason(str(body, "rejectionReason"));
+
+            // Processing
+            if (body.get("processingMethod") != null) o.setProcessingMethod(str(body, "processingMethod"));
+            if (body.get("analyzerUsed")     != null) o.setAnalyzerUsed(str(body, "analyzerUsed"));
+
+            // Result
+            if (body.get("result")           != null) o.setResult(str(body, "result"));
+            if (body.get("unit")             != null) o.setUnit(str(body, "unit"));
+            if (body.get("referenceRange")   != null) o.setReferenceRange(str(body, "referenceRange"));
+            if (body.get("remarks")          != null) o.setRemarks(str(body, "remarks"));
+
+            // Technical verification
+            if (body.get("technician")       != null) o.setTechnician(str(body, "technician"));
+            if (body.get("techNotes")        != null) o.setTechNotes(str(body, "techNotes"));
+
+            // Medical validation
+            if (body.get("pathologist")      != null) o.setPathologist(str(body, "pathologist"));
+            if (body.get("validationNotes")  != null) o.setValidationNotes(str(body, "validationNotes"));
+
+            // Approval
+            if (body.get("approvedBy")       != null) o.setApprovedBy(str(body, "approvedBy"));
+
+            // Doctor review
+            if (body.get("doctorReviewNotes")!= null) o.setDoctorReviewNotes(str(body, "doctorReviewNotes"));
+
+            // Critical
+            if (body.get("isCritical")       != null) o.setIsCritical(Boolean.valueOf(body.get("isCritical").toString()));
+            if (body.get("criticalMessage")  != null) o.setCriticalMessage(str(body, "criticalMessage"));
+            if (body.get("criticalAcknowledgedBy") != null) {
+                o.setCriticalAcknowledgedBy(str(body, "criticalAcknowledgedBy"));
+                o.setCriticalAcknowledgedAt(LocalDateTime.now());
+            }
+
+            // Status transition + auto-timestamps
+            if (body.get("status") != null) {
+                try {
+                    LabOrder.Status newStatus = LabOrder.Status.valueOf(body.get("status").toString());
+                    o.setStatus(newStatus);
+                    switch (newStatus) {
+                        case RECEIVED   -> { o.setReceivedAt(LocalDateTime.now()); if (o.getReceivedBy() == null) o.setReceivedBy("Lab Staff"); }
+                        case REJECTED   -> o.setRejectedAt(LocalDateTime.now());
+                        case RESULT_ENTERED -> o.setResultEnteredAt(LocalDateTime.now());
+                        case VERIFIED   -> o.setTechVerifiedAt(LocalDateTime.now());
+                        case VALIDATED  -> o.setMedValidatedAt(LocalDateTime.now());
+                        case APPROVED   -> o.setApprovedAt(LocalDateTime.now());
+                        case RELEASED   -> { o.setReleasedAt(LocalDateTime.now()); o.setDoctorReviewedAt(LocalDateTime.now()); }
+                        default -> {}
+                    }
+                } catch (IllegalArgumentException ignored) {}
+            }
+
+            if (body.get("doctorId") != null)
+                doctorRepo.findById(Long.valueOf(body.get("doctorId").toString())).ifPresent(o::setDoctor);
+
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Dedicated action endpoints ────────────────────────────────────────────
+
+    @PostMapping("/orders/{id}/authorize")
+    public ResponseEntity<?> authorize(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return labRepo.findById(id).map(o -> {
+            o.setAuthorizationCode(str(body, "authorizationCode"));
+            o.setStatus(LabOrder.Status.AUTHORIZED);
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/collect")
+    public ResponseEntity<?> collect(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return labRepo.findById(id).map(o -> {
+            o.setSampleType(str(body, "sampleType"));
+            o.setCollectedBy(str(body, "collectedBy"));
+            o.setCollectionDate(LocalDateTime.now());
+            // Auto-generate specimen number and barcode
+            String spec = "SPEC-" + o.getOrderNumber().replace("LAB-", "");
+            o.setSpecimenNumber(spec);
+            o.setBarcode(spec);
+            o.setStatus(LabOrder.Status.COLLECTED);
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/receive")
+    public ResponseEntity<?> receive(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return labRepo.findById(id).map(o -> {
+            String condition = str(body, "sampleCondition");
+            o.setSampleCondition(condition);
+            o.setReceivedBy(str(body, "receivedBy"));
+            o.setReceivedAt(LocalDateTime.now());
+            boolean rejected = condition != null &&
+                !condition.equals("ACCEPTABLE") && !condition.equals("GOOD");
+            if (rejected) {
+                o.setRejectionReason(str(body, "rejectionReason"));
+                o.setRejectedAt(LocalDateTime.now());
+                o.setStatus(LabOrder.Status.REJECTED);
+            } else {
+                o.setStatus(LabOrder.Status.RECEIVED);
+            }
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/verify")
+    public ResponseEntity<?> verify(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return labRepo.findById(id).map(o -> {
+            o.setTechnician(str(body, "technician"));
+            o.setTechNotes(str(body, "techNotes"));
+            o.setTechVerifiedAt(LocalDateTime.now());
+            o.setStatus(LabOrder.Status.VERIFIED);
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/validate")
+    public ResponseEntity<?> validate(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return labRepo.findById(id).map(o -> {
+            o.setPathologist(str(body, "pathologist"));
+            o.setValidationNotes(str(body, "validationNotes"));
+            o.setMedValidatedAt(LocalDateTime.now());
+            o.setStatus(LabOrder.Status.VALIDATED);
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/approve")
+    public ResponseEntity<?> approve(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return labRepo.findById(id).map(o -> {
+            o.setApprovedBy(str(body, "approvedBy"));
+            o.setApprovedAt(LocalDateTime.now());
+            o.setStatus(LabOrder.Status.APPROVED);
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/release")
+    public ResponseEntity<?> release(@PathVariable Long id) {
+        return labRepo.findById(id).map(o -> {
+            o.setReleasedAt(LocalDateTime.now());
+            o.setStatus(LabOrder.Status.RELEASED);
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/acknowledge-critical")
+    public ResponseEntity<?> acknowledgeCritical(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return labRepo.findById(id).map(o -> {
+            o.setCriticalAcknowledgedBy(str(body, "acknowledgedBy"));
+            o.setCriticalAcknowledgedAt(LocalDateTime.now());
+            return ResponseEntity.ok(labRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Delete ────────────────────────────────────────────────────────────────
+
+    @DeleteMapping("/orders/{id}")
+    public ResponseEntity<?> delete(@PathVariable Long id) {
+        if (!labRepo.existsById(id)) return ResponseEntity.notFound().build();
+        labRepo.deleteById(id);
+        return ResponseEntity.ok(Map.of("deleted", id));
+    }
+
+    private String str(Map<String, Object> body, String key) {
+        return body.get(key) != null ? body.get(key).toString() : null;
+    }
+}

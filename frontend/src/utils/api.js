@@ -10,10 +10,15 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let loggingOut = false;
+
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    // 401 = unauthenticated (expired/missing token) → logout
+    // 403 = authenticated but no permission → do NOT logout, let the page handle it
+    if (err.response?.status === 401 && !loggingOut) {
+      loggingOut = true;
       localStorage.clear();
       window.location.href = '/login';
     }

@@ -25,7 +25,7 @@ public class LabOrder extends BaseEntity {
     private Patient patient;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "doctor_id", nullable = false)
+    @JoinColumn(name = "doctor_id", nullable = true)
     private Doctor doctor;
 
     @Column(length = 100)
@@ -40,7 +40,17 @@ public class LabOrder extends BaseEntity {
     @Column(length = 500)
     private String clinicalNotes;
 
-    // Sample collection
+    // ── Billing ──────────────────────────────────────────────────────────────
+    @Column(length = 20)
+    private String billingType;           // CASH | INSURANCE
+
+    @Column(length = 100)
+    private String insuranceProvider;
+
+    @Column(length = 100)
+    private String authorizationCode;
+
+    // ── Sample collection ─────────────────────────────────────────────────────
     @Column(length = 50)
     private String sampleType;
 
@@ -52,23 +62,108 @@ public class LabOrder extends BaseEntity {
     @Column(length = 50)
     private String barcode;
 
-    // Result
+    @Column(length = 50)
+    private String specimenNumber;
+
+    // ── Sample receipt ────────────────────────────────────────────────────────
+    private LocalDateTime receivedAt;
+
+    @Column(length = 100)
+    private String receivedBy;
+
+    @Column(length = 50)
+    private String sampleCondition;       // ACCEPTABLE | HEMOLYZED | INSUFFICIENT | WRONG_CONTAINER | LEAKING
+
+    @Column(length = 300)
+    private String rejectionReason;
+
+    private LocalDateTime rejectedAt;
+
+    // ── Processing / Testing ──────────────────────────────────────────────────
+    @Column(length = 100)
+    private String processingMethod;      // CENTRIFUGATION | ALIQUOTING | etc.
+
+    @Column(length = 100)
+    private String analyzerUsed;
+
+    // ── Result ────────────────────────────────────────────────────────────────
     @Column(columnDefinition = "TEXT")
     private String result;
 
     @Column(length = 50)
     private String unit;
 
-    @Column(length = 100)
+    @Column(length = 200)
     private String referenceRange;
 
     @Column(length = 500)
     private String remarks;
 
+    private LocalDateTime resultEnteredAt;
+
+    // ── Technical verification ────────────────────────────────────────────────
+    @Column(length = 100)
+    private String technician;
+
+    private LocalDateTime techVerifiedAt;
+
+    @Column(length = 300)
+    private String techNotes;
+
+    // ── Medical validation ────────────────────────────────────────────────────
+    @Column(length = 100)
+    private String pathologist;
+
+    private LocalDateTime medValidatedAt;
+
+    @Column(length = 500)
+    private String validationNotes;
+
+    // ── Approval & release ────────────────────────────────────────────────────
+    @Column(length = 100)
+    private String approvedBy;
+
+    private LocalDateTime approvedAt;
+
+    private LocalDateTime releasedAt;
+
+    // ── Doctor review ─────────────────────────────────────────────────────────
+    private LocalDateTime doctorReviewedAt;
+
+    @Column(length = 300)
+    private String doctorReviewNotes;
+
+    // ── Critical value ────────────────────────────────────────────────────────
+    private Boolean isCritical = false;
+
+    @Column(length = 300)
+    private String criticalMessage;
+
+    private LocalDateTime criticalAcknowledgedAt;
+
+    @Column(length = 100)
+    private String criticalAcknowledgedBy;
+
+    // ── Status ────────────────────────────────────────────────────────────────
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.ORDERED;
 
-    public enum Status { ORDERED, SAMPLE_COLLECTED, PROCESSING, RESULTED, APPROVED, DELIVERED }
+    public enum Status {
+        ORDERED,
+        PENDING_PAYMENT,
+        AUTHORIZED,
+        COLLECTION_PENDING,
+        COLLECTED,
+        LABELED,
+        RECEIVED,
+        REJECTED,
+        PROCESSING,
+        TESTING,
+        RESULT_ENTERED,
+        VERIFIED,
+        VALIDATED,
+        APPROVED,
+        RELEASED
+    }
 }
-

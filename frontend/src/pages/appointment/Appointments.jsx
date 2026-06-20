@@ -1265,13 +1265,7 @@ export default function Appointments() {
                         </>
                       )}
                       {canEdit && a.status === 'CHECKED_IN' && (
-                        <>
-                          <ActionBtn color="#f59e0b" onClick={() => updateStatus(a.id,'IN_PROGRESS')}>Start</ActionBtn>
-                          <ActionBtn color="#f87171" onClick={() => updateStatus(a.id,'CANCELLED')}>Cancel</ActionBtn>
-                        </>
-                      )}
-                      {canEdit && a.status === 'IN_PROGRESS' && (
-                        <ActionBtn color="#10b981" onClick={() => updateStatus(a.id,'COMPLETED')}>Complete</ActionBtn>
+                        <ActionBtn color="#f87171" onClick={() => updateStatus(a.id,'CANCELLED')}>Cancel</ActionBtn>
                       )}
                     </div>
                   </td>

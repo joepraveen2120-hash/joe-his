@@ -1,0 +1,170 @@
+package com.joe.his.controller;
+
+import com.joe.his.entity.radiology.RadiologyOrder;
+import com.joe.his.repository.DoctorRepository;
+import com.joe.his.repository.PatientRepository;
+import com.joe.his.repository.RadiologyOrderRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/radiology")
+@RequiredArgsConstructor
+public class RadiologyController {
+
+    private final RadiologyOrderRepository radRepo;
+    private final PatientRepository        patientRepo;
+    private final DoctorRepository         doctorRepo;
+
+    @GetMapping("/orders")
+    public List<RadiologyOrder> getAll(@RequestParam(required = false) String status) {
+        if (status != null && !status.isBlank()) {
+            try { return radRepo.findByStatusOrderByIdDesc(RadiologyOrder.Status.valueOf(status)); }
+            catch (IllegalArgumentException ignored) {}
+        }
+        return radRepo.findAllByOrderByIdDesc();
+    }
+
+    @GetMapping("/orders/patient/{patientId}")
+    public List<RadiologyOrder> getByPatient(@PathVariable Long patientId) {
+        return radRepo.findByPatientIdOrderByIdDesc(patientId);
+    }
+
+    @GetMapping("/orders/{id}")
+    public ResponseEntity<?> getById(@PathVariable Long id) {
+        return radRepo.findById(id).map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders")
+    public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
+        RadiologyOrder o = new RadiologyOrder();
+
+        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        long count  = radRepo.count() + 1;
+        o.setOrderNumber(String.format("RAD-%s-%04d", date, count));
+
+        Long patientId = body.get("patientId") != null ? Long.valueOf(body.get("patientId").toString()) : null;
+        if (patientId == null) return ResponseEntity.badRequest().body("patientId required");
+        patientRepo.findById(patientId).ifPresent(o::setPatient);
+
+        if (body.get("referringDoctorId") != null)
+            doctorRepo.findById(Long.valueOf(body.get("referringDoctorId").toString())).ifPresent(o::setReferringDoctor);
+
+        if (body.get("radiologistId") != null)
+            doctorRepo.findById(Long.valueOf(body.get("radiologistId").toString())).ifPresent(o::setRadiologist);
+
+        o.setModality(str(body, "modality"));
+        o.setProcedure(str(body, "procedure") != null ? str(body, "procedure") : "");
+        o.setClinicalHistory(str(body, "clinicalHistory"));
+        o.setPriority(body.get("priority") != null ? body.get("priority").toString() : "ROUTINE");
+        o.setStatus(RadiologyOrder.Status.ORDERED);
+
+        return ResponseEntity.ok(radRepo.save(o));
+    }
+
+    @PutMapping("/orders/{id}")
+    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return radRepo.findById(id).map(o -> {
+            if (body.get("modality")        != null) o.setModality(str(body, "modality"));
+            if (body.get("procedure")       != null) o.setProcedure(str(body, "procedure"));
+            if (body.get("clinicalHistory") != null) o.setClinicalHistory(str(body, "clinicalHistory"));
+            if (body.get("priority")        != null) o.setPriority(str(body, "priority"));
+            if (body.get("technician")      != null) o.setTechnician(str(body, "technician"));
+            if (body.get("room")            != null) o.setRoom(str(body, "room"));
+            if (body.get("findings")        != null) o.setFindings(str(body, "findings"));
+            if (body.get("impression")      != null) o.setImpression(str(body, "impression"));
+            if (body.get("recommendation")  != null) o.setRecommendation(str(body, "recommendation"));
+            if (body.get("studyInstanceUid")!= null) o.setStudyInstanceUid(str(body, "studyInstanceUid"));
+
+            if (body.get("scheduledAt") != null && !body.get("scheduledAt").toString().isBlank()) {
+                try { o.setScheduledAt(LocalDateTime.parse(body.get("scheduledAt").toString())); }
+                catch (Exception ignored) {}
+            }
+
+            if (body.get("referringDoctorId") != null)
+                doctorRepo.findById(Long.valueOf(body.get("referringDoctorId").toString())).ifPresent(o::setReferringDoctor);
+
+            if (body.get("radiologistId") != null)
+                doctorRepo.findById(Long.valueOf(body.get("radiologistId").toString())).ifPresent(o::setRadiologist);
+
+            if (body.get("status") != null) {
+                try { o.setStatus(RadiologyOrder.Status.valueOf(body.get("status").toString())); }
+                catch (IllegalArgumentException ignored) {}
+            }
+
+            return ResponseEntity.ok(radRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Dedicated action endpoints ────────────────────────────────────────────
+
+    @PostMapping("/orders/{id}/schedule")
+    public ResponseEntity<?> schedule(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return radRepo.findById(id).map(o -> {
+            if (body.get("scheduledAt") != null && !body.get("scheduledAt").toString().isBlank()) {
+                try { o.setScheduledAt(LocalDateTime.parse(body.get("scheduledAt").toString())); }
+                catch (Exception ignored) {}
+            }
+            if (body.get("technician") != null) o.setTechnician(str(body, "technician"));
+            if (body.get("room")       != null) o.setRoom(str(body, "room"));
+            if (body.get("radiologistId") != null)
+                doctorRepo.findById(Long.valueOf(body.get("radiologistId").toString())).ifPresent(o::setRadiologist);
+            o.setStatus(RadiologyOrder.Status.SCHEDULED);
+            return ResponseEntity.ok(radRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/start-scan")
+    public ResponseEntity<?> startScan(@PathVariable Long id) {
+        return radRepo.findById(id).map(o -> {
+            o.setStatus(RadiologyOrder.Status.IN_PROGRESS);
+            return ResponseEntity.ok(radRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/submit-report")
+    public ResponseEntity<?> submitReport(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return radRepo.findById(id).map(o -> {
+            o.setFindings(str(body, "findings"));
+            o.setImpression(str(body, "impression"));
+            o.setRecommendation(str(body, "recommendation"));
+            if (body.get("studyInstanceUid") != null) o.setStudyInstanceUid(str(body, "studyInstanceUid"));
+            o.setStatus(RadiologyOrder.Status.REPORTED);
+            return ResponseEntity.ok(radRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/approve")
+    public ResponseEntity<?> approve(@PathVariable Long id) {
+        return radRepo.findById(id).map(o -> {
+            o.setStatus(RadiologyOrder.Status.APPROVED);
+            return ResponseEntity.ok(radRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/orders/{id}/deliver")
+    public ResponseEntity<?> deliver(@PathVariable Long id) {
+        return radRepo.findById(id).map(o -> {
+            o.setStatus(RadiologyOrder.Status.DELIVERED);
+            return ResponseEntity.ok(radRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/orders/{id}")
+    public ResponseEntity<?> delete(@PathVariable Long id) {
+        if (!radRepo.existsById(id)) return ResponseEntity.notFound().build();
+        radRepo.deleteById(id);
+        return ResponseEntity.ok(Map.of("deleted", id));
+    }
+
+    private String str(Map<String, Object> body, String key) {
+        return body.get(key) != null ? body.get(key).toString() : null;
+    }
+}
