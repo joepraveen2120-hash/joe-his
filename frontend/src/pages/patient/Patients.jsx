@@ -262,7 +262,7 @@ export default function Patients() {
         )}
 
         {/* ── Section 1: Demographics ── */}
-        <FormSection title="1. Demographic Information" icon="👤">
+        <FormSection title="1. Demographic Information" icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>}>
           {/* MRN display for edit */}
           {editId && (
             <div style={{ marginBottom: 14 }}>
@@ -335,7 +335,7 @@ export default function Patients() {
         </FormSection>
 
         {/* ── Section 2: Contact ── */}
-        <FormSection title="2. Contact Information" icon="📞">
+        <FormSection title="2. Contact Information">
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 12 }}>
             <Field label="Phone Number *">
               <input style={{ ...s.input, borderColor: form.phone && phoneError(form.phone) ? '#ef4444' : undefined }}
@@ -361,7 +361,7 @@ export default function Patients() {
         </FormSection>
 
         {/* ── Section 3: Address ── */}
-        <FormSection title="3. Address" icon="🏠">
+        <FormSection title="3. Address">
           <div style={{ marginBottom: 12 }}>
             <Field label="Address Line 1">
               <input style={s.input} value={form.addressLine1}
@@ -395,7 +395,7 @@ export default function Patients() {
         </FormSection>
 
         {/* ── Section 4: Emergency Contact ── */}
-        <FormSection title="4. Emergency Contact" icon="🆘">
+        <FormSection title="4. Emergency Contact">
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 12 }}>
             <Field label="Contact Name">
               <input style={s.input} value={form.emergencyContactName}
@@ -420,7 +420,7 @@ export default function Patients() {
         </FormSection>
 
         {/* ── Section 5: Insurance ── */}
-        <FormSection title="5. Insurance" icon="🛡️">
+        <FormSection title="5. Insurance">
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: 12, marginBottom: 12 }}>
             <Field label="Payer / Insurance Provider">
               <select style={s.select} value={form.insurancePayer?.id}
@@ -495,7 +495,7 @@ export default function Patients() {
               onKeyDown={e => e.key === 'Enter' && doSearch()}
               placeholder="Type patient name, MRN (e.g. MRN20240101), or phone number..." />
             <button style={s.btnPrimary} onClick={doSearch} disabled={searching}>
-              {searching ? 'Searching...' : '🔍 Search'}
+              {searching ? 'Searching...' : 'Search'}
             </button>
           </div>
         </div>
@@ -505,7 +505,6 @@ export default function Patients() {
           <div style={s.card}>
             {searchResults.length === 0 ? (
               <div style={{ padding: 32, textAlign:'center' }}>
-                <div style={{ fontSize: 40, marginBottom: 12 }}>🔍</div>
                 <div style={{ color:'#0f172a', fontSize: 16, fontWeight: 600, marginBottom: 8 }}>No Patient Found</div>
                 <div style={{ color:'#64748b', fontSize: 14, marginBottom: 20 }}>
                   No match for "<strong style={{ color:'#374151' }}>{searchQ}</strong>" — register as a new patient.
@@ -540,12 +539,12 @@ export default function Patients() {
                             {p.gender} · {p.dateOfBirth} ({age}) · {p.bloodGroup || 'Blood Grp N/A'}
                           </div>
                           <div style={{ color:'#94a3b8', fontSize: 12, marginTop: 2 }}>
-                            📞 {p.phone} {p.email ? `· ✉ ${p.email}` : ''}
+                            {p.phone} {p.email ? `· ${p.email}` : ''}
                           </div>
                           {p.insurancePayer && (
                             <div style={{ fontSize: 11, marginTop: 4 }}>
                               <span style={{ background: isExpired ? '#fee2e2' : '#dcfce7', color: isExpired ? '#dc2626' : '#16a34a', padding:'1px 8px', borderRadius: 20 }}>
-                                🛡 {p.insurancePayer.payerName} · {p.insurancePolicyNumber}
+                                {p.insurancePayer.payerName} · {p.insurancePolicyNumber}
                                 {isExpired ? ' (Expired)' : ''}
                               </span>
                             </div>
@@ -604,7 +603,7 @@ export default function Patients() {
         </div>
         <div style={{ display:'flex', gap: 10, marginLeft:'auto' }}>
           <button style={s.btnSec} onClick={() => { setSearchQ(''); setSearchResults([]); setSearchDone(false); setView('search'); }}>
-            🔍 Search Patient
+            Search Patient
           </button>
           {canCreate && (
             <button style={s.btnPrimary} onClick={() => { setForm(emptyForm); setEditId(null); setError(''); setSavedMrn(''); setView('register'); }}>

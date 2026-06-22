@@ -3,12 +3,12 @@ import api from '../../utils/api';
 import FilterPanel from '../../components/common/FilterPanel';
 
 const STATUS_FLOW = [
-  { key: 'ORDERED',     label: 'Ordered',          color: '#1d4ed8', bg: '#dbeafe',  icon: '📋' },
-  { key: 'SCHEDULED',   label: 'Scheduled',        color: '#7c3aed', bg: '#ede9fe',  icon: '📅' },
-  { key: 'IN_PROGRESS', label: 'Scan In Progress', color: '#d97706', bg: '#fef3c7',  icon: '🔬' },
-  { key: 'REPORTED',    label: 'Reported',         color: '#16a34a', bg: '#dcfce7',  icon: '📝' },
-  { key: 'APPROVED',    label: 'Approved',         color: '#15803d', bg: '#f0fdf4',  icon: '✅' },
-  { key: 'DELIVERED',   label: 'Delivered',        color: '#475569', bg: '#f1f5f9',  icon: '📤' },
+  { key: 'ORDERED',     label: 'Ordered',          color: '#1d4ed8', bg: '#dbeafe',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
+  { key: 'SCHEDULED',   label: 'Scheduled',        color: '#7c3aed', bg: '#ede9fe',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
+  { key: 'IN_PROGRESS', label: 'Scan In Progress', color: '#d97706', bg: '#fef3c7',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> },
+  { key: 'REPORTED',    label: 'Reported',         color: '#16a34a', bg: '#dcfce7',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
+  { key: 'APPROVED',    label: 'Approved',         color: '#15803d', bg: '#f0fdf4',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="20,6 9,17 4,12"/></svg> },
+  { key: 'DELIVERED',   label: 'Delivered',        color: '#475569', bg: '#f1f5f9',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 2L11 13"/><polygon points="22,2 15,22 11,13 2,9"/></svg> },
 ];
 
 const MODALITIES = ['X-Ray', 'CT Scan', 'MRI', 'Ultrasound', 'Mammography', 'PET Scan', 'Fluoroscopy', 'Nuclear Medicine', 'DEXA Scan', 'Angiography'];
@@ -27,16 +27,16 @@ const PROCEDURES = {
 };
 
 const MODALITY_COLOR = {
-  'X-Ray':           { color:'#1d4ed8', bg:'#dbeafe',  icon:'🦴' },
-  'CT Scan':         { color:'#7c3aed', bg:'#ede9fe',  icon:'🧠' },
-  'MRI':             { color:'#15803d', bg:'#dcfce7',  icon:'🫁' },
-  'Ultrasound':      { color:'#d97706', bg:'#fef3c7',  icon:'🔊' },
-  'Mammography':     { color:'#be185d', bg:'#fce7f3',  icon:'🩺' },
-  'PET Scan':        { color:'#c2410c', bg:'#ffedd5',  icon:'⚛️' },
-  'Fluoroscopy':     { color:'#0369a1', bg:'#e0f2fe',  icon:'💫' },
-  'Nuclear Medicine':{ color:'#16a34a', bg:'#dcfce7',  icon:'☢️' },
-  'DEXA Scan':       { color:'#7e22ce', bg:'#f3e8ff',  icon:'🔷' },
-  'Angiography':     { color:'#dc2626', bg:'#fee2e2',  icon:'🫀' },
+  'X-Ray':           { color:'#1d4ed8', bg:'#dbeafe',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg> },
+  'CT Scan':         { color:'#7c3aed', bg:'#ede9fe',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg> },
+  'MRI':             { color:'#15803d', bg:'#dcfce7',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> },
+  'Ultrasound':      { color:'#d97706', bg:'#fef3c7',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19 11,5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> },
+  'Mammography':     { color:'#be185d', bg:'#fce7f3',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4.8 2.3A.3.3 0 105 2H4a2 2 0 00-2 2v5a6 6 0 006 6 6 6 0 006-6V4a2 2 0 00-2-2h-1a.2.2 0 10.3.3"/><path d="M8 15v1a6 6 0 006 6v0a6 6 0 006-6v-4"/><circle cx="20" cy="10" r="2"/></svg> },
+  'PET Scan':        { color:'#c2410c', bg:'#ffedd5',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> },
+  'Fluoroscopy':     { color:'#0369a1', bg:'#e0f2fe',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg> },
+  'Nuclear Medicine':{ color:'#16a34a', bg:'#dcfce7',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> },
+  'DEXA Scan':       { color:'#7e22ce', bg:'#f3e8ff',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 12h20M12 2v20M5 5l14 14M19 5L5 19"/></svg> },
+  'Angiography':     { color:'#dc2626', bg:'#fee2e2',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg> },
 };
 
 const ROOMS = ['Radiology Room 1', 'Radiology Room 2', 'CT Suite', 'MRI Suite', 'USG Room 1', 'USG Room 2', 'Mammography Suite', 'Nuclear Medicine Suite'];
@@ -415,7 +415,7 @@ export default function Radiology() {
                 </td></tr>
               : filtered.map(o => {
                 const si = statusInfo(o.status);
-                const mc = MODALITY_COLOR[o.modality] || { color:'#64748b', bg:'#f1f5f9', icon:'🔬' };
+                const mc = MODALITY_COLOR[o.modality] || { color:'#64748b', bg:'#f1f5f9', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> };
                 return (
                   <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
                     onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
@@ -501,37 +501,37 @@ export default function Radiology() {
           {isEdit && selected?.status === 'ORDERED' && (
             <button onClick={scheduleOrder} disabled={saving}
               style={{ background:'#ede9fe', border:'1px solid #c4b5fd', color:'#6d28d9', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : '📅 Confirm Schedule'}
+              {saving ? '…' : 'Confirm Schedule'}
             </button>
           )}
           {isEdit && selected?.status === 'SCHEDULED' && (
             <button onClick={startScan} disabled={saving}
               style={{ background:'#fef3c7', border:'1px solid #fde68a', color:'#92400e', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : '🔬 Start Scan'}
+              {saving ? '…' : 'Start Scan'}
             </button>
           )}
           {isEdit && selected?.status === 'IN_PROGRESS' && (
             <button onClick={submitReport} disabled={saving}
               style={{ background:'#dcfce7', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : '📝 Submit Report'}
+              {saving ? '…' : 'Submit Report'}
             </button>
           )}
           {isEdit && selected?.status === 'REPORTED' && (
             <button onClick={approveReport} disabled={saving}
               style={{ background:'#f0fdf4', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : '✅ Approve Report'}
+              {saving ? '…' : 'Approve Report'}
             </button>
           )}
           {isEdit && selected?.status === 'APPROVED' && (
             <button onClick={deliverAndPrint} disabled={saving}
               style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : '📤 Deliver & Print'}
+              {saving ? '…' : 'Deliver & Print'}
             </button>
           )}
           {isEdit && selected?.status === 'DELIVERED' && (
             <button onClick={() => printReport(selected)}
               style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
-              🖨 Print Report
+              Print Report
             </button>
           )}
         </div>
@@ -573,16 +573,16 @@ export default function Radiology() {
         {/* Sidebar */}
         <div style={{ width:185, background:'#ffffff', borderRight:'1px solid #e2e8f0', padding:'12px 0', flexShrink:0, overflowY:'auto' }}>
           {[
-            { key:'order',    icon:'📋', label:'Order Details' },
-            { key:'schedule', icon:'📅', label:'Scheduling' },
-            { key:'report',   icon:'📝', label:'Radiologist Report' },
+            { key:'order',    icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>, label:'Order Details' },
+            { key:'schedule', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>, label:'Scheduling' },
+            { key:'report',   icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>, label:'Radiologist Report' },
           ].map(sec => (
             <button key={sec.key} onClick={() => setActiveSection(sec.key)}
               style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none', border:'none',
                 padding:'10px 14px', cursor:'pointer', textAlign:'left',
                 borderLeft: activeSection===sec.key ? '3px solid #1d4ed8' : '3px solid transparent',
                 backgroundColor: activeSection===sec.key ? '#dbeafe44' : 'transparent' }}>
-              <span style={{ fontSize:15 }}>{sec.icon}</span>
+              <span style={{ display:'flex', alignItems:'center', color: activeSection===sec.key ? '#1d4ed8' : '#64748b' }}>{sec.icon}</span>
               <span style={{ color: activeSection===sec.key ? '#1d4ed8' : '#64748b', fontSize:12,
                 fontWeight: activeSection===sec.key ? 600 : 400 }}>{sec.label}</span>
             </button>
@@ -598,7 +598,7 @@ export default function Radiology() {
               <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Procedure</div>
               <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:6 }}>{selected.procedure}</div>
               {selected.modality && (() => {
-                const mc = MODALITY_COLOR[selected.modality] || { color:'#64748b', bg:'#f1f5f9', icon:'🔬' };
+                const mc = MODALITY_COLOR[selected.modality] || { color:'#64748b', bg:'#f1f5f9', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> };
                 return (
                   <span style={{ display:'inline-block', marginBottom:8, padding:'2px 8px', borderRadius:6, fontSize:11, fontWeight:700, background:mc.bg, color:mc.color }}>
                     {mc.icon} {selected.modality}
@@ -636,7 +636,7 @@ export default function Radiology() {
           {activeSection === 'order' && (
             <div style={{ display:'grid', gridTemplateColumns:'1fr 280px', gap:20, maxWidth:1050 }}>
               <div>
-                <SectionHead icon="📋" title="Order Details" sub="Patient, referring doctor, modality & procedure" />
+                <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Order Details" sub="Patient, referring doctor, modality & procedure" />
 
                 {/* Patient */}
                 <div style={{ marginBottom:14, position:'relative' }}>
@@ -690,7 +690,7 @@ export default function Radiology() {
                   <label style={s.label}>Modality</label>
                   <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                     {MODALITIES.map(m => {
-                      const mc = MODALITY_COLOR[m] || { color:'#64748b', bg:'#f1f5f9', icon:'🔬' };
+                      const mc = MODALITY_COLOR[m] || { color:'#64748b', bg:'#f1f5f9', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> };
                       return (
                         <button key={m} disabled={isEdit} onClick={() => { set('modality', m); set('procedure',''); }}
                           style={{ padding:'6px 12px', borderRadius:8, border:'1px solid',
@@ -749,7 +749,7 @@ export default function Radiology() {
               {form.modality && PROCEDURES[form.modality] && (
                 <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, maxHeight:'65vh', overflowY:'auto' }}>
                   {(() => {
-                    const mc = MODALITY_COLOR[form.modality] || { color:'#1d4ed8', icon:'🔬' };
+                    const mc = MODALITY_COLOR[form.modality] || { color:'#1d4ed8', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> };
                     return (
                       <div style={{ color:mc.color, fontSize:11, fontWeight:700, textTransform:'uppercase', marginBottom:10 }}>
                         {mc.icon} {form.modality} Procedures
@@ -776,7 +776,7 @@ export default function Radiology() {
           {/* ── SCHEDULING ── */}
           {activeSection === 'schedule' && (
             <div style={{ maxWidth:680 }}>
-              <SectionHead icon="📅" title="Scheduling" sub="Appointment slot, technician, room & radiologist" />
+              <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>} title="Scheduling" sub="Appointment slot, technician, room & radiologist" />
 
               {isEdit && selected?.status === 'ORDERED' && (
                 <InfoBox color="#7c3aed">Assign appointment slot and click Confirm Schedule to advance the order.</InfoBox>
@@ -864,7 +864,7 @@ export default function Radiology() {
           {activeSection === 'report' && (
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24, maxWidth:1100 }}>
               <div>
-                <SectionHead icon="📝" title="Radiologist Report" sub="Findings, impression & recommendation" />
+                <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Radiologist Report" sub="Findings, impression & recommendation" />
 
                 {isEdit && selected?.status === 'IN_PROGRESS' && (
                   <InfoBox color="#16a34a">Scan in progress. Enter findings and impression, then Submit Report.</InfoBox>
@@ -1006,7 +1006,7 @@ function SectionHead({ icon, title, sub }) {
   return (
     <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ fontSize:20 }}>{icon}</span>
+        <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}>{icon}</span>
         <div>
           <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>{title}</div>
           {sub && <div style={{ color:'#64748b', fontSize:12, marginTop:1 }}>{sub}</div>}

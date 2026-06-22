@@ -264,7 +264,7 @@ export default function Lab() {
     </div>
     <hr/>
     <div><div class="label">Test</div><div class="val" style="font-size:15px">${o?.testName} ${o?.testCategory ? '(' + o.testCategory + ')' : ''}</div></div>
-    ${o?.isCritical ? '<div class="badge" style="margin:8px 0">🚨 CRITICAL VALUE</div>' : ''}
+    ${o?.isCritical ? '<div class="badge" style="margin:8px 0">! CRITICAL VALUE</div>' : ''}
     <div style="margin:14px 0">
       <div class="label">Result</div>
       <div class="result">${form.result || o?.result || '—'}</div>
@@ -439,7 +439,7 @@ export default function Lab() {
                             setCriticalAlert({ critical: crit || { type:'HIGH', message: o.criticalMessage }, order: o }); }}
                             style={{ background:'#fee2e2', border:'1px solid #fca5a5', color:'#dc2626',
                               fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:10, cursor:'pointer' }}>
-                            🚨 CRITICAL
+                            CRITICAL
                           </span>
                         )}
                       </div>
@@ -497,21 +497,21 @@ export default function Lab() {
           {isEdit && selected?.status === 'RESULTED' && (
             <button onClick={approveResult} disabled={saving}
               style={{ background:'#f0fdf4', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : '✅ Approve Result'}
+              {saving ? '…' : 'Approve Result'}
             </button>
           )}
           {/* Print & Deliver — shown when APPROVED */}
           {isEdit && selected?.status === 'APPROVED' && (
             <button onClick={printAndDeliver} disabled={saving}
               style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : '🖨 Print & Deliver'}
+              {saving ? '…' : 'Print & Deliver'}
             </button>
           )}
           {/* Print only — shown when DELIVERED */}
           {isEdit && selected?.status === 'DELIVERED' && (
             <button onClick={() => printReport(selected)}
               style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
-              🖨 Print Report
+              Print Report
             </button>
           )}
           {/* Main save — not shown for APPROVED / DELIVERED */}
@@ -561,16 +561,22 @@ export default function Lab() {
         {/* Sidebar nav */}
         <div style={{ width:180, background:'#ffffff', borderRight:'1px solid #e2e8f0', padding:'12px 0', flexShrink:0, overflowY:'auto' }}>
           {[
-            { key:'order',  icon:'📋', label:'Order Details' },
-            { key:'sample', icon:'🩸', label:'Sample Collection' },
-            { key:'result', icon:'📊', label:'Result Entry' },
+            { key:'order',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>, label:'Order Details' },
+            { key:'sample', icon:'droplet', label:'Sample Collection' },
+            { key:'result', icon:'chart', label:'Result Entry' },
           ].map(sec => (
             <button key={sec.key} onClick={() => setActiveSection(sec.key)}
               style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none', border:'none',
                 padding:'10px 14px', cursor:'pointer', textAlign:'left',
                 borderLeft: activeSection===sec.key ? '3px solid #1d4ed8' : '3px solid transparent',
                 backgroundColor: activeSection===sec.key ? '#dbeafe44' : 'transparent' }}>
-              <span style={{ fontSize:15 }}>{sec.icon}</span>
+              <span style={{ display:'flex', alignItems:'center', color: activeSection===sec.key ? '#1d4ed8' : '#64748b' }}>
+                {sec.icon === 'droplet'
+                  ? <span style={{ width:8, height:8, borderRadius:'50%', background: activeSection===sec.key ? '#1d4ed8' : '#ef4444', display:'inline-block' }}/>
+                  : sec.icon === 'chart'
+                  ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                  : sec.icon}
+              </span>
               <span style={{ color: activeSection===sec.key ? '#1d4ed8' : '#64748b', fontSize:12,
                 fontWeight: activeSection===sec.key ? 600 : 400 }}>{sec.label}</span>
             </button>
@@ -593,7 +599,7 @@ export default function Lab() {
               </span>
               {selected.isCritical && !criticalAck[selected.id] && (
                 <div style={{ marginTop:10, padding:'6px 8px', background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:6 }}>
-                  <div style={{ color:'#dc2626', fontSize:11, fontWeight:700 }}>🚨 Critical Value</div>
+                  <div style={{ color:'#dc2626', fontSize:11, fontWeight:700 }}>Critical Value</div>
                   <div style={{ color:'#b91c1c', fontSize:10, marginTop:2, lineHeight:1.5 }}>{selected.criticalMessage}</div>
                 </div>
               )}
@@ -608,7 +614,7 @@ export default function Lab() {
           {activeSection === 'order' && (
             <div style={{ display:'grid', gridTemplateColumns:'1fr 300px', gap:20, maxWidth:1000 }}>
               <div>
-                <SectionHead icon="📋" title="Order Details" sub="Patient, doctor & test" />
+                <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Order Details" sub="Patient, doctor & test" />
 
                 {/* Patient search */}
                 <div style={{ marginBottom:14, position:'relative' }}>
@@ -740,7 +746,7 @@ export default function Lab() {
           {/* ── SAMPLE COLLECTION ── */}
           {activeSection === 'sample' && (
             <div style={{ maxWidth:600 }}>
-              <SectionHead icon="🩸" title="Sample Collection" sub="Record sample type and phlebotomist details" />
+              <SectionHead icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 2L6.5 11a6 6 0 1011 0L12 2z"/></svg>} title="Sample Collection" sub="Record sample type and phlebotomist details" />
               {isEdit && selected?.status === 'ORDERED' && (
                 <div style={{ background:'#ede9fe', border:'1px solid #c4b5fd', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#6d28d9', fontSize:13 }}>
                   Fill sample details below and click Save — status auto-advances to Sample Collected.
@@ -773,7 +779,7 @@ export default function Lab() {
           {activeSection === 'result' && (
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, maxWidth:1000 }}>
               <div>
-                <SectionHead icon="📊" title="Result Entry" sub="Enter analyzer output or manual result" />
+                <SectionHead icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>} title="Result Entry" sub="Enter analyzer output or manual result" />
                 {isEdit && ['SAMPLE_COLLECTED','PROCESSING'].includes(selected?.status) && (
                   <div style={{ background:'#fef9c3', border:'1px solid #fde68a', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#92400e', fontSize:13 }}>
                     Enter the result below and click Save Result — status auto-advances to Resulted.
@@ -862,7 +868,7 @@ function CriticalModal({ alert, onAck, onClose }) {
       <div style={{ background:'#fff5f5', border:'2px solid #fca5a5', borderRadius:16, padding:32,
         maxWidth:500, width:'90%', boxShadow:'0 0 40px rgba(239,68,68,0.25)' }}>
         <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:20 }}>
-          <div style={{ fontSize:36 }}>🚨</div>
+          <div style={{ color:'#ef4444', fontSize:36, fontWeight:900 }}>!</div>
           <div>
             <div style={{ color:'#dc2626', fontWeight:900, fontSize:20 }}>CRITICAL VALUE ALERT</div>
             <div style={{ color:'#b91c1c', fontSize:13 }}>Immediate action required</div>
@@ -942,7 +948,7 @@ function SectionHead({ icon, title, sub }) {
   return (
     <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ fontSize:20 }}>{icon}</span>
+        <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}>{icon}</span>
         <div>
           <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>{title}</div>
           {sub && <div style={{ color:'#64748b', fontSize:12, marginTop:1 }}>{sub}</div>}

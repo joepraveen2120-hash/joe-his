@@ -23,14 +23,14 @@ function guessModality(procedure) {
 }
 
 const EMR_SECTIONS = [
-  { key: 'summary',     label: 'Patient Summary', icon: '👤', group: 'Overview' },
-  { key: 'subjective',  label: 'Subjective',      icon: '📋', group: 'SOAP Notes' },
-  { key: 'objective',   label: 'Objective',       icon: '🩺', group: 'SOAP Notes' },
-  { key: 'assessment',  label: 'Assessment',      icon: '🔬', group: 'SOAP Notes' },
-  { key: 'plan',        label: 'Plan',            icon: '📝', group: 'SOAP Notes' },
-  { key: 'orders',      label: 'Orders',          icon: '🧪', group: 'Clinical' },
-  { key: 'prescription',label: 'Prescription',    icon: '💊', group: 'Clinical' },
-  { key: 'documents',   label: 'Documents',       icon: '📄', group: 'Clinical' },
+  { key: 'summary',     label: 'Patient Summary', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>, group: 'Overview' },
+  { key: 'subjective',  label: 'Subjective',      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>, group: 'SOAP Notes' },
+  { key: 'objective',   label: 'Objective',       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4.8 2.3A.3.3 0 105 2H4a2 2 0 00-2 2v5a6 6 0 006 6 6 6 0 006-6V4a2 2 0 00-2-2h-1a.2.2 0 10.3.3"/><path d="M8 15v1a6 6 0 006 6v0a6 6 0 006-6v-4"/><circle cx="20" cy="10" r="2"/></svg>, group: 'SOAP Notes' },
+  { key: 'assessment',  label: 'Assessment',      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>, group: 'SOAP Notes' },
+  { key: 'plan',        label: 'Plan',            icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>, group: 'SOAP Notes' },
+  { key: 'orders',      label: 'Orders',          icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/></svg>, group: 'Clinical' },
+  { key: 'prescription',label: 'Prescription',    icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10.5 20H4a2 2 0 01-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H20a2 2 0 012 2v2"/><circle cx="18" cy="18" r="3"/><path d="M18 15v6M15 18h6"/></svg>, group: 'Clinical' },
+  { key: 'documents',   label: 'Documents',       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>, group: 'Clinical' },
 ];
 
 const empty = () => ({
@@ -515,7 +515,7 @@ IMPORTANT INSTRUCTIONS:
                   letterSpacing:0.8, padding:'6px 16px 4px' }}>{group}</div>
                 {EMR_SECTIONS.filter(sec => sec.group === group).map(sec => (
                   <button key={sec.key} onClick={() => setSection(sec.key)}
-                    style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none',
+                    style={{ display:'flex', alignItems:'center', gap:10, width:'100%',
                       border:'none', padding:'9px 16px', cursor:'pointer', textAlign:'left',
                       borderLeft: section === sec.key ? '3px solid #3b82f6' : '3px solid transparent',
                       background: section === sec.key ? '#eff6ff' : 'none' }}>
@@ -553,7 +553,7 @@ IMPORTANT INSTRUCTIONS:
             {/* ══ PATIENT SUMMARY ══ */}
             {section === 'summary' && (
               <div style={{ maxWidth:1100 }}>
-                <SectionHeader icon="👤" title="Patient Summary" subtitle="Complete clinical overview" />
+                <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>} title="Patient Summary" subtitle="Complete clinical overview" />
 
                 {/* Demographics + Allergies row */}
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
@@ -671,7 +671,7 @@ IMPORTANT INSTRUCTIONS:
                             <div>
                               <div style={{ display:'flex', gap:6, alignItems:'center', marginBottom:2 }}>
                                 <span style={{ color:'#1e293b', fontSize:12, fontWeight:600 }}>{r.testName}</span>
-                                {isCritical && <span style={{ background:'#ef444422', border:'1px solid #ef4444', color:'#f87171', fontSize:9, fontWeight:700, padding:'1px 5px', borderRadius:8 }}>🚨 CRITICAL</span>}
+                                {isCritical && <span style={{ background:'#ef444422', border:'1px solid #ef4444', color:'#f87171', fontSize:9, fontWeight:700, padding:'1px 5px', borderRadius:8 }}>CRITICAL</span>}
                               </div>
                               <div style={{ color:'#64748b', fontSize:11 }}>{r.testCategory}</div>
                             </div>
@@ -723,7 +723,7 @@ IMPORTANT INSTRUCTIONS:
             {section === 'subjective' && (
               <div style={{ display:'grid', gridTemplateColumns:'1fr 300px', gap:20 }}>
                 <div>
-                  <SectionHeader icon="📋" title="Subjective" subtitle="Patient complaints, symptoms & history" />
+                  <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Subjective" subtitle="Patient complaints, symptoms & history" />
                   <TArea label="Chief Complaint / Presenting Illness" value={form.subjective}
                     onChange={v => set('subjective', v)} rows={5}
                     placeholder="Describe the patient's current complaints and history of present illness…" />
@@ -790,7 +790,7 @@ IMPORTANT INSTRUCTIONS:
             {section === 'objective' && (
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20 }}>
                 <div>
-                  <SectionHeader icon="🩺" title="Objective" subtitle="Vitals, physical findings & examination" />
+                  <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4.8 2.3A.3.3 0 105 2H4a2 2 0 00-2 2v5a6 6 0 006 6 6 6 0 006-6V4a2 2 0 00-2-2h-1a.2.2 0 10.3.3"/><path d="M8 15v1a6 6 0 006 6v0a6 6 0 006-6v-4"/><circle cx="20" cy="10" r="2"/></svg>} title="Objective" subtitle="Vitals, physical findings & examination" />
                   <TArea label="General Examination" value={form.objective}
                     onChange={v => set('objective', v)} rows={6}
                     placeholder="General appearance, built, nourishment, consciousness, pallor, icterus, cyanosis, clubbing, edema, lymph nodes…" />
@@ -826,7 +826,7 @@ IMPORTANT INSTRUCTIONS:
             {section === 'assessment' && (
               <div style={{ display:'grid', gridTemplateColumns:'1fr 320px', gap:20, minWidth:0 }}>
                 <div style={{ minWidth:0 }}>
-                  <SectionHeader icon="🔬" title="Assessment" subtitle="Diagnosis & clinical impression" />
+                  <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>} title="Assessment" subtitle="Diagnosis & clinical impression" />
 
                   {/* AI Assist */}
                   <div style={{ background:'#f0f7ff', border:'1px solid #bfdbfe', borderRadius:12, padding:16, marginBottom:20 }}>
@@ -929,7 +929,7 @@ IMPORTANT INSTRUCTIONS:
             {section === 'plan' && (
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20 }}>
                 <div>
-                  <SectionHeader icon="📝" title="Plan" subtitle="Treatment plan, investigations & follow-up" />
+                  <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Plan" subtitle="Treatment plan, investigations & follow-up" />
                   <TArea label="Treatment Plan / Procedures Advised" value={form.treatmentPlan}
                     onChange={v => set('treatmentPlan', v)} rows={5}
                     placeholder="Specific treatment steps, procedures ordered, referrals made…" />
@@ -984,7 +984,7 @@ IMPORTANT INSTRUCTIONS:
               <div>
                 <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20, paddingBottom:14, borderBottom:'1px solid #e2e8f0' }}>
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                    <span style={{ fontSize:20 }}>🧪</span>
+                    <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/></svg></span>
                     <div>
                       <div style={{ color:'#0f172a', fontSize:18, fontWeight:700 }}>Orders</div>
                       <div style={{ color:'#94a3b8', fontSize:12, marginTop:2 }}>Select tests to send to Laboratory</div>
@@ -1010,7 +1010,7 @@ IMPORTANT INSTRUCTIONS:
                             color: hasLab ? '#1d4ed8' : '#94a3b8',
                             padding:'8px 16px', borderRadius:8,
                             cursor: hasLab ? 'pointer' : 'not-allowed', fontSize:13, fontWeight:700 }}>
-                          {`🧪 Review & Send Lab${labItems.length > 0 ? ` (${labItems.length})` : ''}`}
+                          {`Review & Send Lab${labItems.length > 0 ? ` (${labItems.length})` : ''}`}
                         </button>
                       );
                     })()}
@@ -1038,7 +1038,7 @@ IMPORTANT INSTRUCTIONS:
                             color: hasRad ? '#7c3aed' : '#94a3b8',
                             padding:'8px 16px', borderRadius:8,
                             cursor: hasRad ? 'pointer' : 'not-allowed', fontSize:13, fontWeight:700 }}>
-                          {`🔬 Review & Send Radiology${radItems.length > 0 ? ` (${radItems.length})` : ''}`}
+                          {`Review & Send Radiology${radItems.length > 0 ? ` (${radItems.length})` : ''}`}
                         </button>
                       );
                     })()}
@@ -1179,9 +1179,9 @@ IMPORTANT INSTRUCTIONS:
 
             {/* ══ PRESCRIPTION ══ */}
             {section === 'prescription' && (
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20 }}>
+              <div style={{ display:'grid', gridTemplateColumns:'3fr 2fr', gap:20, alignItems:'start' }}>
                 <div>
-                  <SectionHeader icon="💊" title="Prescription" subtitle="Medications & drug orders" />
+                  <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10.5 20H4a2 2 0 01-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H20a2 2 0 012 2v2"/><circle cx="18" cy="18" r="3"/><path d="M18 15v6M15 18h6"/></svg>} title="Prescription" subtitle="Medications & drug orders" />
                   <PrescriptionTable rows={rxRows} onChange={setRxRows} medicines={medicines} />
                   {aiSuggest && rxRows.length === 0 && (
                     <div style={{ background:'#f0f7ff', border:'1px solid #bfdbfe', borderRadius:8, padding:12, marginTop:8 }}>
@@ -1194,23 +1194,25 @@ IMPORTANT INSTRUCTIONS:
                     </div>
                   )}
                 </div>
-                <PrescriptionPreview
-                  patient={selected?.patient}
-                  doctor={selected?.doctor}
-                  department={selected?.department}
-                  rows={rxRows}
-                  diagnosis={form.diagnosisDescription || form.icd10Code}
-                  treatmentPlan={form.treatmentPlan}
-                  advice={form.advice}
-                  followUpDate={form.followUpDate}
-                />
+                <div style={{ position:'sticky', top:0 }}>
+                  <PrescriptionPreview
+                    patient={selected?.patient}
+                    doctor={selected?.doctor}
+                    department={selected?.department}
+                    rows={rxRows}
+                    diagnosis={form.diagnosisDescription || form.icd10Code}
+                    treatmentPlan={form.treatmentPlan}
+                    advice={form.advice}
+                    followUpDate={form.followUpDate}
+                  />
+                </div>
               </div>
             )}
 
             {/* ══ DOCUMENTS ══ */}
             {section === 'documents' && (
               <div>
-                <SectionHeader icon="📄" title="Clinical Documents" subtitle="EMR summary, discharge notes & reports" />
+                <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Clinical Documents" subtitle="EMR summary, discharge notes & reports" />
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20 }}>
                   {/* EMR Summary */}
                   <div style={{ background:'#fff', borderRadius:8, border:'1px solid #d1d5db', padding:'20px 24px',
@@ -1288,15 +1290,15 @@ IMPORTANT INSTRUCTIONS:
                     <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:16, marginBottom:16 }}>
                       <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Print / Export</div>
                       {[
-                        { label:'🖨 Print EMR Summary', action: () => {
+                        { label:'Print EMR Summary', action: () => {
                           const w = window.open('','_blank');
                           w.document.write(`<html><head><title>EMR Summary</title></head><body style="font-family:Georgia,serif;padding:40px;font-size:13px;color:#1a1a1a;line-height:1.7">`
                             + document.querySelector('[data-emr-print]')?.innerHTML + `</body></html>`);
                           w.document.close(); setTimeout(()=>w.print(),300);
                         }},
-                        { label:'💊 Print Prescription' },
-                        { label:'📋 Print Discharge Summary' },
-                        { label:'📧 Send to Patient (Email)' },
+                        { label:'Print Prescription' },
+                        { label:'Print Discharge Summary' },
+                        { label:'Email to Patient' },
                       ].map(({label}) => (
                         <button key={label} style={{ display:'block', width:'100%', background:'#ffffff',
                           border:'1px solid #e2e8f0', color:'#374151', padding:'10px 14px', borderRadius:7,
@@ -1341,7 +1343,7 @@ IMPORTANT INSTRUCTIONS:
             {/* Header */}
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'18px 24px', borderBottom:'1px solid #e2e8f0' }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <span style={{ fontSize:22 }}>🧪</span>
+                <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/></svg></span>
                 <div>
                   <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>Laboratory Order</div>
                   <div style={{ color:'#64748b', fontSize:12 }}>{selected?.patient?.firstName} {selected?.patient?.lastName} · {selected?.patient?.mrn}</div>
@@ -1449,7 +1451,7 @@ IMPORTANT INSTRUCTIONS:
             {/* Header */}
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'18px 24px', borderBottom:'1px solid #e2e8f0' }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <span style={{ fontSize:22 }}>🔬</span>
+                <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></span>
                 <div>
                   <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>Radiology Order</div>
                   <div style={{ color:'#64748b', fontSize:12 }}>{selected?.patient?.firstName} {selected?.patient?.lastName} · {selected?.patient?.mrn}</div>
@@ -1522,7 +1524,7 @@ IMPORTANT INSTRUCTIONS:
                         )}
                         {item.preparationRequired && (
                           <div style={{ background:'#fef9c3', border:'1px solid #fde047', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#ca8a04', fontWeight:600 }}>
-                            📋 Prep: {item.preparationRequired}
+                            Prep: {item.preparationRequired}
                           </div>
                         )}
                       </div>
@@ -1734,7 +1736,7 @@ IMPORTANT INSTRUCTIONS:
           <button
             onClick={() => { setView('history'); loadHistory(''); }}
             style={{ ...s.btnRefresh, background:'#f1f5f9', color:'#1d4ed8', border:'1px solid #bfdbfe' }}>
-            📋 Patient History
+            Patient History
           </button>
           <button onClick={loadQueue} style={s.btnRefresh} disabled={loading}>
             {loading ? 'Loading...' : '↻ Refresh'}
@@ -1804,7 +1806,7 @@ function SectionHeader({ icon, title, subtitle }) {
   return (
     <div style={{ marginBottom:20, paddingBottom:14, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ fontSize:20 }}>{icon}</span>
+        <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}>{icon}</span>
         <div>
           <div style={{ color:'#0f172a', fontSize:18, fontWeight:700 }}>{title}</div>
           {subtitle && <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>{subtitle}</div>}
@@ -2172,7 +2174,7 @@ function PrescriptionPreview({ patient, doctor, department, rows, diagnosis, tre
         <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5 }}>Prescription Preview</div>
         <button onClick={printPrescription}
           style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:6, padding:'5px 14px', fontSize:11, cursor:'pointer', fontWeight:600 }}>
-          🖨 Print / PDF
+          Print / PDF
         </button>
       </div>
 

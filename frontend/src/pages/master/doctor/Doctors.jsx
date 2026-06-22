@@ -2,15 +2,15 @@ import { useState, useEffect } from 'react';
 import api from '../../../utils/api';
 
 const ROLES = [
-  { key: 'DOCTOR',               label: 'Doctors',              icon: '👨‍⚕️', color: '#3b82f6' },
-  { key: 'NURSE',                label: 'Nurses',               icon: '👩‍⚕️', color: '#10b981' },
-  { key: 'RECEPTIONIST',         label: 'Receptionists',        icon: '🖥️',  color: '#8b5cf6' },
-  { key: 'LAB_TECHNICIAN',       label: 'Lab Technicians',      icon: '🧪',  color: '#f59e0b' },
-  { key: 'RADIOLOGIST',          label: 'Radiologists',         icon: '🫁',  color: '#06b6d4' },
-  { key: 'PHARMACIST',           label: 'Pharmacists',          icon: '💊',  color: '#ec4899' },
-  { key: 'CASHIER',              label: 'Cashiers',             icon: '💰',  color: '#84cc16' },
-  { key: 'INSURANCE_COORDINATOR',label: 'Insurance Coordinators',icon: '🛡️', color: '#f97316' },
-  { key: 'ADMIN',                label: 'Admins',               icon: '👑',  color: '#ef4444' },
+  { key: 'DOCTOR',               label: 'Doctors',              icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>, color: '#3b82f6' },
+  { key: 'NURSE',                label: 'Nurses',               icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>, color: '#10b981' },
+  { key: 'RECEPTIONIST',         label: 'Receptionists',        icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>, color: '#8b5cf6' },
+  { key: 'LAB_TECHNICIAN',       label: 'Lab Technicians',      icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/></svg>,  color: '#f59e0b' },
+  { key: 'RADIOLOGIST',          label: 'Radiologists',         icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>,  color: '#06b6d4' },
+  { key: 'PHARMACIST',           label: 'Pharmacists',          icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10.5 20H4a2 2 0 01-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H20a2 2 0 012 2v2"/><circle cx="18" cy="18" r="3"/><path d="M18 15v6M15 18h6"/></svg>,  color: '#ec4899' },
+  { key: 'CASHIER',              label: 'Cashiers',             icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>,  color: '#84cc16' },
+  { key: 'INSURANCE_COORDINATOR',label: 'Insurance Coordinators',icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>, color: '#f97316' },
+  { key: 'ADMIN',                label: 'Admins',               icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a4 4 0 014-4h4a4 4 0 014 4v2"/><path d="M12 2v2M12 10v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>, color: '#ef4444' },
 ];
 
 const COLS = {
@@ -165,7 +165,7 @@ export default function StaffDirectory() {
 
       {/* Info note */}
       <p style={{ color:'#94a3b8', fontSize:12, marginTop:12 }}>
-        ℹ️ To add, edit or change permissions — use{' '}
+        To add, edit or change permissions — use{' '}
         <a href="/users" style={{ color:'#1d4ed8' }}>User Management</a>.
         Staff automatically appear here based on their assigned role.
       </p>

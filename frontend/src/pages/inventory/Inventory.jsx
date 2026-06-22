@@ -741,7 +741,14 @@ export default function Inventory() {
                     <span style={{ background: days < 0 ? 'rgba(239,68,68,0.12)' : days <= 30 ? 'rgba(239,68,68,0.12)' : days <= 60 ? 'rgba(249,115,22,0.12)' : 'rgba(245,158,11,0.12)',
                       color: days < 0 ? '#dc2626' : days <= 30 ? '#dc2626' : days <= 60 ? '#ea580c' : '#d97706',
                       padding:'2px 8px', borderRadius:8, fontSize:11, fontWeight:700 }}>
-                      {days < 0 ? '🔴 EXPIRED' : days <= 30 ? '🔴 30d Alert' : days <= 60 ? '🟠 60d Alert' : '🟡 90d Alert'}
+                      {days < 0
+                        ? <><span style={{ width:8, height:8, borderRadius:'50%', background:'#ef4444', display:'inline-block', marginRight:4 }} />EXPIRED</>
+                        : days <= 30
+                          ? <><span style={{ width:8, height:8, borderRadius:'50%', background:'#ef4444', display:'inline-block', marginRight:4 }} />30d Alert</>
+                          : days <= 60
+                            ? <><span style={{ width:8, height:8, borderRadius:'50%', background:'#f97316', display:'inline-block', marginRight:4 }} />60d Alert</>
+                            : <><span style={{ width:8, height:8, borderRadius:'50%', background:'#eab308', display:'inline-block', marginRight:4 }} />90d Alert</>
+                      }
                     </span>
                   </td>
                 </tr>
@@ -865,13 +872,13 @@ export default function Inventory() {
               { title:'Issue Report', icon:'📤', desc:`${issues.length} issues`, color:'#a78bfa',
                 data: issues, cols:['Issue#','Date','Department','Item','Qty','Issued By'],
                 row: i => [i.issueNumber, i.issueDate, i.department||'—', i.item?.itemName||'—', i.quantity??0, i.issuedBy||'—'] },
-              { title:'Consumption Report', icon:'📊', desc:`${consumption.length} records`, color:'#f59e0b',
+              { title:'Consumption Report', icon:'chart', desc:`${consumption.length} records`, color:'#f59e0b',
                 data: consumption, cols:['Date','Department','Item','Qty Used','Type','Patient'],
                 row: c => [c.consumptionDate, c.department||'—', c.item?.itemName||'—', c.quantityUsed??0, c.consumptionType||'—', c.patientReference||'—'] },
-              { title:'Return Report', icon:'↩️', desc:`${returns.length} returns`, color:'#34d399',
+              { title:'Return Report', icon:'↩', desc:`${returns.length} returns`, color:'#34d399',
                 data: returns, cols:['Return#','Date','Item','Batch','Qty','Reason'],
                 row: r => [r.returnNumber, r.returnDate, r.item?.itemName||'—', r.batchNumber||'—', r.quantity??0, r.reason||'—'] },
-              { title:'Audit Report', icon:'🔍', desc:`${audits.length} audits · ${audits.filter(a=>a.status==='ADJUSTED').length} adjusted`, color:'#60a5fa',
+              { title:'Audit Report', icon:'search', desc:`${audits.length} audits · ${audits.filter(a=>a.status==='ADJUSTED').length} adjusted`, color:'#60a5fa',
                 data: audits, cols:['Date','Item','System Qty','Physical Qty','Difference','Status'],
                 row: a => [a.auditDate, a.item?.itemName||'—', a.systemQuantity??0, a.physicalQuantity??0, a.difference??0, a.status] },
             ].map(rpt => (

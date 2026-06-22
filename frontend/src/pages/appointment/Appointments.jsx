@@ -160,7 +160,7 @@ function LeftPanelPatientSearch({ patientInfo, setPatientInfo, set }) {
           placeholder="Search by name or MRN..."
         />
         <span style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', color:'#94a3b8', fontSize:12, pointerEvents:'none' }}>
-          {searching ? '⟳' : '🔍'}
+          {searching ? '⟳' : '↗'}
         </span>
       </div>
       {showDrop && results.length > 0 && (
@@ -563,7 +563,7 @@ export default function Appointments() {
     return (
       <div style={s.page}>
         <div style={{ textAlign:'center', padding: '40px 20px' }}>
-          <div style={{ fontSize: 60, marginBottom: 16 }}>✅</div>
+          <div style={{ fontSize:48, color:'#22c55e', fontWeight:900, marginBottom:16 }}>✓</div>
           <h2 style={{ color:'#15803d', fontSize: 24, fontWeight: 700, margin:'0 0 8px' }}>Appointment Confirmed!</h2>
           <p style={{ color:'#64748b', fontSize: 14, marginBottom: 32 }}>The appointment has been booked successfully.</p>
 
@@ -930,7 +930,7 @@ export default function Appointments() {
             <div style={{ flex:1, overflowY:'auto', overflowX:'hidden' }}>
               {!form.doctorId ? (
                 <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100%', color:'#64748b' }}>
-                  <div style={{ fontSize:48, marginBottom:12 }}>📅</div>
+                  <div style={{ marginBottom:12, color:'#8b5cf6' }}><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
                   <div style={{ color:'#374151', fontSize:15, fontWeight:600 }}>Select a doctor to view schedule</div>
                   <div style={{ color:'#94a3b8', fontSize:12, marginTop:6 }}>Choose a doctor from the left panel to see available slots</div>
                 </div>
@@ -1424,7 +1424,7 @@ function DragBookPopup({
 
         {/* Time range badge */}
         <div style={{ background:'#dbeafe', border:'1px solid #93c5fd', borderRadius:8, padding:'10px 14px', display:'flex', alignItems:'center', gap:10 }}>
-          <div style={{ color:'#1d4ed8', fontSize:16 }}>🕐</div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
           <div>
             <div style={{ color:'#1d4ed8', fontWeight:700, fontSize:15 }}>
               {fmt12(startTime)} — {fmt12(endTime)}
@@ -1474,7 +1474,7 @@ function DragBookPopup({
                   placeholder="Search by name or MRN..."
                 />
                 <div style={{ position:'absolute', right:9, top:'50%', transform:'translateY(-50%)', color:'#94a3b8', fontSize:13, pointerEvents:'none' }}>
-                  {searching ? '⟳' : '🔍'}
+                  {searching ? '⟳' : '↗'}
                 </div>
               </div>
 
