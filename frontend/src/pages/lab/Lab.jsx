@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
+import FilterPanel from '../../components/common/FilterPanel';
 
 const STATUS_FLOW = [
   { key: 'ORDERED',          label: 'Ordered',          color: '#1d4ed8', bg: '#dbeafe' },
@@ -351,32 +352,21 @@ export default function Lab() {
         </div>
       </div>
 
-      {/* Unified filter bar */}
-      <div style={{ display:'flex', gap:10, marginBottom:20, flexWrap:'wrap', alignItems:'center' }}>
-        <input placeholder="Search patient, MRN, test…" value={search} onChange={e => setSearch(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
-        <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); load(e.target.value, toDate); }}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px',
-                   color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
-        <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); load(fromDate, e.target.value); }}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px',
-                   color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                   color:'#0f172a', fontSize:13, outline:'none' }}>
-          <option value="ALL">All Statuses</option>
-          {STATUS_FLOW.map(sf => <option key={sf.key} value={sf.key}>{sf.label}</option>)}
-        </select>
-        {(search || fromDate || toDate || filterStatus !== 'ALL') && (
-          <button onClick={() => { setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL'); load('',''); }}
-            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                     color:'#374151', fontSize:12, cursor:'pointer' }}>
-            Clear ✕
-          </button>
-        )}
-      </div>
+      <FilterPanel
+        filters={{ search, fromDate, toDate, status: filterStatus }}
+        onApply={f => {
+          setSearch(f.search || '');
+          setFromDate(f.fromDate || '');
+          setToDate(f.toDate || '');
+          setFilterStatus(f.status || 'ALL');
+          load(f.fromDate || '', f.toDate || '');
+        }}
+        onReset={() => {
+          setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL');
+          load('', '');
+        }}
+        statusOptions={STATUS_FLOW.map(sf => ({ value: sf.key, label: sf.label }))}
+      />
 
       <div style={{ background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
         <table style={{ width:'100%', borderCollapse:'collapse', minWidth:800 }}>

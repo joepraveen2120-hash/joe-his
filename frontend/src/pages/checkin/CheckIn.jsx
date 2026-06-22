@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
+import FilterPanel from '../../components/common/FilterPanel';
 
 const STATUS_CFG = {
   BOOKED:      { label:'Waiting',     color:'#1d4ed8', bg:'#dbeafe'  },
@@ -300,42 +301,38 @@ export default function CheckIn() {
 
         {/* ── RIGHT PANEL: Queue ── */}
         <div>
-          {/* Unified filter bar */}
-          <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
-            <input placeholder="Search patient, MRN, appointment…" value={queueSearch} onChange={e => setQueueSearch(e.target.value)}
-              style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                       color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
-            <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); load(e.target.value, toDate); }}
-              style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-            <span style={{ color:'#64748b', fontSize:12 }}>to</span>
-            <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); load(fromDate, e.target.value); }}
-              style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-            <select value={queueFilter} onChange={e => setQueueFilter(e.target.value)}
-              style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }}>
-              <option value="ALL">All Statuses</option>
-              <option value="BOOKED">Waiting/Booked</option>
-              <option value="CHECKED_IN">Checked In</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="NO_SHOW">No Show</option>
-            </select>
-            {(queueSearch || fromDate || toDate || queueFilter !== 'ALL') && (
-              <button onClick={() => { setQueueSearch(''); setFromDate(''); setToDate(''); setQueueFilter('ALL'); load('',''); }}
-                style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#64748b', fontSize:12, cursor:'pointer' }}>
-                Clear ✕
-              </button>
-            )}
-          </div>
-
           {/* Queue list */}
           <div style={s.card}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
               <div style={s.cardTitle}>
                 {queueFilter === 'ALL' ? `Queue (${sorted.length})` : `${STATUS_CFG[queueFilter]?.label || queueFilter} (${sorted.length})`}
               </div>
-              {noShow > 0 && (
-                <span style={{ color:'#f87171', fontSize:12 }}>{noShow} No Show{noShow>1?'s':''}</span>
-              )}
+              <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                {noShow > 0 && (
+                  <span style={{ color:'#f87171', fontSize:12 }}>{noShow} No Show{noShow>1?'s':''}</span>
+                )}
+                <FilterPanel
+                  filters={{ search: queueSearch, fromDate, toDate, status: queueFilter }}
+                  onApply={f => {
+                    setQueueSearch(f.search || '');
+                    setFromDate(f.fromDate || '');
+                    setToDate(f.toDate || '');
+                    setQueueFilter(f.status || 'ALL');
+                    load(f.fromDate || '', f.toDate || '');
+                  }}
+                  onReset={() => {
+                    setQueueSearch(''); setFromDate(''); setToDate('');
+                    setQueueFilter('ALL'); load('', '');
+                  }}
+                  statusOptions={[
+                    { value: 'BOOKED',      label: 'Waiting / Booked' },
+                    { value: 'CHECKED_IN',  label: 'Checked In' },
+                    { value: 'IN_PROGRESS', label: 'In Progress' },
+                    { value: 'COMPLETED',   label: 'Completed' },
+                    { value: 'NO_SHOW',     label: 'No Show' },
+                  ]}
+                />
+              </div>
             </div>
 
             {sorted.length === 0 ? (

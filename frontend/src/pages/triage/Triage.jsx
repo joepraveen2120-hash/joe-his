@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
+import FilterPanel from '../../components/common/FilterPanel';
 
 const RISK_OPTIONS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const PAIN_LABELS  = ['0','1','2','3','4','5','6','7','8','9','10'];
@@ -454,32 +455,26 @@ export default function Triage() {
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
           <button onClick={() => loadQueue(fromDate, toDate)} style={s.btnRefresh}>↻ Refresh</button>
+          <FilterPanel
+            filters={{ search: searchQ, fromDate, toDate, status: statusFilter }}
+            onApply={f => {
+              setSearchQ(f.search || '');
+              setFromDate(f.fromDate || '');
+              setToDate(f.toDate || '');
+              setStatusFilter(f.status || 'ALL');
+              loadQueue(f.fromDate || '', f.toDate || '');
+            }}
+            onReset={() => {
+              setSearchQ(''); setFromDate(''); setToDate('');
+              setStatusFilter('ALL'); loadQueue('', '');
+            }}
+            statusOptions={[
+              { value: 'CHECKED_IN',  label: 'Checked In' },
+              { value: 'IN_PROGRESS', label: 'In Progress' },
+              { value: 'COMPLETED',   label: 'Completed' },
+            ]}
+          />
         </div>
-      </div>
-
-      {/* Unified filter bar */}
-      <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
-        <input placeholder="Search patient, MRN, token…" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
-        <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); loadQueue(e.target.value, toDate); }}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
-        <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); loadQueue(fromDate, e.target.value); }}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }}>
-          <option value="ALL">All Statuses</option>
-          <option value="CHECKED_IN">Checked In</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="COMPLETED">Completed</option>
-        </select>
-        {(searchQ || fromDate || toDate || statusFilter !== 'ALL') && (
-          <button onClick={() => { setSearchQ(''); setFromDate(''); setToDate(''); setStatusFilter('ALL'); loadQueue('',''); }}
-            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#64748b', fontSize:12, cursor:'pointer' }}>
-            Clear ✕
-          </button>
-        )}
       </div>
 
       {/* Queue Table */}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
+import FilterPanel from '../../components/common/FilterPanel';
 
 // Maps common radiology procedure names to DICOM modality codes
 const PROCEDURE_MODALITY_MAP = {
@@ -1594,29 +1595,25 @@ IMPORTANT INSTRUCTIONS:
             <p style={s.sub}>Patient visit history</p>
           </div>
           <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+            <FilterPanel
+              filters={{ search: historySearch, fromDate: historyDate, toDate: '' }}
+              onApply={f => {
+                setHistorySearch(f.search || '');
+                setHistoryDate(f.fromDate || '');
+                loadHistory(f.fromDate || '');
+              }}
+              onReset={() => {
+                setHistorySearch(''); setHistoryDate(''); loadHistory('');
+              }}
+              statusOptions={[]}
+            />
+            <button onClick={() => loadHistory(historyDate)}
+              style={s.btnRefresh} disabled={historyLoading}>
+              {historyLoading ? 'Loading…' : '↻ Refresh'}
+            </button>
             <button onClick={() => setView('queue')}
-              style={{ ...s.btnRefresh, background:'#1f2937', color:'#9ca3af' }}>← Today's Queue</button>
+              style={s.btnRefresh}>← Today's Queue</button>
           </div>
-        </div>
-
-        {/* Filters */}
-        <div style={{ display:'flex', gap:10, alignItems:'center', marginBottom:16, flexWrap:'wrap' }}>
-          <input value={historySearch} onChange={e => setHistorySearch(e.target.value)}
-            placeholder="Search patient name, MRN, doctor, appointment no…"
-            style={{ flex:1, minWidth:260, background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
-              padding:'8px 14px', color:'#0f172a', fontSize:13, outline:'none' }} />
-          <input type="date" value={historyDate}
-            onChange={e => { setHistoryDate(e.target.value); loadHistory(e.target.value); }}
-            style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
-              padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }} />
-          {historyDate && (
-            <button onClick={() => { setHistoryDate(''); loadHistory(''); }}
-              style={{ ...s.btnRefresh, background:'#374151', color:'#9ca3af' }}>✕ Clear Date</button>
-          )}
-          <button onClick={() => loadHistory(historyDate)}
-            style={s.btnRefresh} disabled={historyLoading}>
-            {historyLoading ? 'Loading…' : '↻ Refresh'}
-          </button>
         </div>
 
         <div style={{ color:'#64748b', fontSize:12, marginBottom:10 }}>
@@ -1676,6 +1673,25 @@ IMPORTANT INSTRUCTIONS:
           </p>
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+          <FilterPanel
+            filters={{ search: queueSearch, fromDate: queueFrom, toDate: queueTo, status: filter }}
+            onApply={f => {
+              setQueueSearch(f.search || '');
+              setQueueFrom(f.fromDate || '');
+              setQueueTo(f.toDate || '');
+              setFilter(f.status || 'ALL');
+              loadQueue(f.fromDate || '', f.toDate || '');
+            }}
+            onReset={() => {
+              setQueueSearch(''); setQueueFrom(''); setQueueTo('');
+              setFilter('ALL'); loadQueue('', '');
+            }}
+            statusOptions={[
+              { value: 'CHECKED_IN',  label: 'Checked In' },
+              { value: 'IN_PROGRESS', label: 'In Progress' },
+              { value: 'COMPLETED',   label: 'Completed' },
+            ]}
+          />
           <button
             onClick={() => { setView('history'); loadHistory(''); }}
             style={{ ...s.btnRefresh, background:'#f1f5f9', color:'#1d4ed8', border:'1px solid #bfdbfe' }}>
@@ -1685,31 +1701,6 @@ IMPORTANT INSTRUCTIONS:
             {loading ? 'Loading...' : '↻ Refresh'}
           </button>
         </div>
-      </div>
-
-      {/* Unified filter bar */}
-      <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
-        <input placeholder="Search patient, MRN, token…" value={queueSearch} onChange={e => setQueueSearch(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
-        <input type="date" value={queueFrom} onChange={e => { setQueueFrom(e.target.value); loadQueue(e.target.value, queueTo); }}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
-        <input type="date" value={queueTo} onChange={e => { setQueueTo(e.target.value); loadQueue(queueFrom, e.target.value); }}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-        <select value={filter} onChange={e => setFilter(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }}>
-          <option value="ALL">All Statuses</option>
-          <option value="CHECKED_IN">Checked In</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="COMPLETED">Completed</option>
-        </select>
-        {(queueSearch || queueFrom || queueTo || filter !== 'ALL') && (
-          <button onClick={() => { setQueueSearch(''); setQueueFrom(''); setQueueTo(''); setFilter('ALL'); loadQueue('',''); }}
-            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#64748b', fontSize:12, cursor:'pointer' }}>
-            Clear ✕
-          </button>
-        )}
       </div>
 
       {/* Queue table */}
@@ -2264,10 +2255,11 @@ function PrescriptionPreview({ patient, doctor, department, rows, diagnosis, tre
 
 function StatusBadge({ status }) {
   const m = {
-    CHECKED_IN:  { label:'Checked In',  bg:'#dbeafe', color:'#1d4ed8' },
+    CHECKED_IN:  { label:'Checked In',  bg:'#dcfce7', color:'#16a34a' },
     IN_PROGRESS: { label:'In Progress', bg:'#fef9c3', color:'#ca8a04' },
     COMPLETED:   { label:'Completed',   bg:'#f1f5f9', color:'#475569' },
-  }[status] || { label: status, bg:'#f1f5f9', color:'#475569' };
+    BOOKED:      { label:'Booked',      bg:'#dbeafe', color:'#1d4ed8' },
+  }[status] || { label: status, bg:'#f1f5f9', color:'#64748b' };
   return <span style={{ background:m.bg, color:m.color, padding:'3px 10px', borderRadius:20, fontSize:12, fontWeight:600 }}>{m.label}</span>;
 }
 

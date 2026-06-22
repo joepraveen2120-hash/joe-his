@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
+import FilterPanel from '../../components/common/FilterPanel';
 
 const STATUS_FLOW = [
   { key: 'ORDERED',     label: 'Ordered',          color: '#1d4ed8', bg: '#dbeafe',  icon: '📋' },
@@ -338,38 +339,41 @@ export default function Radiology() {
         </div>
       </div>
 
-      {/* Unified filter bar */}
-      <div style={{ display:'flex', gap:10, marginBottom:20, flexWrap:'wrap', alignItems:'center' }}>
-        <input placeholder="Search patient, MRN, test…" value={search} onChange={e => setSearch(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
-        <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); load(e.target.value, toDate); }}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px',
-                   color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
-        <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); load(fromDate, e.target.value); }}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px',
-                   color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                   color:'#0f172a', fontSize:13, outline:'none' }}>
-          <option value="ALL">All Statuses</option>
-          {STATUS_FLOW.map(sf => <option key={sf.key} value={sf.key}>{sf.label}</option>)}
-        </select>
-        <select value={filterModality} onChange={e => setFilterModality(e.target.value)}
-          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                   color:'#0f172a', fontSize:13, outline:'none' }}>
-          <option value="ALL">All Modalities</option>
-          {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
-        </select>
-        {(search || fromDate || toDate || filterStatus !== 'ALL' || filterModality !== 'ALL') && (
-          <button onClick={() => { setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL'); setFilterModality('ALL'); load('',''); }}
-            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
-                     color:'#374151', fontSize:12, cursor:'pointer' }}>
-            Clear ✕
-          </button>
+      <FilterPanel
+        filters={{ search, fromDate, toDate, status: filterStatus }}
+        onApply={f => {
+          setSearch(f.search || '');
+          setFromDate(f.fromDate || '');
+          setToDate(f.toDate || '');
+          setFilterStatus(f.status || 'ALL');
+          setFilterModality(f.modality || 'ALL');
+          load(f.fromDate || '', f.toDate || '');
+        }}
+        onReset={() => {
+          setSearch(''); setFromDate(''); setToDate('');
+          setFilterStatus('ALL'); setFilterModality('ALL');
+          load('', '');
+        }}
+        statusOptions={STATUS_FLOW.map(sf => ({ value: sf.key, label: sf.label }))}
+        extraFilters={(draft, set) => (
+          <>
+            <div style={{ color:'#94a3b8', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:8 }}>Modality</div>
+            <div style={{ position:'relative' }}>
+              <select value={draft.modality || 'ALL'} onChange={e => set('modality', e.target.value)}
+                style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                         padding:'9px 36px 9px 12px', color:'#0f172a', fontSize:13, outline:'none',
+                         appearance:'none', cursor:'pointer', boxSizing:'border-box' }}>
+                <option value="ALL">All Modalities</option>
+                {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.5"
+                style={{ position:'absolute', right:12, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </div>
+          </>
         )}
-      </div>
+      />
 
       <div style={{ background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
         <table style={{ width:'100%', borderCollapse:'collapse', minWidth:900 }}>
