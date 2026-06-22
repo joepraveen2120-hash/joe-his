@@ -628,12 +628,6 @@ export default function Patients() {
         ))}
       </div>
 
-      {/* Search bar */}
-      <div style={{ display:'flex', gap: 10, marginBottom: 16 }}>
-        <input style={{ ...s.input, flex: 1 }} placeholder="Filter by MRN, name, phone, email..."
-          value={listSearch} onChange={e => setListSearch(e.target.value)} />
-      </div>
-
       {/* Table */}
       <div style={s.card}>
         <table style={s.table}>

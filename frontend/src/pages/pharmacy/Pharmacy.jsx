@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
+import FilterPanel from '../../components/common/FilterPanel';
 
 const DOSAGE_FORMS = ['Tablet','Capsule','Syrup','Injection','Cream','Ointment','Drops','Inhaler','Patch','Suppository','Powder','Gel','Lotion','Suspension'];
 const CATEGORIES  = ['Antibiotic','Analgesic','Antifungal','Antiviral','Antidiabetic','Antihypertensive','Antihistamine','Vitamin','Supplement','Vaccine','Contraceptive','Psychotropic','Cardiovascular','Gastrointestinal','Respiratory','Other'];
 
 const s = {
   page: { padding: 24 },
-  header: { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom: 20 },
+  header: { display:'flex', alignItems:'center', gap:16, marginBottom: 20 },
   title: { color:'#0f172a', fontSize: 22, fontWeight: 700, margin: 0 },
   btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 8, padding:'8px 18px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
   card: { background:'#ffffff', borderRadius: 12, padding: 24, marginBottom: 20, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
@@ -127,7 +128,10 @@ export default function Pharmacy() {
   return (
     <div style={s.page}>
       <div style={s.header}>
-        <h2 style={s.title}>Pharmacy Master</h2>
+        <div style={{ flexShrink:0 }}>
+          <h2 style={s.title}>Pharmacy Master</h2>
+          <p style={{ color:'#64748b', fontSize:13, margin:0 }}>Medicine inventory & dispensing</p>
+        </div>
         <div style={{ position:'relative', flex:'1 1 0', maxWidth:340, minWidth:180 }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
             style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
@@ -142,7 +146,23 @@ export default function Pharmacy() {
                      color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
           />
         </div>
-        <div style={{ marginLeft:'auto' }}>
+        <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
+          <FilterPanel
+            filters={{ search, status: filterStatus, form: filterForm }}
+            onApply={f => {
+              setSearch(f.search || '');
+              setFilter(f.status || 'ALL');
+              setFilterForm(f.form || 'ALL');
+            }}
+            onReset={() => {
+              setSearch(''); setFilter('ALL'); setFilterForm('ALL');
+            }}
+            statusOptions={[
+              { value: 'ACTIVE', label: 'Active' },
+              { value: 'INACTIVE', label: 'Inactive' },
+              { value: 'DISCONTINUED', label: 'Discontinued' },
+            ]}
+          />
           {canCreate && <button style={s.btnPrimary} onClick={openNew}>+ Add Medicine</button>}
         </div>
       </div>
@@ -294,21 +314,6 @@ export default function Pharmacy() {
 
       {/* Table */}
       <div style={s.card}>
-        <div style={s.searchRow}>
-          <input style={s.searchInput} placeholder="Search by name, code or generic..."
-            value={search} onChange={e => setSearch(e.target.value)} />
-          <select style={s.filterSelect} value={filterStatus} onChange={e => setFilter(e.target.value)}>
-            <option value="ALL">All Status</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-            <option value="DISCONTINUED">Discontinued</option>
-          </select>
-          <select style={s.filterSelect} value={filterForm} onChange={e => setFilterForm(e.target.value)}>
-            <option value="ALL">All Forms</option>
-            {DOSAGE_FORMS.map(f => <option key={f}>{f}</option>)}
-          </select>
-        </div>
-
         <table style={s.table}>
           <thead>
             <tr>

@@ -371,27 +371,26 @@ export default function Lab() {
                      color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
           />
         </div>
-        <div style={{ display:'flex', gap:10, marginLeft:'auto' }}>
+        <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
           <button onClick={load} style={s.btnRefresh} disabled={loading}>{loading ? '…' : '↻ Refresh'}</button>
+          <FilterPanel
+            filters={{ search, fromDate, toDate, status: filterStatus }}
+            onApply={f => {
+              setSearch(f.search || '');
+              setFromDate(f.fromDate || '');
+              setToDate(f.toDate || '');
+              setFilterStatus(f.status || 'ALL');
+              load(f.fromDate || '', f.toDate || '');
+            }}
+            onReset={() => {
+              setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL');
+              load('', '');
+            }}
+            statusOptions={STATUS_FLOW.map(sf => ({ value: sf.key, label: sf.label }))}
+          />
           <button onClick={openNew} style={s.btnPrimary}>+ New Order</button>
         </div>
       </div>
-
-      <FilterPanel
-        filters={{ search, fromDate, toDate, status: filterStatus }}
-        onApply={f => {
-          setSearch(f.search || '');
-          setFromDate(f.fromDate || '');
-          setToDate(f.toDate || '');
-          setFilterStatus(f.status || 'ALL');
-          load(f.fromDate || '', f.toDate || '');
-        }}
-        onReset={() => {
-          setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL');
-          load('', '');
-        }}
-        statusOptions={STATUS_FLOW.map(sf => ({ value: sf.key, label: sf.label }))}
-      />
 
       <div style={{ background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
         <table style={{ width:'100%', borderCollapse:'collapse', minWidth:800 }}>

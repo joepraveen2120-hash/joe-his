@@ -357,47 +357,46 @@ export default function Radiology() {
                      color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
           />
         </div>
-        <div style={{ display:'flex', gap:10, marginLeft:'auto' }}>
+        <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
           <button onClick={load} style={s.btnRefresh} disabled={loading}>{loading ? '…' : '↻ Refresh'}</button>
+          <FilterPanel
+            filters={{ search, fromDate, toDate, status: filterStatus }}
+            onApply={f => {
+              setSearch(f.search || '');
+              setFromDate(f.fromDate || '');
+              setToDate(f.toDate || '');
+              setFilterStatus(f.status || 'ALL');
+              setFilterModality(f.modality || 'ALL');
+              load(f.fromDate || '', f.toDate || '');
+            }}
+            onReset={() => {
+              setSearch(''); setFromDate(''); setToDate('');
+              setFilterStatus('ALL'); setFilterModality('ALL');
+              load('', '');
+            }}
+            statusOptions={STATUS_FLOW.map(sf => ({ value: sf.key, label: sf.label }))}
+            extraFilters={(draft, set) => (
+              <>
+                <div style={{ color:'#94a3b8', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:8 }}>Modality</div>
+                <div style={{ position:'relative' }}>
+                  <select value={draft.modality || 'ALL'} onChange={e => set('modality', e.target.value)}
+                    style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                             padding:'9px 36px 9px 12px', color:'#0f172a', fontSize:13, outline:'none',
+                             appearance:'none', cursor:'pointer', boxSizing:'border-box' }}>
+                    <option value="ALL">All Modalities</option>
+                    {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.5"
+                    style={{ position:'absolute', right:12, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </div>
+              </>
+            )}
+          />
           <button onClick={openNew} style={s.btnPrimary}>+ New Order</button>
         </div>
       </div>
-
-      <FilterPanel
-        filters={{ search, fromDate, toDate, status: filterStatus }}
-        onApply={f => {
-          setSearch(f.search || '');
-          setFromDate(f.fromDate || '');
-          setToDate(f.toDate || '');
-          setFilterStatus(f.status || 'ALL');
-          setFilterModality(f.modality || 'ALL');
-          load(f.fromDate || '', f.toDate || '');
-        }}
-        onReset={() => {
-          setSearch(''); setFromDate(''); setToDate('');
-          setFilterStatus('ALL'); setFilterModality('ALL');
-          load('', '');
-        }}
-        statusOptions={STATUS_FLOW.map(sf => ({ value: sf.key, label: sf.label }))}
-        extraFilters={(draft, set) => (
-          <>
-            <div style={{ color:'#94a3b8', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:8 }}>Modality</div>
-            <div style={{ position:'relative' }}>
-              <select value={draft.modality || 'ALL'} onChange={e => set('modality', e.target.value)}
-                style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
-                         padding:'9px 36px 9px 12px', color:'#0f172a', fontSize:13, outline:'none',
-                         appearance:'none', cursor:'pointer', boxSizing:'border-box' }}>
-                <option value="ALL">All Modalities</option>
-                {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
-              </select>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.5"
-                style={{ position:'absolute', right:12, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
-                <path d="M6 9l6 6 6-6"/>
-              </svg>
-            </div>
-          </>
-        )}
-      />
 
       <div style={{ background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
         <table style={{ width:'100%', borderCollapse:'collapse', minWidth:900 }}>
