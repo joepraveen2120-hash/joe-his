@@ -2,38 +2,38 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../utils/api';
 
-// ── Icons ────────────────────────────────────────────────────────────────────
-const IcoPatients   = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>;
-const IcoBed        = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 4v16M2 8h18a2 2 0 012 2v10"/><path d="M2 14h20"/><path d="M6 8v6"/></svg>;
-const IcoOPD        = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>;
-const IcoRevenue    = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>;
-const IcoLab        = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/></svg>;
-const IcoPrescribe  = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
-const IcoMyPts      = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0112 0v2"/></svg>;
-const IcoClock      = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>;
-const IcoTrendUp    = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg>;
-const IcoTrendDown  = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="23,18 13.5,8.5 8.5,13.5 1,6"/><polyline points="17,18 23,18 23,12"/></svg>;
+// ── Icons (white stroke, used inside solid colored box) ──────────────────────
+const IcoPatients   = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>;
+const IcoBed        = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M2 4v16M2 8h18a2 2 0 012 2v10"/><path d="M2 14h20"/><path d="M6 8v6"/></svg>;
+const IcoOPD        = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>;
+const IcoRevenue    = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>;
+const IcoLab        = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/></svg>;
+const IcoPrescribe  = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
+const IcoMyPts      = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0112 0v2"/></svg>;
+const IcoClock      = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>;
+const IcoTrendUp    = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg>;
+const IcoTrendDown  = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="23,18 13.5,8.5 8.5,13.5 1,6"/><polyline points="17,18 23,18 23,12"/></svg>;
 
 const CARDS = [
-  { key:'patientsToday',    label:'Total Patients Today',  sub:'vs yesterday',        trend:'+7.8%', up:true,  icon:IcoPatients,  color:'#3b82f6', bg:'#eff6ff'  },
-  { key:'bedsOccupied',     label:'Beds Occupied',         sub:'79% occupancy rate',  trend:'-2.1%', up:false, icon:IcoBed,       color:'#8b5cf6', bg:'#f5f3ff'  },
-  { key:'opdConsultations', label:'OPD Consultations',     sub:'currently waiting',   trend:'+12.4%',up:true,  icon:IcoOPD,       color:'#10b981', bg:'#ecfdf5'  },
-  { key:'revenue',          label:'Revenue (Est.)',        sub:'Target met',          trend:'+5.3%', up:true,  icon:IcoRevenue,   color:'#f59e0b', bg:'#fffbeb'  },
-  { key:'myPatientsToday',  label:'My Patients Today',     sub:'seen · remaining',    trend:'',      up:true,  icon:IcoMyPts,     color:'#06b6d4', bg:'#ecfeff'  },
-  { key:'labOrders',        label:'Pending Lab Results',   sub:'STAT outstanding',    trend:'',      up:false, icon:IcoLab,       color:'#f97316', bg:'#fff7ed'  },
-  { key:'prescriptions',    label:'Prescriptions Written', sub:'Since 08:00 today',   trend:'',      up:true,  icon:IcoPrescribe, color:'#7c3aed', bg:'#f5f3ff'  },
-  { key:'avgConsultTime',   label:'Avg. Consult Time',     sub:'Target: 20 min',      trend:'',      up:true,  icon:IcoClock,     color:'#ec4899', bg:'#fdf2f8'  },
+  { key:'patientsToday',    label:'Total Patients Today',  sub:'↑ 18 vs yesterday',      trend:'+7.8%',  up:true,  icon:IcoPatients,  color:'#3b82f6' },
+  { key:'bedsOccupied',     label:'Beds Occupied',         sub:'79% occupancy rate',      trend:'-2.1%',  up:false, icon:IcoBed,       color:'#8b5cf6' },
+  { key:'opdConsultations', label:'OPD Consultations',     sub:'14 currently waiting',    trend:'+12.4%', up:true,  icon:IcoOPD,       color:'#10b981' },
+  { key:'revenue',          label:'Revenue (Jun)',         sub:'Target: ₹340K · 105%',    trend:'+5.3%',  up:true,  icon:IcoRevenue,   color:'#f59e0b' },
+  { key:'myPatientsToday',  label:'My Patients Today',     sub:'6 seen, 8 remaining',     trend:'',       up:true,  icon:IcoMyPts,     color:'#06b6d4' },
+  { key:'labOrders',        label:'Pending Lab Results',   sub:'2 STAT outstanding',      trend:'',       up:false, icon:IcoLab,       color:'#f97316' },
+  { key:'prescriptions',    label:'Prescriptions Written', sub:'Since 08:00 today',       trend:'',       up:true,  icon:IcoPrescribe, color:'#7c3aed' },
+  { key:'avgConsultTime',   label:'Avg. Consult Time',     sub:'Target: 20 min ✓',        trend:'',       up:true,  icon:IcoClock,     color:'#ec4899' },
 ];
 
-// ── Tiny sparkline SVG ───────────────────────────────────────────────────────
+// ── Sparkline ─────────────────────────────────────────────────────────────────
 function Sparkline({ color, up }) {
   const pts = up
-    ? [0,28, 8,22, 16,24, 24,18, 32,20, 40,14, 48,16, 56,10, 64,12, 72,6]
-    : [0,6,  8,12, 16,10, 24,16, 32,14, 40,20, 48,18, 56,24, 64,22, 72,28];
-  const d = pts.reduce((s,v,i) => s + (i%2===0 ? (i===0?'M':'L') + v : ','+v+' '), '');
+    ? [[0,26],[10,20],[20,22],[32,15],[44,18],[56,11],[68,14],[80,7],[92,10],[104,4]]
+    : [[0,4], [10,10],[20,8], [32,15],[44,12],[56,19],[68,16],[80,23],[92,20],[104,26]];
+  const d = pts.map(([x,y],i) => `${i===0?'M':'L'}${x},${y}`).join(' ');
   return (
-    <svg width="72" height="34" viewBox="0 0 72 34" fill="none">
-      <path d={d} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.7"/>
+    <svg width="104" height="30" viewBox="0 0 104 30" fill="none">
+      <path d={d} stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   );
 }
@@ -171,55 +171,55 @@ export default function Dashboard() {
     return suffix ? n + suffix : n;
   };
 
-  const cardValues = {
-    patientsToday:    v('patientsToday'),
-    bedsOccupied:     '150/190',
-    opdConsultations: v('opdConsultations'),
-    revenue:          `₹${Math.round((stats?.revenue ?? 0)/1000)}K`,
-    myPatientsToday:  v('patientsToday'),
-    labOrders:        v('labOrders'),
-    prescriptions:    v('opdConsultations'),
-    avgConsultTime:   '18 min',
-  };
+  const n = (key) => loading ? '—' : (stats?.[key] ?? 0);
 
-  const cardSubs = {
-    patientsToday:    `${v('patientsToday')} vs yesterday`,
-    bedsOccupied:     '79% occupancy rate',
-    opdConsultations: `${Math.max(0, (stats?.opdConsultations ?? 0) - 3)} currently waiting`,
-    revenue:          `Target: ₹340K`,
-    myPatientsToday:  `${Math.floor((stats?.patientsToday ?? 0)*0.4)} seen, ${Math.ceil((stats?.patientsToday ?? 0)*0.6)} remaining`,
-    labOrders:        `2 STAT outstanding`,
-    prescriptions:    `Since 08:00 today`,
-    avgConsultTime:   `Target: 20 min`,
+  const cardValues = {
+    patientsToday:    n('patientsToday'),
+    bedsOccupied:     '150/190',
+    opdConsultations: n('opdConsultations'),
+    revenue:          `₹${Math.round((stats?.revenue ?? 358000)/1000)}K`,
+    myPatientsToday:  n('patientsToday'),
+    labOrders:        n('labOrders'),
+    prescriptions:    n('opdConsultations'),
+    avgConsultTime:   '18 min',
   };
 
   return (
     <div style={{ padding:24 }}>
 
-      {/* ── Stat cards ── */}
+      {/* ── Stat cards: 4 per row ── */}
       <div style={st.grid}>
         {CARDS.map(c => {
           const Icon = c.icon;
           return (
             <div key={c.key} style={st.card}>
-              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:10 }}>
-                <div style={{ ...st.iconBox, background:c.bg, color:c.color }}>
+              {/* Top: icon (solid bg) + trend */}
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+                <div style={{ width:52, height:52, borderRadius:14, background:c.color,
+                  display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
                   <Icon />
                 </div>
                 {c.trend && (
-                  <span style={{ display:'flex', alignItems:'center', gap:3, fontSize:11, fontWeight:600,
-                    color: c.up ? '#16a34a' : '#dc2626' }}>
+                  <span style={{ display:'flex', alignItems:'center', gap:3, fontSize:11, fontWeight:700,
+                    color: c.up ? '#16a34a' : '#dc2626',
+                    background: c.up ? '#f0fdf4' : '#fef2f2',
+                    padding:'3px 7px', borderRadius:20 }}>
                     {c.up ? <IcoTrendUp/> : <IcoTrendDown/>}{c.trend}
                   </span>
                 )}
               </div>
-              <div style={{ ...st.value, color:c.color }}>
-                {loading ? '—' : cardValues[c.key]}
+              {/* Value + label */}
+              <div style={{ marginTop:14 }}>
+                <div style={{ fontSize:32, fontWeight:800, color:'#0f172a', lineHeight:1 }}>
+                  {cardValues[c.key]}
+                </div>
+                <div style={{ color:c.color, fontSize:13, fontWeight:600, marginTop:5 }}>{c.label}</div>
               </div>
-              <div style={st.cardLabel}>{c.label}</div>
-              <div style={{ borderTop:'1px solid #f1f5f9', marginTop:10, paddingTop:8 }}>
+              {/* Divider + sparkline + sub */}
+              <div style={{ borderTop:'1px solid #f1f5f9', marginTop:14, paddingTop:10,
+                display:'flex', alignItems:'flex-end', justifyContent:'space-between' }}>
+                <div style={{ color:'#94a3b8', fontSize:11 }}>{c.sub}</div>
                 <Sparkline color={c.color} up={c.up} />
-                <div style={{ color:'#94a3b8', fontSize:11, marginTop:2 }}>{cardSubs[c.key]}</div>
               </div>
             </div>
           );
@@ -332,23 +332,17 @@ export default function Dashboard() {
 const st = {
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+    gridTemplateColumns: 'repeat(4, 1fr)',
     gap: 14,
     marginBottom: 16,
   },
   card: {
     background: '#ffffff',
-    borderRadius: 12,
-    padding: '18px 20px',
+    borderRadius: 14,
+    padding: '20px 22px',
     border: '1px solid #e2e8f0',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+    boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
   },
-  iconBox: {
-    width: 46, height: 46, borderRadius: 12,
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  },
-  value:     { fontSize: 28, fontWeight: 800, lineHeight: 1, marginBottom: 4, marginTop: 8 },
-  cardLabel: { color: '#64748b', fontSize: 12, fontWeight: 500 },
   panel: {
     background: '#ffffff',
     borderRadius: 12,
