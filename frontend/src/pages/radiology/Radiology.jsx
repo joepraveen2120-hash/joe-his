@@ -2,12 +2,12 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
 
 const STATUS_FLOW = [
-  { key: 'ORDERED',     label: 'Ordered',          color: '#60a5fa', bg: '#1e3a5f',  icon: '📋' },
-  { key: 'SCHEDULED',   label: 'Scheduled',        color: '#a78bfa', bg: '#2d1f5f',  icon: '📅' },
-  { key: 'IN_PROGRESS', label: 'Scan In Progress', color: '#fbbf24', bg: '#3a2e0a',  icon: '🔬' },
-  { key: 'REPORTED',    label: 'Reported',         color: '#4ade80', bg: '#052e16',  icon: '📝' },
-  { key: 'APPROVED',    label: 'Approved',         color: '#34d399', bg: '#0a3a2a',  icon: '✅' },
-  { key: 'DELIVERED',   label: 'Delivered',        color: '#9ca3af', bg: '#1f2937',  icon: '📤' },
+  { key: 'ORDERED',     label: 'Ordered',          color: '#1d4ed8', bg: '#dbeafe',  icon: '📋' },
+  { key: 'SCHEDULED',   label: 'Scheduled',        color: '#7c3aed', bg: '#ede9fe',  icon: '📅' },
+  { key: 'IN_PROGRESS', label: 'Scan In Progress', color: '#d97706', bg: '#fef3c7',  icon: '🔬' },
+  { key: 'REPORTED',    label: 'Reported',         color: '#16a34a', bg: '#dcfce7',  icon: '📝' },
+  { key: 'APPROVED',    label: 'Approved',         color: '#15803d', bg: '#f0fdf4',  icon: '✅' },
+  { key: 'DELIVERED',   label: 'Delivered',        color: '#475569', bg: '#f1f5f9',  icon: '📤' },
 ];
 
 const MODALITIES = ['X-Ray', 'CT Scan', 'MRI', 'Ultrasound', 'Mammography', 'PET Scan', 'Fluoroscopy', 'Nuclear Medicine', 'DEXA Scan', 'Angiography'];
@@ -26,16 +26,16 @@ const PROCEDURES = {
 };
 
 const MODALITY_COLOR = {
-  'X-Ray':           { color:'#60a5fa', bg:'#1e3a5f',  icon:'🦴' },
-  'CT Scan':         { color:'#a78bfa', bg:'#2d1f5f',  icon:'🧠' },
-  'MRI':             { color:'#34d399', bg:'#0a3a2a',  icon:'🫁' },
-  'Ultrasound':      { color:'#fbbf24', bg:'#3a2e0a',  icon:'🔊' },
-  'Mammography':     { color:'#f472b6', bg:'#3a0a2a',  icon:'🩺' },
-  'PET Scan':        { color:'#fb923c', bg:'#431407',  icon:'⚛️' },
-  'Fluoroscopy':     { color:'#38bdf8', bg:'#0c4a6e',  icon:'💫' },
-  'Nuclear Medicine':{ color:'#4ade80', bg:'#052e16',  icon:'☢️' },
-  'DEXA Scan':       { color:'#e879f9', bg:'#3b0764',  icon:'🔷' },
-  'Angiography':     { color:'#f87171', bg:'#450a0a',  icon:'🫀' },
+  'X-Ray':           { color:'#1d4ed8', bg:'#dbeafe',  icon:'🦴' },
+  'CT Scan':         { color:'#7c3aed', bg:'#ede9fe',  icon:'🧠' },
+  'MRI':             { color:'#15803d', bg:'#dcfce7',  icon:'🫁' },
+  'Ultrasound':      { color:'#d97706', bg:'#fef3c7',  icon:'🔊' },
+  'Mammography':     { color:'#be185d', bg:'#fce7f3',  icon:'🩺' },
+  'PET Scan':        { color:'#c2410c', bg:'#ffedd5',  icon:'⚛️' },
+  'Fluoroscopy':     { color:'#0369a1', bg:'#e0f2fe',  icon:'💫' },
+  'Nuclear Medicine':{ color:'#16a34a', bg:'#dcfce7',  icon:'☢️' },
+  'DEXA Scan':       { color:'#7e22ce', bg:'#f3e8ff',  icon:'🔷' },
+  'Angiography':     { color:'#dc2626', bg:'#fee2e2',  icon:'🫀' },
 };
 
 const ROOMS = ['Radiology Room 1', 'Radiology Room 2', 'CT Suite', 'MRI Suite', 'USG Room 1', 'USG Room 2', 'Mammography Suite', 'Nuclear Medicine Suite'];
@@ -341,37 +341,37 @@ export default function Radiology() {
       {/* Unified filter bar */}
       <div style={{ display:'flex', gap:10, marginBottom:20, flexWrap:'wrap', alignItems:'center' }}>
         <input placeholder="Search patient, MRN, test…" value={search} onChange={e => setSearch(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
         <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); load(e.target.value, toDate); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px',
-                   color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
-        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px',
+                   color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
+        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
         <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); load(fromDate, e.target.value); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px',
-                   color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px',
+                   color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                   color:'#f9fafb', fontSize:13, outline:'none' }}>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none' }}>
           <option value="ALL">All Statuses</option>
           {STATUS_FLOW.map(sf => <option key={sf.key} value={sf.key}>{sf.label}</option>)}
         </select>
         <select value={filterModality} onChange={e => setFilterModality(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                   color:'#f9fafb', fontSize:13, outline:'none' }}>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none' }}>
           <option value="ALL">All Modalities</option>
           {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
         </select>
         {(search || fromDate || toDate || filterStatus !== 'ALL' || filterModality !== 'ALL') && (
           <button onClick={() => { setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL'); setFilterModality('ALL'); load('',''); }}
-            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px',
-                     color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                     color:'#374151', fontSize:12, cursor:'pointer' }}>
             Clear ✕
           </button>
         )}
       </div>
 
-      <div style={{ background:'#111827', borderRadius:12, overflow:'auto', border:'1px solid #1f2937' }}>
+      <div style={{ background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
         <table style={{ width:'100%', borderCollapse:'collapse', minWidth:900 }}>
           <thead>
             <tr>
@@ -382,22 +382,22 @@ export default function Radiology() {
           </thead>
           <tbody>
             {filtered.length === 0
-              ? <tr><td colSpan={8} style={{ textAlign:'center', color:'#6b7280', padding:48 }}>
+              ? <tr><td colSpan={8} style={{ textAlign:'center', color:'#64748b', padding:48 }}>
                   {loading ? 'Loading…' : 'No radiology orders found.'}
                 </td></tr>
               : filtered.map(o => {
                 const si = statusInfo(o.status);
-                const mc = MODALITY_COLOR[o.modality] || { color:'#9ca3af', bg:'#1f2937', icon:'🔬' };
+                const mc = MODALITY_COLOR[o.modality] || { color:'#64748b', bg:'#f1f5f9', icon:'🔬' };
                 return (
-                  <tr key={o.id} style={{ borderBottom:'1px solid #1f2937' }}
-                    onMouseEnter={e => e.currentTarget.style.background='#1a1d27'}
+                  <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
+                    onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                     onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                    <td style={s.td}><span style={{ fontFamily:'monospace', color:'#60a5fa', fontSize:12 }}>{o.orderNumber}</span></td>
+                    <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{o.orderNumber}</span></td>
                     <td style={s.td}>
-                      <div style={{ fontWeight:600, color:'#f9fafb' }}>{o.patient?.firstName} {o.patient?.lastName}</div>
-                      <div style={{ color:'#6b7280', fontSize:11 }}>{o.patient?.mrn}</div>
+                      <div style={{ fontWeight:600, color:'#0f172a' }}>{o.patient?.firstName} {o.patient?.lastName}</div>
+                      <div style={{ color:'#64748b', fontSize:11 }}>{o.patient?.mrn}</div>
                     </td>
-                    <td style={{ ...s.td, color:'#9ca3af', fontSize:12 }}>
+                    <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>
                       {o.referringDoctor ? `Dr. ${o.referringDoctor.firstName} ${o.referringDoctor.lastName}` : '—'}
                     </td>
                     <td style={s.td}>
@@ -405,13 +405,13 @@ export default function Radiology() {
                         {mc.icon} {o.modality || '—'}
                       </span>
                     </td>
-                    <td style={{ ...s.td, color:'#e5e7eb', fontWeight:600, maxWidth:200 }}>
+                    <td style={{ ...s.td, color:'#1e293b', fontWeight:600, maxWidth:200 }}>
                       <div style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.procedure}</div>
                     </td>
                     <td style={s.td}>
                       <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
-                        background: o.priority==='STAT'?'#ef444433':o.priority==='URGENT'?'#f5900033':'#1f2937',
-                        color: o.priority==='STAT'?'#f87171':o.priority==='URGENT'?'#fb923c':'#9ca3af' }}>
+                        background: o.priority==='STAT'?'#fee2e2':o.priority==='URGENT'?'#fef3c7':'#f1f5f9',
+                        color: o.priority==='STAT'?'#dc2626':o.priority==='URGENT'?'#d97706':'#64748b' }}>
                         {o.priority}
                       </span>
                     </td>
@@ -423,7 +423,7 @@ export default function Radiology() {
                     </td>
                     <td style={s.td}>
                       <button onClick={() => openDetail(o)}
-                        style={{ background:'#1e3a5f', border:'none', color:'#60a5fa', borderRadius:6,
+                        style={{ background:'#dbeafe', border:'none', color:'#1d4ed8', borderRadius:6,
                           padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                         Open
                       </button>
@@ -444,27 +444,27 @@ export default function Radiology() {
   const wfIdx = selected ? STATUS_FLOW.findIndex(sf => sf.key === selected.status) : -1;
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#0d1117' }}>
-      <style>{`::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#0d1117}::-webkit-scrollbar-thumb{background:#374151;border-radius:3px}`}</style>
+    <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#f1f5f9' }}>
+      <style>{`::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#f1f5f9}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}`}</style>
 
       {/* Top bar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
-        padding:'10px 20px', background:'#111827', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
+        padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
           <button onClick={() => { setView('list'); setSelected(null); }}
-            style={{ background:'none', border:'none', color:'#60a5fa', cursor:'pointer', fontSize:13 }}>
+            style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>
             ← Orders
           </button>
-          <div style={{ width:1, height:20, background:'#374151' }} />
+          <div style={{ width:1, height:20, background:'#e2e8f0' }} />
           <div>
-            <div style={{ color:'#f9fafb', fontWeight:700, fontSize:15 }}>
+            <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>
               {isEdit ? `Order: ${selected?.orderNumber}` : 'New Radiology Order'}
             </div>
             {isEdit && si && <span style={{ fontSize:12, fontWeight:600, color:si.color }}>{si.icon} {si.label}</span>}
           </div>
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
-          {saveMsg && <span style={{ color:'#22c55e', fontSize:12, fontWeight:600 }}>✓ {saveMsg}</span>}
+          {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600 }}>✓ {saveMsg}</span>}
           {!isEdit && (
             <button onClick={createOrder} disabled={saving} style={s.btnPrimary}>
               {saving ? 'Creating…' : 'Create Order'}
@@ -472,25 +472,25 @@ export default function Radiology() {
           )}
           {isEdit && selected?.status === 'ORDERED' && (
             <button onClick={scheduleOrder} disabled={saving}
-              style={{ background:'#2d1f5f', border:'1px solid #a78bfa', color:'#a78bfa', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#ede9fe', border:'1px solid #c4b5fd', color:'#6d28d9', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : '📅 Confirm Schedule'}
             </button>
           )}
           {isEdit && selected?.status === 'SCHEDULED' && (
             <button onClick={startScan} disabled={saving}
-              style={{ background:'#3a2e0a', border:'1px solid #fbbf24', color:'#fbbf24', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#fef3c7', border:'1px solid #fde68a', color:'#92400e', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : '🔬 Start Scan'}
             </button>
           )}
           {isEdit && selected?.status === 'IN_PROGRESS' && (
             <button onClick={submitReport} disabled={saving}
-              style={{ background:'#052e16', border:'1px solid #4ade80', color:'#4ade80', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#dcfce7', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : '📝 Submit Report'}
             </button>
           )}
           {isEdit && selected?.status === 'REPORTED' && (
             <button onClick={approveReport} disabled={saving}
-              style={{ background:'#0a3a2a', border:'1px solid #34d399', color:'#34d399', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#f0fdf4', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : '✅ Approve Report'}
             </button>
           )}
@@ -502,7 +502,7 @@ export default function Radiology() {
           )}
           {isEdit && selected?.status === 'DELIVERED' && (
             <button onClick={() => printReport(selected)}
-              style={{ background:'#252836', border:'1px solid #374151', color:'#9ca3af', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
+              style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               🖨 Print Report
             </button>
           )}
@@ -511,7 +511,7 @@ export default function Radiology() {
 
       {/* Progress bar */}
       {isEdit && (
-        <div style={{ background:'#0a0f1a', borderBottom:'1px solid #1f2937', padding:'10px 24px', flexShrink:0 }}>
+        <div style={{ background:'#ffffff', borderBottom:'1px solid #e2e8f0', padding:'10px 24px', flexShrink:0 }}>
           <div style={{ display:'flex', alignItems:'center' }}>
             {STATUS_FLOW.map((sf, i) => {
               const done    = i < wfIdx;
@@ -520,18 +520,18 @@ export default function Radiology() {
                 <div key={sf.key} style={{ display:'flex', alignItems:'center', flex:1 }}>
                   <div style={{ display:'flex', flexDirection:'column', alignItems:'center', flex:1 }}>
                     <div style={{ width:28, height:28, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center',
-                      background: current ? sf.color : done ? '#22c55e' : '#1f2937',
-                      border:`2px solid ${current ? sf.color : done ? '#22c55e' : '#374151'}`,
-                      color: current || done ? '#fff' : '#4b5563', fontSize: done ? 13 : 11, fontWeight:700 }}>
+                      background: current ? sf.color : done ? '#16a34a' : '#e2e8f0',
+                      border:`2px solid ${current ? sf.color : done ? '#16a34a' : '#cbd5e1'}`,
+                      color: current || done ? '#fff' : '#94a3b8', fontSize: done ? 13 : 11, fontWeight:700 }}>
                       {done ? '✓' : sf.icon}
                     </div>
-                    <div style={{ color: current ? sf.color : done ? '#6ee7b7' : '#374151',
+                    <div style={{ color: current ? sf.color : done ? '#16a34a' : '#94a3b8',
                       fontSize:10, marginTop:4, whiteSpace:'nowrap', fontWeight: current ? 700 : 400 }}>
                       {sf.label}
                     </div>
                   </div>
                   {i < STATUS_FLOW.length - 1 && (
-                    <div style={{ height:2, flex:1, background: done ? '#22c55e' : '#1f2937', marginBottom:18 }} />
+                    <div style={{ height:2, flex:1, background: done ? '#16a34a' : '#e2e8f0', marginBottom:18 }} />
                   )}
                 </div>
               );
@@ -543,7 +543,7 @@ export default function Radiology() {
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
 
         {/* Sidebar */}
-        <div style={{ width:185, background:'#111827', borderRight:'1px solid #1f2937', padding:'12px 0', flexShrink:0, overflowY:'auto' }}>
+        <div style={{ width:185, background:'#ffffff', borderRight:'1px solid #e2e8f0', padding:'12px 0', flexShrink:0, overflowY:'auto' }}>
           {[
             { key:'order',    icon:'📋', label:'Order Details' },
             { key:'schedule', icon:'📅', label:'Scheduling' },
@@ -552,25 +552,25 @@ export default function Radiology() {
             <button key={sec.key} onClick={() => setActiveSection(sec.key)}
               style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none', border:'none',
                 padding:'10px 14px', cursor:'pointer', textAlign:'left',
-                borderLeft: activeSection===sec.key ? '3px solid #3b82f6' : '3px solid transparent',
-                backgroundColor: activeSection===sec.key ? '#1e3a5f22' : 'transparent' }}>
+                borderLeft: activeSection===sec.key ? '3px solid #1d4ed8' : '3px solid transparent',
+                backgroundColor: activeSection===sec.key ? '#dbeafe44' : 'transparent' }}>
               <span style={{ fontSize:15 }}>{sec.icon}</span>
-              <span style={{ color: activeSection===sec.key ? '#60a5fa' : '#9ca3af', fontSize:12,
+              <span style={{ color: activeSection===sec.key ? '#1d4ed8' : '#64748b', fontSize:12,
                 fontWeight: activeSection===sec.key ? 600 : 400 }}>{sec.label}</span>
             </button>
           ))}
 
           {isEdit && selected && (
-            <div style={{ padding:'14px', marginTop:8, borderTop:'1px solid #1f2937' }}>
-              <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:6 }}>Patient</div>
-              <div style={{ color:'#e5e7eb', fontSize:12, fontWeight:600, marginBottom:2 }}>
+            <div style={{ padding:'14px', marginTop:8, borderTop:'1px solid #e2e8f0' }}>
+              <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:6 }}>Patient</div>
+              <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:2 }}>
                 {selected.patient?.firstName} {selected.patient?.lastName}
               </div>
-              <div style={{ color:'#a78bfa', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
-              <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Procedure</div>
-              <div style={{ color:'#e5e7eb', fontSize:12, fontWeight:600, marginBottom:6 }}>{selected.procedure}</div>
+              <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
+              <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Procedure</div>
+              <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:6 }}>{selected.procedure}</div>
               {selected.modality && (() => {
-                const mc = MODALITY_COLOR[selected.modality] || { color:'#9ca3af', bg:'#1f2937', icon:'🔬' };
+                const mc = MODALITY_COLOR[selected.modality] || { color:'#64748b', bg:'#f1f5f9', icon:'🔬' };
                 return (
                   <span style={{ display:'inline-block', marginBottom:8, padding:'2px 8px', borderRadius:6, fontSize:11, fontWeight:700, background:mc.bg, color:mc.color }}>
                     {mc.icon} {selected.modality}
@@ -579,22 +579,22 @@ export default function Radiology() {
               })()}
               <div>
                 <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
-                  background: selected.priority==='STAT'?'#ef444433':selected.priority==='URGENT'?'#f5900033':'#1f2937',
-                  color: selected.priority==='STAT'?'#f87171':selected.priority==='URGENT'?'#fb923c':'#9ca3af' }}>
+                  background: selected.priority==='STAT'?'#fee2e2':selected.priority==='URGENT'?'#fef3c7':'#f1f5f9',
+                  color: selected.priority==='STAT'?'#dc2626':selected.priority==='URGENT'?'#d97706':'#64748b' }}>
                   {selected.priority}
                 </span>
               </div>
               {selected.scheduledAt && (
                 <div style={{ marginTop:10 }}>
-                  <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:3 }}>Scheduled</div>
-                  <div style={{ color:'#fbbf24', fontSize:11 }}>{new Date(selected.scheduledAt).toLocaleString('en-GB')}</div>
-                  {selected.room && <div style={{ color:'#6b7280', fontSize:11, marginTop:2 }}>{selected.room}</div>}
+                  <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:3 }}>Scheduled</div>
+                  <div style={{ color:'#d97706', fontSize:11 }}>{new Date(selected.scheduledAt).toLocaleString('en-GB')}</div>
+                  {selected.room && <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{selected.room}</div>}
                 </div>
               )}
               {selected.radiologist && (
                 <div style={{ marginTop:10 }}>
-                  <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:3 }}>Radiologist</div>
-                  <div style={{ color:'#e5e7eb', fontSize:11 }}>Dr. {selected.radiologist.firstName} {selected.radiologist.lastName}</div>
+                  <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:3 }}>Radiologist</div>
+                  <div style={{ color:'#1e293b', fontSize:11 }}>Dr. {selected.radiologist.firstName} {selected.radiologist.lastName}</div>
                 </div>
               )}
             </div>
@@ -618,7 +618,7 @@ export default function Radiology() {
                     onFocus={() => setPatOpen(true)}
                     onChange={e => { setPatSearch(e.target.value); setPatOpen(true); set('patientId',''); }}
                     onBlur={() => setTimeout(() => setPatOpen(false), 150)} />
-                  {form.patientId && <div style={{ color:'#22c55e', fontSize:11, marginTop:2 }}>✓ {form.patientName}</div>}
+                  {form.patientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {form.patientName}</div>}
                   {patOpen && filteredPats.length > 0 && (
                     <DropList>
                       {filteredPats.map(p => (
@@ -626,8 +626,8 @@ export default function Radiology() {
                           set('patientId', p.id); set('patientName', `${p.firstName} ${p.lastName}`);
                           setPatSearch(`${p.firstName} ${p.lastName}`); setPatOpen(false);
                         }}>
-                          <div style={{ color:'#e5e7eb', fontWeight:600 }}>{p.firstName} {p.lastName}</div>
-                          <div style={{ color:'#6b7280', fontSize:11 }}>{p.mrn} · {p.phone}</div>
+                          <div style={{ color:'#1e293b', fontWeight:600 }}>{p.firstName} {p.lastName}</div>
+                          <div style={{ color:'#64748b', fontSize:11 }}>{p.mrn} · {p.phone}</div>
                         </DropItem>
                       ))}
                     </DropList>
@@ -649,8 +649,8 @@ export default function Radiology() {
                           set('referringDoctorId', d.id);
                           setRefDocSearch(`Dr. ${d.firstName} ${d.lastName}`); setRefOpen(false);
                         }}>
-                          <div style={{ color:'#e5e7eb', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
-                          <div style={{ color:'#6b7280', fontSize:11 }}>{d.specialization}</div>
+                          <div style={{ color:'#1e293b', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
+                          <div style={{ color:'#64748b', fontSize:11 }}>{d.specialization}</div>
                         </DropItem>
                       ))}
                     </DropList>
@@ -662,13 +662,13 @@ export default function Radiology() {
                   <label style={s.label}>Modality</label>
                   <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                     {MODALITIES.map(m => {
-                      const mc = MODALITY_COLOR[m] || { color:'#9ca3af', bg:'#1f2937', icon:'🔬' };
+                      const mc = MODALITY_COLOR[m] || { color:'#64748b', bg:'#f1f5f9', icon:'🔬' };
                       return (
                         <button key={m} disabled={isEdit} onClick={() => { set('modality', m); set('procedure',''); }}
                           style={{ padding:'6px 12px', borderRadius:8, border:'1px solid',
-                            borderColor: form.modality===m ? mc.color : '#374151',
-                            background: form.modality===m ? mc.bg : '#111827',
-                            color: form.modality===m ? mc.color : '#6b7280',
+                            borderColor: form.modality===m ? mc.color : '#e2e8f0',
+                            background: form.modality===m ? mc.bg : '#f8fafc',
+                            color: form.modality===m ? mc.color : '#64748b',
                             cursor: isEdit?'default':'pointer', fontSize:12, fontWeight:600 }}>
                           {mc.icon} {m}
                         </button>
@@ -681,8 +681,8 @@ export default function Radiology() {
                 <div style={{ marginBottom:14 }}>
                   <label style={s.label}>Procedure *</label>
                   <input style={{ ...s.input,
-                      background: form.procedure ? '#0d1117' : '#1a1d27',
-                      color: form.procedure ? '#f9fafb' : '#6b7280',
+                      background: form.procedure ? '#f8fafc' : '#f1f5f9',
+                      color: form.procedure ? '#0f172a' : '#94a3b8',
                       fontWeight: form.procedure ? 600 : 400 }}
                     value={form.procedure}
                     readOnly={isEdit}
@@ -697,9 +697,9 @@ export default function Radiology() {
                     {['ROUTINE','URGENT','STAT'].map(p => (
                       <button key={p} disabled={isEdit} onClick={() => set('priority', p)}
                         style={{ flex:1, padding:'8px', borderRadius:8, border:'2px solid',
-                          borderColor: form.priority===p ? (p==='STAT'?'#ef4444':p==='URGENT'?'#f59e0b':'#3b82f6') : '#374151',
-                          background: form.priority===p ? (p==='STAT'?'#ef444422':p==='URGENT'?'#f59e0b22':'#3b82f622') : '#111827',
-                          color: form.priority===p ? (p==='STAT'?'#f87171':p==='URGENT'?'#fbbf24':'#60a5fa') : '#6b7280',
+                          borderColor: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#e2e8f0',
+                          background: form.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef3c7':'#dbeafe') : '#f8fafc',
+                          color: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#64748b',
                           cursor: isEdit?'default':'pointer', fontWeight:700, fontSize:13 }}>
                         {p}
                       </button>
@@ -719,9 +719,9 @@ export default function Radiology() {
 
               {/* Procedure catalog */}
               {form.modality && PROCEDURES[form.modality] && (
-                <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:14, maxHeight:'65vh', overflowY:'auto' }}>
+                <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, maxHeight:'65vh', overflowY:'auto' }}>
                   {(() => {
-                    const mc = MODALITY_COLOR[form.modality] || { color:'#60a5fa', icon:'🔬' };
+                    const mc = MODALITY_COLOR[form.modality] || { color:'#1d4ed8', icon:'🔬' };
                     return (
                       <div style={{ color:mc.color, fontSize:11, fontWeight:700, textTransform:'uppercase', marginBottom:10 }}>
                         {mc.icon} {form.modality} Procedures
@@ -732,9 +732,9 @@ export default function Radiology() {
                     <button key={proc} disabled={isEdit}
                       onClick={() => set('procedure', proc)}
                       style={{ display:'block', width:'100%',
-                        background: form.procedure===proc ? '#1e3a5f' : 'transparent',
-                        border: form.procedure===proc ? '1px solid #3b82f6' : '1px solid transparent',
-                        color: form.procedure===proc ? '#60a5fa' : '#9ca3af',
+                        background: form.procedure===proc ? '#dbeafe' : 'transparent',
+                        border: form.procedure===proc ? '1px solid #93c5fd' : '1px solid transparent',
+                        color: form.procedure===proc ? '#1d4ed8' : '#64748b',
                         padding:'6px 8px', borderRadius:5, cursor: isEdit?'default':'pointer',
                         textAlign:'left', fontSize:12, marginBottom:2 }}>
                       {proc}
@@ -751,13 +751,13 @@ export default function Radiology() {
               <SectionHead icon="📅" title="Scheduling" sub="Appointment slot, technician, room & radiologist" />
 
               {isEdit && selected?.status === 'ORDERED' && (
-                <InfoBox color="#a78bfa">Assign appointment slot and click Confirm Schedule to advance the order.</InfoBox>
+                <InfoBox color="#7c3aed">Assign appointment slot and click Confirm Schedule to advance the order.</InfoBox>
               )}
               {isEdit && selected?.status === 'SCHEDULED' && (
-                <InfoBox color="#fbbf24">Scan is scheduled. Click Start Scan when the patient is ready for imaging.</InfoBox>
+                <InfoBox color="#d97706">Scan is scheduled. Click Start Scan when the patient is ready for imaging.</InfoBox>
               )}
               {isEdit && ['IN_PROGRESS','REPORTED','APPROVED','DELIVERED'].includes(selected?.status) && (
-                <InfoBox color="#9ca3af">Scan completed. View the report in the Report tab.</InfoBox>
+                <InfoBox color="#64748b">Scan completed. View the report in the Report tab.</InfoBox>
               )}
 
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 }}>
@@ -794,7 +794,7 @@ export default function Radiology() {
                   onFocus={() => setRadOpen(true)}
                   onChange={e => { setRadDocSearch(e.target.value); setRadOpen(true); set('radiologistId',''); }}
                   onBlur={() => setTimeout(() => setRadOpen(false), 150)} />
-                {form.radiologistId && <div style={{ color:'#22c55e', fontSize:11, marginTop:2 }}>✓ {radDocSearch}</div>}
+                {form.radiologistId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {radDocSearch}</div>}
                 {radOpen && filterDocs(radDocSearch).length > 0 && (
                   <DropList>
                     {filterDocs(radDocSearch).map(d => (
@@ -802,8 +802,8 @@ export default function Radiology() {
                         set('radiologistId', d.id);
                         setRadDocSearch(`Dr. ${d.firstName} ${d.lastName}`); setRadOpen(false);
                       }}>
-                        <div style={{ color:'#e5e7eb', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
-                        <div style={{ color:'#6b7280', fontSize:11 }}>{d.specialization}</div>
+                        <div style={{ color:'#1e293b', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
+                        <div style={{ color:'#64748b', fontSize:11 }}>{d.specialization}</div>
                       </DropItem>
                     ))}
                   </DropList>
@@ -811,8 +811,8 @@ export default function Radiology() {
               </div>
 
               {/* Appointment summary card */}
-              <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:'14px 16px', marginTop:20 }}>
-                <div style={{ color:'#9ca3af', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:12 }}>Appointment Summary</div>
+              <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:'14px 16px', marginTop:20 }}>
+                <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:12 }}>Appointment Summary</div>
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                   {[
                     { label:'Patient',    value: selected?.patient ? `${selected.patient.firstName} ${selected.patient.lastName}` : '—' },
@@ -823,8 +823,8 @@ export default function Radiology() {
                     { label:'Technician', value: form.technician || '—' },
                   ].map(({ label, value }) => (
                     <div key={label}>
-                      <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', marginBottom:2 }}>{label}</div>
-                      <div style={{ color:'#e5e7eb', fontSize:12, fontWeight:600 }}>{value}</div>
+                      <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:2 }}>{label}</div>
+                      <div style={{ color:'#1e293b', fontSize:12, fontWeight:600 }}>{value}</div>
                     </div>
                   ))}
                 </div>
@@ -839,20 +839,20 @@ export default function Radiology() {
                 <SectionHead icon="📝" title="Radiologist Report" sub="Findings, impression & recommendation" />
 
                 {isEdit && selected?.status === 'IN_PROGRESS' && (
-                  <InfoBox color="#4ade80">Scan in progress. Enter findings and impression, then Submit Report.</InfoBox>
+                  <InfoBox color="#16a34a">Scan in progress. Enter findings and impression, then Submit Report.</InfoBox>
                 )}
                 {isEdit && selected?.status === 'REPORTED' && (
-                  <InfoBox color="#34d399">Report submitted. Senior radiologist approval required before delivery.</InfoBox>
+                  <InfoBox color="#15803d">Report submitted. Senior radiologist approval required before delivery.</InfoBox>
                 )}
                 {isEdit && selected?.status === 'APPROVED' && (
-                  <InfoBox color="#60a5fa">Report approved. Click Deliver &amp; Print to send to referring doctor.</InfoBox>
+                  <InfoBox color="#1d4ed8">Report approved. Click Deliver &amp; Print to send to referring doctor.</InfoBox>
                 )}
                 {isEdit && selected?.status === 'DELIVERED' && (
-                  <InfoBox color="#9ca3af">Report delivered to referring doctor and available in EMR.</InfoBox>
+                  <InfoBox color="#475569">Report delivered to referring doctor and available in EMR.</InfoBox>
                 )}
 
                 <div style={{ marginBottom:14 }}>
-                  <label style={s.label}>DICOM Study UID <span style={{ color:'#4b5563', fontWeight:400, textTransform:'none' }}>(optional)</span></label>
+                  <label style={s.label}>DICOM Study UID <span style={{ color:'#94a3b8', fontWeight:400, textTransform:'none' }}>(optional)</span></label>
                   <input style={s.input} placeholder="1.2.840.10008…"
                     value={form.studyInstanceUid}
                     onChange={e => set('studyInstanceUid', e.target.value)}
@@ -870,7 +870,7 @@ export default function Radiology() {
 
                 <div style={{ marginBottom:14 }}>
                   <label style={s.label}>Impression *</label>
-                  <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit', lineHeight:1.7, borderColor:'#4ade8044' }}
+                  <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit', lineHeight:1.7, borderColor:'#86efac' }}
                     rows={4} value={form.impression}
                     placeholder={'Radiological interpretation / diagnosis…\n\ne.g.\nNo acute cardiopulmonary abnormality.'}
                     onChange={e => set('impression', e.target.value)}
@@ -957,8 +957,8 @@ export default function Radiology() {
 
 function DropList({ children }) {
   return (
-    <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#111827',
-      border:'1px solid #374151', borderRadius:8, boxShadow:'0 8px 24px #000c', maxHeight:200, overflowY:'auto' }}>
+    <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#ffffff',
+      border:'1px solid #e2e8f0', borderRadius:8, boxShadow:'0 8px 24px rgba(0,0,0,0.08)', maxHeight:200, overflowY:'auto' }}>
       {children}
     </div>
   );
@@ -966,8 +966,8 @@ function DropList({ children }) {
 
 function DropItem({ children, onMouseDown }) {
   return (
-    <div onMouseDown={onMouseDown} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #1f2937' }}
-      onMouseEnter={e => e.currentTarget.style.background='#1e293b'}
+    <div onMouseDown={onMouseDown} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
+      onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
       onMouseLeave={e => e.currentTarget.style.background='transparent'}>
       {children}
     </div>
@@ -976,19 +976,19 @@ function DropItem({ children, onMouseDown }) {
 
 function SectionHead({ icon, title, sub }) {
   return (
-    <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #1f2937' }}>
+    <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
         <span style={{ fontSize:20 }}>{icon}</span>
         <div>
-          <div style={{ color:'#f9fafb', fontSize:17, fontWeight:700 }}>{title}</div>
-          {sub && <div style={{ color:'#6b7280', fontSize:12, marginTop:1 }}>{sub}</div>}
+          <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>{title}</div>
+          {sub && <div style={{ color:'#64748b', fontSize:12, marginTop:1 }}>{sub}</div>}
         </div>
       </div>
     </div>
   );
 }
 
-function InfoBox({ children, color = '#60a5fa' }) {
+function InfoBox({ children, color = '#1d4ed8' }) {
   return (
     <div style={{ background: color + '18', border:`1px solid ${color}44`, borderRadius:8,
       padding:'10px 14px', marginBottom:16, color, fontSize:13 }}>
@@ -998,18 +998,17 @@ function InfoBox({ children, color = '#60a5fa' }) {
 }
 
 const s = {
-  page:       { padding:24, background:'#0d1117', minHeight:'100vh' },
+  page:       { padding:24, color:'#1e293b' },
   topBar:     { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20 },
-  title:      { color:'#f9fafb', fontSize:22, fontWeight:700, margin:'0 0 4px' },
-  sub:        { color:'#9ca3af', fontSize:14, margin:0 },
-  btnPrimary: { background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
-  btnRefresh: { background:'#252836', border:'1px solid #374151', color:'#9ca3af', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:14 },
-  th:         { padding:'11px 14px', textAlign:'left', color:'#6b7280', fontSize:11, fontWeight:600,
-                textTransform:'uppercase', letterSpacing:0.8, background:'#0d1117',
-                borderBottom:'1px solid #1f2937', whiteSpace:'nowrap' },
-  td:         { padding:'12px 14px', color:'#d1d5db', fontSize:13, verticalAlign:'middle' },
-  label:      { display:'block', color:'#9ca3af', fontSize:11, marginBottom:5, fontWeight:600,
-                textTransform:'uppercase', letterSpacing:0.5 },
-  input:      { width:'100%', background:'#1a1d27', border:'1px solid #374151', borderRadius:8,
-                padding:'10px 12px', color:'#f9fafb', fontSize:14, outline:'none', boxSizing:'border-box' },
+  title:      { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
+  sub:        { color:'#64748b', fontSize:14, margin:0 },
+  btnPrimary: { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
+  btnRefresh: { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
+  th:         { padding:'11px 14px', textAlign:'left', color:'#374151', fontSize:11, fontWeight:600,
+                textTransform:'uppercase', letterSpacing:'0.05em', background:'#f8fafc',
+                borderBottom:'1px solid #e2e8f0', whiteSpace:'nowrap' },
+  td:         { padding:'12px 14px', color:'#1e293b', fontSize:13, verticalAlign:'middle' },
+  label:      { display:'block', color:'#374151', fontSize:12, marginBottom:5, fontWeight:500 },
+  input:      { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                padding:'10px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
 };

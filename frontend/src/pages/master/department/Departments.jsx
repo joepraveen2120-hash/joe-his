@@ -72,7 +72,7 @@ export default function Departments() {
             : filtered.map(d => (
               <tr key={d.id} style={s.tr}>
                 <td style={s.td}><span style={s.code}>{d.code}</span></td>
-                <td style={s.td}><strong style={{color:'#f3f4f6'}}>{d.name}</strong></td>
+                <td style={s.td}><strong style={{color:'#0f172a'}}>{d.name}</strong></td>
                 <td style={s.td}>{d.description || '—'}</td>
                 <td style={s.td}><span style={{...s.badge,...(d.status==='ACTIVE'?s.green:s.red)}}>{d.status}</span></td>
                 <td style={s.td}>
@@ -135,31 +135,31 @@ function F({ label, value, onChange, placeholder, disabled, type, options }) {
 
 const s = {
   header:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
-  title:{color:'#f9fafb',fontSize:22,fontWeight:700,margin:'0 0 4px'},
-  sub:{color:'#6b7280',fontSize:13,margin:0},
-  btnPrimary:{background:'#3b82f6',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},
-  btnSec:{background:'transparent',color:'#9ca3af',border:'1px solid #374151',borderRadius:8,padding:'10px 20px',fontSize:14,cursor:'pointer'},
-  search:{width:'100%',background:'#1a1d27',border:'1px solid #2d3148',borderRadius:8,padding:'10px 16px',color:'#fff',fontSize:14,marginBottom:16,boxSizing:'border-box',outline:'none'},
-  card:{background:'#1a1d27',borderRadius:12,border:'1px solid #2d3148',overflow:'hidden'},
+  title:{color:'#0f172a',fontSize:22,fontWeight:700,margin:'0 0 4px'},
+  sub:{color:'#64748b',fontSize:13,margin:0},
+  btnPrimary:{background:'#1d4ed8',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},
+  btnSec:{background:'#f1f5f9',color:'#374151',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 20px',fontSize:14,cursor:'pointer'},
+  search:{width:'100%',background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 16px',color:'#0f172a',fontSize:14,marginBottom:16,boxSizing:'border-box',outline:'none'},
+  card:{background:'#ffffff',borderRadius:12,border:'1px solid #e2e8f0',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,0.04)'},
   table:{width:'100%',borderCollapse:'collapse'},
-  th:{background:'#252836',color:'#6b7280',padding:'12px 16px',textAlign:'left',fontSize:11,fontWeight:600,letterSpacing:.5,textTransform:'uppercase',borderBottom:'1px solid #2d3148'},
-  tr:{borderBottom:'1px solid #1f2230'},
-  td:{padding:'13px 16px',color:'#d1d5db',fontSize:13},
-  empty:{padding:'40px',textAlign:'center',color:'#4b5563',fontSize:14},
-  code:{background:'#1e3a5f',color:'#60a5fa',padding:'2px 8px',borderRadius:4,fontSize:12,fontWeight:600},
+  th:{background:'#f8fafc',color:'#374151',padding:'12px 16px',textAlign:'left',fontSize:11,fontWeight:600,letterSpacing:.5,textTransform:'uppercase',borderBottom:'1px solid #e2e8f0'},
+  tr:{borderBottom:'1px solid #e2e8f0'},
+  td:{padding:'13px 16px',color:'#1e293b',fontSize:13},
+  empty:{padding:'40px',textAlign:'center',color:'#94a3b8',fontSize:14},
+  code:{background:'rgba(29,78,216,0.1)',color:'#1d4ed8',padding:'2px 8px',borderRadius:4,fontSize:12,fontWeight:600},
   badge:{padding:'3px 10px',borderRadius:20,fontSize:11,fontWeight:600},
-  green:{background:'rgba(16,185,129,.15)',color:'#10b981'},
-  red:{background:'rgba(239,68,68,.15)',color:'#ef4444'},
-  act:{background:'transparent',border:'1px solid #374151',color:'#9ca3af',borderRadius:6,padding:'5px 12px',fontSize:12,cursor:'pointer',marginRight:6},
-  overlay:{position:'fixed',inset:0,background:'rgba(0,0,0,.7)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000},
-  modal:{background:'#1a1d27',borderRadius:16,width:480,maxWidth:'95vw',border:'1px solid #2d3148'},
-  mHead:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'20px 24px',borderBottom:'1px solid #2d3148'},
-  mTitle:{color:'#f9fafb',fontSize:16,fontWeight:700,margin:0},
-  xBtn:{background:'transparent',border:'none',color:'#6b7280',fontSize:18,cursor:'pointer'},
+  green:{background:'rgba(16,185,129,.12)',color:'#059669'},
+  red:{background:'rgba(239,68,68,.12)',color:'#dc2626'},
+  act:{background:'transparent',border:'1px solid #e2e8f0',color:'#374151',borderRadius:6,padding:'5px 12px',fontSize:12,cursor:'pointer',marginRight:6},
+  overlay:{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000},
+  modal:{background:'#ffffff',borderRadius:16,width:480,maxWidth:'95vw',border:'1px solid #e2e8f0',boxShadow:'0 4px 24px rgba(0,0,0,0.12)'},
+  mHead:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'20px 24px',borderBottom:'1px solid #e2e8f0'},
+  mTitle:{color:'#0f172a',fontSize:16,fontWeight:700,margin:0},
+  xBtn:{background:'transparent',border:'none',color:'#64748b',fontSize:18,cursor:'pointer'},
   mBody:{padding:'24px'},
-  mFoot:{display:'flex',justifyContent:'flex-end',gap:12,padding:'16px 24px',borderTop:'1px solid #2d3148'},
+  mFoot:{display:'flex',justifyContent:'flex-end',gap:12,padding:'16px 24px',borderTop:'1px solid #e2e8f0'},
   grid2:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16},
-  lbl:{display:'block',color:'#9ca3af',fontSize:11,fontWeight:600,marginBottom:6,textTransform:'uppercase',letterSpacing:.5},
-  inp:{width:'100%',background:'#252836',border:'1px solid #374151',borderRadius:8,padding:'10px 14px',color:'#f3f4f6',fontSize:14,outline:'none',boxSizing:'border-box'},
-  err:{color:'#ef4444',fontSize:13,margin:'8px 0 0'},
+  lbl:{display:'block',color:'#64748b',fontSize:11,fontWeight:600,marginBottom:6,textTransform:'uppercase',letterSpacing:.5},
+  inp:{width:'100%',background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 14px',color:'#0f172a',fontSize:14,outline:'none',boxSizing:'border-box'},
+  err:{color:'#dc2626',fontSize:13,margin:'8px 0 0'},
 };

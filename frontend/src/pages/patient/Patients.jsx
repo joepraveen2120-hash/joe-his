@@ -241,11 +241,11 @@ export default function Patients() {
 
         {/* MRN Banner (after save) */}
         {savedMrn && (
-          <div style={{ background:'#064e3b', border:'1px solid #10b981', borderRadius: 10, padding: '16px 20px', marginBottom: 20, display:'flex', alignItems:'center', gap: 16 }}>
+          <div style={{ background:'#dcfce7', border:'1px solid #86efac', borderRadius: 10, padding: '16px 20px', marginBottom: 20, display:'flex', alignItems:'center', gap: 16 }}>
             <div style={{ fontSize: 28 }}>✓</div>
             <div>
-              <div style={{ color:'#6ee7b7', fontWeight: 700, fontSize: 16 }}>Patient Registered Successfully!</div>
-              <div style={{ color:'#d1fae5', fontSize: 14 }}>MRN assigned: <strong style={{ fontFamily:'monospace', fontSize: 16 }}>{savedMrn}</strong> — Returning to list...</div>
+              <div style={{ color:'#15803d', fontWeight: 700, fontSize: 16 }}>Patient Registered Successfully!</div>
+              <div style={{ color:'#166534', fontSize: 14 }}>MRN assigned: <strong style={{ fontFamily:'monospace', fontSize: 16 }}>{savedMrn}</strong> — Returning to list...</div>
             </div>
           </div>
         )}
@@ -256,7 +256,7 @@ export default function Patients() {
           {editId && (
             <div style={{ marginBottom: 14 }}>
               <label style={s.label}>MRN (System Generated)</label>
-              <div style={{ ...s.input, background:'#111827', color:'#60a5fa', fontFamily:'monospace', fontWeight: 700, cursor:'not-allowed' }}>
+              <div style={{ ...s.input, background:'#f1f5f9', color:'#1d4ed8', fontFamily:'monospace', fontWeight: 700, cursor:'not-allowed' }}>
                 {patients.find(p => p.id === editId)?.mrn || '—'}
               </div>
             </div>
@@ -288,11 +288,11 @@ export default function Patients() {
               </select>
             </Field>
             <Field label="Date of Birth *">
-              <input style={{ ...s.input, colorScheme:'dark' }} type="date" value={form.dateOfBirth}
+              <input style={{ ...s.input, colorScheme:'light' }} type="date" value={form.dateOfBirth}
                 onChange={e => set('dateOfBirth', e.target.value)} />
             </Field>
             <Field label="Age (Auto)">
-              <input style={{ ...s.input, background:'#111827', cursor:'not-allowed' }} value={age} disabled />
+              <input style={{ ...s.input, background:'#f1f5f9', cursor:'not-allowed' }} value={age} disabled />
             </Field>
             <Field label="Blood Group">
               <select style={s.select} value={form.bloodGroup} onChange={e => set('bloodGroup', e.target.value)}>
@@ -440,14 +440,14 @@ export default function Patients() {
                 onChange={e => set('insuranceMemberId', e.target.value)} placeholder="Member / Beneficiary ID" />
             </Field>
             <Field label="Validity Date">
-              <input style={{ ...s.input, colorScheme:'dark' }} type="date" value={form.insuranceValidityDate}
+              <input style={{ ...s.input, colorScheme:'light' }} type="date" value={form.insuranceValidityDate}
                 onChange={e => set('insuranceValidityDate', e.target.value)} />
             </Field>
           </div>
         </FormSection>
 
         {/* ── Footer ── */}
-        {error && <div style={{ color:'#f87171', fontSize: 13, marginBottom: 12 }}>{error}</div>}
+        {error && <div style={{ color:'#dc2626', fontSize: 13, marginBottom: 12 }}>{error}</div>}
         <div style={{ display:'flex', justifyContent:'flex-end', gap: 12, marginTop: 8 }}>
           <button style={s.btnSec} onClick={() => setView('list')}>Cancel</button>
           <button style={s.btnPrimary} onClick={save} disabled={saving}>
@@ -477,7 +477,7 @@ export default function Patients() {
 
 
         <div style={{ ...s.card, padding: 24, marginBottom: 20 }}>
-          <div style={{ color:'#9ca3af', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>SEARCH BY NAME, MRN OR PHONE</div>
+          <div style={{ color:'#374151', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>SEARCH BY NAME, MRN OR PHONE</div>
           <div style={{ display:'flex', gap: 10 }}>
             <input ref={searchRef} style={{ ...s.input, flex: 1, fontSize: 15 }}
               value={searchQ} onChange={e => { setSearchQ(e.target.value); setSearchDone(false); }}
@@ -495,9 +495,9 @@ export default function Patients() {
             {searchResults.length === 0 ? (
               <div style={{ padding: 32, textAlign:'center' }}>
                 <div style={{ fontSize: 40, marginBottom: 12 }}>🔍</div>
-                <div style={{ color:'#f9fafb', fontSize: 16, fontWeight: 600, marginBottom: 8 }}>No Patient Found</div>
-                <div style={{ color:'#6b7280', fontSize: 14, marginBottom: 20 }}>
-                  No match for "<strong style={{ color:'#9ca3af' }}>{searchQ}</strong>" — register as a new patient.
+                <div style={{ color:'#0f172a', fontSize: 16, fontWeight: 600, marginBottom: 8 }}>No Patient Found</div>
+                <div style={{ color:'#64748b', fontSize: 14, marginBottom: 20 }}>
+                  No match for "<strong style={{ color:'#374151' }}>{searchQ}</strong>" — register as a new patient.
                 </div>
                 {canCreate && (
                   <button style={s.btnPrimary} onClick={startNewRegistration}>
@@ -508,7 +508,7 @@ export default function Patients() {
             ) : (
               <div style={{ padding: 20 }}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: 16 }}>
-                  <div style={{ color:'#10b981', fontWeight: 600, fontSize: 14 }}>
+                  <div style={{ color:'#16a34a', fontWeight: 600, fontSize: 14 }}>
                     ✓ {searchResults.length} patient{searchResults.length > 1 ? 's' : ''} found
                   </div>
                   <button style={s.btnPrimary} onClick={startNewRegistration}>+ Register New Instead</button>
@@ -517,23 +517,23 @@ export default function Patients() {
                   const age = calcAge(p.dateOfBirth);
                   const isExpired = p.insuranceValidityDate && new Date(p.insuranceValidityDate) < new Date();
                   return (
-                    <div key={p.id} style={{ background:'#111827', borderRadius: 10, padding: 16, marginBottom: 10, border:'1px solid #374151', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                    <div key={p.id} style={{ background:'#f8fafc', borderRadius: 10, padding: 16, marginBottom: 10, border:'1px solid #e2e8f0', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                       <div style={{ display:'flex', gap: 20, alignItems:'center' }}>
-                        <div style={{ background:'#1e3a5f', borderRadius: 8, padding:'10px 14px', textAlign:'center' }}>
-                          <div style={{ color:'#60a5fa', fontFamily:'monospace', fontSize: 13, fontWeight: 700 }}>{p.mrn}</div>
-                          <div style={{ color:'#374151', fontSize: 10, marginTop: 2 }}>MRN</div>
+                        <div style={{ background:'#dbeafe', borderRadius: 8, padding:'10px 14px', textAlign:'center' }}>
+                          <div style={{ color:'#1d4ed8', fontFamily:'monospace', fontSize: 13, fontWeight: 700 }}>{p.mrn}</div>
+                          <div style={{ color:'#64748b', fontSize: 10, marginTop: 2 }}>MRN</div>
                         </div>
                         <div>
-                          <div style={{ color:'#f9fafb', fontWeight: 700, fontSize: 15 }}>{p.title} {p.firstName} {p.middleName ? p.middleName + ' ' : ''}{p.lastName}</div>
-                          <div style={{ color:'#9ca3af', fontSize: 12, marginTop: 2 }}>
+                          <div style={{ color:'#0f172a', fontWeight: 700, fontSize: 15 }}>{p.title} {p.firstName} {p.middleName ? p.middleName + ' ' : ''}{p.lastName}</div>
+                          <div style={{ color:'#64748b', fontSize: 12, marginTop: 2 }}>
                             {p.gender} · {p.dateOfBirth} ({age}) · {p.bloodGroup || 'Blood Grp N/A'}
                           </div>
-                          <div style={{ color:'#6b7280', fontSize: 12, marginTop: 2 }}>
+                          <div style={{ color:'#94a3b8', fontSize: 12, marginTop: 2 }}>
                             📞 {p.phone} {p.email ? `· ✉ ${p.email}` : ''}
                           </div>
                           {p.insurancePayer && (
                             <div style={{ fontSize: 11, marginTop: 4 }}>
-                              <span style={{ background: isExpired ? '#7f1d1d' : '#064e3b', color: isExpired ? '#fca5a5' : '#6ee7b7', padding:'1px 8px', borderRadius: 20 }}>
+                              <span style={{ background: isExpired ? '#fee2e2' : '#dcfce7', color: isExpired ? '#dc2626' : '#16a34a', padding:'1px 8px', borderRadius: 20 }}>
                                 🛡 {p.insurancePayer.payerName} · {p.insurancePolicyNumber}
                                 {isExpired ? ' (Expired)' : ''}
                               </span>
@@ -542,7 +542,7 @@ export default function Patients() {
                         </div>
                       </div>
                       <div style={{ display:'flex', gap: 8, flexShrink: 0 }}>
-                        <button style={{ ...s.btnPrimary, background:'#10b981' }}
+                        <button style={{ ...s.btnPrimary, background:'#16a34a' }}
                           onClick={() => { setViewPatient(p); setView('view'); }}>
                           Use This Patient
                         </button>
@@ -592,13 +592,13 @@ export default function Patients() {
       {/* Stats */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap: 14, marginBottom: 20 }}>
         {[
-          { label:'Total Patients', value: stats.total,   color:'#3b82f6' },
-          { label:'Registered Today', value: stats.today, color:'#10b981' },
-          { label:'With Insurance',  value: stats.insured, color:'#8b5cf6' },
-          { label:'Active',          value: stats.active,  color:'#f59e0b' },
+          { label:'Total Patients', value: stats.total,   color:'#1d4ed8' },
+          { label:'Registered Today', value: stats.today, color:'#16a34a' },
+          { label:'With Insurance',  value: stats.insured, color:'#7c3aed' },
+          { label:'Active',          value: stats.active,  color:'#d97706' },
         ].map(st => (
-          <div key={st.label} style={{ background:'#1f2937', borderRadius: 10, padding: 16 }}>
-            <div style={{ color:'#6b7280', fontSize: 12, marginBottom: 4 }}>{st.label}</div>
+          <div key={st.label} style={{ background:'#ffffff', borderRadius: 10, padding: 16, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ color:'#64748b', fontSize: 12, marginBottom: 4 }}>{st.label}</div>
             <div style={{ color: st.color, fontSize: 26, fontWeight: 700 }}>{st.value}</div>
           </div>
         ))}
@@ -622,55 +622,57 @@ export default function Patients() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={8} style={{ padding: 40, textAlign:'center', color:'#6b7280' }}>Loading...</td></tr>
+              <tr><td colSpan={8} style={{ padding: 40, textAlign:'center', color:'#64748b' }}>Loading...</td></tr>
             ) : listFiltered.length === 0 ? (
-              <tr><td colSpan={8} style={{ padding: 40, textAlign:'center', color:'#6b7280' }}>No patients found</td></tr>
+              <tr><td colSpan={8} style={{ padding: 40, textAlign:'center', color:'#64748b' }}>No patients found</td></tr>
             ) : listFiltered.map(p => {
               const age = calcAge(p.dateOfBirth);
               const isExpired = p.insuranceValidityDate && new Date(p.insuranceValidityDate) < new Date();
               return (
-                <tr key={p.id} style={{ borderBottom:'1px solid #111827' }}>
+                <tr key={p.id} style={{ borderBottom:'1px solid #f1f5f9' }}
+                  onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
+                  onMouseLeave={e => e.currentTarget.style.background='transparent'}>
                   <td style={s.td}>
-                    <span style={{ background:'#1e3a5f', color:'#60a5fa', padding:'2px 8px', borderRadius: 4, fontFamily:'monospace', fontSize: 12, fontWeight: 600 }}>
+                    <span style={{ color:'#1d4ed8', fontFamily:'monospace', fontSize: 12, fontWeight: 600 }}>
                       {p.mrn}
                     </span>
                   </td>
                   <td style={s.td}>
-                    <div style={{ fontWeight: 600, color:'#f3f4f6' }}>{p.title} {p.firstName} {p.middleName ? p.middleName+' ':''}{p.lastName}</div>
-                    <div style={{ color:'#6b7280', fontSize: 11 }}>{p.email}</div>
+                    <div style={{ fontWeight: 600, color:'#1e293b' }}>{p.title} {p.firstName} {p.middleName ? p.middleName+' ':''}{p.lastName}</div>
+                    <div style={{ color:'#64748b', fontSize: 11 }}>{p.email}</div>
                   </td>
                   <td style={s.td}>
-                    <div style={{ color:'#d1d5db' }}>{p.gender}</div>
-                    <div style={{ color:'#6b7280', fontSize: 12 }}>{p.dateOfBirth} · {age}</div>
+                    <div style={{ color:'#1e293b' }}>{p.gender}</div>
+                    <div style={{ color:'#64748b', fontSize: 12 }}>{p.dateOfBirth} · {age}</div>
                   </td>
                   <td style={s.td}>{p.phone}</td>
                   <td style={s.td}>
                     {p.bloodGroup
-                      ? <span style={{ background:'#1e1b4b', color:'#a5b4fc', padding:'2px 8px', borderRadius: 20, fontSize: 12, fontWeight: 700 }}>{p.bloodGroup}</span>
-                      : <span style={{ color:'#4b5563' }}>—</span>
+                      ? <span style={{ background:'#ede9fe', color:'#6d28d9', padding:'2px 8px', borderRadius: 20, fontSize: 12, fontWeight: 700 }}>{p.bloodGroup}</span>
+                      : <span style={{ color:'#94a3b8' }}>—</span>
                     }
                   </td>
                   <td style={s.td}>
                     {p.insurancePayer
                       ? <div>
-                          <div style={{ fontSize: 12, color:'#d1d5db' }}>{p.insurancePayer.payerName}</div>
-                          <div style={{ fontSize: 11, color: isExpired ? '#f87171' : '#6b7280' }}>
+                          <div style={{ fontSize: 12, color:'#1e293b' }}>{p.insurancePayer.payerName}</div>
+                          <div style={{ fontSize: 11, color: isExpired ? '#dc2626' : '#64748b' }}>
                             {p.insurancePolicyNumber} {isExpired ? '· Expired' : ''}
                           </div>
                         </div>
-                      : <span style={{ color:'#4b5563', fontSize: 12 }}>Cash / None</span>
+                      : <span style={{ color:'#94a3b8', fontSize: 12 }}>Cash / None</span>
                     }
                   </td>
                   <td style={s.td}>
                     <span style={{
                       padding:'3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600,
-                      background: p.status==='ACTIVE'?'rgba(16,185,129,.15)':p.status==='DECEASED'?'rgba(107,114,128,.15)':'rgba(239,68,68,.15)',
-                      color:      p.status==='ACTIVE'?'#10b981':p.status==='DECEASED'?'#9ca3af':'#ef4444',
+                      background: p.status==='ACTIVE'?'#dcfce7':p.status==='DECEASED'?'#f1f5f9':'#fee2e2',
+                      color:      p.status==='ACTIVE'?'#16a34a':p.status==='DECEASED'?'#475569':'#dc2626',
                     }}>{p.status}</span>
                   </td>
                   <td style={s.td}>
                     <button style={s.actBtn} onClick={() => { setViewPatient(p); setView('view'); }}>View</button>
-                    {canEdit && <button style={{ ...s.actBtn, color:'#60a5fa' }} onClick={() => openEdit(p)}>Edit</button>}
+                    {canEdit && <button style={{ ...s.actBtn, color:'#1d4ed8', borderColor:'#bfdbfe' }} onClick={() => openEdit(p)}>Edit</button>}
                   </td>
                 </tr>
               );
@@ -686,8 +688,8 @@ export default function Patients() {
 
 function FormSection({ title, icon, children }) {
   return (
-    <div style={{ background:'#1f2937', borderRadius: 10, padding: 20, marginBottom: 16, border:'1px solid #374151' }}>
-      <div style={{ color:'#60a5fa', fontSize: 13, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 16, display:'flex', alignItems:'center', gap: 8 }}>
+    <div style={{ background:'#ffffff', borderRadius: 10, padding: 20, marginBottom: 16, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+      <div style={{ color:'#0f172a', fontSize: 14, fontWeight: 600, marginBottom: 16, display:'flex', alignItems:'center', gap: 8 }}>
         <span>{icon}</span> {title}
       </div>
       {children}
@@ -698,7 +700,7 @@ function FormSection({ title, icon, children }) {
 function Field({ label, children }) {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap: 4 }}>
-      <label style={{ color:'#9ca3af', fontSize: 11, fontWeight: 600, textTransform:'uppercase', letterSpacing:.5 }}>{label}</label>
+      <label style={{ color:'#374151', fontSize: 12, fontWeight: 500 }}>{label}</label>
       {children}
     </div>
   );
@@ -706,8 +708,8 @@ function Field({ label, children }) {
 
 function InfoCard({ title, children }) {
   return (
-    <div style={{ background:'#1f2937', borderRadius: 10, padding: 20, border:'1px solid #374151' }}>
-      <div style={{ color:'#60a5fa', fontSize: 12, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 14, paddingBottom: 10, borderBottom:'1px solid #374151' }}>{title}</div>
+    <div style={{ background:'#ffffff', borderRadius: 10, padding: 20, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+      <div style={{ color:'#0f172a', fontSize: 13, fontWeight: 600, marginBottom: 14, paddingBottom: 10, borderBottom:'1px solid #e2e8f0' }}>{title}</div>
       {children}
     </div>
   );
@@ -716,27 +718,27 @@ function InfoCard({ title, children }) {
 function InfoRow({ label, value }) {
   return (
     <div style={{ display:'flex', justifyContent:'space-between', marginBottom: 10 }}>
-      <span style={{ color:'#6b7280', fontSize: 13 }}>{label}</span>
-      <span style={{ color:'#f9fafb', fontSize: 13, fontWeight: 500, textAlign:'right', maxWidth:'60%' }}>{value || '—'}</span>
+      <span style={{ color:'#64748b', fontSize: 13 }}>{label}</span>
+      <span style={{ color:'#1e293b', fontSize: 13, fontWeight: 500, textAlign:'right', maxWidth:'60%' }}>{value || '—'}</span>
     </div>
   );
 }
 
 const s = {
-  page: { padding: 24 },
+  page: { padding: 24, color:'#1e293b' },
   header: { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom: 20 },
-  title: { color:'#f9fafb', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
-  sub: { color:'#6b7280', fontSize: 13, margin: 0 },
-  mrnBig: { background:'#1e3a5f', color:'#60a5fa', padding:'4px 14px', borderRadius: 6, fontFamily:'monospace', fontSize: 16, fontWeight: 700 },
-  btnPrimary: { background:'#3b82f6', color:'#fff', border:'none', borderRadius: 8, padding:'10px 20px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
-  btnSec: { background:'transparent', color:'#9ca3af', border:'1px solid #374151', borderRadius: 8, padding:'10px 20px', fontSize: 14, cursor:'pointer' },
-  card: { background:'#1f2937', borderRadius: 12, border:'1px solid #374151' },
+  title: { color:'#0f172a', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
+  sub: { color:'#64748b', fontSize: 13, margin: 0 },
+  mrnBig: { background:'#dbeafe', color:'#1d4ed8', padding:'4px 14px', borderRadius: 6, fontFamily:'monospace', fontSize: 16, fontWeight: 700 },
+  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 8, padding:'8px 18px', fontSize: 13, fontWeight: 600, cursor:'pointer' },
+  btnSec: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 8, padding:'8px 18px', fontSize: 13, cursor:'pointer' },
+  card: { background:'#ffffff', borderRadius: 12, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   table: { width:'100%', borderCollapse:'collapse' },
-  th: { textAlign:'left', color:'#6b7280', fontSize: 11, fontWeight: 600, padding:'12px 14px', borderBottom:'1px solid #374151', textTransform:'uppercase', letterSpacing:.5 },
-  td: { color:'#d1d5db', fontSize: 13, padding:'12px 14px', borderBottom:'1px solid #111827' },
-  actBtn: { background:'transparent', color:'#9ca3af', border:'1px solid #374151', borderRadius: 6, padding:'5px 12px', fontSize: 12, cursor:'pointer', marginRight: 6 },
-  input: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none', width:'100%', boxSizing:'border-box' },
-  select: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none', width:'100%' },
-  label: { color:'#9ca3af', fontSize: 11, fontWeight: 600, textTransform:'uppercase', letterSpacing:.5 },
+  th: { textAlign:'left', color:'#374151', fontSize: 11, fontWeight: 600, padding:'12px 14px', borderBottom:'1px solid #e2e8f0', textTransform:'uppercase', letterSpacing:'0.05em', background:'#f8fafc' },
+  td: { color:'#1e293b', fontSize: 13, padding:'12px 14px', borderBottom:'1px solid #f1f5f9' },
+  actBtn: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 6, padding:'5px 12px', fontSize: 12, cursor:'pointer', marginRight: 6 },
+  input: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 8, padding:'8px 10px', color:'#0f172a', fontSize: 13, outline:'none', width:'100%', boxSizing:'border-box' },
+  select: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 8, padding:'8px 10px', color:'#0f172a', fontSize: 13, outline:'none', width:'100%' },
+  label: { color:'#374151', fontSize: 12, fontWeight: 500 },
   fieldErr: { color:'#ef4444', fontSize:11, marginTop:3, display:'block' },
 };

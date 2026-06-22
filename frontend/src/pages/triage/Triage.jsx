@@ -284,7 +284,7 @@ export default function Triage() {
                       set('temperature', String(converted));
                     }
                     setTempUnit(u => u === 'C' ? 'F' : 'C');
-                  }} style={{ fontSize:10, padding:'1px 7px', borderRadius:10, border:'1px solid #374151', background:'#252836', color:'#9ca3af', cursor:'pointer' }}>
+                  }} style={{ fontSize:10, padding:'1px 7px', borderRadius:10, border:'1px solid #e2e8f0', background:'#f1f5f9', color:'#374151', cursor:'pointer' }}>
                     Switch to °{tempUnit === 'C' ? 'F' : 'C'}
                   </button>
                 </div>
@@ -312,9 +312,9 @@ export default function Triage() {
                   const active = pain === num;
                   return (
                     <button key={n} onClick={() => set('painScore', n)}
-                      style={{ ...s.painBtn, background: active ? PAIN_COLOR(num) : '#252836',
-                               color: active ? '#fff' : '#9ca3af',
-                               border: active ? `2px solid ${PAIN_COLOR(num)}` : '2px solid #374151',
+                      style={{ ...s.painBtn, background: active ? PAIN_COLOR(num) : '#f1f5f9',
+                               color: active ? '#fff' : '#374151',
+                               border: active ? `2px solid ${PAIN_COLOR(num)}` : '2px solid #e2e8f0',
                                transform: active ? 'scale(1.15)' : 'scale(1)' }}>
                       {n}
                     </button>
@@ -412,16 +412,16 @@ export default function Triage() {
 
           {/* ── RISK ASSESSMENT ── */}
           <Section title="Risk Assessment">
-            <div style={{ marginBottom: 8, fontSize: 11, color: '#6b7280' }}>
+            <div style={{ marginBottom: 8, fontSize: 11, color: '#64748b' }}>
               Auto-calculated from vitals — click to override manually
             </div>
             <div style={{ display:'flex', gap: 12 }}>
               {RISK_OPTIONS.map(r => (
                 <button key={r} onClick={() => setForm(f => ({ ...f, riskAssessment: r }))}
                   style={{ ...s.riskBtn,
-                    background: form.riskAssessment === r ? RISK_COLOR[r] + '33' : '#252836',
-                    border: `2px solid ${form.riskAssessment === r ? RISK_COLOR[r] : '#374151'}`,
-                    color:  form.riskAssessment === r ? RISK_COLOR[r] : '#9ca3af',
+                    background: form.riskAssessment === r ? RISK_COLOR[r] + '22' : '#f1f5f9',
+                    border: `2px solid ${form.riskAssessment === r ? RISK_COLOR[r] : '#e2e8f0'}`,
+                    color:  form.riskAssessment === r ? RISK_COLOR[r] : '#374151',
                     fontWeight: form.riskAssessment === r ? 700 : 400 }}>
                   <span style={{ fontSize: 18 }}>
                     {r === 'LOW' ? '🟢' : r === 'MEDIUM' ? '🟡' : r === 'HIGH' ? '🟠' : '🔴'}
@@ -460,15 +460,15 @@ export default function Triage() {
       {/* Unified filter bar */}
       <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
         <input placeholder="Search patient, MRN, token…" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
         <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); loadQueue(e.target.value, toDate); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
-        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
+        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
         <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); loadQueue(fromDate, e.target.value); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }}>
           <option value="ALL">All Statuses</option>
           <option value="CHECKED_IN">Checked In</option>
           <option value="IN_PROGRESS">In Progress</option>
@@ -476,7 +476,7 @@ export default function Triage() {
         </select>
         {(searchQ || fromDate || toDate || statusFilter !== 'ALL') && (
           <button onClick={() => { setSearchQ(''); setFromDate(''); setToDate(''); setStatusFilter('ALL'); loadQueue('',''); }}
-            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px', color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#64748b', fontSize:12, cursor:'pointer' }}>
             Clear ✕
           </button>
         )}
@@ -501,13 +501,13 @@ export default function Triage() {
               const hasvitals = a.status === 'IN_PROGRESS' || a.status === 'COMPLETED';
               return (
                 <tr key={a.id} style={s.tr}>
-                  <td style={{ ...s.td, fontWeight: 700, color:'#f59e0b', fontSize: 18 }}>{a.tokenNumber || '—'}</td>
-                  <td style={{ ...s.td, color:'#60a5fa', fontFamily:'monospace' }}>{a.appointmentNumber}</td>
+                  <td style={{ ...s.td, fontWeight: 700, color:'#ca8a04', fontSize: 18 }}>{a.tokenNumber || '—'}</td>
+                  <td style={{ ...s.td, color:'#1d4ed8', fontFamily:'monospace' }}>{a.appointmentNumber}</td>
                   <td style={s.td}>
-                    <div style={{ fontWeight: 600, color:'#f9fafb' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
-                    <div style={{ fontSize: 12, color:'#6b7280' }}>{a.patient?.gender} · {a.patient?.phone}</div>
+                    <div style={{ fontWeight: 600, color:'#0f172a' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
+                    <div style={{ fontSize: 12, color:'#64748b' }}>{a.patient?.gender} · {a.patient?.phone}</div>
                   </td>
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#a78bfa' }}>{a.patient?.mrn}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
                   <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
                   <td style={s.td}>{a.department?.name || '—'}</td>
                   <td style={s.td}>{a.arrivalTime || '—'}</td>
@@ -580,9 +580,9 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
   if (SERIES.length === 0) return null;
 
   return (
-    <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:12, padding:'10px 16px', marginBottom:16 }}>
+    <div style={{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:'10px 16px', marginBottom:16, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
-        <div style={{ color:'#f9fafb', fontSize:11, fontWeight:700 }}>Vitals Overview</div>
+        <div style={{ color:'#0f172a', fontSize:11, fontWeight:700 }}>Vitals Overview</div>
         {/* Risk badge */}
         <div style={{ display:'flex', alignItems:'center', gap:6 }}>
           <span style={{ color:'#6b7280', fontSize:9 }}>Risk:</span>
@@ -599,14 +599,14 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
           {gridLines.map(gl => (
             <g key={gl.y}>
               <line x1={PAD_L} y1={gl.y} x2={W - PAD_R} y2={gl.y}
-                stroke="#1f2937" strokeWidth={1} strokeDasharray="4,4" />
-              <text x={PAD_L - 6} y={gl.y + 4} fontSize={7} fill="#4b5563" textAnchor="end">{gl.label}</text>
+                stroke="#e2e8f0" strokeWidth={1} strokeDasharray="4,4" />
+              <text x={PAD_L - 6} y={gl.y + 4} fontSize={7} fill="#94a3b8" textAnchor="end">{gl.label}</text>
             </g>
           ))}
 
           {/* X-axis */}
           <line x1={PAD_L} y1={PAD_T + chartH} x2={W - PAD_R} y2={PAD_T + chartH}
-            stroke="#374151" strokeWidth={1} />
+            stroke="#e2e8f0" strokeWidth={1} />
 
           {/* Normal range band — use average of all series' normal zones */}
           {SERIES.length > 1 && (() => {
@@ -622,7 +622,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
 
           {/* Connecting polyline */}
           {SERIES.length > 1 && (
-            <polyline points={points} fill="none" stroke="#374151" strokeWidth={1} strokeDasharray="3,3" />
+            <polyline points={points} fill="none" stroke="#cbd5e1" strokeWidth={1} strokeDasharray="3,3" />
           )}
 
           {/* Per-series: dot + value label + x-axis label */}
@@ -636,7 +636,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
               <g key={s.key}>
                 <line x1={x} y1={y} x2={x} y2={PAD_T + chartH}
                   stroke={col} strokeWidth={1} strokeDasharray="2,3" opacity={0.4} />
-                <circle cx={x} cy={y} r={4} fill={col} stroke="#1a1d27" strokeWidth={1.5} />
+                <circle cx={x} cy={y} r={4} fill={col} stroke="#ffffff" strokeWidth={1.5} />
                 {isWarn && <circle cx={x} cy={y} r={7} fill="none" stroke={col} strokeWidth={1} opacity={0.4} />}
                 <text x={x} y={labelY} fontSize={7} fill={col} textAnchor="middle" fontWeight="700">
                   {s.val}{s.unit}
@@ -651,8 +651,8 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
 
         {/* Risk bar — outside SVG so it never overlaps chart dots */}
         <div style={{ display:'flex', flexDirection:'column', alignItems:'center', width:20, flexShrink:0, paddingTop: PAD_T, paddingBottom: PAD_B }}>
-          <span style={{ color:'#6b7280', fontSize:8, marginBottom:4, letterSpacing:1 }}>RISK</span>
-          <div style={{ flex:1, width:12, borderRadius:4, background:'#252836', position:'relative', overflow:'hidden' }}>
+          <span style={{ color:'#94a3b8', fontSize:8, marginBottom:4, letterSpacing:1 }}>RISK</span>
+          <div style={{ flex:1, width:12, borderRadius:4, background:'#f1f5f9', position:'relative', overflow:'hidden' }}>
             <div style={{
               position:'absolute', bottom:0, left:0, right:0,
               height:`${riskPct * 100}%`,
@@ -669,20 +669,20 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
       </div>
 
       {/* Legend row */}
-      <div style={{ display:'flex', gap:12, flexWrap:'wrap', marginTop:6, paddingTop:6, borderTop:'1px solid #1f2937' }}>
+      <div style={{ display:'flex', gap:12, flexWrap:'wrap', marginTop:6, paddingTop:6, borderTop:'1px solid #e2e8f0' }}>
         {SERIES.map(s => {
           const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
           return (
             <div key={s.key} style={{ display:'flex', alignItems:'center', gap:4 }}>
               <div style={{ width:7, height:7, borderRadius:'50%', background: s.color, flexShrink:0 }} />
-              <span style={{ color:'#9ca3af', fontSize:9 }}>{s.label}</span>
+              <span style={{ color:'#64748b', fontSize:9 }}>{s.label}</span>
               {isWarn && <span style={{ color:'#f59e0b', fontSize:8 }}>⚠</span>}
             </div>
           );
         })}
         <div style={{ display:'flex', alignItems:'center', gap:4, marginLeft:'auto' }}>
-          <div style={{ width:18, height:6, borderRadius:2, background:'rgba(34,197,94,.2)', border:'1px solid rgba(34,197,94,.3)' }} />
-          <span style={{ color:'#6b7280', fontSize:9 }}>Normal range</span>
+          <div style={{ width:18, height:6, borderRadius:2, background:'rgba(34,197,94,.15)', border:'1px solid rgba(34,197,94,.3)' }} />
+          <span style={{ color:'#64748b', fontSize:9 }}>Normal range</span>
         </div>
       </div>
     </div>
@@ -726,7 +726,7 @@ function VitalGauge({ label, value, unit, min, max, low, high, display, invertWa
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
         {/* Background arc */}
         <path d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`}
-          fill="none" stroke="#374151" strokeWidth={10} strokeLinecap="round" />
+          fill="none" stroke="#e2e8f0" strokeWidth={10} strokeLinecap="round" />
         {/* Normal zone arc (green) */}
         <path d={`M ${ptLow.x} ${ptLow.y} A ${R} ${R} 0 0 1 ${ptHigh.x} ${ptHigh.y}`}
           fill="none" stroke="#22c55e33" strokeWidth={10} />
@@ -736,8 +736,8 @@ function VitalGauge({ label, value, unit, min, max, low, high, display, invertWa
         {/* Needle dot */}
         <circle cx={nx} cy={ny} r={5} fill={color} />
         {/* Min/max labels */}
-        <text x={CX - R - 2} y={CY + 14} fontSize={8} fill="#4b5563" textAnchor="middle">{min}</text>
-        <text x={CX + R + 2} y={CY + 14} fontSize={8} fill="#4b5563" textAnchor="middle">{max}</text>
+        <text x={CX - R - 2} y={CY + 14} fontSize={8} fill="#94a3b8" textAnchor="middle">{min}</text>
+        <text x={CX + R + 2} y={CY + 14} fontSize={8} fill="#94a3b8" textAnchor="middle">{max}</text>
       </svg>
       <div style={{ fontSize:14, fontWeight:700, color, marginTop:-8 }}>{display}</div>
       <div style={{ fontSize:11, color:'#6b7280', marginTop:2 }}>{label}</div>
@@ -764,7 +764,7 @@ function BPGauge({ value }) {
           <span style={{ color:'#9ca3af', fontSize:11 }}>{label}</span>
           <span style={{ color:col, fontWeight:700, fontSize:13 }}>{val} mmHg</span>
         </div>
-        <div style={{ background:'#374151', borderRadius:4, height:8, overflow:'hidden' }}>
+        <div style={{ background:'#e2e8f0', borderRadius:4, height:8, overflow:'hidden' }}>
           <div style={{ width:`${pct}%`, background:col, height:'100%', borderRadius:4, transition:'width .4s' }} />
         </div>
         <div style={{ display:'flex', justifyContent:'space-between', marginTop:2 }}>
@@ -878,60 +878,60 @@ function Field({ label, value, onChange, type = 'text', placeholder }) {
 
 function Chip({ label, value, warn }) {
   return (
-    <div style={{ ...s.chip, background: warn ? '#ef444422' : '#252836', border: `1px solid ${warn ? '#ef4444' : '#374151'}` }}>
-      <div style={{ fontSize: 11, color:'#9ca3af' }}>{label}</div>
-      <div style={{ fontSize: 15, fontWeight: 700, color: warn ? '#ef4444' : '#f9fafb' }}>{value}</div>
-      {warn && <div style={{ fontSize: 10, color:'#ef4444' }}>⚠ Abnormal</div>}
+    <div style={{ ...s.chip, background: warn ? '#fee2e2' : '#f8fafc', border: `1px solid ${warn ? '#fca5a5' : '#e2e8f0'}` }}>
+      <div style={{ fontSize: 11, color:'#64748b' }}>{label}</div>
+      <div style={{ fontSize: 15, fontWeight: 700, color: warn ? '#dc2626' : '#0f172a' }}>{value}</div>
+      {warn && <div style={{ fontSize: 10, color:'#dc2626' }}>⚠ Abnormal</div>}
     </div>
   );
 }
 
 function StatusBadge({ status }) {
   const map = {
-    BOOKED:      { label:'Booked',      bg:'#1e3a5f', color:'#60a5fa' },
-    CHECKED_IN:  { label:'Checked In',  bg:'#1e3a2a', color:'#22c55e' },
-    IN_PROGRESS: { label:'In Progress', bg:'#3a2e1a', color:'#f59e0b' },
-    COMPLETED:   { label:'Completed',   bg:'#1a3a2a', color:'#34d399' },
-    CANCELLED:   { label:'Cancelled',   bg:'#3a1a1a', color:'#f87171' },
-    NO_SHOW:     { label:'No Show',     bg:'#2a2a2a', color:'#9ca3af' },
+    BOOKED:      { label:'Booked',      bg:'#dbeafe', color:'#1d4ed8' },
+    CHECKED_IN:  { label:'Checked In',  bg:'#dcfce7', color:'#16a34a' },
+    IN_PROGRESS: { label:'In Progress', bg:'#fef9c3', color:'#ca8a04' },
+    COMPLETED:   { label:'Completed',   bg:'#f1f5f9', color:'#475569' },
+    CANCELLED:   { label:'Cancelled',   bg:'#fee2e2', color:'#dc2626' },
+    NO_SHOW:     { label:'No Show',     bg:'#fee2e2', color:'#dc2626' },
   };
-  const m = map[status] || { label: status, bg:'#252836', color:'#9ca3af' };
+  const m = map[status] || { label: status, bg:'#f1f5f9', color:'#475569' };
   return <span style={{ background: m.bg, color: m.color, padding:'3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>{m.label}</span>;
 }
 
 const s = {
   page:         { padding: 24 },
   header:       { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom: 24 },
-  title:        { color:'#f9fafb', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
-  sub:          { color:'#9ca3af', fontSize: 14, margin: 0 },
-  back:         { background:'none', border:'none', color:'#60a5fa', cursor:'pointer', fontSize: 14, padding:'0 0 6px', display:'block' },
-  mrnBadge:     { background:'#1e1b4b', color:'#a78bfa', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:10, fontFamily:'monospace' },
-  tokenBadge:   { background:'#1c2a1c', color:'#22c55e', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:6, fontWeight:700 },
+  title:        { color:'#0f172a', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
+  sub:          { color:'#64748b', fontSize: 14, margin: 0 },
+  back:         { background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize: 14, padding:'0 0 6px', display:'block' },
+  mrnBadge:     { background:'#dbeafe', color:'#1d4ed8', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:10, fontFamily:'monospace' },
+  tokenBadge:   { background:'#dcfce7', color:'#16a34a', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:6, fontWeight:700 },
   statusDot:    { padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:6, color:'#fff', fontWeight:600 },
-  apptInfo:     { color:'#9ca3af', fontSize:13, marginBottom:2 },
+  apptInfo:     { color:'#64748b', fontSize:13, marginBottom:2 },
   searchBar:    { display:'flex', gap:12, marginBottom:16, alignItems:'center' },
-  searchInput:  { flex:1, background:'#252836', border:'1px solid #374151', borderRadius:8, padding:'10px 14px',
-                  color:'#f9fafb', fontSize:14, outline:'none' },
-  clearFilter:  { background:'#374151', border:'none', color:'#f9fafb', padding:'8px 14px', borderRadius:8, cursor:'pointer', fontSize:13 },
-  tableWrap:    { background:'#1a1d27', borderRadius:12, overflow:'auto' },
+  searchInput:  { flex:1, background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'10px 14px',
+                  color:'#0f172a', fontSize:14, outline:'none' },
+  clearFilter:  { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 14px', borderRadius:8, cursor:'pointer', fontSize:13 },
+  tableWrap:    { background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   table:        { width:'100%', borderCollapse:'collapse' },
-  th:           { padding:'12px 16px', textAlign:'left', color:'#6b7280', fontSize:12, fontWeight:600,
-                  textTransform:'uppercase', letterSpacing:1, borderBottom:'1px solid #374151' },
-  tr:           { borderBottom:'1px solid #1f2937' },
-  td:           { padding:'12px 16px', color:'#d1d5db', fontSize:14, verticalAlign:'middle' },
-  empty:        { textAlign:'center', color:'#6b7280', padding:40, fontSize:15 },
-  btnCapture:   { background:'#3b82f6', color:'#fff', border:'none', borderRadius:8, padding:'7px 14px',
+  th:           { padding:'12px 16px', textAlign:'left', background:'#f8fafc', color:'#374151', fontSize:11, fontWeight:600,
+                  textTransform:'uppercase', letterSpacing:'0.05em', borderBottom:'1px solid #e2e8f0' },
+  tr:           { borderBottom:'1px solid #f1f5f9' },
+  td:           { padding:'12px 16px', color:'#1e293b', fontSize:14, verticalAlign:'middle' },
+  empty:        { textAlign:'center', color:'#64748b', padding:40, fontSize:15 },
+  btnCapture:   { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'7px 14px',
                   fontSize:13, fontWeight:600, cursor:'pointer' },
-  btnView:      { background:'#374151', color:'#9ca3af', border:'none', borderRadius:8, padding:'7px 14px',
+  btnView:      { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'7px 14px',
                   fontSize:13, cursor:'pointer' },
-  btnRefresh:   { background:'#252836', border:'1px solid #374151', color:'#9ca3af', padding:'8px 16px',
+  btnRefresh:   { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px',
                   borderRadius:8, cursor:'pointer', fontSize:14 },
   formGrid:     { display:'flex', flexDirection:'column', gap:16, marginBottom:20 },
-  label:        { display:'block', color:'#9ca3af', fontSize:12, marginBottom:6, fontWeight:500, textTransform:'uppercase', letterSpacing:0.5 },
-  input:        { width:'100%', background:'#1a1d27', border:'1px solid #374151', borderRadius:8,
-                  padding:'10px 12px', color:'#f9fafb', fontSize:14, outline:'none', boxSizing:'border-box' },
-  textarea:     { width:'100%', background:'#1a1d27', border:'1px solid #374151', borderRadius:8,
-                  padding:'10px 12px', color:'#f9fafb', fontSize:14, outline:'none', resize:'vertical', boxSizing:'border-box', fontFamily:'inherit' },
+  label:        { display:'block', color:'#374151', fontSize:12, marginBottom:6, fontWeight:500 },
+  input:        { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                  padding:'10px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
+  textarea:     { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                  padding:'10px 12px', color:'#0f172a', fontSize:13, outline:'none', resize:'vertical', boxSizing:'border-box', fontFamily:'inherit' },
   row3:         { display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:16, marginBottom:16 },
   row2:         { display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 },
   painRow:      { display:'flex', gap:8, marginTop:8 },
@@ -939,21 +939,21 @@ const s = {
   riskBtn:      { flex:1, padding:'12px 8px', borderRadius:10, cursor:'pointer', fontSize:14, display:'flex',
                   flexDirection:'column', alignItems:'center', gap:6, transition:'all .2s' },
   bmiBadge:     { display:'inline-block', marginTop:6, padding:'2px 10px', borderRadius:12, fontSize:12, fontWeight:600 },
-  summaryCard:  { background:'#1a1d27', border:'1px solid #374151', borderRadius:12, padding:20, marginBottom:20 },
-  summaryTitle: { color:'#9ca3af', fontSize:13, fontWeight:600, textTransform:'uppercase', letterSpacing:1, marginBottom:12 },
+  summaryCard:  { background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:20, marginBottom:20 },
+  summaryTitle: { color:'#374151', fontSize:13, fontWeight:600, textTransform:'uppercase', letterSpacing:1, marginBottom:12 },
   summaryRow:   { display:'flex', gap:12, flexWrap:'wrap' },
   chip:         { padding:'10px 14px', borderRadius:10, minWidth:90, textAlign:'center' },
   actions:      { display:'flex', gap:12, justifyContent:'flex-end' },
-  btnCancel:    { background:'#374151', border:'none', color:'#9ca3af', padding:'12px 24px', borderRadius:8, cursor:'pointer', fontSize:15 },
+  btnCancel:    { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'12px 24px', borderRadius:8, cursor:'pointer', fontSize:15 },
   btnSave:      { background:'#22c55e', border:'none', color:'#fff', padding:'12px 32px', borderRadius:8, cursor:'pointer', fontSize:15, fontWeight:700 },
-  successBanner:{ background:'#14532d', border:'1px solid #22c55e', color:'#86efac', padding:'12px 20px',
+  successBanner:{ background:'#dcfce7', border:'1px solid #16a34a', color:'#15803d', padding:'12px 20px',
                   borderRadius:8, marginBottom:16, fontSize:14, fontWeight:600 },
-  infoBanner:   { background:'#1e3a5f', border:'1px solid #3b82f6', color:'#93c5fd', padding:'12px 20px',
+  infoBanner:   { background:'#dbeafe', border:'1px solid #1d4ed8', color:'#1e40af', padding:'12px 20px',
                   borderRadius:8, marginBottom:16, fontSize:14 },
 };
 
 const sx = {
-  section:      { background:'#1a1d27', border:'1px solid #374151', borderRadius:12, padding:20 },
-  sectionTitle: { color:'#f9fafb', fontSize:15, fontWeight:700, marginBottom:16,
-                  paddingBottom:10, borderBottom:'1px solid #374151' },
+  section:      { background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:20, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
+  sectionTitle: { color:'#0f172a', fontSize:14, fontWeight:600, marginBottom:16,
+                  paddingBottom:10, borderBottom:'1px solid #e2e8f0' },
 };

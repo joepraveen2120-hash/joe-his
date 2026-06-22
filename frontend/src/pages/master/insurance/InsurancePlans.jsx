@@ -6,28 +6,28 @@ const COVERAGE_TYPES = ['OUTPATIENT','INPATIENT','BOTH'];
 const s = {
   page: { padding: 24 },
   header: { display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: 20 },
-  title: { color:'#f9fafb', fontSize: 22, fontWeight: 700, margin: 0 },
-  btnPrimary: { background:'#3b82f6', color:'#fff', border:'none', borderRadius: 6, padding:'8px 18px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
-  card: { background:'#1f2937', borderRadius: 10, padding: 24, marginBottom: 20 },
-  sectionLabel: { color:'#9ca3af', fontSize: 12, fontWeight: 600, marginBottom: 10 },
+  title: { color:'#0f172a', fontSize: 22, fontWeight: 700, margin: 0 },
+  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 8, padding:'8px 18px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
+  card: { background:'#ffffff', borderRadius: 12, padding: 24, marginBottom: 20, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
+  sectionLabel: { color:'#64748b', fontSize: 12, fontWeight: 600, marginBottom: 10 },
   grid2: { display:'grid', gridTemplateColumns:'1fr 1fr', gap: 14 },
   grid3: { display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 14 },
   grid4: { display:'grid', gridTemplateColumns:'1fr 1fr 1fr 1fr', gap: 14 },
   field: { display:'flex', flexDirection:'column', gap: 4 },
-  label: { color:'#9ca3af', fontSize: 12, fontWeight: 500 },
-  input: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none' },
-  select: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none' },
-  textarea: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none', resize:'vertical', minHeight: 70 },
+  label: { color:'#64748b', fontSize: 12, fontWeight: 500 },
+  input: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 10px', color:'#0f172a', fontSize: 14, outline:'none' },
+  select: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 10px', color:'#0f172a', fontSize: 14, outline:'none' },
+  textarea: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 10px', color:'#0f172a', fontSize: 14, outline:'none', resize:'vertical', minHeight: 70 },
   actions: { display:'flex', gap: 10, marginTop: 20, justifyContent:'flex-end' },
-  btnSecondary: { background:'transparent', color:'#9ca3af', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 18px', fontSize: 14, cursor:'pointer' },
+  btnSecondary: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 18px', fontSize: 14, cursor:'pointer' },
   table: { width:'100%', borderCollapse:'collapse' },
-  th: { textAlign:'left', color:'#6b7280', fontSize: 12, fontWeight: 600, padding:'10px 12px', borderBottom:'1px solid #374151', textTransform:'uppercase' },
-  td: { color:'#f9fafb', fontSize: 13, padding:'12px 12px', borderBottom:'1px solid #1f2937' },
+  th: { textAlign:'left', color:'#374151', fontSize: 11, fontWeight: 600, padding:'10px 12px', borderBottom:'1px solid #e2e8f0', textTransform:'uppercase', background:'#f8fafc' },
+  td: { color:'#1e293b', fontSize: 13, padding:'12px 12px', borderBottom:'1px solid #e2e8f0' },
   badge: (status) => ({ display:'inline-block', padding:'2px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-    background: status==='ACTIVE'?'#064e3b':'#7f1d1d', color: status==='ACTIVE'?'#6ee7b7':'#fca5a5' }),
-  searchInput: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 12px', color:'#f9fafb', fontSize: 14, outline:'none', flex: 1 },
-  actionBtn: { background:'transparent', color:'#60a5fa', border:'none', fontSize: 13, cursor:'pointer', padding:'2px 8px' },
-  error: { color:'#f87171', fontSize: 13, marginTop: 8 },
+    background: status==='ACTIVE'?'rgba(16,185,129,0.12)':'rgba(239,68,68,0.12)', color: status==='ACTIVE'?'#059669':'#dc2626' }),
+  searchInput: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 12px', color:'#0f172a', fontSize: 14, outline:'none', flex: 1 },
+  actionBtn: { background:'transparent', color:'#1d4ed8', border:'none', fontSize: 13, cursor:'pointer', padding:'2px 8px' },
+  error: { color:'#dc2626', fontSize: 13, marginTop: 8 },
 };
 
 const empty = {
@@ -109,8 +109,8 @@ export default function InsurancePlans() {
           { label:'OPD/BOTH Plans', value: plans.filter(p=>['OUTPATIENT','BOTH'].includes(p.coverageType)).length, color:'#8b5cf6' },
           { label:'IPD/BOTH Plans', value: plans.filter(p=>['INPATIENT','BOTH'].includes(p.coverageType)).length, color:'#f59e0b' },
         ].map(stat => (
-          <div key={stat.label} style={{ background:'#1f2937', borderRadius: 10, padding: 16 }}>
-            <div style={{ color:'#6b7280', fontSize: 12, marginBottom: 4 }}>{stat.label}</div>
+          <div key={stat.label} style={{ background:'#ffffff', borderRadius: 10, padding: 16, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ color:'#64748b', fontSize: 12, marginBottom: 4 }}>{stat.label}</div>
             <div style={{ color: stat.color, fontSize: 26, fontWeight: 700 }}>{stat.value}</div>
           </div>
         ))}
@@ -118,7 +118,7 @@ export default function InsurancePlans() {
 
       {showForm && (
         <div style={s.card}>
-          <div style={{ color:'#60a5fa', fontSize: 13, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 14 }}>
+          <div style={{ color:'#1d4ed8', fontSize: 13, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 14 }}>
             {editId ? 'Edit Insurance Plan' : 'Add Insurance Plan'}
           </div>
 
@@ -227,7 +227,7 @@ export default function InsurancePlans() {
         <div style={{ display:'flex', gap: 10, marginBottom: 16 }}>
           <input style={s.searchInput} placeholder="Search by plan name or code..."
             value={search} onChange={e => setSearch(e.target.value)} />
-          <select style={{ background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 12px', color:'#f9fafb', fontSize: 14, outline:'none' }}
+          <select style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 12px', color:'#0f172a', fontSize: 14, outline:'none' }}
             value={filterPayer} onChange={e => setFilterPayer(e.target.value)}>
             <option value="ALL">All Payers</option>
             {payers.map(p => <option key={p.id} value={String(p.id)}>{p.payerName}</option>)}
@@ -253,7 +253,7 @@ export default function InsurancePlans() {
               <tr><td colSpan={9} style={{ ...s.td, textAlign:'center', color:'#6b7280' }}>No insurance plans found</td></tr>
             ) : filtered.map(p => (
               <tr key={p.id}>
-                <td style={s.td}><span style={{ fontFamily:'monospace', color:'#60a5fa' }}>{p.planCode}</span></td>
+                <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{p.planCode}</span></td>
                 <td style={s.td}><div style={{ fontWeight: 600 }}>{p.planName}</div></td>
                 <td style={s.td}>{p.payer?.payerName || '—'}</td>
                 <td style={s.td}>{p.coverageType || '—'}</td>

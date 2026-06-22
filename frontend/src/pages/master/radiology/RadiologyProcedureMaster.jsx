@@ -18,15 +18,15 @@ const emptyForm = () => ({
 });
 
 const s = {
-  page:  { background:'#0d1117', minHeight:'100vh', color:'#f9fafb', fontFamily:'system-ui,sans-serif', padding:'24px' },
-  card:  { background:'#111827', border:'1px solid #1f2937', borderRadius:12, padding:20, marginBottom:16 },
-  label: { display:'block', color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:5 },
-  input: { width:'100%', background:'#1f2937', border:'1px solid #374151', borderRadius:8, padding:'9px 12px',
-           color:'#f9fafb', fontSize:13, boxSizing:'border-box', outline:'none' },
+  page:  { padding:'24px' },
+  card:  { background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:20, marginBottom:16, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
+  label: { display:'block', color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:5 },
+  input: { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px',
+           color:'#0f172a', fontSize:13, boxSizing:'border-box', outline:'none' },
   btn:   { border:'none', borderRadius:8, padding:'9px 18px', fontSize:13, fontWeight:700, cursor:'pointer' },
-  th:    { padding:'10px 14px', color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase',
-           letterSpacing:0.5, textAlign:'left', borderBottom:'1px solid #1f2937', whiteSpace:'nowrap' },
-  td:    { padding:'10px 14px', fontSize:13, color:'#e5e7eb', borderBottom:'1px solid #1a1d27', verticalAlign:'middle' },
+  th:    { padding:'10px 14px', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase',
+           letterSpacing:0.5, textAlign:'left', borderBottom:'1px solid #e2e8f0', whiteSpace:'nowrap', background:'#f8fafc' },
+  td:    { padding:'10px 14px', fontSize:13, color:'#1e293b', borderBottom:'1px solid #e2e8f0', verticalAlign:'middle' },
 };
 
 export default function RadiologyProcedureMaster() {
@@ -128,10 +128,10 @@ export default function RadiologyProcedureMaster() {
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
         <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-          <button onClick={() => setView('list')} style={{ ...s.btn, background:'#1f2937', color:'#9ca3af', padding:'7px 14px' }}>← Back</button>
+          <button onClick={() => setView('list')} style={{ ...s.btn, background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', padding:'7px 14px' }}>← Back</button>
           <div>
-            <div style={{ color:'#f9fafb', fontSize:20, fontWeight:700 }}>{editing ? 'Edit Procedure' : 'New Procedure'}</div>
-            <div style={{ color:'#6b7280', fontSize:12, marginTop:2 }}>Radiology Procedure Master</div>
+            <div style={{ color:'#0f172a', fontSize:20, fontWeight:700 }}>{editing ? 'Edit Procedure' : 'New Procedure'}</div>
+            <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>Radiology Procedure Master</div>
           </div>
         </div>
         <button onClick={save} disabled={saving}
@@ -144,7 +144,7 @@ export default function RadiologyProcedureMaster() {
         {/* Left column */}
         <div>
           <div style={s.card}>
-            <div style={{ color:'#60a5fa', fontSize:13, fontWeight:700, marginBottom:16 }}>Basic Information</div>
+            <div style={{ color:'#1d4ed8', fontSize:13, fontWeight:700, marginBottom:16 }}>Basic Information</div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 }}>
               <div>
                 <label style={s.label}>Procedure Code *</label>
@@ -192,7 +192,7 @@ export default function RadiologyProcedureMaster() {
           </div>
 
           <div style={s.card}>
-            <div style={{ color:'#a78bfa', fontSize:13, fontWeight:700, marginBottom:16 }}>Anatomy & Technical</div>
+            <div style={{ color:'#7c3aed', fontSize:13, fontWeight:700, marginBottom:16 }}>Anatomy & Technical</div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 }}>
               <div>
                 <label style={s.label}>Body Part</label>
@@ -224,14 +224,14 @@ export default function RadiologyProcedureMaster() {
         {/* Right column */}
         <div>
           <div style={s.card}>
-            <div style={{ color:'#34d399', fontSize:13, fontWeight:700, marginBottom:16 }}>Modality</div>
+            <div style={{ color:'#059669', fontSize:13, fontWeight:700, marginBottom:16 }}>Modality</div>
             <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
               {MODALITIES.map(m => (
                 <button key={m} onClick={() => set('modality', m)}
                   style={{ padding:'7px 14px', borderRadius:8, fontSize:12, fontWeight:600, cursor:'pointer',
-                    background: form.modality===m ? '#1e3a5f' : '#1f2937',
-                    border: `1px solid ${form.modality===m ? (MODALITY_COLOR[m]||'#3b82f6') : '#374151'}`,
-                    color: form.modality===m ? (MODALITY_COLOR[m]||'#60a5fa') : '#6b7280' }}>
+                    background: form.modality===m ? (MODALITY_COLOR[m]||'#1d4ed8') + '15' : '#f1f5f9',
+                    border: `1px solid ${form.modality===m ? (MODALITY_COLOR[m]||'#1d4ed8') : '#e2e8f0'}`,
+                    color: form.modality===m ? (MODALITY_COLOR[m]||'#1d4ed8') : '#64748b' }}>
                   {m}
                 </button>
               ))}
@@ -239,7 +239,7 @@ export default function RadiologyProcedureMaster() {
           </div>
 
           <div style={s.card}>
-            <div style={{ color:'#fbbf24', fontSize:13, fontWeight:700, marginBottom:16 }}>Requirements</div>
+            <div style={{ color:'#d97706', fontSize:13, fontWeight:700, marginBottom:16 }}>Requirements</div>
             {[
               { key:'contrastRequired',     label:'Contrast Required',     desc:'IV/oral contrast needed' },
               { key:'radiologistRequired',  label:'Radiologist Required',  desc:'Specialist must report' },
@@ -247,21 +247,21 @@ export default function RadiologyProcedureMaster() {
             ].map(({ key, label, desc }) => (
               <label key={key} style={{ display:'flex', alignItems:'center', gap:12, marginBottom:14, cursor:'pointer' }}>
                 <div onClick={() => set(key, !form[key])}
-                  style={{ width:44, height:24, borderRadius:12, background: form[key] ? '#1d4ed8' : '#374151',
+                  style={{ width:44, height:24, borderRadius:12, background: form[key] ? '#1d4ed8' : '#cbd5e1',
                     position:'relative', transition:'background 0.2s', flexShrink:0, cursor:'pointer' }}>
                   <div style={{ position:'absolute', top:3, left: form[key] ? 22 : 3, width:18, height:18,
                     borderRadius:'50%', background:'#fff', transition:'left 0.2s' }} />
                 </div>
                 <div>
-                  <div style={{ color:'#f9fafb', fontSize:13, fontWeight:600 }}>{label}</div>
-                  <div style={{ color:'#6b7280', fontSize:11 }}>{desc}</div>
+                  <div style={{ color:'#0f172a', fontSize:13, fontWeight:600 }}>{label}</div>
+                  <div style={{ color:'#64748b', fontSize:11 }}>{desc}</div>
                 </div>
               </label>
             ))}
           </div>
 
           <div style={s.card}>
-            <div style={{ color:'#f87171', fontSize:13, fontWeight:700, marginBottom:12 }}>Patient Preparation</div>
+            <div style={{ color:'#dc2626', fontSize:13, fontWeight:700, marginBottom:12 }}>Patient Preparation</div>
             <label style={s.label}>Instructions (leave blank if none)</label>
             <textarea rows={3} value={form.preparationRequired}
               placeholder="e.g. Fasting 6 hours, bowel prep required, remove metal implants…"
@@ -279,13 +279,13 @@ export default function RadiologyProcedureMaster() {
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
         <div>
-          <div style={{ color:'#f9fafb', fontSize:22, fontWeight:700 }}>🔬 Radiology Procedure Master</div>
-          <div style={{ color:'#6b7280', fontSize:13, marginTop:3 }}>{procedures.length} procedures across {Object.keys(byMod).length} modalities</div>
+          <div style={{ color:'#0f172a', fontSize:22, fontWeight:700 }}>🔬 Radiology Procedure Master</div>
+          <div style={{ color:'#64748b', fontSize:13, marginTop:3 }}>{procedures.length} procedures across {Object.keys(byMod).length} modalities</div>
         </div>
         <div style={{ display:'flex', gap:10 }}>
           {procedures.length === 0 && (
             <button onClick={seed} disabled={seeding}
-              style={{ ...s.btn, background:'#065f46', color:'#34d399', border:'1px solid #34d39944' }}>
+              style={{ ...s.btn, background:'rgba(16,185,129,0.1)', color:'#059669', border:'1px solid rgba(16,185,129,0.3)' }}>
               {seeding ? 'Seeding…' : '⚡ Load Default Procedures'}
             </button>
           )}
@@ -297,16 +297,16 @@ export default function RadiologyProcedureMaster() {
       <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:20 }}>
         <button onClick={() => setFilterMod('ALL')}
           style={{ padding:'6px 14px', borderRadius:20, fontSize:12, fontWeight:700, cursor:'pointer',
-            background: filterMod==='ALL' ? '#374151' : 'transparent',
-            border:'1px solid #374151', color: filterMod==='ALL' ? '#f9fafb' : '#6b7280' }}>
+            background: filterMod==='ALL' ? '#e2e8f0' : 'transparent',
+            border:'1px solid #e2e8f0', color: filterMod==='ALL' ? '#0f172a' : '#64748b' }}>
           All ({procedures.length})
         </button>
         {MODALITIES.filter(m => byMod[m]).map(m => (
           <button key={m} onClick={() => setFilterMod(m)}
             style={{ padding:'6px 14px', borderRadius:20, fontSize:12, fontWeight:700, cursor:'pointer',
-              background: filterMod===m ? '#1f2937' : 'transparent',
-              border: `1px solid ${filterMod===m ? (MODALITY_COLOR[m]||'#374151') : '#374151'}`,
-              color: filterMod===m ? (MODALITY_COLOR[m]||'#f9fafb') : '#6b7280' }}>
+              background: filterMod===m ? (MODALITY_COLOR[m]||'#1d4ed8') + '15' : 'transparent',
+              border: `1px solid ${filterMod===m ? (MODALITY_COLOR[m]||'#e2e8f0') : '#e2e8f0'}`,
+              color: filterMod===m ? (MODALITY_COLOR[m]||'#1d4ed8') : '#64748b' }}>
             {m} ({byMod[m]})
           </button>
         ))}
@@ -319,10 +319,10 @@ export default function RadiologyProcedureMaster() {
       </div>
 
       {/* Table */}
-      <div style={{ background:'#111827', border:'1px solid #1f2937', borderRadius:12, overflow:'hidden' }}>
+      <div style={{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, overflow:'hidden', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
         <table style={{ width:'100%', borderCollapse:'collapse' }}>
           <thead>
-            <tr style={{ background:'#0d1117' }}>
+            <tr style={{ background:'#f8fafc' }}>
               <th style={s.th}>Code</th>
               <th style={s.th}>Procedure Name</th>
               <th style={s.th}>Modality</th>
@@ -346,38 +346,38 @@ export default function RadiologyProcedureMaster() {
               </td></tr>
             )}
             {filtered.map(p => (
-              <tr key={p.id} style={{ cursor:'pointer' }} onMouseEnter={e => e.currentTarget.style.background='#1a1d27'}
+              <tr key={p.id} style={{ cursor:'pointer' }} onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                 onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#9ca3af', fontSize:12 }}>{p.procedureCode}</td>
-                <td style={{ ...s.td, fontWeight:600, color:'#f9fafb' }}>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#64748b', fontSize:12 }}>{p.procedureCode}</td>
+                <td style={{ ...s.td, fontWeight:600, color:'#0f172a' }}>
                   {p.procedureName}
-                  {p.preparationRequired && <div style={{ color:'#f59e0b', fontSize:10, marginTop:2 }}>⚠ Prep required</div>}
+                  {p.preparationRequired && <div style={{ color:'#d97706', fontSize:10, marginTop:2 }}>⚠ Prep required</div>}
                 </td>
                 <td style={s.td}>
-                  <span style={{ background:'#1f2937', border:`1px solid ${MODALITY_COLOR[p.modality]||'#374151'}44`,
-                    color: MODALITY_COLOR[p.modality]||'#9ca3af',
+                  <span style={{ background:(MODALITY_COLOR[p.modality]||'#64748b')+'15', border:`1px solid ${MODALITY_COLOR[p.modality]||'#e2e8f0'}44`,
+                    color: MODALITY_COLOR[p.modality]||'#64748b',
                     padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700 }}>{p.modality}</span>
                 </td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{p.bodyPart || '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{p.durationMinutes ? `${p.durationMinutes} min` : '—'}</td>
-                <td style={{ ...s.td, color:'#34d399', fontWeight:600 }}>{p.chargeAmount ? `₹${Number(p.chargeAmount).toLocaleString()}` : '—'}</td>
+                <td style={{ ...s.td, color:'#64748b' }}>{p.bodyPart || '—'}</td>
+                <td style={{ ...s.td, color:'#64748b' }}>{p.durationMinutes ? `${p.durationMinutes} min` : '—'}</td>
+                <td style={{ ...s.td, color:'#059669', fontWeight:600 }}>{p.chargeAmount ? `₹${Number(p.chargeAmount).toLocaleString()}` : '—'}</td>
                 <td style={{ ...s.td, textAlign:'center' }}>
-                  <span style={{ color: p.contrastRequired ? '#f87171' : '#374151', fontSize:16 }}>{p.contrastRequired ? '●' : '○'}</span>
+                  <span style={{ color: p.contrastRequired ? '#dc2626' : '#cbd5e1', fontSize:16 }}>{p.contrastRequired ? '●' : '○'}</span>
                 </td>
                 <td style={{ ...s.td, textAlign:'center' }}>
-                  <span style={{ color: p.preparationRequired ? '#fbbf24' : '#374151', fontSize:16 }}>{p.preparationRequired ? '●' : '○'}</span>
+                  <span style={{ color: p.preparationRequired ? '#d97706' : '#cbd5e1', fontSize:16 }}>{p.preparationRequired ? '●' : '○'}</span>
                 </td>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#6b7280', fontSize:11 }}>{p.cptCode || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#94a3b8', fontSize:11 }}>{p.cptCode || '—'}</td>
                 <td style={s.td}>
                   <span style={{ padding:'2px 8px', borderRadius:10, fontSize:11, fontWeight:700,
-                    background: p.status==='ACTIVE' ? '#052e16' : '#1f2937',
-                    color: p.status==='ACTIVE' ? '#4ade80' : '#6b7280' }}>{p.status}</span>
+                    background: p.status==='ACTIVE' ? 'rgba(16,185,129,0.12)' : '#f1f5f9',
+                    color: p.status==='ACTIVE' ? '#059669' : '#64748b' }}>{p.status}</span>
                 </td>
                 <td style={{ ...s.td, textAlign:'right' }}>
                   <button onClick={() => openEdit(p)}
-                    style={{ ...s.btn, background:'#1f2937', color:'#9ca3af', padding:'5px 12px', marginRight:6 }}>Edit</button>
+                    style={{ ...s.btn, background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', padding:'5px 12px', marginRight:6 }}>Edit</button>
                   <button onClick={() => del(p)}
-                    style={{ ...s.btn, background:'#2d0a0a', color:'#f87171', padding:'5px 12px', border:'1px solid #7f1d1d33' }}>Del</button>
+                    style={{ ...s.btn, background:'rgba(239,68,68,0.1)', color:'#dc2626', padding:'5px 12px', border:'1px solid rgba(239,68,68,0.3)' }}>Del</button>
                 </td>
               </tr>
             ))}

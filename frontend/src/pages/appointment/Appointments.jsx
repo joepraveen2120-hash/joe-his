@@ -7,18 +7,18 @@ const PRIORITIES  = ['NORMAL','URGENT','EMERGENCY'];
 const DAYS        = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
 
 const STATUS_STYLE = {
-  BOOKED:      { bg:'rgba(59,130,246,.15)',  color:'#60a5fa'  },
-  CHECKED_IN:  { bg:'rgba(16,185,129,.15)',  color:'#10b981'  },
-  IN_PROGRESS: { bg:'rgba(245,158,11,.15)',  color:'#f59e0b'  },
-  COMPLETED:   { bg:'rgba(107,114,128,.15)', color:'#9ca3af'  },
-  CANCELLED:   { bg:'rgba(239,68,68,.15)',   color:'#f87171'  },
-  NO_SHOW:     { bg:'rgba(239,68,68,.10)',   color:'#ef4444'  },
+  BOOKED:      { bg:'#dbeafe', color:'#1d4ed8' },
+  CHECKED_IN:  { bg:'#dcfce7', color:'#16a34a' },
+  IN_PROGRESS: { bg:'#fef9c3', color:'#ca8a04' },
+  COMPLETED:   { bg:'#f0fdf4', color:'#15803d' },
+  NO_SHOW:     { bg:'#fee2e2', color:'#dc2626' },
+  CANCELLED:   { bg:'#f1f5f9', color:'#64748b' },
 };
 
 const PRIORITY_STYLE = {
-  NORMAL:    { bg:'rgba(107,114,128,.15)', color:'#9ca3af' },
-  URGENT:    { bg:'rgba(245,158,11,.15)',  color:'#f59e0b' },
-  EMERGENCY: { bg:'rgba(239,68,68,.25)',   color:'#ef4444' },
+  NORMAL:    { bg:'#f1f5f9', color:'#64748b' },
+  URGENT:    { bg:'#fef9c3', color:'#ca8a04' },
+  EMERGENCY: { bg:'#fee2e2', color:'#dc2626' },
 };
 
 // Department → color mapping for avatar circles
@@ -130,15 +130,15 @@ function LeftPanelPatientSearch({ patientInfo, setPatientInfo, set }) {
 
   if (patientInfo) {
     return (
-      <div style={{ background:'#052e16', border:'1px solid #065f46', borderRadius:7, padding:'8px 10px', display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
+      <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:7, padding:'8px 10px', display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
         <div>
-          <div style={{ color:'#6ee7b7', fontWeight:700, fontSize:12 }}>
+          <div style={{ color:'#15803d', fontWeight:700, fontSize:12 }}>
             ✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
           </div>
-          <div style={{ color:'#a7f3d0', fontSize:11, marginTop:2 }}>{patientInfo.mrn} · {patientInfo.gender}</div>
-          {patientInfo.phone && <div style={{ color:'#6ee7b7', fontSize:11 }}>{patientInfo.phone}</div>}
+          <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>{patientInfo.mrn} · {patientInfo.gender}</div>
+          {patientInfo.phone && <div style={{ color:'#15803d', fontSize:11 }}>{patientInfo.phone}</div>}
         </div>
-        <button onClick={clearPatient} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:14, padding:'0 2px', flexShrink:0 }}>✕</button>
+        <button onClick={clearPatient} style={{ background:'none', border:'none', color:'#94a3b8', cursor:'pointer', fontSize:14, padding:'0 2px', flexShrink:0 }}>✕</button>
       </div>
     );
   }
@@ -148,8 +148,8 @@ function LeftPanelPatientSearch({ patientInfo, setPatientInfo, set }) {
       <div style={{ position:'relative' }}>
         <input
           style={{
-            width:'100%', background:'#1f2937', border:'1px solid #374151',
-            borderRadius:6, padding:'6px 28px 6px 8px', color:'#f9fafb',
+            width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0',
+            borderRadius:6, padding:'6px 28px 6px 8px', color:'#0f172a',
             fontSize:12, outline:'none', boxSizing:'border-box',
           }}
           value={query}
@@ -158,27 +158,27 @@ function LeftPanelPatientSearch({ patientInfo, setPatientInfo, set }) {
           onBlur={() => setTimeout(() => setShowDrop(false), 150)}
           placeholder="Search by name or MRN..."
         />
-        <span style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', color:'#6b7280', fontSize:12, pointerEvents:'none' }}>
+        <span style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', color:'#94a3b8', fontSize:12, pointerEvents:'none' }}>
           {searching ? '⟳' : '🔍'}
         </span>
       </div>
       {showDrop && results.length > 0 && (
         <div style={{
           position:'absolute', top:'calc(100% + 4px)', left:0, right:0, zIndex:500,
-          background:'#1f2937', border:'1px solid #374151', borderRadius:8,
-          boxShadow:'0 8px 24px rgba(0,0,0,.5)', maxHeight:200, overflowY:'auto',
+          background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:8,
+          boxShadow:'0 8px 24px rgba(0,0,0,.1)', maxHeight:200, overflowY:'auto',
         }}>
           {results.map(p => (
             <div key={p.id}
               onMouseDown={() => selectPatient(p)}
-              style={{ padding:'8px 10px', cursor:'pointer', borderBottom:'1px solid #111827' }}
-              onMouseEnter={e => e.currentTarget.style.background='#2d3748'}
+              style={{ padding:'8px 10px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
+              onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
               onMouseLeave={e => e.currentTarget.style.background=''}
             >
-              <div style={{ color:'#f9fafb', fontSize:12, fontWeight:600 }}>
+              <div style={{ color:'#0f172a', fontSize:12, fontWeight:600 }}>
                 {p.title} {p.firstName} {p.lastName}
               </div>
-              <div style={{ color:'#6b7280', fontSize:11 }}>{p.mrn} · {p.phone}</div>
+              <div style={{ color:'#64748b', fontSize:11 }}>{p.mrn} · {p.phone}</div>
             </div>
           ))}
         </div>
@@ -186,8 +186,8 @@ function LeftPanelPatientSearch({ patientInfo, setPatientInfo, set }) {
       {showDrop && results.length === 0 && !searching && query.length > 1 && (
         <div style={{
           position:'absolute', top:'calc(100% + 4px)', left:0, right:0, zIndex:500,
-          background:'#1f2937', border:'1px solid #374151', borderRadius:8,
-          padding:'8px 10px', color:'#6b7280', fontSize:12,
+          background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:8,
+          padding:'8px 10px', color:'#64748b', fontSize:12,
         }}>
           No patients found
         </div>
@@ -207,22 +207,22 @@ function SlotTooltip({ appt }) {
   }
   return (
     <div style={{
-      background:'#1f2937', border:'1px solid #374151',
-      borderRadius:10, padding:'12px 14px', boxShadow:'0 8px 32px rgba(0,0,0,.6)',
+      background:'#ffffff', border:'1px solid #e2e8f0',
+      borderRadius:10, padding:'12px 14px', boxShadow:'0 8px 32px rgba(0,0,0,.1)',
       minWidth:210, maxWidth:270, pointerEvents:'none',
     }}>
       {/* Patient name */}
-      <div style={{ color:'#f9fafb', fontWeight:700, fontSize:13, marginBottom:2 }}>
+      <div style={{ color:'#0f172a', fontWeight:700, fontSize:13, marginBottom:2 }}>
         {appt.patient?.title} {appt.patient?.firstName} {appt.patient?.lastName}
       </div>
-      <div style={{ color:'#6b7280', fontSize:11, marginBottom:8 }}>{appt.patient?.mrn}</div>
+      <div style={{ color:'#64748b', fontSize:11, marginBottom:8 }}>{appt.patient?.mrn}</div>
 
       {/* Time + status badges */}
       <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginBottom:8 }}>
         <span style={{ padding:'2px 8px', borderRadius:10, fontSize:11, fontWeight:700, background: ss.bg, color: ss.color }}>
           {appt.status?.replace(/_/g,' ')}
         </span>
-        <span style={{ padding:'2px 8px', borderRadius:10, fontSize:11, fontWeight:600, background:'rgba(59,130,246,.12)', color:'#60a5fa' }}>
+        <span style={{ padding:'2px 8px', borderRadius:10, fontSize:11, fontWeight:600, background:'#dbeafe', color:'#1d4ed8' }}>
           {fmt12t(appt.appointmentTime)}
         </span>
       </div>
@@ -231,26 +231,26 @@ function SlotTooltip({ appt }) {
       <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
         {appt.visitType && (
           <div style={{ display:'flex', gap:6 }}>
-            <span style={{ color:'#4b5563', fontSize:11, width:72 }}>Visit Type</span>
-            <span style={{ color:'#d1d5db', fontSize:11, fontWeight:600 }}>{appt.visitType}</span>
+            <span style={{ color:'#94a3b8', fontSize:11, width:72 }}>Visit Type</span>
+            <span style={{ color:'#374151', fontSize:11, fontWeight:600 }}>{appt.visitType}</span>
           </div>
         )}
         {appt.priority && appt.priority !== 'NORMAL' && (
           <div style={{ display:'flex', gap:6 }}>
-            <span style={{ color:'#4b5563', fontSize:11, width:72 }}>Priority</span>
-            <span style={{ color:'#f59e0b', fontSize:11, fontWeight:600 }}>{appt.priority}</span>
+            <span style={{ color:'#94a3b8', fontSize:11, width:72 }}>Priority</span>
+            <span style={{ color:'#ca8a04', fontSize:11, fontWeight:600 }}>{appt.priority}</span>
           </div>
         )}
         {appt.reasonForVisit && (
           <div style={{ display:'flex', gap:6 }}>
-            <span style={{ color:'#4b5563', fontSize:11, width:72, flexShrink:0 }}>Reason</span>
-            <span style={{ color:'#d1d5db', fontSize:11 }}>{appt.reasonForVisit}</span>
+            <span style={{ color:'#94a3b8', fontSize:11, width:72, flexShrink:0 }}>Reason</span>
+            <span style={{ color:'#374151', fontSize:11 }}>{appt.reasonForVisit}</span>
           </div>
         )}
         {appt.patient?.phone && (
           <div style={{ display:'flex', gap:6 }}>
-            <span style={{ color:'#4b5563', fontSize:11, width:72 }}>Phone</span>
-            <span style={{ color:'#d1d5db', fontSize:11 }}>{appt.patient.phone}</span>
+            <span style={{ color:'#94a3b8', fontSize:11, width:72 }}>Phone</span>
+            <span style={{ color:'#374151', fontSize:11 }}>{appt.patient.phone}</span>
           </div>
         )}
       </div>
@@ -553,13 +553,13 @@ export default function Appointments() {
       <div style={s.page}>
         <div style={{ textAlign:'center', padding: '40px 20px' }}>
           <div style={{ fontSize: 60, marginBottom: 16 }}>✅</div>
-          <h2 style={{ color:'#10b981', fontSize: 24, fontWeight: 700, margin:'0 0 8px' }}>Appointment Confirmed!</h2>
-          <p style={{ color:'#9ca3af', fontSize: 14, marginBottom: 32 }}>The appointment has been booked successfully.</p>
+          <h2 style={{ color:'#15803d', fontSize: 24, fontWeight: 700, margin:'0 0 8px' }}>Appointment Confirmed!</h2>
+          <p style={{ color:'#64748b', fontSize: 14, marginBottom: 32 }}>The appointment has been booked successfully.</p>
 
-          <div style={{ background:'#1f2937', borderRadius: 16, padding: 28, maxWidth: 480, margin:'0 auto', border:'1px solid #374151' }}>
-            <div style={{ background:'#1e3a5f', borderRadius: 10, padding: '16px 20px', marginBottom: 20 }}>
-              <div style={{ color:'#9ca3af', fontSize: 12, marginBottom: 4 }}>APPOINTMENT NUMBER</div>
-              <div style={{ color:'#60a5fa', fontFamily:'monospace', fontSize: 24, fontWeight: 700 }}>{bookedAppt.appointmentNumber}</div>
+          <div style={{ background:'#ffffff', borderRadius: 16, padding: 28, maxWidth: 480, margin:'0 auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ background:'#dbeafe', borderRadius: 10, padding: '16px 20px', marginBottom: 20 }}>
+              <div style={{ color:'#64748b', fontSize: 12, marginBottom: 4 }}>APPOINTMENT NUMBER</div>
+              <div style={{ color:'#1d4ed8', fontFamily:'monospace', fontSize: 24, fontWeight: 700 }}>{bookedAppt.appointmentNumber}</div>
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: 16, textAlign:'left' }}>
               <ConfirmRow label="Patient" value={`${patientInfo?.firstName} ${patientInfo?.lastName}`} />
@@ -572,9 +572,9 @@ export default function Appointments() {
               <ConfirmRow label="Priority" value={form.priority} />
             </div>
             {form.reasonForVisit && (
-              <div style={{ marginTop: 16, textAlign:'left', borderTop:'1px solid #374151', paddingTop: 14 }}>
-                <div style={{ color:'#6b7280', fontSize: 11, marginBottom: 4 }}>REASON FOR VISIT</div>
-                <div style={{ color:'#f9fafb', fontSize: 13 }}>{form.reasonForVisit}</div>
+              <div style={{ marginTop: 16, textAlign:'left', borderTop:'1px solid #f1f5f9', paddingTop: 14 }}>
+                <div style={{ color:'#64748b', fontSize: 11, marginBottom: 4 }}>REASON FOR VISIT</div>
+                <div style={{ color:'#0f172a', fontSize: 13 }}>{form.reasonForVisit}</div>
               </div>
             )}
           </div>
@@ -673,28 +673,28 @@ export default function Appointments() {
         </div>
 
         {error && (
-          <div style={{ background:'rgba(239,68,68,.12)', border:'1px solid rgba(239,68,68,.3)', color:'#f87171', borderRadius:8, padding:'10px 16px', marginBottom:16, fontSize:13 }}>
+          <div style={{ background:'#fef2f2', border:'1px solid #fecaca', color:'#dc2626', borderRadius:8, padding:'10px 16px', marginBottom:16, fontSize:13 }}>
             {error}
           </div>
         )}
 
         {/* Two-column layout */}
-        <div style={{ display:'flex', gap:0, height:'calc(100vh - 160px)', minHeight:600, background:'#1f2937', borderRadius:12, border:'1px solid #374151', overflow:'hidden' }}>
+        <div style={{ display:'flex', gap:0, height:'calc(100vh - 160px)', minHeight:600, background:'#ffffff', borderRadius:12, border:'1px solid #e2e8f0', overflow:'hidden', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
 
           {/* ── LEFT PANEL ── */}
           <div style={{
             width:280, minWidth:280, maxWidth:280,
-            borderRight:'1px solid #374151',
+            borderRight:'1px solid #e2e8f0',
             display:'flex', flexDirection:'column',
-            background:'#161d2b',
+            background:'#f8fafc',
             overflowY:'auto',
           }}>
 
             {/* 1. Department filter */}
-            <div style={{ padding:'16px 14px 10px', borderBottom:'1px solid #1f2937' }}>
-              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:6 }}>Department</div>
+            <div style={{ padding:'16px 14px 10px', borderBottom:'1px solid #e2e8f0' }}>
+              <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:6 }}>Department</div>
               <select
-                style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#1f2937' }}
+                style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#f8fafc' }}
                 value={deptFilter}
                 onChange={e => setDeptFilter(e.target.value)}
               >
@@ -704,11 +704,11 @@ export default function Appointments() {
             </div>
 
             {/* 2. Doctor list */}
-            <div style={{ padding:'10px 10px 0', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
-              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8, paddingLeft:4 }}>Doctor</div>
+            <div style={{ padding:'10px 10px 0', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
+              <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8, paddingLeft:4 }}>Doctor</div>
               <div style={{ display:'flex', flexDirection:'column', gap:2, maxHeight:220, overflowY:'auto', paddingBottom:10 }}>
                 {visibleDoctors.length === 0 && (
-                  <div style={{ color:'#4b5563', fontSize:12, padding:'12px 4px' }}>No active doctors found.</div>
+                  <div style={{ color:'#94a3b8', fontSize:12, padding:'12px 4px' }}>No active doctors found.</div>
                 )}
                 {visibleDoctors.map(d => {
                   const isSelected = String(form.doctorId) === String(d.id);
@@ -724,8 +724,8 @@ export default function Appointments() {
                       }}
                       style={{
                         display:'flex', alignItems:'center', gap:10,
-                        background: isSelected ? 'rgba(59,130,246,.18)' : 'transparent',
-                        border: `1px solid ${isSelected ? '#3b82f6' : 'transparent'}`,
+                        background: isSelected ? '#dbeafe' : 'transparent',
+                        border: `1px solid ${isSelected ? '#93c5fd' : 'transparent'}`,
                         borderRadius:8, padding:'8px 10px', cursor:'pointer', textAlign:'left',
                         transition:'background .12s',
                       }}
@@ -738,16 +738,16 @@ export default function Appointments() {
                       }}>{initials}</div>
                       {/* Info */}
                       <div style={{ flex:1, minWidth:0 }}>
-                        <div style={{ color: isSelected ? '#93c5fd' : '#f3f4f6', fontWeight:600, fontSize:12, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                        <div style={{ color: isSelected ? '#1d4ed8' : '#0f172a', fontWeight:600, fontSize:12, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
                           Dr. {d.firstName} {d.lastName}
                         </div>
-                        <div style={{ color:'#6b7280', fontSize:11, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                        <div style={{ color:'#64748b', fontSize:11, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
                           {d.specialization || 'General'}
                         </div>
                       </div>
                       {/* Fee */}
                       {d.consultationFee && (
-                        <div style={{ color:'#10b981', fontSize:11, fontWeight:600, flexShrink:0 }}>
+                        <div style={{ color:'#16a34a', fontSize:11, fontWeight:600, flexShrink:0 }}>
                           ₹{d.consultationFee}
                         </div>
                       )}
@@ -758,12 +758,12 @@ export default function Appointments() {
             </div>
 
             {/* 3. Week navigator */}
-            <div style={{ padding:'12px 14px 10px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
-              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Date</div>
+            <div style={{ padding:'12px 14px 10px', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
+              <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Date</div>
               {/* Month label + arrows */}
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
                 <button onClick={prevWeek} style={calNavBtn}>‹</button>
-                <span style={{ color:'#9ca3af', fontSize:11, fontWeight:600 }}>
+                <span style={{ color:'#374151', fontSize:11, fontWeight:600 }}>
                   {new Date(weekDates[0] + 'T00:00').toLocaleDateString('en-GB',{ month:'short', year:'numeric' })}
                 </span>
                 <button onClick={nextWeek} style={calNavBtn}>›</button>
@@ -771,7 +771,7 @@ export default function Appointments() {
               {/* Day header row */}
               <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2, marginBottom:2 }}>
                 {['S','M','T','W','T','F','S'].map((d,i) => (
-                  <div key={i} style={{ textAlign:'center', color:'#4b5563', fontSize:9, fontWeight:700, textTransform:'uppercase', paddingBottom:2 }}>{d}</div>
+                  <div key={i} style={{ textAlign:'center', color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', paddingBottom:2 }}>{d}</div>
                 ))}
               </div>
               {/* Date buttons row */}
@@ -789,11 +789,11 @@ export default function Appointments() {
                         height:34, borderRadius:6,
                         cursor: isPastDay ? 'not-allowed' : 'pointer',
                         border:'none',
-                        background: isSel ? '#3b82f6' : isToday ? 'rgba(59,130,246,.15)' : 'transparent',
-                        color: isPastDay ? '#2d3748' : isSel ? '#fff' : isToday ? '#60a5fa' : '#9ca3af',
+                        background: isSel ? '#1d4ed8' : isToday ? '#dbeafe' : 'transparent',
+                        color: isPastDay ? '#cbd5e1' : isSel ? '#fff' : isToday ? '#1d4ed8' : '#374151',
                         fontWeight: isSel || isToday ? 700 : 400,
                         fontSize:13, transition:'background .1s',
-                        outline: isSel ? 'none' : isToday ? '1px solid rgba(59,130,246,.35)' : 'none',
+                        outline: isSel ? 'none' : isToday ? '1px solid #93c5fd' : 'none',
                         textDecoration: isPastDay ? 'line-through' : 'none',
                         opacity: isPastDay ? 0.4 : 1,
                       }}>
@@ -805,8 +805,8 @@ export default function Appointments() {
             </div>
 
             {/* 4. Patient search */}
-            <div style={{ padding:'12px 14px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
-              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Patient *</div>
+            <div style={{ padding:'12px 14px', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
+              <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Patient *</div>
               <LeftPanelPatientSearch
                 patientInfo={patientInfo}
                 setPatientInfo={setPatientInfo}
@@ -815,12 +815,12 @@ export default function Appointments() {
             </div>
 
             {/* 5. Visit details */}
-            <div style={{ padding:'12px 14px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
-              <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Visit Details</div>
+            <div style={{ padding:'12px 14px', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
+              <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:8 }}>Visit Details</div>
 
               <div style={{ marginBottom:8 }}>
                 <label style={{ ...s.label, fontSize:10, marginBottom:4 }}>Visit Type</label>
-                <select style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#1f2937' }}
+                <select style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#f8fafc' }}
                   value={form.visitType} onChange={e => set('visitType', e.target.value)}>
                   {VISIT_TYPES.map(v => <option key={v}>{v}</option>)}
                 </select>
@@ -828,7 +828,7 @@ export default function Appointments() {
 
               <div style={{ marginBottom:8 }}>
                 <label style={{ ...s.label, fontSize:10, marginBottom:4 }}>Priority</label>
-                <select style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#1f2937' }}
+                <select style={{ ...s.select, fontSize:12, padding:'6px 8px', background:'#f8fafc' }}
                   value={form.priority} onChange={e => set('priority', e.target.value)}>
                   {PRIORITIES.map(p => <option key={p}>{p}</option>)}
                 </select>
@@ -836,7 +836,7 @@ export default function Appointments() {
 
               <div>
                 <label style={{ ...s.label, fontSize:10, marginBottom:4 }}>Reason for Visit *</label>
-                <input style={{ ...s.input, fontSize:12, padding:'6px 8px', background:'#1f2937' }}
+                <input style={{ ...s.input, fontSize:12, padding:'6px 8px', background:'#f8fafc' }}
                   value={form.reasonForVisit}
                   onChange={e => set('reasonForVisit', e.target.value)}
                   placeholder="Chief complaint..." />
@@ -845,11 +845,11 @@ export default function Appointments() {
 
             {/* 6. Selected slot summary */}
             {form.appointmentTime && (
-              <div style={{ padding:'10px 14px', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
-                <div style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:6 }}>Selected Slot</div>
-                <div style={{ background:'rgba(59,130,246,.12)', border:'1px solid rgba(59,130,246,.3)', borderRadius:7, padding:'8px 10px' }}>
-                  <div style={{ color:'#93c5fd', fontWeight:700, fontSize:13 }}>{fmt12(form.appointmentTime)}</div>
-                  <div style={{ color:'#6b7280', fontSize:11 }}>{fmtLongDate(calDate)}</div>
+              <div style={{ padding:'10px 14px', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
+                <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:6 }}>Selected Slot</div>
+                <div style={{ background:'#dbeafe', border:'1px solid #93c5fd', borderRadius:7, padding:'8px 10px' }}>
+                  <div style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>{fmt12(form.appointmentTime)}</div>
+                  <div style={{ color:'#64748b', fontSize:11 }}>{fmtLongDate(calDate)}</div>
                 </div>
               </div>
             )}
@@ -861,8 +861,8 @@ export default function Appointments() {
                 disabled={!canConfirm || saving}
                 style={{
                   width:'100%', padding:'11px 0', borderRadius:8, border:'none',
-                  background: canConfirm ? '#3b82f6' : '#1f2937',
-                  color: canConfirm ? '#fff' : '#4b5563',
+                  background: canConfirm ? '#1d4ed8' : '#e2e8f0',
+                  color: canConfirm ? '#fff' : '#94a3b8',
                   fontWeight:700, fontSize:13, cursor: canConfirm ? 'pointer' : 'not-allowed',
                   transition:'background .15s',
                 }}
@@ -870,7 +870,7 @@ export default function Appointments() {
                 {saving ? 'Booking...' : '✓ Confirm Appointment'}
               </button>
               {!canConfirm && (
-                <div style={{ color: isSlotPast ? '#f87171' : '#4b5563', fontSize:10, textAlign:'center', marginTop:6 }}>
+                <div style={{ color: isSlotPast ? '#dc2626' : '#94a3b8', fontSize:10, textAlign:'center', marginTop:6 }}>
                   {!form.doctorId ? 'Select a doctor' :
                    !form.appointmentTime ? 'Select a time slot' :
                    isSlotPast ? 'Cannot book a past date/time' :
@@ -882,34 +882,34 @@ export default function Appointments() {
           </div>
 
           {/* ── RIGHT PANEL — Calendar grid ── */}
-          <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden', background:'#111827' }}>
+          <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden', background:'#ffffff' }}>
 
             {/* Calendar header */}
             <div style={{
-              padding:'14px 20px', borderBottom:'1px solid #1f2937',
+              padding:'14px 20px', borderBottom:'1px solid #e2e8f0',
               display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0,
             }}>
               <div>
-                <div style={{ color:'#f9fafb', fontSize:18, fontWeight:700 }}>{fmtLongDate(calDate)}</div>
+                <div style={{ color:'#0f172a', fontSize:18, fontWeight:700 }}>{fmtLongDate(calDate)}</div>
                 {doc && (
-                  <div style={{ color:'#6b7280', fontSize:12, marginTop:2 }}>
+                  <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>
                     Dr. {doc.firstName} {doc.lastName}
-                    {doc.specialization && <span style={{ color:'#4b5563' }}> · {doc.specialization}</span>}
+                    {doc.specialization && <span style={{ color:'#94a3b8' }}> · {doc.specialization}</span>}
                   </div>
                 )}
               </div>
               {/* Legend */}
               <div style={{ display:'flex', gap:14, alignItems:'center' }}>
                 {[
-                  { color:'#60a5fa', label:'Booked' },
-                  { color:'#10b981', label:'Checked In' },
-                  { color:'#f59e0b', label:'In Progress' },
-                  { color:'#9ca3af', label:'Completed' },
-                  { color:'rgba(16,185,129,.25)', label:'Free Slot', border:'#10b981' },
+                  { color:'#1d4ed8', label:'Booked' },
+                  { color:'#16a34a', label:'Checked In' },
+                  { color:'#ca8a04', label:'In Progress' },
+                  { color:'#15803d', label:'Completed' },
+                  { color:'#dcfce7', label:'Free Slot', border:'#16a34a' },
                 ].map(l => (
                   <div key={l.label} style={{ display:'flex', alignItems:'center', gap:5 }}>
                     <div style={{ width:10, height:10, borderRadius:2, background:l.color, border: l.border ? `1px solid ${l.border}` : 'none' }} />
-                    <span style={{ color:'#6b7280', fontSize:11 }}>{l.label}</span>
+                    <span style={{ color:'#64748b', fontSize:11 }}>{l.label}</span>
                   </div>
                 ))}
               </div>
@@ -918,13 +918,13 @@ export default function Appointments() {
             {/* Scrollable grid area */}
             <div style={{ flex:1, overflowY:'auto', overflowX:'hidden' }}>
               {!form.doctorId ? (
-                <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100%', color:'#374151' }}>
+                <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100%', color:'#64748b' }}>
                   <div style={{ fontSize:48, marginBottom:12 }}>📅</div>
-                  <div style={{ color:'#4b5563', fontSize:15, fontWeight:600 }}>Select a doctor to view schedule</div>
-                  <div style={{ color:'#374151', fontSize:12, marginTop:6 }}>Choose a doctor from the left panel to see available slots</div>
+                  <div style={{ color:'#374151', fontSize:15, fontWeight:600 }}>Select a doctor to view schedule</div>
+                  <div style={{ color:'#94a3b8', fontSize:12, marginTop:6 }}>Choose a doctor from the left panel to see available slots</div>
                 </div>
               ) : loadingSlots ? (
-                <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100%', color:'#6b7280', fontSize:14 }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100%', color:'#64748b', fontSize:14 }}>
                   Loading schedule...
                 </div>
               ) : (
@@ -936,7 +936,7 @@ export default function Appointments() {
                       <div key={i} style={{
                         height:SLOT_H, display:'flex', alignItems:'flex-start', justifyContent:'flex-end',
                         paddingRight:8, paddingTop:2,
-                        color:'#6b7280', fontSize:10, fontWeight:500, userSelect:'none',
+                        color:'#94a3b8', fontSize:10, fontWeight:500, userSelect:'none',
                       }}>
                         {tl.m === 0 ? tl.label : ''}
                       </div>
@@ -957,7 +957,7 @@ export default function Appointments() {
                     {timeLabels.map((tl, i) => (
                       <div key={i} style={{
                         height:SLOT_H,
-                        borderTop: tl.m === 0 ? '1px solid #1f2937' : '1px dashed #181f2e',
+                        borderTop: tl.m === 0 ? '1px solid #e2e8f0' : '1px dashed #f1f5f9',
                         boxSizing:'border-box',
                       }} />
                     ))}
@@ -978,15 +978,15 @@ export default function Appointments() {
                             style={{
                               position:'absolute', top, left:2, right:2, height:ht - 2,
                               background: isSelSlot
-                                ? 'rgba(59,130,246,.35)'
+                                ? '#dbeafe'
                                 : hoveredSlot === slot.time
-                                  ? 'rgba(16,185,129,.2)'
-                                  : 'rgba(16,185,129,.07)',
+                                  ? '#dcfce7'
+                                  : '#f0fdf4',
                               border: isSelSlot
-                                ? '1.5px solid #3b82f6'
+                                ? '1.5px solid #1d4ed8'
                                 : hoveredSlot === slot.time
-                                  ? '1px solid rgba(16,185,129,.5)'
-                                  : '1px solid rgba(16,185,129,.15)',
+                                  ? '1px solid #86efac'
+                                  : '1px solid #bbf7d0',
                               borderRadius:4, cursor:'pointer', pointerEvents:'all',
                               display:'flex', alignItems:'center', paddingLeft:8,
                               transition:'background .1s, border .1s',
@@ -994,11 +994,11 @@ export default function Appointments() {
                             }}
                           >
                             {isSelSlot ? (
-                              <span style={{ color:'#93c5fd', fontSize:11, fontWeight:700 }}>
+                              <span style={{ color:'#1d4ed8', fontSize:11, fontWeight:700 }}>
                                 New Appointment · {fmt12(slot.time)}
                               </span>
                             ) : (
-                              <span style={{ color:hoveredSlot === slot.time ? '#6ee7b7' : '#065f46', fontSize:10, fontWeight:600 }}>
+                              <span style={{ color:hoveredSlot === slot.time ? '#15803d' : '#16a34a', fontSize:10, fontWeight:600 }}>
                                 {fmt12(slot.time)}
                               </span>
                             )}
@@ -1048,7 +1048,7 @@ export default function Appointments() {
                       {freeSlots.length === 0 && dayAppts.length === 0 && (
                         <div style={{ position:'absolute', top:0, left:0, right:0, bottom:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', pointerEvents:'none' }}>
                           <div style={{ color:'#374151', fontSize:13, fontWeight:600 }}>No schedule configured for this day</div>
-                          <div style={{ color:'#1f2937', fontSize:11, marginTop:4 }}>Configure doctor schedule in Doctor Master → Schedule tab</div>
+                          <div style={{ color:'#94a3b8', fontSize:11, marginTop:4 }}>Configure doctor schedule in Doctor Master → Schedule tab</div>
                         </div>
                       )}
                     </div>
@@ -1060,10 +1060,10 @@ export default function Appointments() {
                         return (
                           <div style={{
                             position:'absolute', top:0, left:0, right:0, height:GRID_HEIGHT,
-                            background:'rgba(0,0,0,.45)', zIndex:15, pointerEvents:'none',
+                            background:'rgba(241,245,249,.7)', zIndex:15, pointerEvents:'none',
                             display:'flex', alignItems:'center', justifyContent:'center',
                           }}>
-                            <span style={{ color:'#4b5563', fontSize:13, fontWeight:600, letterSpacing:1 }}>PAST DATE</span>
+                            <span style={{ color:'#94a3b8', fontSize:13, fontWeight:600, letterSpacing:1 }}>PAST DATE</span>
                           </div>
                         );
                       }
@@ -1077,7 +1077,7 @@ export default function Appointments() {
                         return (
                           <div style={{
                             position:'absolute', top:0, left:0, right:0, height:pastHeight,
-                            background:'rgba(0,0,0,.35)', zIndex:15, pointerEvents:'none',
+                            background:'rgba(241,245,249,.55)', zIndex:15, pointerEvents:'none',
                           }} />
                         );
                       }
@@ -1110,14 +1110,14 @@ export default function Appointments() {
                       return (
                         <div style={{
                           position:'absolute', top, left:2, right:2, height,
-                          background:'rgba(59,130,246,.25)',
-                          border:'1.5px solid #3b82f6',
+                          background:'rgba(29,78,216,.12)',
+                          border:'1.5px solid #1d4ed8',
                           borderRadius:6, zIndex:20, pointerEvents:'none',
                           display:'flex', flexDirection:'column', justifyContent:'space-between',
                           padding:'3px 8px', boxSizing:'border-box',
                         }}>
-                          <span style={{ color:'#93c5fd', fontSize:10, fontWeight:700 }}>{fmt12(t0)}</span>
-                          {height > 24 && <span style={{ color:'#93c5fd', fontSize:10, fontWeight:700, alignSelf:'flex-end' }}>{fmt12(t1)}</span>}
+                          <span style={{ color:'#1d4ed8', fontSize:10, fontWeight:700 }}>{fmt12(t0)}</span>
+                          {height > 24 && <span style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, alignSelf:'flex-end' }}>{fmt12(t1)}</span>}
                         </div>
                       );
                     })()}
@@ -1179,28 +1179,28 @@ export default function Appointments() {
       {/* Unified filter bar */}
       <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
         <input placeholder="Search patient, MRN, appt no…" value={apptSearch} onChange={e => setApptSearch(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
         <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
-        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, outline:'none' }} />
+        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
         <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, outline:'none' }} />
         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }}>
           <option value="ALL">All Statuses</option>
           {Object.entries(STATUS_STYLE).map(([key]) => (
             <option key={key} value={key}>{key.replace(/_/g,' ')}</option>
           ))}
         </select>
         <select value={doctorFilter} onChange={e => setDoctorFilter(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }}>
           <option value="ALL">All Doctors</option>
           {doctors.map(d => <option key={d.id} value={String(d.id)}>Dr. {d.firstName} {d.lastName}</option>)}
         </select>
         {(apptSearch || fromDate || toDate || statusFilter !== 'ALL' || doctorFilter !== 'ALL') && (
           <button onClick={() => { setApptSearch(''); setFromDate(''); setToDate(''); setStatusFilter('ALL'); setDoctorFilter('ALL'); }}
-            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px', color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#64748b', fontSize:12, cursor:'pointer' }}>
             Clear ✕
           </button>
         )}
@@ -1227,23 +1227,23 @@ export default function Appointments() {
               const ss = STATUS_STYLE[a.status] || {};
               const ps = PRIORITY_STYLE[a.priority] || {};
               return (
-                <tr key={a.id} style={{ borderBottom:'1px solid #111827' }}>
+                <tr key={a.id} style={{ borderBottom:'1px solid #f1f5f9' }}>
                   <td style={s.td}>
-                    <span style={{ background:'#1e3a5f', color:'#60a5fa', padding:'2px 8px', borderRadius:4, fontFamily:'monospace', fontSize:12, fontWeight:700 }}>
+                    <span style={{ background:'#dbeafe', color:'#1d4ed8', padding:'2px 8px', borderRadius:4, fontFamily:'monospace', fontSize:12, fontWeight:700 }}>
                       {a.appointmentNumber}
                     </span>
                   </td>
                   <td style={s.td}>
-                    <div style={{ fontWeight:600, color:'#f3f4f6' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
-                    <div style={{ color:'#6b7280', fontSize:11 }}>{a.patient?.mrn}</div>
+                    <div style={{ fontWeight:600, color:'#0f172a' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
+                    <div style={{ color:'#64748b', fontSize:11 }}>{a.patient?.mrn}</div>
                   </td>
                   <td style={s.td}>
-                    <div style={{ color:'#d1d5db' }}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</div>
-                    <div style={{ color:'#6b7280', fontSize:11 }}>{a.doctor?.specialization}</div>
+                    <div style={{ color:'#374151' }}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</div>
+                    <div style={{ color:'#64748b', fontSize:11 }}>{a.doctor?.specialization}</div>
                   </td>
                   <td style={s.td}>
-                    <div style={{ color:'#f9fafb', fontWeight:600 }}>{a.appointmentTime}</div>
-                    {a.tokenNumber && <div style={{ color:'#6b7280', fontSize:11 }}>Token #{a.tokenNumber}</div>}
+                    <div style={{ color:'#0f172a', fontWeight:600 }}>{a.appointmentTime}</div>
+                    {a.tokenNumber && <div style={{ color:'#64748b', fontSize:11 }}>Token #{a.tokenNumber}</div>}
                   </td>
                   <td style={s.td}>{a.visitType}</td>
                   <td style={s.td}>
@@ -1283,13 +1283,13 @@ export default function Appointments() {
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function SectionTitle({ children }) {
-  return <div style={{ color:'#60a5fa', fontSize:13, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:16 }}>{children}</div>;
+  return <div style={{ color:'#1d4ed8', fontSize:13, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:16 }}>{children}</div>;
 }
 
 function SummaryCard({ title, children }) {
   return (
-    <div style={{ background:'#111827', borderRadius:10, padding:16, border:'1px solid #374151' }}>
-      <div style={{ color:'#6b7280', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:1, marginBottom:12, paddingBottom:8, borderBottom:'1px solid #374151' }}>{title}</div>
+    <div style={{ background:'#f8fafc', borderRadius:10, padding:16, border:'1px solid #e2e8f0' }}>
+      <div style={{ color:'#64748b', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:1, marginBottom:12, paddingBottom:8, borderBottom:'1px solid #e2e8f0' }}>{title}</div>
       {children}
     </div>
   );
@@ -1298,8 +1298,8 @@ function SummaryCard({ title, children }) {
 function ConfirmRow({ label, value, mono }) {
   return (
     <div style={{ display:'flex', justifyContent:'space-between', marginBottom:8 }}>
-      <span style={{ color:'#6b7280', fontSize:12 }}>{label}</span>
-      <span style={{ color:'#f9fafb', fontSize:12, fontWeight:500, fontFamily: mono?'monospace':'inherit' }}>{value||'—'}</span>
+      <span style={{ color:'#64748b', fontSize:12 }}>{label}</span>
+      <span style={{ color:'#0f172a', fontSize:12, fontWeight:500, fontFamily: mono?'monospace':'inherit' }}>{value||'—'}</span>
     </div>
   );
 }
@@ -1307,7 +1307,7 @@ function ConfirmRow({ label, value, mono }) {
 function ActionBtn({ children, color, onClick }) {
   return (
     <button onClick={onClick} style={{
-      background:'transparent', border:`1px solid ${color}33`, color, borderRadius:6,
+      background:'transparent', border:`1px solid ${color}55`, color, borderRadius:6,
       padding:'4px 10px', fontSize:11, cursor:'pointer', fontWeight:600,
     }}>{children}</button>
   );
@@ -1375,32 +1375,32 @@ function DragBookPopup({
     <div
       style={{
         position:'fixed', top, left, width:popW, zIndex:10000,
-        background:'#1e2433', border:'1px solid #374151', borderRadius:12,
-        boxShadow:'0 16px 48px rgba(0,0,0,.7)',
+        background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12,
+        boxShadow:'0 16px 48px rgba(0,0,0,.12)',
         display:'flex', flexDirection:'column', overflow:'visible',
       }}
       onClick={e => e.stopPropagation()}
     >
       {/* Header */}
-      <div style={{ background:'#252d3d', padding:'14px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid #374151', borderRadius:'12px 12px 0 0' }}>
+      <div style={{ background:'#f8fafc', padding:'14px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid #e2e8f0', borderRadius:'12px 12px 0 0' }}>
         <div>
-          <div style={{ color:'#f9fafb', fontWeight:700, fontSize:14 }}>New Appointment</div>
-          <div style={{ color:'#6b7280', fontSize:11, marginTop:2 }}>{fmtLongDate(calDate)}</div>
+          <div style={{ color:'#0f172a', fontWeight:700, fontSize:14 }}>New Appointment</div>
+          <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{fmtLongDate(calDate)}</div>
         </div>
-        <button onClick={onClose} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:20, lineHeight:1, padding:'2px 6px' }}>×</button>
+        <button onClick={onClose} style={{ background:'none', border:'none', color:'#94a3b8', cursor:'pointer', fontSize:20, lineHeight:1, padding:'2px 6px' }}>×</button>
       </div>
 
       <div style={{ padding:'14px 16px', display:'flex', flexDirection:'column', gap:12, overflowY:'auto', overflowX:'visible' }}>
 
         {/* Time range badge */}
-        <div style={{ background:'rgba(59,130,246,.12)', border:'1px solid rgba(59,130,246,.3)', borderRadius:8, padding:'10px 14px', display:'flex', alignItems:'center', gap:10 }}>
-          <div style={{ color:'#3b82f6', fontSize:16 }}>🕐</div>
+        <div style={{ background:'#dbeafe', border:'1px solid #93c5fd', borderRadius:8, padding:'10px 14px', display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ color:'#1d4ed8', fontSize:16 }}>🕐</div>
           <div>
-            <div style={{ color:'#93c5fd', fontWeight:700, fontSize:15 }}>
+            <div style={{ color:'#1d4ed8', fontWeight:700, fontSize:15 }}>
               {fmt12(startTime)} — {fmt12(endTime)}
             </div>
             {doctor && (
-              <div style={{ color:'#6b7280', fontSize:11, marginTop:1 }}>
+              <div style={{ color:'#64748b', fontSize:11, marginTop:1 }}>
                 Dr. {doctor.firstName} {doctor.lastName}
                 {doctor.specialization && <span> · {doctor.specialization}</span>}
               </div>
@@ -1410,21 +1410,21 @@ function DragBookPopup({
 
         {/* Patient search */}
         <div style={{ position:'relative' }}>
-          <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:5 }}>Patient *</label>
+          <label style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:5 }}>Patient *</label>
 
           {patientInfo ? (
             /* Selected patient card */
-            <div style={{ background:'#052e16', border:'1px solid #065f46', borderRadius:8, padding:'9px 12px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+            <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:'9px 12px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
               <div>
-                <div style={{ color:'#6ee7b7', fontWeight:700, fontSize:13 }}>
+                <div style={{ color:'#15803d', fontWeight:700, fontSize:13 }}>
                   ✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
                 </div>
-                <div style={{ color:'#a7f3d0', fontSize:11, marginTop:2 }}>
+                <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>
                   {patientInfo.mrn} · {patientInfo.gender} · {patientInfo.phone}
                 </div>
               </div>
               <button onClick={clearPatient}
-                style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:16, padding:'2px 4px' }}>✕</button>
+                style={{ background:'none', border:'none', color:'#94a3b8', cursor:'pointer', fontSize:16, padding:'2px 4px' }}>✕</button>
             </div>
           ) : (
             /* Search input */
@@ -1433,8 +1433,8 @@ function DragBookPopup({
                 <input
                   autoFocus
                   style={{
-                    width:'100%', background:'#111827', border:'1px solid #374151',
-                    borderRadius:6, padding:'8px 32px 8px 10px', color:'#f9fafb',
+                    width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0',
+                    borderRadius:6, padding:'8px 32px 8px 10px', color:'#0f172a',
                     fontSize:13, outline:'none', boxSizing:'border-box',
                   }}
                   value={query}
@@ -1443,7 +1443,7 @@ function DragBookPopup({
                   onBlur={() => setTimeout(() => setShowDrop(false), 150)}
                   placeholder="Search by name or MRN..."
                 />
-                <div style={{ position:'absolute', right:9, top:'50%', transform:'translateY(-50%)', color:'#6b7280', fontSize:13, pointerEvents:'none' }}>
+                <div style={{ position:'absolute', right:9, top:'50%', transform:'translateY(-50%)', color:'#94a3b8', fontSize:13, pointerEvents:'none' }}>
                   {searching ? '⟳' : '🔍'}
                 </div>
               </div>
@@ -1452,29 +1452,29 @@ function DragBookPopup({
               {showDrop && results.length > 0 && (
                 <div style={{
                   position:'absolute', top:'100%', left:0, right:0, zIndex:10001,
-                  background:'#1f2937', border:'1px solid #374151', borderRadius:8,
-                  boxShadow:'0 8px 24px rgba(0,0,0,.6)', marginTop:4,
+                  background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:8,
+                  boxShadow:'0 8px 24px rgba(0,0,0,.1)', marginTop:4,
                   maxHeight:220, overflowY:'auto',
                 }}>
                   {results.map(p => (
                     <div key={p.id}
                       onMouseDown={() => selectPatient(p)}
                       style={{
-                        padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #111827',
+                        padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9',
                         display:'flex', justifyContent:'space-between', alignItems:'center',
                       }}
-                      onMouseEnter={e => e.currentTarget.style.background='#2d3748'}
+                      onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background=''}
                     >
                       <div>
-                        <div style={{ color:'#f9fafb', fontSize:13, fontWeight:600 }}>
+                        <div style={{ color:'#0f172a', fontSize:13, fontWeight:600 }}>
                           {p.title} {p.firstName} {p.lastName}
                         </div>
-                        <div style={{ color:'#6b7280', fontSize:11, marginTop:1 }}>
+                        <div style={{ color:'#64748b', fontSize:11, marginTop:1 }}>
                           {p.mrn} · {p.gender} · {p.phone}
                         </div>
                       </div>
-                      <div style={{ color:'#3b82f6', fontSize:11, fontWeight:600, flexShrink:0, marginLeft:8 }}>Select</div>
+                      <div style={{ color:'#1d4ed8', fontSize:11, fontWeight:600, flexShrink:0, marginLeft:8 }}>Select</div>
                     </div>
                   ))}
                 </div>
@@ -1482,8 +1482,8 @@ function DragBookPopup({
               {showDrop && results.length === 0 && !searching && query.length > 1 && (
                 <div style={{
                   position:'absolute', top:'100%', left:0, right:0, zIndex:10001,
-                  background:'#1f2937', border:'1px solid #374151', borderRadius:8,
-                  padding:'10px 12px', marginTop:4, color:'#6b7280', fontSize:12,
+                  background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:8,
+                  padding:'10px 12px', marginTop:4, color:'#64748b', fontSize:12,
                 }}>
                   No patients found for "{query}"
                 </div>
@@ -1495,15 +1495,15 @@ function DragBookPopup({
         {/* Visit Type + Priority */}
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
           <div>
-            <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Visit Type</label>
-            <select style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 8px', color:'#f9fafb', fontSize:12, outline:'none' }}
+            <label style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Visit Type</label>
+            <select style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:6, padding:'7px 8px', color:'#0f172a', fontSize:12, outline:'none' }}
               value={form.visitType} onChange={e => set('visitType', e.target.value)}>
               {VISIT_TYPES.map(v => <option key={v}>{v}</option>)}
             </select>
           </div>
           <div>
-            <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Priority</label>
-            <select style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 8px', color:'#f9fafb', fontSize:12, outline:'none' }}
+            <label style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Priority</label>
+            <select style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:6, padding:'7px 8px', color:'#0f172a', fontSize:12, outline:'none' }}
               value={form.priority} onChange={e => set('priority', e.target.value)}>
               {PRIORITIES.map(p => <option key={p}>{p}</option>)}
             </select>
@@ -1512,9 +1512,9 @@ function DragBookPopup({
 
         {/* Reason for visit */}
         <div>
-          <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Reason for Visit *</label>
+          <label style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Reason for Visit *</label>
           <input
-            style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 10px', color:'#f9fafb', fontSize:13, outline:'none', boxSizing:'border-box' }}
+            style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:6, padding:'7px 10px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
             value={form.reasonForVisit}
             onChange={e => set('reasonForVisit', e.target.value)}
             placeholder="Chief complaint..."
@@ -1523,31 +1523,31 @@ function DragBookPopup({
 
         {/* Remarks */}
         <div>
-          <label style={{ color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Remarks</label>
+          <label style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, display:'block', marginBottom:4 }}>Remarks</label>
           <textarea
             rows={2}
-            style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:6, padding:'7px 10px', color:'#f9fafb', fontSize:13, outline:'none', resize:'none', boxSizing:'border-box' }}
+            style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:6, padding:'7px 10px', color:'#0f172a', fontSize:13, outline:'none', resize:'none', boxSizing:'border-box' }}
             value={form.remarks}
             onChange={e => set('remarks', e.target.value)}
             placeholder="Optional notes..."
           />
         </div>
 
-        {error && <div style={{ color:'#f87171', fontSize:12, background:'rgba(239,68,68,.08)', border:'1px solid rgba(239,68,68,.2)', borderRadius:6, padding:'6px 10px' }}>{error}</div>}
+        {error && <div style={{ color:'#dc2626', fontSize:12, background:'#fef2f2', border:'1px solid #fecaca', borderRadius:6, padding:'6px 10px' }}>{error}</div>}
       </div>
 
       {/* Footer */}
-      <div style={{ padding:'12px 16px', borderTop:'1px solid #374151', display:'flex', gap:8 }}>
+      <div style={{ padding:'12px 16px', borderTop:'1px solid #e2e8f0', display:'flex', gap:8 }}>
         <button onClick={onClose}
-          style={{ flex:1, background:'transparent', border:'1px solid #374151', color:'#9ca3af', borderRadius:8, padding:'9px 0', fontSize:13, cursor:'pointer' }}>
+          style={{ flex:1, background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', borderRadius:8, padding:'9px 0', fontSize:13, cursor:'pointer' }}>
           Cancel
         </button>
         <button
           onClick={onConfirm}
           disabled={!canConfirm || saving}
           style={{
-            flex:2, background: canConfirm ? '#3b82f6' : '#1f2937',
-            color: canConfirm ? '#fff' : '#4b5563',
+            flex:2, background: canConfirm ? '#1d4ed8' : '#e2e8f0',
+            color: canConfirm ? '#fff' : '#94a3b8',
             border:'none', borderRadius:8, padding:'9px 0', fontSize:13,
             fontWeight:700, cursor: canConfirm ? 'pointer' : 'not-allowed',
           }}>
@@ -1559,7 +1559,7 @@ function DragBookPopup({
 }
 
 const calNavBtn = {
-  background:'transparent', border:'1px solid #374151', color:'#9ca3af',
+  background:'transparent', border:'1px solid #e2e8f0', color:'#64748b',
   borderRadius:6, padding:'4px 8px', cursor:'pointer', fontSize:14, lineHeight:1,
   flexShrink:0,
 };
@@ -1567,15 +1567,15 @@ const calNavBtn = {
 const s = {
   page: { padding:24 },
   header: { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20 },
-  title: { color:'#f9fafb', fontSize:22, fontWeight:700, margin:'0 0 4px' },
-  sub: { color:'#6b7280', fontSize:13, margin:0 },
-  btnPrimary: { background:'#3b82f6', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },
-  btnSec: { background:'transparent', color:'#9ca3af', border:'1px solid #374151', borderRadius:8, padding:'10px 20px', fontSize:14, cursor:'pointer' },
-  card: { background:'#1f2937', borderRadius:12, padding:24, border:'1px solid #374151' },
+  title: { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
+  sub: { color:'#64748b', fontSize:13, margin:0 },
+  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'8px 18px', fontSize:13, fontWeight:600, cursor:'pointer' },
+  btnSec: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 18px', fontSize:13, cursor:'pointer' },
+  card: { background:'#ffffff', borderRadius:12, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   table: { width:'100%', borderCollapse:'collapse' },
-  th: { textAlign:'left', color:'#6b7280', fontSize:11, fontWeight:600, padding:'12px 14px', borderBottom:'1px solid #374151', textTransform:'uppercase', letterSpacing:.5 },
-  td: { color:'#d1d5db', fontSize:13, padding:'12px 14px', borderBottom:'1px solid #111827' },
-  label: { display:'block', color:'#9ca3af', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:.5, marginBottom:6 },
-  input: { background:'#374151', border:'1px solid #4b5563', borderRadius:6, padding:'8px 10px', color:'#f9fafb', fontSize:14, outline:'none', width:'100%', boxSizing:'border-box' },
-  select: { background:'#374151', border:'1px solid #4b5563', borderRadius:6, padding:'8px 10px', color:'#f9fafb', fontSize:14, outline:'none', width:'100%' },
+  th: { textAlign:'left', background:'#f8fafc', color:'#374151', fontSize:11, fontWeight:600, padding:'12px 14px', borderBottom:'1px solid #e2e8f0', textTransform:'uppercase', letterSpacing:.5 },
+  td: { color:'#374151', fontSize:13, padding:'12px 14px', borderBottom:'1px solid #f1f5f9' },
+  label: { display:'block', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:.5, marginBottom:6 },
+  input: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, outline:'none', width:'100%', boxSizing:'border-box' },
+  select: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, outline:'none', width:'100%' },
 };

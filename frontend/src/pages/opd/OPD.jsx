@@ -1329,37 +1329,37 @@ IMPORTANT INSTRUCTIONS:
 
       {/* ══ LAB ORDER REVIEW MODAL ══ */}
       {labModal && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.75)', zIndex:9000, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:'#111827', border:'1px solid #374151', borderRadius:14, width:720, maxHeight:'85vh', overflowY:'auto', boxShadow:'0 25px 60px rgba(0,0,0,0.6)' }}>
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:9000, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div style={{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:14, width:720, maxHeight:'85vh', overflowY:'auto', boxShadow:'0 25px 60px rgba(0,0,0,0.15)' }}>
             {/* Header */}
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'18px 24px', borderBottom:'1px solid #1f2937' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'18px 24px', borderBottom:'1px solid #e2e8f0' }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
                 <span style={{ fontSize:22 }}>🧪</span>
                 <div>
-                  <div style={{ color:'#f9fafb', fontSize:17, fontWeight:700 }}>Laboratory Order</div>
-                  <div style={{ color:'#6b7280', fontSize:12 }}>{selected?.patient?.firstName} {selected?.patient?.lastName} · {selected?.patient?.mrn}</div>
+                  <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>Laboratory Order</div>
+                  <div style={{ color:'#64748b', fontSize:12 }}>{selected?.patient?.firstName} {selected?.patient?.lastName} · {selected?.patient?.mrn}</div>
                 </div>
               </div>
-              <button onClick={() => setLabModal(null)} style={{ background:'none', border:'none', color:'#6b7280', fontSize:20, cursor:'pointer' }}>✕</button>
+              <button onClick={() => setLabModal(null)} style={{ background:'none', border:'none', color:'#64748b', fontSize:20, cursor:'pointer' }}>✕</button>
             </div>
 
             {/* Doctor & Priority (global) */}
-            <div style={{ padding:'16px 24px', borderBottom:'1px solid #1f2937', display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+            <div style={{ padding:'16px 24px', borderBottom:'1px solid #e2e8f0', display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
               <div>
-                <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Ordering Doctor</div>
-                <div style={{ background:'#1f2937', border:'1px solid #374151', borderRadius:8, padding:'9px 12px', color:'#f9fafb', fontSize:13 }}>
+                <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Ordering Doctor</div>
+                <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13 }}>
                   {selected?.doctor ? `Dr. ${selected.doctor.firstName} ${selected.doctor.lastName}` : '— (no doctor on appointment)'}
                 </div>
               </div>
               <div>
-                <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Default Priority</div>
+                <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Default Priority</div>
                 <div style={{ display:'flex', gap:8 }}>
                   {['ROUTINE','URGENT','STAT'].map(p => (
                     <button key={p} onClick={() => setLabModal(m => ({ ...m, items: m.items.map(i => ({ ...i, priority: p })) }))}
                       style={{ flex:1, padding:'7px 0', borderRadius:7, fontSize:12, fontWeight:700, cursor:'pointer',
-                        background: labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#7f1d1d':p==='URGENT'?'#78350f':'#1e3a5f') : '#1f2937',
-                        border: `1px solid ${labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#ef4444':p==='URGENT'?'#f59e0b':'#3b82f6') : '#374151'}`,
-                        color: labModal.items.every(i => i.priority === p) ? '#fff' : '#6b7280' }}>
+                        background: labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef9c3':'#dbeafe') : '#f8fafc',
+                        border: `1px solid ${labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#e2e8f0'}`,
+                        color: labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#374151' }}>
                       {p}
                     </button>
                   ))}
@@ -1369,21 +1369,21 @@ IMPORTANT INSTRUCTIONS:
 
             {/* Per-test rows */}
             <div style={{ padding:'16px 24px' }}>
-              <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Tests Ordered ({labModal.items.length})</div>
+              <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Tests Ordered ({labModal.items.length})</div>
               {labModal.items.map((item, idx) => (
-                <div key={item.testName} style={{ background:'#1a1d27', border:'1px solid #1f2937', borderRadius:10, padding:14, marginBottom:10 }}>
+                <div key={item.testName} style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, marginBottom:10 }}>
                   <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
                     <div>
-                      <div style={{ color:'#f9fafb', fontWeight:700, fontSize:14 }}>{item.testName}</div>
-                      <div style={{ color:'#60a5fa', fontSize:11, marginTop:2 }}>{item.testCategory}</div>
+                      <div style={{ color:'#0f172a', fontWeight:700, fontSize:14 }}>{item.testName}</div>
+                      <div style={{ color:'#1d4ed8', fontSize:11, marginTop:2 }}>{item.testCategory}</div>
                     </div>
                     <div style={{ display:'flex', gap:6 }}>
                       {['ROUTINE','URGENT','STAT'].map(p => (
                         <button key={p} onClick={() => setLabModal(m => ({ ...m, items: m.items.map((it,i) => i===idx ? { ...it, priority:p } : it) }))}
                           style={{ padding:'4px 10px', borderRadius:6, fontSize:11, fontWeight:700, cursor:'pointer',
-                            background: item.priority===p ? (p==='STAT'?'#7f1d1d':p==='URGENT'?'#78350f':'#1e3a5f') : 'transparent',
-                            border: `1px solid ${item.priority===p ? (p==='STAT'?'#ef4444':p==='URGENT'?'#f59e0b':'#3b82f6') : '#374151'}`,
-                            color: item.priority===p ? '#fff' : '#6b7280' }}>
+                            background: item.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef9c3':'#dbeafe') : 'transparent',
+                            border: `1px solid ${item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#e2e8f0'}`,
+                            color: item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#374151' }}>
                           {p}
                         </button>
                       ))}
@@ -1392,15 +1392,15 @@ IMPORTANT INSTRUCTIONS:
                   <textarea rows={2} value={item.clinicalNotes}
                     onChange={e => setLabModal(m => ({ ...m, items: m.items.map((it,i) => i===idx ? { ...it, clinicalNotes:e.target.value } : it) }))}
                     placeholder="Clinical notes for this test…"
-                    style={{ width:'100%', background:'#0d1117', border:'1px solid #374151', borderRadius:7, padding:'8px 10px', color:'#e5e7eb', fontSize:12, resize:'vertical', boxSizing:'border-box' }} />
+                    style={{ width:'100%', background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:7, padding:'8px 10px', color:'#0f172a', fontSize:12, resize:'vertical', boxSizing:'border-box' }} />
                 </div>
               ))}
             </div>
 
             {/* Footer */}
-            <div style={{ padding:'14px 24px', borderTop:'1px solid #1f2937', display:'flex', justifyContent:'flex-end', gap:10 }}>
+            <div style={{ padding:'14px 24px', borderTop:'1px solid #e2e8f0', display:'flex', justifyContent:'flex-end', gap:10 }}>
               <button onClick={() => setLabModal(null)}
-                style={{ background:'none', border:'1px solid #374151', color:'#9ca3af', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:13 }}>
+                style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:13 }}>
                 Cancel
               </button>
               <button disabled={labSending}
@@ -1437,53 +1437,53 @@ IMPORTANT INSTRUCTIONS:
 
       {/* ══ RADIOLOGY ORDER REVIEW MODAL ══ */}
       {radModal && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.75)', zIndex:9000, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:'#111827', border:'1px solid #374151', borderRadius:14, width:760, maxHeight:'85vh', overflowY:'auto', boxShadow:'0 25px 60px rgba(0,0,0,0.6)' }}>
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:9000, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div style={{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:14, width:760, maxHeight:'85vh', overflowY:'auto', boxShadow:'0 25px 60px rgba(0,0,0,0.15)' }}>
             {/* Header */}
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'18px 24px', borderBottom:'1px solid #1f2937' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'18px 24px', borderBottom:'1px solid #e2e8f0' }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
                 <span style={{ fontSize:22 }}>🔬</span>
                 <div>
-                  <div style={{ color:'#f9fafb', fontSize:17, fontWeight:700 }}>Radiology Order</div>
-                  <div style={{ color:'#6b7280', fontSize:12 }}>{selected?.patient?.firstName} {selected?.patient?.lastName} · {selected?.patient?.mrn}</div>
+                  <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>Radiology Order</div>
+                  <div style={{ color:'#64748b', fontSize:12 }}>{selected?.patient?.firstName} {selected?.patient?.lastName} · {selected?.patient?.mrn}</div>
                 </div>
               </div>
-              <button onClick={() => setRadModal(null)} style={{ background:'none', border:'none', color:'#6b7280', fontSize:20, cursor:'pointer' }}>✕</button>
+              <button onClick={() => setRadModal(null)} style={{ background:'none', border:'none', color:'#64748b', fontSize:20, cursor:'pointer' }}>✕</button>
             </div>
 
             {/* Referring doctor */}
-            <div style={{ padding:'14px 24px', borderBottom:'1px solid #1f2937' }}>
-              <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Referring Doctor</div>
-              <div style={{ background:'#1f2937', border:'1px solid #374151', borderRadius:8, padding:'9px 12px', color:'#f9fafb', fontSize:13 }}>
+            <div style={{ padding:'14px 24px', borderBottom:'1px solid #e2e8f0' }}>
+              <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Referring Doctor</div>
+              <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13 }}>
                 {selected?.doctor ? `Dr. ${selected.doctor.firstName} ${selected.doctor.lastName}` : '— (no doctor on appointment)'}
               </div>
             </div>
 
             {/* Per-procedure rows */}
             <div style={{ padding:'16px 24px' }}>
-              <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Procedures Ordered ({radModal.items.length})</div>
+              <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Procedures Ordered ({radModal.items.length})</div>
               {radModal.items.map((item, idx) => {
                 const MODALITIES = ['X-Ray','CT Scan','MRI','Ultrasound','Mammography','PET Scan','Fluoroscopy','Nuclear Medicine','DEXA Scan','Angiography','Other'];
                 return (
-                  <div key={item.procedure} style={{ background:'#1a1d27', border:'1px solid #1f2937', borderRadius:10, padding:14, marginBottom:10 }}>
+                  <div key={item.procedure} style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, marginBottom:10 }}>
                     {/* Procedure name */}
                     <div style={{ marginBottom:12 }}>
-                      <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Procedure</div>
+                      <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Procedure</div>
                       <input readOnly value={item.procedure}
-                        style={{ width:'100%', background:'#0d1117', border:'1px solid #374151', borderRadius:8, padding:'9px 12px',
-                          color:'#f9fafb', fontSize:14, fontWeight:700, boxSizing:'border-box' }} />
+                        style={{ width:'100%', background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px',
+                          color:'#0f172a', fontSize:14, fontWeight:700, boxSizing:'border-box' }} />
                     </div>
                     <div style={{ display:'flex', alignItems:'flex-start', gap:14, marginBottom:10 }}>
                       <div style={{ flex:1 }}>
                         {/* Modality */}
-                        <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Modality</div>
+                        <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Modality</div>
                         <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginBottom:10 }}>
                           {MODALITIES.map(m => (
                             <button key={m} onClick={() => setRadModal(mo => ({ ...mo, items: mo.items.map((it,i) => i===idx ? { ...it, modality:m } : it) }))}
                               style={{ padding:'4px 10px', borderRadius:6, fontSize:11, fontWeight:600, cursor:'pointer',
-                                background: item.modality===m ? '#1e3a5f' : 'transparent',
-                                border: `1px solid ${item.modality===m ? '#3b82f6' : '#374151'}`,
-                                color: item.modality===m ? '#60a5fa' : '#6b7280' }}>
+                                background: item.modality===m ? '#dbeafe' : 'transparent',
+                                border: `1px solid ${item.modality===m ? '#1d4ed8' : '#e2e8f0'}`,
+                                color: item.modality===m ? '#1d4ed8' : '#374151' }}>
                               {m}
                             </button>
                           ))}
@@ -1491,14 +1491,14 @@ IMPORTANT INSTRUCTIONS:
                       </div>
                       {/* Priority */}
                       <div style={{ minWidth:120 }}>
-                        <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Priority</div>
+                        <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Priority</div>
                         <div style={{ display:'flex', flexDirection:'column', gap:5 }}>
                           {['ROUTINE','URGENT','STAT'].map(p => (
                             <button key={p} onClick={() => setRadModal(mo => ({ ...mo, items: mo.items.map((it,i) => i===idx ? { ...it, priority:p } : it) }))}
                               style={{ padding:'5px 10px', borderRadius:6, fontSize:11, fontWeight:700, cursor:'pointer',
-                                background: item.priority===p ? (p==='STAT'?'#7f1d1d':p==='URGENT'?'#78350f':'#1e3a5f') : 'transparent',
-                                border: `1px solid ${item.priority===p ? (p==='STAT'?'#ef4444':p==='URGENT'?'#f59e0b':'#3b82f6') : '#374151'}`,
-                                color: item.priority===p ? '#fff' : '#6b7280' }}>
+                                background: item.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef9c3':'#dbeafe') : 'transparent',
+                                border: `1px solid ${item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#e2e8f0'}`,
+                                color: item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#374151' }}>
                               {p}
                             </button>
                           ))}
@@ -1509,32 +1509,32 @@ IMPORTANT INSTRUCTIONS:
                     {(item.contrastRequired || item.preparationRequired) && (
                       <div style={{ display:'flex', gap:8, marginBottom:10, flexWrap:'wrap' }}>
                         {item.contrastRequired && (
-                          <div style={{ background:'#450a0a', border:'1px solid #7f1d1d', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#f87171', fontWeight:600 }}>
+                          <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#dc2626', fontWeight:600 }}>
                             ⚠ Contrast Required — check allergy & renal function
                           </div>
                         )}
                         {item.preparationRequired && (
-                          <div style={{ background:'#451a03', border:'1px solid #78350f', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#fbbf24', fontWeight:600 }}>
+                          <div style={{ background:'#fef9c3', border:'1px solid #fde047', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#ca8a04', fontWeight:600 }}>
                             📋 Prep: {item.preparationRequired}
                           </div>
                         )}
                       </div>
                     )}
                     {/* Clinical History */}
-                    <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Clinical History / Indication</div>
+                    <div style={{ color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Clinical History / Indication</div>
                     <textarea rows={2} value={item.clinicalHistory}
                       onChange={e => setRadModal(mo => ({ ...mo, items: mo.items.map((it,i) => i===idx ? { ...it, clinicalHistory:e.target.value } : it) }))}
                       placeholder="Clinical indication, symptoms, relevant history…"
-                      style={{ width:'100%', background:'#0d1117', border:'1px solid #374151', borderRadius:7, padding:'8px 10px', color:'#e5e7eb', fontSize:12, resize:'vertical', boxSizing:'border-box' }} />
+                      style={{ width:'100%', background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:7, padding:'8px 10px', color:'#0f172a', fontSize:12, resize:'vertical', boxSizing:'border-box' }} />
                   </div>
                 );
               })}
             </div>
 
             {/* Footer */}
-            <div style={{ padding:'14px 24px', borderTop:'1px solid #1f2937', display:'flex', justifyContent:'flex-end', gap:10 }}>
+            <div style={{ padding:'14px 24px', borderTop:'1px solid #e2e8f0', display:'flex', justifyContent:'flex-end', gap:10 }}>
               <button onClick={() => setRadModal(null)}
-                style={{ background:'none', border:'1px solid #374151', color:'#9ca3af', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:13 }}>
+                style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:13 }}>
                 Cancel
               </button>
               <button disabled={radSending}
@@ -1561,7 +1561,7 @@ IMPORTANT INSTRUCTIONS:
                   setRadModal(null);
                   if (sent.length > 0) alert(`✓ ${sent.length} radiology order(s) sent to Radiology.`);
                 }}
-                style={{ background:'#5b21b6', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+                style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
                 {radSending ? 'Sending…' : `✓ Confirm & Send ${radModal.items.length} Radiology Order${radModal.items.length > 1 ? 's' : ''}`}
               </button>
             </div>
@@ -1603,12 +1603,12 @@ IMPORTANT INSTRUCTIONS:
         <div style={{ display:'flex', gap:10, alignItems:'center', marginBottom:16, flexWrap:'wrap' }}>
           <input value={historySearch} onChange={e => setHistorySearch(e.target.value)}
             placeholder="Search patient name, MRN, doctor, appointment no…"
-            style={{ flex:1, minWidth:260, background:'#1f2937', border:'1px solid #374151', borderRadius:8,
-              padding:'8px 14px', color:'#f9fafb', fontSize:13, outline:'none' }} />
+            style={{ flex:1, minWidth:260, background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+              padding:'8px 14px', color:'#0f172a', fontSize:13, outline:'none' }} />
           <input type="date" value={historyDate}
             onChange={e => { setHistoryDate(e.target.value); loadHistory(e.target.value); }}
-            style={{ background:'#1f2937', border:'1px solid #374151', borderRadius:8,
-              padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }} />
+            style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+              padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }} />
           {historyDate && (
             <button onClick={() => { setHistoryDate(''); loadHistory(''); }}
               style={{ ...s.btnRefresh, background:'#374151', color:'#9ca3af' }}>✕ Clear Date</button>
@@ -1619,7 +1619,7 @@ IMPORTANT INSTRUCTIONS:
           </button>
         </div>
 
-        <div style={{ color:'#6b7280', fontSize:12, marginBottom:10 }}>
+        <div style={{ color:'#64748b', fontSize:12, marginBottom:10 }}>
           {histFiltered.length} record{histFiltered.length !== 1 ? 's' : ''} {historyDate ? `on ${historyDate}` : '(all time)'}
         </div>
 
@@ -1639,19 +1639,19 @@ IMPORTANT INSTRUCTIONS:
                 <tr><td colSpan={10} style={s.empty}>No records found.</td></tr>
               ) : histFiltered.map(a => (
                 <tr key={a.id} style={s.tr}>
-                  <td style={{ ...s.td, color:'#9ca3af', fontSize:12, whiteSpace:'nowrap' }}>
+                  <td style={{ ...s.td, color:'#64748b', fontSize:12, whiteSpace:'nowrap' }}>
                     {a.appointmentDate || '—'}
                   </td>
-                  <td style={{ ...s.td, fontWeight:700, color:'#f59e0b' }}>{a.tokenNumber || '—'}</td>
+                  <td style={{ ...s.td, fontWeight:700, color:'#ca8a04' }}>{a.tokenNumber || '—'}</td>
                   <td style={s.td}>
-                    <div style={{ fontWeight:600, color:'#f9fafb' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
-                    <div style={{ fontSize:11, color:'#6b7280' }}>{a.patient?.phone}</div>
+                    <div style={{ fontWeight:600, color:'#0f172a' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
+                    <div style={{ fontSize:11, color:'#64748b' }}>{a.patient?.phone}</div>
                   </td>
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#a78bfa' }}>{a.patient?.mrn}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
                   <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
                   <td style={s.td}>{a.department?.name || '—'}</td>
                   <td style={s.td}>{a.visitType || 'OPD'}</td>
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa', fontSize:12 }}>{a.appointmentNumber}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{a.appointmentNumber}</td>
                   <td style={s.td}><StatusBadge status={a.status} /></td>
                   <td style={s.td}>
                     <button onClick={() => openConsult(a)} style={s.btnView}>View</button>
@@ -1678,7 +1678,7 @@ IMPORTANT INSTRUCTIONS:
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
           <button
             onClick={() => { setView('history'); loadHistory(''); }}
-            style={{ ...s.btnRefresh, background:'#1f2937', color:'#a78bfa', border:'1px solid #a78bfa44' }}>
+            style={{ ...s.btnRefresh, background:'#f1f5f9', color:'#1d4ed8', border:'1px solid #bfdbfe' }}>
             📋 Patient History
           </button>
           <button onClick={loadQueue} style={s.btnRefresh} disabled={loading}>
@@ -1690,15 +1690,15 @@ IMPORTANT INSTRUCTIONS:
       {/* Unified filter bar */}
       <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
         <input placeholder="Search patient, MRN, token…" value={queueSearch} onChange={e => setQueueSearch(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
         <input type="date" value={queueFrom} onChange={e => { setQueueFrom(e.target.value); loadQueue(e.target.value, queueTo); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
-        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
+        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
         <input type="date" value={queueTo} onChange={e => { setQueueTo(e.target.value); loadQueue(queueFrom, e.target.value); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
         <select value={filter} onChange={e => setFilter(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }}>
           <option value="ALL">All Statuses</option>
           <option value="CHECKED_IN">Checked In</option>
           <option value="IN_PROGRESS">In Progress</option>
@@ -1706,7 +1706,7 @@ IMPORTANT INSTRUCTIONS:
         </select>
         {(queueSearch || queueFrom || queueTo || filter !== 'ALL') && (
           <button onClick={() => { setQueueSearch(''); setQueueFrom(''); setQueueTo(''); setFilter('ALL'); loadQueue('',''); }}
-            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px', color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#64748b', fontSize:12, cursor:'pointer' }}>
             Clear ✕
           </button>
         )}
@@ -1729,16 +1729,16 @@ IMPORTANT INSTRUCTIONS:
               </td></tr>
             ) : filtered.map(a => (
               <tr key={a.id} style={s.tr}>
-                <td style={{ ...s.td, fontWeight:700, color:'#f59e0b', fontSize:18 }}>{a.tokenNumber || '—'}</td>
+                <td style={{ ...s.td, fontWeight:700, color:'#ca8a04', fontSize:18 }}>{a.tokenNumber || '—'}</td>
                 <td style={s.td}>
-                  <div style={{ fontWeight:600, color:'#f9fafb' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
-                  <div style={{ fontSize:12, color:'#6b7280' }}>{a.patient?.gender} · {a.patient?.phone}</div>
+                  <div style={{ fontWeight:600, color:'#0f172a' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
+                  <div style={{ fontSize:12, color:'#64748b' }}>{a.patient?.gender} · {a.patient?.phone}</div>
                 </td>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#a78bfa' }}>{a.patient?.mrn}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
                 <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
                 <td style={s.td}>{a.department?.name || '—'}</td>
                 <td style={s.td}>{a.visitType || 'OPD'}</td>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa', fontSize:12 }}>{a.appointmentNumber}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{a.appointmentNumber}</td>
                 <td style={s.td}><StatusBadge status={a.status} /></td>
                 <td style={s.td}>
                   <button onClick={() => openConsult(a)}
@@ -1757,13 +1757,13 @@ IMPORTANT INSTRUCTIONS:
 
 // ── Patient Summary helpers ──────────────────────────────────────────────────
 const sumCard = {
-  background:'#111827', border:'1px solid #1f2937', borderRadius:10, padding:16,
+  background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:10, padding:16,
 };
 
 function SumHead({ children, color }) {
   return (
-    <div style={{ color: color || '#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase',
-      letterSpacing:0.6, marginBottom:12, paddingBottom:8, borderBottom:'1px solid #1f2937' }}>
+    <div style={{ color: color || '#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase',
+      letterSpacing:0.6, marginBottom:12, paddingBottom:8, borderBottom:'1px solid #e2e8f0' }}>
       {children}
     </div>
   );
@@ -1772,12 +1772,12 @@ function SumHead({ children, color }) {
 // ── Sub-components ─────────────────────────────────────────────────────────
 function SectionHeader({ icon, title, subtitle }) {
   return (
-    <div style={{ marginBottom:20, paddingBottom:14, borderBottom:'1px solid #1f2937' }}>
+    <div style={{ marginBottom:20, paddingBottom:14, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
         <span style={{ fontSize:20 }}>{icon}</span>
         <div>
-          <div style={{ color:'#f9fafb', fontSize:18, fontWeight:700 }}>{title}</div>
-          {subtitle && <div style={{ color:'#6b7280', fontSize:12, marginTop:2 }}>{subtitle}</div>}
+          <div style={{ color:'#0f172a', fontSize:18, fontWeight:700 }}>{title}</div>
+          {subtitle && <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>{subtitle}</div>}
         </div>
       </div>
     </div>
@@ -1995,9 +1995,9 @@ function Tag({ color, children }) {
 
 function VChip({ label, val, warn }) {
   return (
-    <span style={{ background: warn ? '#ef444422' : '#1f2937', border:`1px solid ${warn ? '#ef4444' : '#374151'}`,
-                   color: warn ? '#ef4444' : '#d1d5db', padding:'3px 10px', borderRadius:8, fontSize:12 }}>
-      <span style={{ color:'#6b7280', marginRight:4 }}>{label}:</span>{val}
+    <span style={{ background: warn ? '#fee2e2' : '#f8fafc', border:`1px solid ${warn ? '#fca5a5' : '#e2e8f0'}`,
+                   color: warn ? '#dc2626' : '#1e293b', padding:'3px 10px', borderRadius:8, fontSize:12 }}>
+      <span style={{ color:'#64748b', marginRight:4 }}>{label}:</span>{val}
       {warn && ' ⚠'}
     </span>
   );
@@ -2264,42 +2264,43 @@ function PrescriptionPreview({ patient, doctor, department, rows, diagnosis, tre
 
 function StatusBadge({ status }) {
   const m = {
-    CHECKED_IN:  { label:'Checked In',  bg:'#1e3a5f', color:'#60a5fa' },
-    IN_PROGRESS: { label:'In Progress', bg:'#3a2e1a', color:'#f59e0b' },
-    COMPLETED:   { label:'Completed',   bg:'#1a3a2a', color:'#34d399' },
-  }[status] || { label: status, bg:'#252836', color:'#9ca3af' };
+    CHECKED_IN:  { label:'Checked In',  bg:'#dbeafe', color:'#1d4ed8' },
+    IN_PROGRESS: { label:'In Progress', bg:'#fef9c3', color:'#ca8a04' },
+    COMPLETED:   { label:'Completed',   bg:'#f1f5f9', color:'#475569' },
+  }[status] || { label: status, bg:'#f1f5f9', color:'#475569' };
   return <span style={{ background:m.bg, color:m.color, padding:'3px 10px', borderRadius:20, fontSize:12, fontWeight:600 }}>{m.label}</span>;
 }
 
 const s = {
-  page:         { padding: 24, background:'#0d1117', minHeight:'100vh' },
+  page:         { padding: 24 },
   topBar:       { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20 },
-  title:        { color:'#f9fafb', fontSize:22, fontWeight:700, margin:'0 0 4px' },
-  sub:          { color:'#9ca3af', fontSize:14, margin:0 },
-  back:         { background:'none', border:'none', color:'#60a5fa', cursor:'pointer', fontSize:14, padding:'0 0 4px', display:'block' },
+  title:        { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
+  sub:          { color:'#64748b', fontSize:14, margin:0 },
+  back:         { background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:14, padding:'0 0 4px', display:'block' },
   saveRow:      { display:'flex', gap:10, alignItems:'center' },
-  savedMsg:     { color:'#22c55e', fontSize:13, fontWeight:600 },
-  btnDraft:     { background:'#374151', border:'none', color:'#f9fafb', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14 },
+  savedMsg:     { color:'#16a34a', fontSize:13, fontWeight:600 },
+  btnDraft:     { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14 },
   btnComplete:  { background:'#22c55e', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
-  btnRefresh:   { background:'#252836', border:'1px solid #374151', color:'#9ca3af', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:14 },
+  btnRefresh:   { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:14 },
 
-  patientBanner:{ background:'#1a1d27', border:'1px solid #374151', borderRadius:12, padding:'16px 20px',
-                  display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 },
+  patientBanner:{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:'16px 20px',
+                  display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12,
+                  boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   patientLeft:  { display:'flex', gap:14, alignItems:'flex-start' },
-  avatar:       { width:48, height:48, borderRadius:24, background:'#3b82f622', color:'#3b82f6',
+  avatar:       { width:48, height:48, borderRadius:24, background:'#dbeafe', color:'#1d4ed8',
                   display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, fontWeight:700, flexShrink:0 },
-  patientName:  { color:'#f9fafb', fontSize:18, fontWeight:700, marginBottom:6 },
+  patientName:  { color:'#0f172a', fontSize:18, fontWeight:700, marginBottom:6 },
   patientMeta:  { display:'flex', gap:6, flexWrap:'wrap' },
   patientRight: { textAlign:'right' },
-  infoLine:     { color:'#9ca3af', fontSize:13, marginBottom:3 },
+  infoLine:     { color:'#64748b', fontSize:13, marginBottom:3 },
 
-  vitalsStrip:  { background:'#1f2937', border:'1px solid #374151', borderRadius:10, padding:'10px 16px',
+  vitalsStrip:  { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:'10px 16px',
                   display:'flex', gap:8, alignItems:'center', flexWrap:'wrap', marginBottom:12 },
-  vitalsLabel:  { color:'#6b7280', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5, marginRight:4 },
-  complaint:    { color:'#d1d5db', fontSize:12, marginLeft:4 },
+  vitalsLabel:  { color:'#64748b', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5, marginRight:4 },
+  complaint:    { color:'#1e293b', fontSize:12, marginLeft:4 },
   riskTag:      { padding:'3px 10px', borderRadius:8, fontSize:12, fontWeight:700 },
 
-  tabRow:       { display:'flex', borderBottom:'1px solid #374151', marginBottom:16 },
+  tabRow:       { display:'flex', borderBottom:'1px solid #e2e8f0', marginBottom:16 },
   tabBtn:       { background:'none', border:'none', padding:'10px 20px', cursor:'pointer', fontSize:14, fontWeight:600, transition:'color .15s' },
   tabContent:   { minWidth:0 },
 
@@ -2308,34 +2309,34 @@ const s = {
   singleCol:    { },
   row2:         { display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 },
 
-  historyPanel: { background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:16, overflowY:'auto', maxHeight:600 },
-  historyTitle: { color:'#f9fafb', fontSize:14, fontWeight:700, marginBottom:12, paddingBottom:8, borderBottom:'1px solid #374151' },
-  historyEmpty: { color:'#6b7280', fontSize:13, textAlign:'center', padding:24 },
-  historyCard:  { background:'#252836', borderRadius:8, padding:12, marginBottom:10, border:'1px solid #374151' },
+  historyPanel: { background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:10, padding:16, overflowY:'auto', maxHeight:600 },
+  historyTitle: { color:'#0f172a', fontSize:14, fontWeight:700, marginBottom:12, paddingBottom:8, borderBottom:'1px solid #e2e8f0' },
+  historyEmpty: { color:'#64748b', fontSize:13, textAlign:'center', padding:24 },
+  historyCard:  { background:'#f8fafc', borderRadius:8, padding:12, marginBottom:10, border:'1px solid #e2e8f0' },
   historyCardTop:{ display:'flex', justifyContent:'space-between', marginBottom:4 },
-  historyDate:  { color:'#60a5fa', fontSize:12, fontWeight:600 },
+  historyDate:  { color:'#1d4ed8', fontSize:12, fontWeight:600 },
   historyStatus:{ fontSize:11, fontWeight:600 },
-  historyDx:    { color:'#f9fafb', fontSize:13, fontWeight:600, marginBottom:2 },
-  historyIcd:   { color:'#a78bfa', fontSize:11, fontFamily:'monospace', marginBottom:4 },
-  historyComplaint:{ color:'#9ca3af', fontSize:12, marginBottom:4 },
-  historyRx:    { color:'#34d399', fontSize:12 },
+  historyDx:    { color:'#0f172a', fontSize:13, fontWeight:600, marginBottom:2 },
+  historyIcd:   { color:'#1d4ed8', fontSize:11, fontFamily:'monospace', marginBottom:4 },
+  historyComplaint:{ color:'#64748b', fontSize:12, marginBottom:4 },
+  historyRx:    { color:'#16a34a', fontSize:12 },
 
-  label:        { display:'block', color:'#9ca3af', fontSize:11, marginBottom:5, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5 },
-  input:        { width:'100%', background:'#1a1d27', border:'1px solid #374151', borderRadius:8,
-                  padding:'10px 12px', color:'#f9fafb', fontSize:14, outline:'none', boxSizing:'border-box' },
-  textarea:     { width:'100%', background:'#1a1d27', border:'1px solid #374151', borderRadius:8,
-                  padding:'10px 12px', color:'#f9fafb', fontSize:14, outline:'none', resize:'vertical',
+  label:        { display:'block', color:'#374151', fontSize:12, marginBottom:5, fontWeight:500 },
+  input:        { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                  padding:'10px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
+  textarea:     { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                  padding:'10px 12px', color:'#0f172a', fontSize:13, outline:'none', resize:'vertical',
                   boxSizing:'border-box', fontFamily:'inherit', lineHeight:1.6 },
 
-  tableWrap:    { background:'#1a1d27', borderRadius:12, overflow:'auto' },
+  tableWrap:    { background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   table:        { width:'100%', borderCollapse:'collapse' },
-  th:           { padding:'12px 16px', textAlign:'left', color:'#6b7280', fontSize:11, fontWeight:600,
-                  textTransform:'uppercase', letterSpacing:1, borderBottom:'1px solid #374151' },
-  tr:           { borderBottom:'1px solid #1f2937' },
-  td:           { padding:'12px 16px', color:'#d1d5db', fontSize:14, verticalAlign:'middle' },
-  empty:        { textAlign:'center', color:'#6b7280', padding:40, fontSize:14 },
-  btnConsult:   { background:'#3b82f6', color:'#fff', border:'none', borderRadius:8, padding:'7px 16px', fontSize:13, fontWeight:600, cursor:'pointer' },
-  btnView:      { background:'#374151', color:'#9ca3af', border:'none', borderRadius:8, padding:'7px 16px', fontSize:13, cursor:'pointer' },
-  quickBtn:     { display:'block', width:'100%', background:'#252836', border:'1px solid #374151', color:'#d1d5db',
+  th:           { padding:'12px 16px', textAlign:'left', background:'#f8fafc', color:'#374151', fontSize:11, fontWeight:600,
+                  textTransform:'uppercase', letterSpacing:'0.05em', borderBottom:'1px solid #e2e8f0' },
+  tr:           { borderBottom:'1px solid #f1f5f9' },
+  td:           { padding:'12px 16px', color:'#1e293b', fontSize:14, verticalAlign:'middle' },
+  empty:        { textAlign:'center', color:'#64748b', padding:40, fontSize:14 },
+  btnConsult:   { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'7px 16px', fontSize:13, fontWeight:600, cursor:'pointer' },
+  btnView:      { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'7px 16px', fontSize:13, cursor:'pointer' },
+  quickBtn:     { display:'block', width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', color:'#1e293b',
                   padding:'8px 12px', borderRadius:6, cursor:'pointer', fontSize:13, marginBottom:8, textAlign:'left' },
 };

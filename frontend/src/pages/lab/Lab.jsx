@@ -2,12 +2,12 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
 
 const STATUS_FLOW = [
-  { key: 'ORDERED',          label: 'Ordered',          color: '#60a5fa', bg: '#1e3a5f' },
-  { key: 'SAMPLE_COLLECTED', label: 'Sample Collected', color: '#a78bfa', bg: '#2d1f5f' },
-  { key: 'PROCESSING',       label: 'Processing',       color: '#fbbf24', bg: '#3a2e0a' },
-  { key: 'RESULTED',         label: 'Resulted',         color: '#4ade80', bg: '#052e16' },
-  { key: 'APPROVED',         label: 'Approved',         color: '#34d399', bg: '#0a3a2a' },
-  { key: 'DELIVERED',        label: 'Delivered',        color: '#9ca3af', bg: '#1f2937' },
+  { key: 'ORDERED',          label: 'Ordered',          color: '#1d4ed8', bg: '#dbeafe' },
+  { key: 'SAMPLE_COLLECTED', label: 'Sample Collected', color: '#7c3aed', bg: '#ede9fe' },
+  { key: 'PROCESSING',       label: 'Processing',       color: '#ca8a04', bg: '#fef9c3' },
+  { key: 'RESULTED',         label: 'Resulted',         color: '#16a34a', bg: '#dcfce7' },
+  { key: 'APPROVED',         label: 'Approved',         color: '#15803d', bg: '#f0fdf4' },
+  { key: 'DELIVERED',        label: 'Delivered',        color: '#475569', bg: '#f1f5f9' },
 ];
 
 const TEST_CATALOG = {
@@ -354,31 +354,31 @@ export default function Lab() {
       {/* Unified filter bar */}
       <div style={{ display:'flex', gap:10, marginBottom:20, flexWrap:'wrap', alignItems:'center' }}>
         <input placeholder="Search patient, MRN, test…" value={search} onChange={e => setSearch(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
         <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); load(e.target.value, toDate); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px',
-                   color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
-        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px',
+                   color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
+        <span style={{ color:'#64748b', fontSize:12 }}>to</span>
         <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); load(fromDate, e.target.value); }}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px',
-                   color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px',
+                   color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                   color:'#f9fafb', fontSize:13, outline:'none' }}>
+          style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none' }}>
           <option value="ALL">All Statuses</option>
           {STATUS_FLOW.map(sf => <option key={sf.key} value={sf.key}>{sf.label}</option>)}
         </select>
         {(search || fromDate || toDate || filterStatus !== 'ALL') && (
           <button onClick={() => { setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL'); load('',''); }}
-            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px',
-                     color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                     color:'#374151', fontSize:12, cursor:'pointer' }}>
             Clear ✕
           </button>
         )}
       </div>
 
-      <div style={{ background:'#111827', borderRadius:12, overflow:'auto', border:'1px solid #1f2937' }}>
+      <div style={{ background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
         <table style={{ width:'100%', borderCollapse:'collapse', minWidth:800 }}>
           <thead>
             <tr>
@@ -389,27 +389,27 @@ export default function Lab() {
           </thead>
           <tbody>
             {filtered.length === 0
-              ? <tr><td colSpan={7} style={{ textAlign:'center', color:'#6b7280', padding:48 }}>
+              ? <tr><td colSpan={7} style={{ textAlign:'center', color:'#64748b', padding:48 }}>
                   {loading ? 'Loading…' : 'No orders found.'}
                 </td></tr>
               : filtered.map(o => {
                 const si = statusInfo(o.status);
                 const crit = o.result ? detectCritical(o.testName, o.result) : null;
                 return (
-                  <tr key={o.id} style={{ borderBottom:'1px solid #1f2937' }}
-                    onMouseEnter={e => e.currentTarget.style.background='#1a1d27'}
+                  <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
+                    onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                     onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                    <td style={s.td}><span style={{ fontFamily:'monospace', color:'#60a5fa', fontSize:12 }}>{o.orderNumber}</span></td>
+                    <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{o.orderNumber}</span></td>
                     <td style={s.td}>
-                      <div style={{ fontWeight:600, color:'#f9fafb' }}>{o.patient?.firstName} {o.patient?.lastName}</div>
-                      <div style={{ color:'#6b7280', fontSize:11 }}>{o.patient?.mrn}</div>
+                      <div style={{ fontWeight:600, color:'#0f172a' }}>{o.patient?.firstName} {o.patient?.lastName}</div>
+                      <div style={{ color:'#64748b', fontSize:11 }}>{o.patient?.mrn}</div>
                     </td>
-                    <td style={{ ...s.td, color:'#9ca3af', fontSize:12 }}>{o.doctor ? `Dr. ${o.doctor.firstName} ${o.doctor.lastName}` : '—'}</td>
-                    <td style={{ ...s.td, fontWeight:600, color:'#e5e7eb' }}>{o.testName}</td>
+                    <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{o.doctor ? `Dr. ${o.doctor.firstName} ${o.doctor.lastName}` : '—'}</td>
+                    <td style={{ ...s.td, fontWeight:600, color:'#1e293b' }}>{o.testName}</td>
                     <td style={s.td}>
                       <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
-                        background: o.priority==='STAT'?'#ef444433':o.priority==='URGENT'?'#f5900033':'#1f2937',
-                        color: o.priority==='STAT'?'#f87171':o.priority==='URGENT'?'#fb923c':'#9ca3af' }}>
+                        background: o.priority==='STAT'?'#fee2e2':o.priority==='URGENT'?'#fef3c7':'#f1f5f9',
+                        color: o.priority==='STAT'?'#dc2626':o.priority==='URGENT'?'#d97706':'#64748b' }}>
                         {o.priority}
                       </span>
                     </td>
@@ -422,7 +422,7 @@ export default function Lab() {
                         {(crit || o.isCritical) && !criticalAck[o.id] && (
                           <span onClick={e => { e.stopPropagation();
                             setCriticalAlert({ critical: crit || { type:'HIGH', message: o.criticalMessage }, order: o }); }}
-                            style={{ background:'#ef444422', border:'1px solid #ef4444', color:'#f87171',
+                            style={{ background:'#fee2e2', border:'1px solid #fca5a5', color:'#dc2626',
                               fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:10, cursor:'pointer' }}>
                             🚨 CRITICAL
                           </span>
@@ -431,7 +431,7 @@ export default function Lab() {
                     </td>
                     <td style={s.td}>
                       <button onClick={() => openDetail(o)}
-                        style={{ background:'#1e3a5f', border:'none', color:'#60a5fa', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                        style={{ background:'#dbeafe', border:'none', color:'#1d4ed8', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                         Open
                       </button>
                     </td>
@@ -458,20 +458,20 @@ export default function Lab() {
   const wfIdx = selected ? STATUS_FLOW.findIndex(sf => sf.key === selected.status) : -1;
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#0d1117' }}>
-      <style>{`::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#0d1117}::-webkit-scrollbar-thumb{background:#374151;border-radius:3px}`}</style>
+    <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#f1f5f9' }}>
+      <style>{`::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#f1f5f9}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}`}</style>
 
       {/* Top bar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
-        padding:'10px 20px', background:'#111827', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
+        padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
           <button onClick={() => { setView('list'); setSelected(null); }}
-            style={{ background:'none', border:'none', color:'#60a5fa', cursor:'pointer', fontSize:13 }}>
+            style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>
             ← Orders
           </button>
-          <div style={{ width:1, height:20, background:'#374151' }} />
+          <div style={{ width:1, height:20, background:'#e2e8f0' }} />
           <div>
-            <div style={{ color:'#f9fafb', fontWeight:700, fontSize:15 }}>
+            <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>
               {isEdit ? `Order: ${selected?.orderNumber}` : 'New Lab Order'}
             </div>
             {isEdit && si && <span style={{ fontSize:12, fontWeight:600, color:si.color }}>{si.label}</span>}
@@ -481,7 +481,7 @@ export default function Lab() {
           {/* Approve button — shown when RESULTED */}
           {isEdit && selected?.status === 'RESULTED' && (
             <button onClick={approveResult} disabled={saving}
-              style={{ background:'#0a3a2a', border:'1px solid #34d399', color:'#34d399', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#f0fdf4', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : '✅ Approve Result'}
             </button>
           )}
@@ -495,7 +495,7 @@ export default function Lab() {
           {/* Print only — shown when DELIVERED */}
           {isEdit && selected?.status === 'DELIVERED' && (
             <button onClick={() => printReport(selected)}
-              style={{ background:'#252836', border:'1px solid #374151', color:'#9ca3af', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
+              style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               🖨 Print Report
             </button>
           )}
@@ -511,7 +511,7 @@ export default function Lab() {
 
       {/* 6-step progress bar */}
       {isEdit && (
-        <div style={{ background:'#0a0f1a', borderBottom:'1px solid #1f2937', padding:'10px 24px', flexShrink:0 }}>
+        <div style={{ background:'#ffffff', borderBottom:'1px solid #e2e8f0', padding:'10px 24px', flexShrink:0 }}>
           <div style={{ display:'flex', alignItems:'center' }}>
             {STATUS_FLOW.map((sf, i) => {
               const done    = i < wfIdx;
@@ -520,18 +520,18 @@ export default function Lab() {
                 <div key={sf.key} style={{ display:'flex', alignItems:'center', flex:1 }}>
                   <div style={{ display:'flex', flexDirection:'column', alignItems:'center', flex:1 }}>
                     <div style={{ width:28, height:28, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center',
-                      background: current ? sf.color : done ? '#22c55e' : '#1f2937',
-                      border:`2px solid ${current ? sf.color : done ? '#22c55e' : '#374151'}`,
-                      color: current || done ? '#fff' : '#4b5563', fontSize:11, fontWeight:700 }}>
+                      background: current ? sf.color : done ? '#16a34a' : '#e2e8f0',
+                      border:`2px solid ${current ? sf.color : done ? '#16a34a' : '#cbd5e1'}`,
+                      color: current || done ? '#fff' : '#94a3b8', fontSize:11, fontWeight:700 }}>
                       {done ? '✓' : i + 1}
                     </div>
-                    <div style={{ color: current ? sf.color : done ? '#6ee7b7' : '#374151',
+                    <div style={{ color: current ? sf.color : done ? '#16a34a' : '#94a3b8',
                       fontSize:10, marginTop:4, whiteSpace:'nowrap', fontWeight: current ? 700 : 400 }}>
                       {sf.label}
                     </div>
                   </div>
                   {i < STATUS_FLOW.length - 1 && (
-                    <div style={{ height:2, flex:1, background: done ? '#22c55e' : '#1f2937', marginBottom:18 }} />
+                    <div style={{ height:2, flex:1, background: done ? '#16a34a' : '#e2e8f0', marginBottom:18 }} />
                   )}
                 </div>
               );
@@ -544,7 +544,7 @@ export default function Lab() {
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
 
         {/* Sidebar nav */}
-        <div style={{ width:180, background:'#111827', borderRight:'1px solid #1f2937', padding:'12px 0', flexShrink:0, overflowY:'auto' }}>
+        <div style={{ width:180, background:'#ffffff', borderRight:'1px solid #e2e8f0', padding:'12px 0', flexShrink:0, overflowY:'auto' }}>
           {[
             { key:'order',  icon:'📋', label:'Order Details' },
             { key:'sample', icon:'🩸', label:'Sample Collection' },
@@ -553,33 +553,33 @@ export default function Lab() {
             <button key={sec.key} onClick={() => setActiveSection(sec.key)}
               style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none', border:'none',
                 padding:'10px 14px', cursor:'pointer', textAlign:'left',
-                borderLeft: activeSection===sec.key ? '3px solid #3b82f6' : '3px solid transparent',
-                backgroundColor: activeSection===sec.key ? '#1e3a5f22' : 'transparent' }}>
+                borderLeft: activeSection===sec.key ? '3px solid #1d4ed8' : '3px solid transparent',
+                backgroundColor: activeSection===sec.key ? '#dbeafe44' : 'transparent' }}>
               <span style={{ fontSize:15 }}>{sec.icon}</span>
-              <span style={{ color: activeSection===sec.key ? '#60a5fa' : '#9ca3af', fontSize:12,
+              <span style={{ color: activeSection===sec.key ? '#1d4ed8' : '#64748b', fontSize:12,
                 fontWeight: activeSection===sec.key ? 600 : 400 }}>{sec.label}</span>
             </button>
           ))}
 
           {isEdit && selected && (
-            <div style={{ padding:'14px', marginTop:8, borderTop:'1px solid #1f2937' }}>
-              <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:6 }}>Patient</div>
-              <div style={{ color:'#e5e7eb', fontSize:12, fontWeight:600, marginBottom:2 }}>
+            <div style={{ padding:'14px', marginTop:8, borderTop:'1px solid #e2e8f0' }}>
+              <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:6 }}>Patient</div>
+              <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:2 }}>
                 {selected.patient?.firstName} {selected.patient?.lastName}
               </div>
-              <div style={{ color:'#a78bfa', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
-              <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Test</div>
-              <div style={{ color:'#e5e7eb', fontSize:12, fontWeight:600, marginBottom:2 }}>{selected.testName}</div>
-              {selected.testCategory && <div style={{ color:'#6b7280', fontSize:11, marginBottom:8 }}>{selected.testCategory}</div>}
+              <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
+              <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Test</div>
+              <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:2 }}>{selected.testName}</div>
+              {selected.testCategory && <div style={{ color:'#64748b', fontSize:11, marginBottom:8 }}>{selected.testCategory}</div>}
               <span style={{ display:'inline-block', padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
-                background: selected.priority==='STAT'?'#ef444433':selected.priority==='URGENT'?'#f5900033':'#1f2937',
-                color: selected.priority==='STAT'?'#f87171':selected.priority==='URGENT'?'#fb923c':'#9ca3af' }}>
+                background: selected.priority==='STAT'?'#fee2e2':selected.priority==='URGENT'?'#fef3c7':'#f1f5f9',
+                color: selected.priority==='STAT'?'#dc2626':selected.priority==='URGENT'?'#d97706':'#64748b' }}>
                 {selected.priority}
               </span>
               {selected.isCritical && !criticalAck[selected.id] && (
-                <div style={{ marginTop:10, padding:'6px 8px', background:'#ef444422', border:'1px solid #ef444466', borderRadius:6 }}>
-                  <div style={{ color:'#f87171', fontSize:11, fontWeight:700 }}>🚨 Critical Value</div>
-                  <div style={{ color:'#fca5a5', fontSize:10, marginTop:2, lineHeight:1.5 }}>{selected.criticalMessage}</div>
+                <div style={{ marginTop:10, padding:'6px 8px', background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:6 }}>
+                  <div style={{ color:'#dc2626', fontSize:11, fontWeight:700 }}>🚨 Critical Value</div>
+                  <div style={{ color:'#b91c1c', fontSize:10, marginTop:2, lineHeight:1.5 }}>{selected.criticalMessage}</div>
                 </div>
               )}
             </div>
@@ -603,19 +603,19 @@ export default function Lab() {
                     onFocus={() => setPatOpen(true)}
                     onChange={e => { setPatSearch(e.target.value); setPatOpen(true); set('patientId',''); }}
                     onBlur={() => setTimeout(() => setPatOpen(false), 150)} />
-                  {form.patientId && <div style={{ color:'#22c55e', fontSize:11, marginTop:2 }}>✓ {form.patientName}</div>}
+                  {form.patientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {form.patientName}</div>}
                   {patOpen && filteredPats.length > 0 && (
-                    <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#111827',
-                      border:'1px solid #374151', borderRadius:8, boxShadow:'0 8px 24px #000c', maxHeight:200, overflowY:'auto' }}>
+                    <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#ffffff',
+                      border:'1px solid #e2e8f0', borderRadius:8, boxShadow:'0 8px 24px rgba(0,0,0,0.08)', maxHeight:200, overflowY:'auto' }}>
                       {filteredPats.map(p => (
                         <div key={p.id} onMouseDown={() => {
                           set('patientId', p.id); set('patientName', `${p.firstName} ${p.lastName}`);
                           setPatSearch(`${p.firstName} ${p.lastName}`); setPatOpen(false);
-                        }} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #1f2937' }}
-                          onMouseEnter={e => e.currentTarget.style.background='#1e293b'}
+                        }} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
+                          onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                           onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                          <div style={{ color:'#e5e7eb', fontWeight:600 }}>{p.firstName} {p.lastName}</div>
-                          <div style={{ color:'#6b7280', fontSize:11 }}>{p.mrn} · {p.phone}</div>
+                          <div style={{ color:'#1e293b', fontWeight:600 }}>{p.firstName} {p.lastName}</div>
+                          <div style={{ color:'#64748b', fontSize:11 }}>{p.mrn} · {p.phone}</div>
                         </div>
                       ))}
                     </div>
@@ -631,16 +631,16 @@ export default function Lab() {
                     onChange={e => { setDocSearch(e.target.value); setDocOpen(true); set('doctorId',''); }}
                     onBlur={() => setTimeout(() => setDocOpen(false), 150)} />
                   {docOpen && filteredDocs.length > 0 && (
-                    <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#111827',
-                      border:'1px solid #374151', borderRadius:8, boxShadow:'0 8px 24px #000c', maxHeight:180, overflowY:'auto' }}>
+                    <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#ffffff',
+                      border:'1px solid #e2e8f0', borderRadius:8, boxShadow:'0 8px 24px rgba(0,0,0,0.08)', maxHeight:180, overflowY:'auto' }}>
                       {filteredDocs.map(d => (
                         <div key={d.id} onMouseDown={() => {
                           set('doctorId', d.id); setDocSearch(`Dr. ${d.firstName} ${d.lastName}`); setDocOpen(false);
-                        }} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #1f2937' }}
-                          onMouseEnter={e => e.currentTarget.style.background='#1e293b'}
+                        }} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
+                          onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                           onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                          <div style={{ color:'#e5e7eb', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
-                          <div style={{ color:'#6b7280', fontSize:11 }}>{d.specialization}</div>
+                          <div style={{ color:'#1e293b', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
+                          <div style={{ color:'#64748b', fontSize:11 }}>{d.specialization}</div>
                         </div>
                       ))}
                     </div>
@@ -679,9 +679,9 @@ export default function Lab() {
                     {['ROUTINE','URGENT','STAT'].map(p => (
                       <button key={p} disabled={isEdit} onClick={() => set('priority', p)}
                         style={{ flex:1, padding:'8px', borderRadius:8, border:'2px solid',
-                          borderColor: form.priority===p ? (p==='STAT'?'#ef4444':p==='URGENT'?'#f59e0b':'#3b82f6') : '#374151',
-                          background: form.priority===p ? (p==='STAT'?'#ef444422':p==='URGENT'?'#f59e0b22':'#3b82f622') : '#111827',
-                          color: form.priority===p ? (p==='STAT'?'#f87171':p==='URGENT'?'#fbbf24':'#60a5fa') : '#6b7280',
+                          borderColor: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#e2e8f0',
+                          background: form.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef3c7':'#dbeafe') : '#f8fafc',
+                          color: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#64748b',
                           cursor: isEdit ? 'default' : 'pointer', fontWeight:700, fontSize:13 }}>
                         {p}
                       </button>
@@ -699,18 +699,18 @@ export default function Lab() {
               </div>
 
               {/* Test catalog */}
-              <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:14, maxHeight:'65vh', overflowY:'auto' }}>
-                <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Test Catalog</div>
+              <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, maxHeight:'65vh', overflowY:'auto' }}>
+                <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Test Catalog</div>
                 {Object.entries(TEST_CATALOG).map(([cat, tests]) => (
                   <div key={cat} style={{ marginBottom:10 }}>
-                    <div style={{ color:'#60a5fa', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>{cat}</div>
+                    <div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>{cat}</div>
                     {tests.map(test => (
                       <button key={test} disabled={isEdit}
                         onClick={() => { set('testCategory', cat); set('testName', test); set('referenceRange', REF_RANGES[test]||''); }}
                         style={{ display:'block', width:'100%',
-                          background: form.testName===test ? '#1e3a5f' : 'transparent',
-                          border: form.testName===test ? '1px solid #3b82f6' : '1px solid transparent',
-                          color: form.testName===test ? '#60a5fa' : '#9ca3af',
+                          background: form.testName===test ? '#dbeafe' : 'transparent',
+                          border: form.testName===test ? '1px solid #93c5fd' : '1px solid transparent',
+                          color: form.testName===test ? '#1d4ed8' : '#64748b',
                           padding:'4px 8px', borderRadius:5, cursor: isEdit ? 'default' : 'pointer',
                           textAlign:'left', fontSize:11, marginBottom:1 }}>
                         {test}
@@ -727,7 +727,7 @@ export default function Lab() {
             <div style={{ maxWidth:600 }}>
               <SectionHead icon="🩸" title="Sample Collection" sub="Record sample type and phlebotomist details" />
               {isEdit && selected?.status === 'ORDERED' && (
-                <div style={{ background:'#a78bfa18', border:'1px solid #a78bfa44', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#a78bfa', fontSize:13 }}>
+                <div style={{ background:'#ede9fe', border:'1px solid #c4b5fd', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#6d28d9', fontSize:13 }}>
                   Fill sample details below and click Save — status auto-advances to Sample Collected.
                 </div>
               )}
@@ -760,7 +760,7 @@ export default function Lab() {
               <div>
                 <SectionHead icon="📊" title="Result Entry" sub="Enter analyzer output or manual result" />
                 {isEdit && ['SAMPLE_COLLECTED','PROCESSING'].includes(selected?.status) && (
-                  <div style={{ background:'#fbbf2418', border:'1px solid #fbbf2444', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#fbbf24', fontSize:13 }}>
+                  <div style={{ background:'#fef9c3', border:'1px solid #fde68a', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#92400e', fontSize:13 }}>
                     Enter the result below and click Save Result — status auto-advances to Resulted.
                   </div>
                 )}
@@ -842,29 +842,29 @@ function CriticalModal({ alert, onAck, onClose }) {
   const crit = alert.critical;
 
   return (
-    <div style={{ position:'fixed', inset:0, zIndex:99999, background:'rgba(0,0,0,.88)',
+    <div style={{ position:'fixed', inset:0, zIndex:99999, background:'rgba(0,0,0,.60)',
       display:'flex', alignItems:'center', justifyContent:'center' }}>
-      <div style={{ background:'#1a0a0a', border:'2px solid #ef4444', borderRadius:16, padding:32,
-        maxWidth:500, width:'90%', boxShadow:'0 0 40px #ef444466' }}>
+      <div style={{ background:'#fff5f5', border:'2px solid #fca5a5', borderRadius:16, padding:32,
+        maxWidth:500, width:'90%', boxShadow:'0 0 40px rgba(239,68,68,0.25)' }}>
         <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:20 }}>
           <div style={{ fontSize:36 }}>🚨</div>
           <div>
-            <div style={{ color:'#ef4444', fontWeight:900, fontSize:20 }}>CRITICAL VALUE ALERT</div>
-            <div style={{ color:'#f87171', fontSize:13 }}>Immediate action required</div>
+            <div style={{ color:'#dc2626', fontWeight:900, fontSize:20 }}>CRITICAL VALUE ALERT</div>
+            <div style={{ color:'#b91c1c', fontSize:13 }}>Immediate action required</div>
           </div>
         </div>
 
-        <div style={{ background:'#2a0a0a', border:'1px solid #ef444455', borderRadius:10, padding:16, marginBottom:20 }}>
-          <div style={{ color:'#f9fafb', fontWeight:700, fontSize:14, marginBottom:6 }}>
+        <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:10, padding:16, marginBottom:20 }}>
+          <div style={{ color:'#1e293b', fontWeight:700, fontSize:14, marginBottom:6 }}>
             {alert.order?.testName}
-            <span style={{ color:'#6b7280', fontSize:12, fontWeight:400, marginLeft:8 }}>{alert.order?.orderNumber}</span>
+            <span style={{ color:'#64748b', fontSize:12, fontWeight:400, marginLeft:8 }}>{alert.order?.orderNumber}</span>
           </div>
-          <div style={{ color:'#fbbf24', fontSize:20, fontWeight:900, fontFamily:'monospace', marginBottom:6 }}>
+          <div style={{ color:'#dc2626', fontSize:20, fontWeight:900, fontFamily:'monospace', marginBottom:6 }}>
             {crit.type==='POSITIVE' ? '⚠ POSITIVE / ELEVATED'
               : crit.type==='LOW' ? `↓ ${crit.value} ${crit.unit} (Low < ${crit.threshold})`
               : `↑ ${crit.value} ${crit.unit} (High > ${crit.threshold})`}
           </div>
-          <div style={{ color:'#fca5a5', fontSize:13, lineHeight:1.6 }}>{crit.message}</div>
+          <div style={{ color:'#b91c1c', fontSize:13, lineHeight:1.6 }}>{crit.message}</div>
         </div>
 
         {/* 5-step tracker */}
@@ -873,32 +873,32 @@ function CriticalModal({ alert, onAck, onClose }) {
             <div key={lbl} style={{ display:'flex', alignItems:'center', flex:1 }}>
               <div style={{ display:'flex', flexDirection:'column', alignItems:'center', flex:1 }}>
                 <div style={{ width:20, height:20, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center',
-                  background: i<step+2?'#22c55e':i===step+2?'#ef4444':'#1f2937',
+                  background: i<step+2?'#16a34a':i===step+2?'#dc2626':'#e2e8f0',
                   color:'#fff', fontSize:9, fontWeight:700 }}>{i<step+2?'✓':i+1}</div>
-                <div style={{ color: i<step+2?'#22c55e':i===step+2?'#ef4444':'#4b5563',
+                <div style={{ color: i<step+2?'#16a34a':i===step+2?'#dc2626':'#94a3b8',
                   fontSize:8, marginTop:3, textAlign:'center' }}>{lbl}</div>
               </div>
-              {i<4 && <div style={{ height:2, flex:1, background: i<step+2?'#22c55e':'#1f2937', marginBottom:14 }} />}
+              {i<4 && <div style={{ height:2, flex:1, background: i<step+2?'#16a34a':'#e2e8f0', marginBottom:14 }} />}
             </div>
           ))}
         </div>
 
         {step === 0 && (
           <button onClick={() => setStep(1)}
-            style={{ width:'100%', background:'#7c2d12', border:'1px solid #ef4444', color:'#fca5a5',
+            style={{ width:'100%', background:'#fee2e2', border:'1px solid #fca5a5', color:'#b91c1c',
               borderRadius:8, padding:'12px', fontSize:14, fontWeight:700, cursor:'pointer' }}>
             ✓ Pathologist Reviews & Notifies Doctor
           </button>
         )}
         {step === 1 && (
           <div>
-            <div style={{ background:'#1f2937', borderRadius:8, padding:'10px 14px', marginBottom:12, color:'#fbbf24', fontSize:13 }}>
+            <div style={{ background:'#fef9c3', borderRadius:8, padding:'10px 14px', marginBottom:12, color:'#92400e', fontSize:13 }}>
               Doctor notified. Enter acknowledging staff name:
             </div>
             <input style={{ ...s.input, marginBottom:10 }} placeholder="Doctor / Staff name…"
               value={ackBy} onChange={e => setAckBy(e.target.value)} />
             <button onClick={() => setStep(2)} disabled={!ackBy}
-              style={{ width:'100%', background:'#1e3a5f', border:'1px solid #3b82f6', color:'#60a5fa',
+              style={{ width:'100%', background:'#dbeafe', border:'1px solid #93c5fd', color:'#1d4ed8',
                 borderRadius:8, padding:'12px', fontSize:14, fontWeight:700,
                 cursor: ackBy ? 'pointer' : 'not-allowed', opacity: ackBy ? 1 : 0.5 }}>
               ✓ Doctor Acknowledged
@@ -907,12 +907,12 @@ function CriticalModal({ alert, onAck, onClose }) {
         )}
         {step === 2 && (
           <div>
-            <div style={{ background:'#0f2a1a', borderRadius:8, padding:'10px 14px', marginBottom:12,
-              color:'#22c55e', fontSize:13, textAlign:'center' }}>
+            <div style={{ background:'#dcfce7', borderRadius:8, padding:'10px 14px', marginBottom:12,
+              color:'#15803d', fontSize:13, textAlign:'center' }}>
               ✓ Critical value acknowledged by {ackBy}.
             </div>
             <button onClick={() => onAck(ackBy)}
-              style={{ width:'100%', background:'#0f2a1a', border:'1px solid #22c55e', color:'#22c55e',
+              style={{ width:'100%', background:'#dcfce7', border:'1px solid #86efac', color:'#15803d',
                 borderRadius:8, padding:'12px', fontSize:14, fontWeight:700, cursor:'pointer' }}>
               Close & Document
             </button>
@@ -925,12 +925,12 @@ function CriticalModal({ alert, onAck, onClose }) {
 
 function SectionHead({ icon, title, sub }) {
   return (
-    <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #1f2937' }}>
+    <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
         <span style={{ fontSize:20 }}>{icon}</span>
         <div>
-          <div style={{ color:'#f9fafb', fontSize:17, fontWeight:700 }}>{title}</div>
-          {sub && <div style={{ color:'#6b7280', fontSize:12, marginTop:1 }}>{sub}</div>}
+          <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>{title}</div>
+          {sub && <div style={{ color:'#64748b', fontSize:12, marginTop:1 }}>{sub}</div>}
         </div>
       </div>
     </div>
@@ -938,18 +938,17 @@ function SectionHead({ icon, title, sub }) {
 }
 
 const s = {
-  page:       { padding:24, background:'#0d1117', minHeight:'100vh' },
+  page:       { padding:24, color:'#1e293b' },
   topBar:     { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20 },
-  title:      { color:'#f9fafb', fontSize:22, fontWeight:700, margin:'0 0 4px' },
-  sub:        { color:'#9ca3af', fontSize:14, margin:0 },
-  btnPrimary: { background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
-  btnRefresh: { background:'#252836', border:'1px solid #374151', color:'#9ca3af', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:14 },
-  th:         { padding:'11px 14px', textAlign:'left', color:'#6b7280', fontSize:11, fontWeight:600,
-                textTransform:'uppercase', letterSpacing:0.8, background:'#0d1117',
-                borderBottom:'1px solid #1f2937', whiteSpace:'nowrap' },
-  td:         { padding:'12px 14px', color:'#d1d5db', fontSize:13, verticalAlign:'middle' },
-  label:      { display:'block', color:'#9ca3af', fontSize:11, marginBottom:5, fontWeight:600,
-                textTransform:'uppercase', letterSpacing:0.5 },
-  input:      { width:'100%', background:'#1a1d27', border:'1px solid #374151', borderRadius:8,
-                padding:'10px 12px', color:'#f9fafb', fontSize:14, outline:'none', boxSizing:'border-box' },
+  title:      { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
+  sub:        { color:'#64748b', fontSize:14, margin:0 },
+  btnPrimary: { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
+  btnRefresh: { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
+  th:         { padding:'11px 14px', textAlign:'left', color:'#374151', fontSize:11, fontWeight:600,
+                textTransform:'uppercase', letterSpacing:'0.05em', background:'#f8fafc',
+                borderBottom:'1px solid #e2e8f0', whiteSpace:'nowrap' },
+  td:         { padding:'12px 14px', color:'#1e293b', fontSize:13, verticalAlign:'middle' },
+  label:      { display:'block', color:'#374151', fontSize:12, marginBottom:5, fontWeight:500 },
+  input:      { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                padding:'10px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
 };

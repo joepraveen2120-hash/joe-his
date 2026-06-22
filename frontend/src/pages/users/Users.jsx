@@ -246,7 +246,7 @@ export default function Users() {
 
         <div style={s.card}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: 16 }}>
-            <span style={{ color:'#9ca3af', fontSize: 13 }}>{permissions.size} permissions selected</span>
+            <span style={{ color:'#64748b', fontSize: 13 }}>{permissions.size} permissions selected</span>
             <div style={{ display:'flex', gap: 8 }}>
               <button style={s.btnMini} onClick={applyRoleDefaults}>Role Defaults</button>
               <button style={s.btnMini} onClick={selectAll}>Select All</button>
@@ -292,17 +292,17 @@ export default function Users() {
                 <div style={{
                   width: 32, height: 32, borderRadius: '50%', display:'flex', alignItems:'center', justifyContent:'center',
                   fontWeight: 700, fontSize: 14,
-                  background: i < step ? '#10b981' : i === step ? '#3b82f6' : '#374151',
-                  color: i <= step ? '#fff' : '#6b7280',
+                  background: i < step ? '#10b981' : i === step ? '#1d4ed8' : '#e2e8f0',
+                  color: i <= step ? '#fff' : '#64748b',
                 }}>
                   {i < step ? '✓' : i + 1}
                 </div>
                 <div>
-                  <div style={{ color: i === step ? '#f9fafb' : i < step ? '#10b981' : '#6b7280', fontSize: 13, fontWeight: 600 }}>{label}</div>
+                  <div style={{ color: i === step ? '#0f172a' : i < step ? '#10b981' : '#64748b', fontSize: 13, fontWeight: 600 }}>{label}</div>
                 </div>
               </div>
               {i < STEPS.length - 1 && (
-                <div style={{ flex: 1, height: 2, background: i < step ? '#10b981' : '#374151', margin:'0 16px' }} />
+                <div style={{ flex: 1, height: 2, background: i < step ? '#10b981' : '#e2e8f0', margin:'0 16px' }} />
               )}
             </div>
           ))}
@@ -349,7 +349,7 @@ export default function Users() {
                 </div>
               )}
 
-              <div style={{ borderTop:'1px solid #374151', marginBottom: 14, marginTop: 4 }} />
+              <div style={{ borderTop:'1px solid #e2e8f0', marginBottom: 14, marginTop: 4 }} />
               <div style={s.sectionTitle}>Personal Information</div>
               <div style={{ ...s.grid3, marginBottom: 14 }}>
                 <div style={s.field}>
@@ -375,7 +375,7 @@ export default function Users() {
 
               {isEdit && form.role === 'DOCTOR' && (
                 <>
-                  <div style={{ borderTop:'1px solid #374151', marginBottom: 14, marginTop: 4 }} />
+                  <div style={{ borderTop:'1px solid #e2e8f0', marginBottom: 14, marginTop: 4 }} />
                   <div style={s.sectionTitle}>Doctor Details</div>
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 14 }}>
                     <div style={s.field}>
@@ -406,24 +406,24 @@ export default function Users() {
           {step === 1 && (
             <div>
               <div style={s.sectionTitle}>Select Role *</div>
-              <p style={{ color:'#6b7280', fontSize: 13, marginBottom: 20, marginTop: -8 }}>
+              <p style={{ color:'#64748b', fontSize: 13, marginBottom: 20, marginTop: -8 }}>
                 Each role controls what this user can see and do. Permissions will be pre-filled based on the role in the next step.
               </p>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 12, marginBottom: 20 }}>
                 {ROLES.map(r => (
                   <button key={r.value} onClick={() => set('role', r.value)} style={{
-                    background: form.role === r.value ? `${r.bg}` : '#111827',
-                    border: `2px solid ${form.role === r.value ? r.color : '#374151'}`,
+                    background: form.role === r.value ? `${r.bg}` : '#f8fafc',
+                    border: `2px solid ${form.role === r.value ? r.color : '#e2e8f0'}`,
                     borderRadius: 10, padding: '14px 16px', cursor:'pointer', textAlign:'left',
                     transition:'all .15s',
                   }}>
                     <div style={{ color: r.color, fontSize: 13, fontWeight: 700 }}>{r.label}</div>
-                    <div style={{ color:'#6b7280', fontSize: 11, marginTop: 4 }}>{roleDesc(r.value)}</div>
+                    <div style={{ color:'#64748b', fontSize: 11, marginTop: 4 }}>{roleDesc(r.value)}</div>
                   </button>
                 ))}
               </div>
 
-              <div style={{ borderTop:'1px solid #374151', marginBottom: 14, marginTop: 4 }} />
+              <div style={{ borderTop:'1px solid #e2e8f0', marginBottom: 14, marginTop: 4 }} />
               <div style={s.sectionTitle}>Department Assignment</div>
               <div style={s.grid2}>
                 <div style={s.field}>
@@ -440,7 +440,7 @@ export default function Users() {
                 <>
                   <div style={{ borderTop:'1px solid #374151', marginBottom: 14, marginTop: 16 }} />
                   <div style={s.sectionTitle}>Doctor Details</div>
-                  <p style={{ color:'#6b7280', fontSize: 12, margin:'-8px 0 14px' }}>
+                  <p style={{ color:'#64748b', fontSize: 12, margin:'-8px 0 14px' }}>
                     These details will appear in appointment booking.
                   </p>
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 14 }}>
@@ -484,7 +484,7 @@ export default function Users() {
                   <button style={{ ...s.btnMini, color:'#f87171' }} onClick={clearAll}>Clear All</button>
                 </div>
               </div>
-              <p style={{ color:'#9ca3af', fontSize: 12, marginBottom: 14 }}>{permissions.size} permissions selected</p>
+              <p style={{ color:'#64748b', fontSize: 12, marginBottom: 14 }}>{permissions.size} permissions selected</p>
               <PermissionGrid modules={MODULES} actions={ACTIONS} permissions={permissions}
                 togglePerm={togglePerm} toggleModule={toggleModule} />
             </div>
@@ -531,11 +531,11 @@ export default function Users() {
         {ROLES.map(r => {
           const count = users.filter(u => u.role === r.value).length;
           return (
-            <div key={r.value} style={{ background:'#1f2937', borderRadius: 8, padding: '12px 16px', display:'flex', justifyContent:'space-between', alignItems:'center',
-              border: `1px solid ${count > 0 ? r.color + '33' : 'transparent'}` }}>
+            <div key={r.value} style={{ background:'#ffffff', borderRadius: 8, padding: '12px 16px', display:'flex', justifyContent:'space-between', alignItems:'center',
+              border: `1px solid ${count > 0 ? r.color + '33' : '#e2e8f0'}`, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
               <div>
-                <div style={{ color:'#6b7280', fontSize: 11, marginBottom: 2 }}>{r.label}</div>
-                <div style={{ color: count > 0 ? r.color : '#4b5563', fontSize: 22, fontWeight: 700 }}>{count}</div>
+                <div style={{ color:'#64748b', fontSize: 11, marginBottom: 2 }}>{r.label}</div>
+                <div style={{ color: count > 0 ? r.color : '#94a3b8', fontSize: 22, fontWeight: 700 }}>{count}</div>
               </div>
               <div style={{ fontSize: 22 }}>{roleIcon(r.value)}</div>
             </div>
@@ -571,13 +571,13 @@ export default function Users() {
               return (
                 <tr key={u.id}>
                   <td style={s.td}>
-                    <div style={{ background:'#1e3a5f', color:'#60a5fa', display:'inline-block', padding:'2px 8px', borderRadius: 4, fontFamily:'monospace', fontSize: 12, fontWeight: 600 }}>
+                    <div style={{ background:'rgba(29,78,216,0.1)', color:'#1d4ed8', display:'inline-block', padding:'2px 8px', borderRadius: 4, fontFamily:'monospace', fontSize: 12, fontWeight: 600 }}>
                       {u.username}
                     </div>
                   </td>
                   <td style={s.td}>
-                    <div style={{ fontWeight: 600, color:'#f3f4f6' }}>{u.firstName} {u.lastName}</div>
-                    <div style={{ color:'#6b7280', fontSize: 11 }}>{u.email}</div>
+                    <div style={{ fontWeight: 600, color:'#0f172a' }}>{u.firstName} {u.lastName}</div>
+                    <div style={{ color:'#64748b', fontSize: 11 }}>{u.email}</div>
                   </td>
                   <td style={s.td}>
                     <span style={{ padding:'3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: r?.bg, color: r?.color }}>
@@ -586,10 +586,10 @@ export default function Users() {
                   </td>
                   <td style={s.td}>{u.department?.name || '—'}</td>
                   <td style={s.td}>
-                    <div style={{ color:'#d1d5db', fontSize: 12 }}>{u.phone || '—'}</div>
+                    <div style={{ color:'#1e293b', fontSize: 12 }}>{u.phone || '—'}</div>
                   </td>
                   <td style={s.td}>
-                    <span style={{ color:'#60a5fa', fontSize: 12, cursor:'pointer', textDecoration:'underline' }}
+                    <span style={{ color:'#1d4ed8', fontSize: 12, cursor:'pointer', textDecoration:'underline' }}
                       onClick={() => openPermissions(u)}>
                       {(u.permissions?.length || 0)} perms
                     </span>
@@ -619,9 +619,9 @@ export default function Users() {
       {/* Reset Password Modal */}
       {resetPw.show && (
         <div style={s.overlay} onClick={e => e.target === e.currentTarget && setResetPw(r => ({ ...r, show:false }))}>
-          <div style={{ background:'#1f2937', borderRadius: 12, padding: 28, width: 380, border:'1px solid #374151' }}>
-            <div style={{ color:'#f9fafb', fontSize: 16, fontWeight: 700, marginBottom: 4 }}>Reset Password</div>
-            <div style={{ color:'#6b7280', fontSize: 13, marginBottom: 20 }}>{resetPw.name}</div>
+          <div style={{ background:'#ffffff', borderRadius: 12, padding: 28, width: 380, border:'1px solid #e2e8f0', boxShadow:'0 4px 24px rgba(0,0,0,0.12)' }}>
+            <div style={{ color:'#0f172a', fontSize: 16, fontWeight: 700, marginBottom: 4 }}>Reset Password</div>
+            <div style={{ color:'#64748b', fontSize: 13, marginBottom: 20 }}>{resetPw.name}</div>
             <div style={{ ...s.field, marginBottom: 14 }}>
               <label style={s.label}>New Password</label>
               <input style={s.input} type="password" value={resetPw.pw}
@@ -651,11 +651,11 @@ function PermissionGrid({ modules, actions, permissions, togglePerm, toggleModul
       <table style={{ width:'100%', borderCollapse:'collapse' }}>
         <thead>
           <tr>
-            <th style={{ textAlign:'left', color:'#6b7280', fontSize: 11, fontWeight: 600, padding:'8px 12px', borderBottom:'1px solid #374151', width: 180 }}>MODULE</th>
+            <th style={{ textAlign:'left', color:'#374151', fontSize: 11, fontWeight: 600, padding:'8px 12px', borderBottom:'1px solid #e2e8f0', width: 180, background:'#f8fafc' }}>MODULE</th>
             {actions.map(a => (
-              <th key={a} style={{ textAlign:'center', color:'#6b7280', fontSize: 11, fontWeight: 600, padding:'8px 12px', borderBottom:'1px solid #374151' }}>{a}</th>
+              <th key={a} style={{ textAlign:'center', color:'#374151', fontSize: 11, fontWeight: 600, padding:'8px 12px', borderBottom:'1px solid #e2e8f0', background:'#f8fafc' }}>{a}</th>
             ))}
-            <th style={{ textAlign:'center', color:'#6b7280', fontSize: 11, fontWeight: 600, padding:'8px 12px', borderBottom:'1px solid #374151' }}>ALL</th>
+            <th style={{ textAlign:'center', color:'#374151', fontSize: 11, fontWeight: 600, padding:'8px 12px', borderBottom:'1px solid #e2e8f0', background:'#f8fafc' }}>ALL</th>
           </tr>
         </thead>
         <tbody>
@@ -663,8 +663,8 @@ function PermissionGrid({ modules, actions, permissions, togglePerm, toggleModul
             const allOn = actions.every(a => permissions.has(`${m.key}_${a}`));
             const someOn = actions.some(a => permissions.has(`${m.key}_${a}`));
             return (
-              <tr key={m.key} style={{ borderBottom:'1px solid #1f2937' }}>
-                <td style={{ padding:'10px 12px', color:'#f9fafb', fontSize: 13 }}>
+              <tr key={m.key} style={{ borderBottom:'1px solid #e2e8f0' }}>
+                <td style={{ padding:'10px 12px', color:'#1e293b', fontSize: 13 }}>
                   <span style={{ marginRight: 8 }}>{m.icon}</span>{m.label}
                 </td>
                 {actions.map(a => {
@@ -673,8 +673,8 @@ function PermissionGrid({ modules, actions, permissions, togglePerm, toggleModul
                   return (
                     <td key={a} style={{ textAlign:'center', padding:'10px 12px' }}>
                       <button onClick={() => togglePerm(perm)} style={{
-                        width: 22, height: 22, borderRadius: 4, border: `2px solid ${on ? '#3b82f6' : '#4b5563'}`,
-                        background: on ? '#3b82f6' : 'transparent', cursor:'pointer',
+                        width: 22, height: 22, borderRadius: 4, border: `2px solid ${on ? '#1d4ed8' : '#e2e8f0'}`,
+                        background: on ? '#1d4ed8' : 'transparent', cursor:'pointer',
                         display:'inline-flex', alignItems:'center', justifyContent:'center',
                         color:'#fff', fontSize: 12,
                       }}>{on ? '✓' : ''}</button>
@@ -684,7 +684,7 @@ function PermissionGrid({ modules, actions, permissions, togglePerm, toggleModul
                 <td style={{ textAlign:'center', padding:'10px 12px' }}>
                   <button onClick={() => toggleModule(m.key)} style={{
                     width: 22, height: 22, borderRadius: 4,
-                    border: `2px solid ${allOn ? '#10b981' : someOn ? '#f59e0b' : '#4b5563'}`,
+                    border: `2px solid ${allOn ? '#10b981' : someOn ? '#d97706' : '#e2e8f0'}`,
                     background: allOn ? '#10b981' : someOn ? '#f59e0b33' : 'transparent',
                     cursor:'pointer', display:'inline-flex', alignItems:'center', justifyContent:'center',
                     color:'#fff', fontSize: 12,
@@ -726,23 +726,23 @@ function roleIcon(role) {
 const s = {
   page: { padding: 24 },
   header: { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom: 20 },
-  title: { color:'#f9fafb', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
-  sub: { color:'#6b7280', fontSize: 13, margin: 0 },
-  btnPrimary: { background:'#3b82f6', color:'#fff', border:'none', borderRadius: 8, padding:'10px 20px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
-  btnSec: { background:'transparent', color:'#9ca3af', border:'1px solid #374151', borderRadius: 8, padding:'10px 20px', fontSize: 14, cursor:'pointer' },
-  btnMini: { background:'#374151', color:'#d1d5db', border:'none', borderRadius: 6, padding:'5px 12px', fontSize: 12, cursor:'pointer' },
-  card: { background:'#1f2937', borderRadius: 12, padding: 24, border:'1px solid #374151' },
-  sectionTitle: { color:'#60a5fa', fontSize: 12, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 12 },
+  title: { color:'#0f172a', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
+  sub: { color:'#64748b', fontSize: 13, margin: 0 },
+  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 8, padding:'10px 20px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
+  btnSec: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 8, padding:'10px 20px', fontSize: 14, cursor:'pointer' },
+  btnMini: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 6, padding:'5px 12px', fontSize: 12, cursor:'pointer' },
+  card: { background:'#ffffff', borderRadius: 12, padding: 24, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
+  sectionTitle: { color:'#1d4ed8', fontSize: 12, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 12 },
   grid2: { display:'grid', gridTemplateColumns:'1fr 1fr', gap: 14 },
   grid3: { display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 14 },
   field: { display:'flex', flexDirection:'column', gap: 4 },
-  label: { color:'#9ca3af', fontSize: 12, fontWeight: 500 },
-  input: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none' },
-  select: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none' },
+  label: { color:'#64748b', fontSize: 12, fontWeight: 500 },
+  input: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 10px', color:'#0f172a', fontSize: 14, outline:'none' },
+  select: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 10px', color:'#0f172a', fontSize: 14, outline:'none' },
   table: { width:'100%', borderCollapse:'collapse' },
-  th: { textAlign:'left', color:'#6b7280', fontSize: 11, fontWeight: 600, padding:'12px 14px', borderBottom:'1px solid #374151', textTransform:'uppercase', letterSpacing:.5 },
-  td: { color:'#d1d5db', fontSize: 13, padding:'12px 14px', borderBottom:'1px solid #111827' },
-  actBtn: { background:'transparent', color:'#60a5fa', border:'none', fontSize: 12, cursor:'pointer', padding:'2px 8px', marginRight: 4 },
-  overlay: { position:'fixed', inset:0, background:'rgba(0,0,0,.7)', display:'flex', alignItems:'center', justifyContent:'center', zIndex: 1000 },
-  error: { color:'#f87171', fontSize: 13, marginTop: 10 },
+  th: { textAlign:'left', color:'#374151', fontSize: 11, fontWeight: 600, padding:'12px 14px', borderBottom:'1px solid #e2e8f0', textTransform:'uppercase', letterSpacing:.5, background:'#f8fafc' },
+  td: { color:'#1e293b', fontSize: 13, padding:'12px 14px', borderBottom:'1px solid #e2e8f0' },
+  actBtn: { background:'transparent', color:'#1d4ed8', border:'none', fontSize: 12, cursor:'pointer', padding:'2px 8px', marginRight: 4 },
+  overlay: { position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', display:'flex', alignItems:'center', justifyContent:'center', zIndex: 1000 },
+  error: { color:'#dc2626', fontSize: 13, marginTop: 10 },
 };

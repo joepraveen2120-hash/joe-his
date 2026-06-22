@@ -153,18 +153,18 @@ export default function Inventory() {
       </div>
 
       {/* Flash message */}
-      {msg && <div style={{ background: msg.startsWith('Error') ? '#1a0a0a' : '#0a1a0a',
-        border:`1px solid ${msg.startsWith('Error') ? '#ef4444' : '#22c55e'}`,
-        color: msg.startsWith('Error') ? '#f87171' : '#4ade80',
+      {msg && <div style={{ background: msg.startsWith('Error') ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
+        border:`1px solid ${msg.startsWith('Error') ? '#fca5a5' : '#6ee7b7'}`,
+        color: msg.startsWith('Error') ? '#dc2626' : '#059669',
         borderRadius:8, padding:'8px 16px', marginBottom:12, fontSize:13 }}>{msg}</div>}
 
       {/* Stats strip */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(8,1fr)', gap:8, marginBottom:16 }}>
         {stats.map(st => (
-          <div key={st.label} style={{ background:'#1f2937', borderRadius:8, padding:'10px 12px',
-            borderLeft:`3px solid ${st.color}` }}>
+          <div key={st.label} style={{ background:'#ffffff', borderRadius:8, padding:'10px 12px',
+            borderLeft:`3px solid ${st.color}`, border:`1px solid #e2e8f0`, borderLeftWidth:3, borderLeftColor:st.color }}>
             <div style={{ color: st.color, fontSize:20, fontWeight:800 }}>{st.value}</div>
-            <div style={{ color:'#6b7280', fontSize:10, marginTop:2 }}>{st.label}</div>
+            <div style={{ color:'#64748b', fontSize:10, marginTop:2 }}>{st.label}</div>
           </div>
         ))}
       </div>
@@ -173,8 +173,8 @@ export default function Inventory() {
       <div style={s.tabBar}>
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            style={{ ...s.tabBtn, borderBottom: tab === t.key ? '2px solid #3b82f6' : '2px solid transparent',
-                     color: tab === t.key ? '#3b82f6' : '#6b7280' }}>
+            style={{ ...s.tabBtn, borderBottom: tab === t.key ? '2px solid #1d4ed8' : '2px solid transparent',
+                     color: tab === t.key ? '#1d4ed8' : '#64748b' }}>
             {t.label}
           </button>
         ))}
@@ -189,23 +189,23 @@ export default function Inventory() {
               i.itemCode?.toLowerCase().includes(search.toLowerCase()) ||
               i.genericName?.toLowerCase().includes(search.toLowerCase())).map(item => (
               <tr key={item.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{item.itemCode}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#d97706' }}>{item.itemCode}</td>
                 <td style={s.td}>
-                  <div style={{ fontWeight:600, color:'#f9fafb' }}>{item.itemName}</div>
-                  {item.genericName && <div style={{ color:'#6b7280', fontSize:11 }}>{item.genericName}</div>}
-                  {item.brand && <div style={{ color:'#9ca3af', fontSize:10 }}>{item.manufacturer} · {item.brand}</div>}
+                  <div style={{ fontWeight:600, color:'#0f172a' }}>{item.itemName}</div>
+                  {item.genericName && <div style={{ color:'#64748b', fontSize:11 }}>{item.genericName}</div>}
+                  {item.brand && <div style={{ color:'#94a3b8', fontSize:10 }}>{item.manufacturer} · {item.brand}</div>}
                 </td>
                 <td style={s.td}>{item.category || '—'}</td>
                 <td style={s.td}>{item.subCategory || '—'}</td>
                 <td style={s.td}>{item.unitOfMeasure || '—'}</td>
                 <td style={s.td}>
-                  <span style={{ background: stockColor(item) + '22', color: stockColor(item),
+                  <span style={{ background: stockColor(item) + '20', color: stockColor(item),
                     padding:'2px 8px', borderRadius:12, fontWeight:700, fontSize:12 }}>
                     {item.currentStock ?? 0}
                   </span>
                 </td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{item.reorderLevel ?? '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{item.storageLocation || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{item.reorderLevel ?? '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{item.storageLocation || '—'}</td>
                 <td style={s.td}><StatusBadge status={item.status} /></td>
                 <td style={s.td}>
                   <button style={s.btnEdit} onClick={() => openForm(item, item.id)}>Edit</button>
@@ -262,9 +262,9 @@ export default function Inventory() {
           <Table cols={['Code','Name','Description','Status','']}>
             {categories.map(c => (
               <tr key={c.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{c.categoryCode}</td>
-                <td style={{ ...s.td, fontWeight:600, color:'#f9fafb' }}>{c.categoryName}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{c.description || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#d97706' }}>{c.categoryCode}</td>
+                <td style={{ ...s.td, fontWeight:600, color:'#0f172a' }}>{c.categoryName}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{c.description || '—'}</td>
                 <td style={s.td}><StatusBadge status={c.status} /></td>
                 <td style={s.td}><button style={s.btnEdit} onClick={() => openForm(c, c.id)}>Edit</button></td>
               </tr>
@@ -294,13 +294,13 @@ export default function Inventory() {
           <Table cols={['Code','Vendor Name','Contact','Phone','Email','GST','Payment Terms','Status','']}>
             {vendors.map(v => (
               <tr key={v.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{v.vendorCode}</td>
-                <td style={{ ...s.td, fontWeight:600, color:'#f9fafb' }}>{v.vendorName}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{v.contactPerson || '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{v.phoneNumber || '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{v.email || '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{v.gstNumber || '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{v.paymentTerms || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#d97706' }}>{v.vendorCode}</td>
+                <td style={{ ...s.td, fontWeight:600, color:'#0f172a' }}>{v.vendorName}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{v.contactPerson || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{v.phoneNumber || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{v.email || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{v.gstNumber || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{v.paymentTerms || '—'}</td>
                 <td style={s.td}><StatusBadge status={v.status} /></td>
                 <td style={s.td}><button style={s.btnEdit} onClick={() => openForm(v, v.id)}>Edit</button></td>
               </tr>
@@ -342,19 +342,19 @@ export default function Inventory() {
           <Table cols={['PR#','Date','Department','Requested By','Item','Qty','Priority','Status','Actions']}>
             {prs.map(pr => (
               <tr key={pr.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{pr.prNumber}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(pr.requestDate)}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{pr.prNumber}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(pr.requestDate)}</td>
                 <td style={s.td}>{pr.department || '—'}</td>
                 <td style={s.td}>{pr.requestedBy || '—'}</td>
-                <td style={{ ...s.td, color:'#f9fafb' }}>{pr.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, color:'#0f172a' }}>{pr.item?.itemName || '—'}</td>
                 <td style={s.td}>{pr.quantity ?? '—'}</td>
                 <td style={s.td}><PriorityBadge p={pr.priority} /></td>
                 <td style={s.td}><StatusBadge status={pr.status} /></td>
                 <td style={s.td}>
                   {pr.status === 'PENDING' && <>
-                    <button style={{ ...s.btnSmall, background:'#0a2a0a', color:'#22c55e', border:'1px solid #22c55e44' }}
+                    <button style={{ ...s.btnSmall, background:'rgba(16,185,129,0.1)', color:'#059669', border:'1px solid rgba(16,185,129,0.3)' }}
                       onClick={() => patchStatus('/inventory/purchase-requisitions', pr.id, 'APPROVED')}>Approve</button>
-                    <button style={{ ...s.btnSmall, background:'#1a0a0a', color:'#ef4444', border:'1px solid #ef444444', marginLeft:4 }}
+                    <button style={{ ...s.btnSmall, background:'rgba(239,68,68,0.1)', color:'#dc2626', border:'1px solid rgba(239,68,68,0.3)', marginLeft:4 }}
                       onClick={() => patchStatus('/inventory/purchase-requisitions', pr.id, 'REJECTED')}>Reject</button>
                   </>}
                 </td>
@@ -391,19 +391,19 @@ export default function Inventory() {
           <Table cols={['PO#','Date','Vendor','Item','Qty','Rate','Tax%','Disc%','Total','Status','Actions']}>
             {pos.map(po => (
               <tr key={po.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{po.poNumber}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(po.poDate)}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{po.poNumber}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(po.poDate)}</td>
                 <td style={s.td}>{po.vendor?.vendorName || '—'}</td>
-                <td style={{ ...s.td, color:'#f9fafb' }}>{po.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, color:'#0f172a' }}>{po.item?.itemName || '—'}</td>
                 <td style={s.td}>{po.quantity ?? '—'}</td>
-                <td style={{ ...s.td, color:'#34d399' }}>₹{po.rate ?? '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{po.taxPercent ?? 0}%</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{po.discountPercent ?? 0}%</td>
-                <td style={{ ...s.td, fontWeight:700, color:'#f59e0b' }}>₹{po.totalAmount ?? '—'}</td>
+                <td style={{ ...s.td, color:'#059669' }}>₹{po.rate ?? '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{po.taxPercent ?? 0}%</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{po.discountPercent ?? 0}%</td>
+                <td style={{ ...s.td, fontWeight:700, color:'#d97706' }}>₹{po.totalAmount ?? '—'}</td>
                 <td style={s.td}><StatusBadge status={po.status} /></td>
                 <td style={s.td}>
                   {po.status === 'PENDING' &&
-                    <button style={{ ...s.btnSmall, background:'#0a1e3a', color:'#60a5fa', border:'1px solid #60a5fa44' }}
+                    <button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1d4ed8', border:'1px solid rgba(29,78,216,0.3)' }}
                       onClick={() => patchStatus('/inventory/purchase-orders', po.id, 'SENT')}>Send to Vendor</button>}
                 </td>
               </tr>
@@ -448,15 +448,15 @@ export default function Inventory() {
           <Table cols={['GRN#','Received','Vendor','Item','Batch','Expiry','Received','Accepted','Rejected','Status']}>
             {grns.map(g => (
               <tr key={g.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{g.grnNumber}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(g.receivedDate)}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{g.grnNumber}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(g.receivedDate)}</td>
                 <td style={s.td}>{g.vendor?.vendorName || '—'}</td>
-                <td style={{ ...s.td, color:'#f9fafb' }}>{g.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, color:'#0f172a' }}>{g.item?.itemName || '—'}</td>
                 <td style={{ ...s.td, fontFamily:'monospace' }}>{g.batchNumber || '—'}</td>
                 <td style={{ ...s.td, color: expiryColor(g.expiryDate) }}>{fmt(g.expiryDate)}</td>
                 <td style={s.td}>{g.receivedQuantity ?? 0}</td>
-                <td style={{ ...s.td, color:'#22c55e' }}>{g.acceptedQuantity ?? 0}</td>
-                <td style={{ ...s.td, color:'#ef4444' }}>{g.rejectedQuantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#059669' }}>{g.acceptedQuantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#dc2626' }}>{g.rejectedQuantity ?? 0}</td>
                 <td style={s.td}><StatusBadge status={g.status} /></td>
               </tr>
             ))}
@@ -501,15 +501,15 @@ export default function Inventory() {
           <Table cols={['Item','Batch#','Mfg Date','Expiry','Purchase Cost','Sell Cost','Available','Reserved','Issued','Status']}>
             {batches.map(b => (
               <tr key={b.id} style={s.tr}>
-                <td style={{ ...s.td, color:'#f9fafb' }}>{b.item?.itemName || '—'}</td>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{b.batchNumber}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(b.manufacturingDate)}</td>
+                <td style={{ ...s.td, color:'#0f172a' }}>{b.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#d97706' }}>{b.batchNumber}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(b.manufacturingDate)}</td>
                 <td style={{ ...s.td, color: expiryColor(b.expiryDate) }}>{fmt(b.expiryDate)}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>₹{b.purchaseCost ?? '—'}</td>
-                <td style={{ ...s.td, color:'#34d399' }}>₹{b.sellingCost ?? '—'}</td>
-                <td style={{ ...s.td, color:'#22c55e', fontWeight:700 }}>{b.quantityAvailable ?? 0}</td>
-                <td style={{ ...s.td, color:'#f59e0b' }}>{b.quantityReserved ?? 0}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{b.quantityIssued ?? 0}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>₹{b.purchaseCost ?? '—'}</td>
+                <td style={{ ...s.td, color:'#059669' }}>₹{b.sellingCost ?? '—'}</td>
+                <td style={{ ...s.td, color:'#059669', fontWeight:700 }}>{b.quantityAvailable ?? 0}</td>
+                <td style={{ ...s.td, color:'#d97706' }}>{b.quantityReserved ?? 0}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{b.quantityIssued ?? 0}</td>
                 <td style={s.td}><StatusBadge status={b.status} /></td>
               </tr>
             ))}
@@ -548,13 +548,13 @@ export default function Inventory() {
           <Table cols={['Issue#','Date','Department','Item','Batch','Qty','Issued By','Status']}>
             {issues.map(iss => (
               <tr key={iss.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{iss.issueNumber}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(iss.issueDate)}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{iss.issueNumber}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(iss.issueDate)}</td>
                 <td style={s.td}>{iss.department || '—'}</td>
-                <td style={{ ...s.td, color:'#f9fafb' }}>{iss.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, color:'#0f172a' }}>{iss.item?.itemName || '—'}</td>
                 <td style={{ ...s.td, fontFamily:'monospace' }}>{iss.batchNumber || '—'}</td>
                 <td style={{ ...s.td, fontWeight:700 }}>{iss.quantity ?? 0}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{iss.issuedBy || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{iss.issuedBy || '—'}</td>
                 <td style={s.td}><StatusBadge status={iss.status} /></td>
               </tr>
             ))}
@@ -589,14 +589,14 @@ export default function Inventory() {
           <Table cols={['Transfer#','Date','From','To','Item','Batch','Qty','Transferred By']}>
             {transfers.map(t => (
               <tr key={t.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{t.transferNumber}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(t.transferDate)}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{t.transferNumber}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(t.transferDate)}</td>
                 <td style={s.td}>{t.sourceLocation || '—'}</td>
-                <td style={{ ...s.td, color:'#34d399' }}>{t.destinationLocation || '—'}</td>
-                <td style={{ ...s.td, color:'#f9fafb' }}>{t.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, color:'#059669' }}>{t.destinationLocation || '—'}</td>
+                <td style={{ ...s.td, color:'#0f172a' }}>{t.item?.itemName || '—'}</td>
                 <td style={{ ...s.td, fontFamily:'monospace' }}>{t.batchNumber || '—'}</td>
                 <td style={{ ...s.td, fontWeight:700 }}>{t.quantity ?? 0}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{t.transferredBy || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{t.transferredBy || '—'}</td>
               </tr>
             ))}
           </Table>
@@ -631,13 +631,13 @@ export default function Inventory() {
           <Table cols={['Return#','Date','Item','Batch','Qty','Reason','Returned By']}>
             {returns.map(r => (
               <tr key={r.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa' }}>{r.returnNumber}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(r.returnDate)}</td>
-                <td style={{ ...s.td, color:'#f9fafb' }}>{r.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{r.returnNumber}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(r.returnDate)}</td>
+                <td style={{ ...s.td, color:'#0f172a' }}>{r.item?.itemName || '—'}</td>
                 <td style={{ ...s.td, fontFamily:'monospace' }}>{r.batchNumber || '—'}</td>
                 <td style={{ ...s.td, fontWeight:700 }}>{r.quantity ?? 0}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{r.reason || '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{r.returnedBy || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{r.reason || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{r.returnedBy || '—'}</td>
               </tr>
             ))}
           </Table>
@@ -670,13 +670,13 @@ export default function Inventory() {
           <Table cols={['Date','Department','Item','Qty Used','Type','Patient Ref','Remarks']}>
             {consumption.map(c => (
               <tr key={c.id} style={s.tr}>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(c.consumptionDate)}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(c.consumptionDate)}</td>
                 <td style={s.td}>{c.department || '—'}</td>
-                <td style={{ ...s.td, color:'#f9fafb' }}>{c.item?.itemName || '—'}</td>
-                <td style={{ ...s.td, fontWeight:700, color:'#f59e0b' }}>{c.quantityUsed ?? 0}</td>
-                <td style={s.td}><span style={{ background:'#1f2937', color:'#a78bfa', padding:'2px 7px', borderRadius:8, fontSize:11 }}>{c.consumptionType || '—'}</span></td>
-                <td style={{ ...s.td, color:'#60a5fa', fontFamily:'monospace' }}>{c.patientReference || '—'}</td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{c.remarks || '—'}</td>
+                <td style={{ ...s.td, color:'#0f172a' }}>{c.item?.itemName || '—'}</td>
+                <td style={{ ...s.td, fontWeight:700, color:'#d97706' }}>{c.quantityUsed ?? 0}</td>
+                <td style={s.td}><span style={{ background:'rgba(124,58,237,0.1)', color:'#7c3aed', padding:'2px 7px', borderRadius:8, fontSize:11 }}>{c.consumptionType || '—'}</span></td>
+                <td style={{ ...s.td, color:'#1d4ed8', fontFamily:'monospace' }}>{c.patientReference || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{c.remarks || '—'}</td>
               </tr>
             ))}
           </Table>
@@ -713,8 +713,8 @@ export default function Inventory() {
               const days = Math.ceil((new Date(b.expiryDate) - new Date()) / 86400000);
               return (
                 <tr key={b.id} style={s.tr}>
-                  <td style={{ ...s.td, color:'#f9fafb' }}>{b.item?.itemName || '—'}</td>
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{b.batchNumber}</td>
+                  <td style={{ ...s.td, color:'#0f172a' }}>{b.item?.itemName || '—'}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#d97706' }}>{b.batchNumber}</td>
                   <td style={{ ...s.td, color: expiryColor(b.expiryDate), fontWeight:700 }}>{fmt(b.expiryDate)}</td>
                   <td style={{ ...s.td, color: expiryColor(b.expiryDate), fontWeight:700 }}>
                     {days < 0 ? 'EXPIRED' : `${days} days`}
@@ -722,8 +722,8 @@ export default function Inventory() {
                   <td style={s.td}>{b.quantityAvailable ?? 0}</td>
                   <td style={s.td}><StatusBadge status={b.status} /></td>
                   <td style={s.td}>
-                    <span style={{ background: days < 0 ? '#1a0a0a' : days <= 30 ? '#1a0a0a' : days <= 60 ? '#1a0a00' : '#1a0f00',
-                      color: days < 0 ? '#ef4444' : days <= 30 ? '#ef4444' : days <= 60 ? '#f97316' : '#f59e0b',
+                    <span style={{ background: days < 0 ? 'rgba(239,68,68,0.12)' : days <= 30 ? 'rgba(239,68,68,0.12)' : days <= 60 ? 'rgba(249,115,22,0.12)' : 'rgba(245,158,11,0.12)',
+                      color: days < 0 ? '#dc2626' : days <= 30 ? '#dc2626' : days <= 60 ? '#ea580c' : '#d97706',
                       padding:'2px 8px', borderRadius:8, fontSize:11, fontWeight:700 }}>
                       {days < 0 ? '🔴 EXPIRED' : days <= 30 ? '🔴 30d Alert' : days <= 60 ? '🟠 60d Alert' : '🟡 90d Alert'}
                     </span>
@@ -732,7 +732,7 @@ export default function Inventory() {
               );
             })}
             {expiryItems.length === 0 && (
-              <tr><td colSpan={7} style={{ ...s.td, textAlign:'center', color:'#22c55e', padding:24 }}>✓ No items expiring within 90 days</td></tr>
+              <tr><td colSpan={7} style={{ ...s.td, textAlign:'center', color:'#059669', padding:24 }}>✓ No items expiring within 90 days</td></tr>
             )}
           </Table>
         </Section>
@@ -746,17 +746,17 @@ export default function Inventory() {
               <tr key={a.id} style={s.tr}>
                 <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(a.auditDate)}</td>
                 <td style={{ ...s.td, color:'#f9fafb' }}>{a.item?.itemName || '—'}</td>
-                <td style={{ ...s.td, color:'#60a5fa' }}>{a.systemQuantity ?? 0}</td>
-                <td style={{ ...s.td, color:'#34d399' }}>{a.physicalQuantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#1d4ed8' }}>{a.systemQuantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#059669' }}>{a.physicalQuantity ?? 0}</td>
                 <td style={{ ...s.td, fontWeight:700,
-                  color: (a.difference ?? 0) === 0 ? '#22c55e' : (a.difference ?? 0) > 0 ? '#34d399' : '#ef4444' }}>
+                  color: (a.difference ?? 0) === 0 ? '#059669' : (a.difference ?? 0) > 0 ? '#059669' : '#dc2626' }}>
                   {(a.difference ?? 0) > 0 ? '+' : ''}{a.difference ?? 0}
                 </td>
-                <td style={{ ...s.td, color:'#9ca3af' }}>{a.auditedBy || '—'}</td>
+                <td style={{ ...s.td, color:'#94a3b8' }}>{a.auditedBy || '—'}</td>
                 <td style={s.td}><StatusBadge status={a.status} /></td>
                 <td style={s.td}>
                   {a.status === 'PENDING' && a.difference !== 0 && (
-                    <button style={{ ...s.btnSmall, background:'#0a2a0a', color:'#22c55e', border:'1px solid #22c55e44' }}
+                    <button style={{ ...s.btnSmall, background:'rgba(16,185,129,0.1)', color:'#059669', border:'1px solid rgba(16,185,129,0.3)' }}
                       onClick={async () => { await api.patch(`/inventory/audits/${a.id}/adjust`); load(); }}>
                       Adjust Stock
                     </button>
@@ -799,14 +799,14 @@ export default function Inventory() {
               const suggested = (item.maximumStock ?? (item.reorderLevel ?? 0) * 3) - (item.currentStock ?? 0);
               return (
                 <tr key={item.id} style={s.tr}>
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#f59e0b' }}>{item.itemCode}</td>
-                  <td style={{ ...s.td, color:'#f9fafb', fontWeight:600 }}>{item.itemName}</td>
-                  <td style={{ ...s.td, color:'#9ca3af' }}>{item.category || '—'}</td>
-                  <td style={{ ...s.td, color:'#ef4444', fontWeight:700 }}>{item.currentStock ?? 0}</td>
-                  <td style={{ ...s.td, color:'#f59e0b' }}>{item.reorderLevel ?? '—'}</td>
-                  <td style={{ ...s.td, color:'#22c55e', fontWeight:700 }}>{Math.max(0, suggested)}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#d97706' }}>{item.itemCode}</td>
+                  <td style={{ ...s.td, color:'#0f172a', fontWeight:600 }}>{item.itemName}</td>
+                  <td style={{ ...s.td, color:'#94a3b8' }}>{item.category || '—'}</td>
+                  <td style={{ ...s.td, color:'#dc2626', fontWeight:700 }}>{item.currentStock ?? 0}</td>
+                  <td style={{ ...s.td, color:'#d97706' }}>{item.reorderLevel ?? '—'}</td>
+                  <td style={{ ...s.td, color:'#059669', fontWeight:700 }}>{Math.max(0, suggested)}</td>
                   <td style={s.td}>
-                    <button style={{ ...s.btnSmall, background:'#0a1e3a', color:'#60a5fa', border:'1px solid #60a5fa44' }}
+                    <button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1d4ed8', border:'1px solid rgba(29,78,216,0.3)' }}
                       onClick={async () => {
                         try {
                           await api.post('/inventory/purchase-requisitions', {
@@ -823,7 +823,7 @@ export default function Inventory() {
               );
             })}
             {reorderItems.length === 0 && (
-              <tr><td colSpan={7} style={{ ...s.td, textAlign:'center', color:'#22c55e', padding:24 }}>✓ All stock levels are adequate</td></tr>
+              <tr><td colSpan={7} style={{ ...s.td, textAlign:'center', color:'#059669', padding:24 }}>✓ All stock levels are adequate</td></tr>
             )}
           </Table>
         </Section>
@@ -859,10 +859,10 @@ export default function Inventory() {
                 data: audits, cols:['Date','Item','System Qty','Physical Qty','Difference','Status'],
                 row: a => [a.auditDate, a.item?.itemName||'—', a.systemQuantity??0, a.physicalQuantity??0, a.difference??0, a.status] },
             ].map(rpt => (
-              <div key={rpt.title} style={{ background:'#1f2937', borderRadius:10, padding:16, borderTop:`3px solid ${rpt.color}` }}>
+              <div key={rpt.title} style={{ background:'#ffffff', borderRadius:10, padding:16, border:`1px solid #e2e8f0`, borderTop:`3px solid ${rpt.color}`, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
                 <div style={{ fontSize:28, marginBottom:8 }}>{rpt.icon}</div>
-                <div style={{ color:'#f9fafb', fontWeight:700, fontSize:14, marginBottom:4 }}>{rpt.title}</div>
-                <div style={{ color:'#6b7280', fontSize:12, marginBottom:12 }}>{rpt.desc}</div>
+                <div style={{ color:'#0f172a', fontWeight:700, fontSize:14, marginBottom:4 }}>{rpt.title}</div>
+                <div style={{ color:'#64748b', fontSize:12, marginBottom:12 }}>{rpt.desc}</div>
                 <button onClick={() => {
                   const csv = [rpt.cols.join(','), ...rpt.data.map(d => rpt.row(d).map(v => `"${v}"`).join(','))].join('\n');
                   const blob = new Blob([csv], { type:'text/csv' });
@@ -889,7 +889,7 @@ function Section({ title, onAdd, children }) {
   return (
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
-        <h3 style={{ color:'#f9fafb', fontSize:16, fontWeight:700, margin:0 }}>{title}</h3>
+        <h3 style={{ color:'#0f172a', fontSize:16, fontWeight:700, margin:0 }}>{title}</h3>
         {onAdd && <button onClick={onAdd} style={s.btnAdd}>+ Add New</button>}
       </div>
       {children}
@@ -900,20 +900,20 @@ function Section({ title, onAdd, children }) {
 function SearchBar({ value, onChange, placeholder }) {
   return (
     <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-      style={{ background:'#1f2937', border:'1px solid #374151', borderRadius:8, color:'#f9fafb',
+      style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, color:'#0f172a',
         padding:'8px 14px', width:'100%', maxWidth:320, marginBottom:12, fontSize:13, outline:'none' }} />
   );
 }
 
 function Table({ cols, children }) {
   return (
-    <div style={{ overflowX:'auto', borderRadius:10, border:'1px solid #1f2937' }}>
+    <div style={{ overflowX:'auto', borderRadius:10, border:'1px solid #e2e8f0' }}>
       <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
         <thead>
-          <tr style={{ background:'#111827' }}>
-            {cols.map(c => <th key={c} style={{ padding:'10px 12px', textAlign:'left', color:'#6b7280',
-              fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5,
-              borderBottom:'1px solid #1f2937', whiteSpace:'nowrap' }}>{c}</th>)}
+          <tr style={{ background:'#f8fafc' }}>
+            {cols.map(c => <th key={c} style={{ padding:'10px 12px', textAlign:'left', color:'#374151',
+              fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5,
+              borderBottom:'1px solid #e2e8f0', whiteSpace:'nowrap' }}>{c}</th>)}
           </tr>
         </thead>
         <tbody>{children}</tbody>
@@ -924,12 +924,12 @@ function Table({ cols, children }) {
 
 function Modal({ title, onClose, children }) {
   return (
-    <div style={{ position:'fixed', inset:0, background:'#000a', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}>
-      <div style={{ background:'#111827', borderRadius:14, width:'100%', maxWidth:760, maxHeight:'90vh',
-        overflowY:'auto', border:'1px solid #374151', padding:24 }}>
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}>
+      <div style={{ background:'#ffffff', borderRadius:14, width:'100%', maxWidth:760, maxHeight:'90vh',
+        overflowY:'auto', border:'1px solid #e2e8f0', padding:24, boxShadow:'0 4px 24px rgba(0,0,0,0.12)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', marginBottom:20 }}>
-          <h3 style={{ color:'#f9fafb', margin:0, fontSize:16, fontWeight:700 }}>{title}</h3>
-          <button onClick={onClose} style={{ background:'none', border:'none', color:'#6b7280', cursor:'pointer', fontSize:20 }}>✕</button>
+          <h3 style={{ color:'#0f172a', margin:0, fontSize:16, fontWeight:700 }}>{title}</h3>
+          <button onClick={onClose} style={{ background:'none', border:'none', color:'#64748b', cursor:'pointer', fontSize:20 }}>✕</button>
         </div>
         {children}
       </div>
@@ -968,7 +968,7 @@ function LabelSelect({ label, value, onChange, options }) {
 
 function ModalActions({ saving, onCancel, onSave }) {
   return (
-    <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:20, paddingTop:16, borderTop:'1px solid #1f2937' }}>
+    <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:20, paddingTop:16, borderTop:'1px solid #e2e8f0' }}>
       <button onClick={onCancel} style={s.btnCancel}>Cancel</button>
       <button onClick={onSave} disabled={saving} style={s.btnSave}>{saving ? 'Saving...' : 'Save'}</button>
     </div>
@@ -977,47 +977,47 @@ function ModalActions({ saving, onCancel, onSave }) {
 
 function StatusBadge({ status }) {
   const m = {
-    ACTIVE:    { bg:'#0a2a0a', color:'#22c55e' },
-    INACTIVE:  { bg:'#1f2937', color:'#6b7280' },
-    DISCONTINUED: { bg:'#1a0a0a', color:'#ef4444' },
-    PENDING:   { bg:'#1a1000', color:'#f59e0b' },
-    APPROVED:  { bg:'#0a2a0a', color:'#22c55e' },
-    REJECTED:  { bg:'#1a0a0a', color:'#ef4444' },
-    ORDERED:   { bg:'#0a1e3a', color:'#60a5fa' },
-    SENT:      { bg:'#0a1e3a', color:'#60a5fa' },
-    RECEIVED:  { bg:'#0a2a0a', color:'#34d399' },
-    CANCELLED: { bg:'#1a0a0a', color:'#f87171' },
-    ACCEPTED:  { bg:'#0a2a0a', color:'#34d399' },
-    ISSUED:    { bg:'#1e0a3a', color:'#a78bfa' },
-    COMPLETED: { bg:'#0a2a0a', color:'#22c55e' },
-    RETURNED:  { bg:'#1a1000', color:'#f59e0b' },
-    ADJUSTED:  { bg:'#0a2a0a', color:'#22c55e' },
-    EXPIRED:   { bg:'#1a0a0a', color:'#ef4444' },
-    EXHAUSTED: { bg:'#1f2937', color:'#6b7280' },
-  }[status] || { bg:'#1f2937', color:'#9ca3af' };
+    ACTIVE:    { bg:'rgba(16,185,129,0.12)', color:'#059669' },
+    INACTIVE:  { bg:'#f1f5f9', color:'#64748b' },
+    DISCONTINUED: { bg:'rgba(239,68,68,0.12)', color:'#dc2626' },
+    PENDING:   { bg:'rgba(245,158,11,0.12)', color:'#d97706' },
+    APPROVED:  { bg:'rgba(16,185,129,0.12)', color:'#059669' },
+    REJECTED:  { bg:'rgba(239,68,68,0.12)', color:'#dc2626' },
+    ORDERED:   { bg:'rgba(59,130,246,0.12)', color:'#1d4ed8' },
+    SENT:      { bg:'rgba(59,130,246,0.12)', color:'#1d4ed8' },
+    RECEIVED:  { bg:'rgba(16,185,129,0.12)', color:'#059669' },
+    CANCELLED: { bg:'rgba(239,68,68,0.12)', color:'#dc2626' },
+    ACCEPTED:  { bg:'rgba(16,185,129,0.12)', color:'#059669' },
+    ISSUED:    { bg:'rgba(124,58,237,0.12)', color:'#7c3aed' },
+    COMPLETED: { bg:'rgba(16,185,129,0.12)', color:'#059669' },
+    RETURNED:  { bg:'rgba(245,158,11,0.12)', color:'#d97706' },
+    ADJUSTED:  { bg:'rgba(16,185,129,0.12)', color:'#059669' },
+    EXPIRED:   { bg:'rgba(239,68,68,0.12)', color:'#dc2626' },
+    EXHAUSTED: { bg:'#f1f5f9', color:'#64748b' },
+  }[status] || { bg:'#f1f5f9', color:'#64748b' };
   return <span style={{ background:m.bg, color:m.color, padding:'2px 8px', borderRadius:20, fontSize:11, fontWeight:700 }}>{status}</span>;
 }
 
 function PriorityBadge({ p }) {
-  const c = { LOW:'#6b7280', NORMAL:'#60a5fa', HIGH:'#f59e0b', URGENT:'#ef4444' }[p] || '#6b7280';
+  const c = { LOW:'#64748b', NORMAL:'#1d4ed8', HIGH:'#d97706', URGENT:'#dc2626' }[p] || '#64748b';
   return <span style={{ background: c + '22', color: c, padding:'2px 8px', borderRadius:8, fontSize:11, fontWeight:700 }}>{p}</span>;
 }
 
 const s = {
   page:       { padding:24 },
   header:     { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20 },
-  title:      { color:'#f9fafb', fontSize:22, fontWeight:700, margin:'0 0 4px' },
-  sub:        { color:'#9ca3af', fontSize:14, margin:0 },
-  btnRefresh: { background:'#1f2937', border:'1px solid #374151', color:'#f9fafb', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
-  tabBar:     { display:'flex', gap:4, borderBottom:'1px solid #1f2937', marginBottom:16, overflowX:'auto', flexWrap:'nowrap' },
+  title:      { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
+  sub:        { color:'#64748b', fontSize:14, margin:0 },
+  btnRefresh: { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
+  tabBar:     { display:'flex', gap:4, borderBottom:'1px solid #e2e8f0', marginBottom:16, overflowX:'auto', flexWrap:'nowrap' },
   tabBtn:     { background:'none', border:'none', padding:'10px 14px', cursor:'pointer', fontSize:13, fontWeight:600, whiteSpace:'nowrap', transition:'color .15s' },
-  tr:         { borderBottom:'1px solid #111827' },
-  td:         { padding:'10px 12px', color:'#d1d5db', verticalAlign:'middle' },
-  btnEdit:    { background:'#1f2937', border:'1px solid #374151', color:'#9ca3af', padding:'4px 12px', borderRadius:6, cursor:'pointer', fontSize:12 },
+  tr:         { borderBottom:'1px solid #e2e8f0' },
+  td:         { padding:'10px 12px', color:'#1e293b', verticalAlign:'middle' },
+  btnEdit:    { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'4px 12px', borderRadius:6, cursor:'pointer', fontSize:12 },
   btnAdd:     { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
   btnSmall:   { padding:'3px 10px', borderRadius:6, cursor:'pointer', fontSize:11, fontWeight:600 },
-  btnCancel:  { background:'#374151', border:'none', color:'#f9fafb', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14 },
+  btnCancel:  { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14 },
   btnSave:    { background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
-  label:      { display:'block', color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 },
-  input:      { background:'#1f2937', border:'1px solid #374151', borderRadius:7, color:'#f9fafb', fontSize:13, padding:'8px 10px', width:'100%', outline:'none', boxSizing:'border-box' },
+  label:      { display:'block', color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 },
+  input:      { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:7, color:'#0f172a', fontSize:13, padding:'8px 10px', width:'100%', outline:'none', boxSizing:'border-box' },
 };

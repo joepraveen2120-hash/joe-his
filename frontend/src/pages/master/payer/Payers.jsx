@@ -9,30 +9,30 @@ const PAYER_TYPES = ['CASH','INSURANCE','CORPORATE','GOVERNMENT','NGO'];
 const s = {
   page: { padding: 24 },
   header: { display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: 20 },
-  title: { color:'#f9fafb', fontSize: 22, fontWeight: 700, margin: 0 },
-  btnPrimary: { background:'#3b82f6', color:'#fff', border:'none', borderRadius: 6, padding:'8px 18px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
-  card: { background:'#1f2937', borderRadius: 10, padding: 24, marginBottom: 20 },
-  sectionLabel: { color:'#9ca3af', fontSize: 12, fontWeight: 600, marginBottom: 10 },
+  title: { color:'#0f172a', fontSize: 22, fontWeight: 700, margin: 0 },
+  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 8, padding:'8px 18px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
+  card: { background:'#ffffff', borderRadius: 12, padding: 24, marginBottom: 20, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
+  sectionLabel: { color:'#64748b', fontSize: 12, fontWeight: 600, marginBottom: 10 },
   grid2: { display:'grid', gridTemplateColumns:'1fr 1fr', gap: 14 },
   grid3: { display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 14 },
   grid4: { display:'grid', gridTemplateColumns:'1fr 1fr 1fr 1fr', gap: 14 },
   field: { display:'flex', flexDirection:'column', gap: 4 },
-  label: { color:'#9ca3af', fontSize: 12, fontWeight: 500 },
-  input: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none' },
-  select: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none' },
-  textarea: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 10px', color:'#f9fafb', fontSize: 14, outline:'none', resize:'vertical', minHeight: 70 },
+  label: { color:'#64748b', fontSize: 12, fontWeight: 500 },
+  input: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 10px', color:'#0f172a', fontSize: 14, outline:'none' },
+  select: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 10px', color:'#0f172a', fontSize: 14, outline:'none' },
+  textarea: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 10px', color:'#0f172a', fontSize: 14, outline:'none', resize:'vertical', minHeight: 70 },
   actions: { display:'flex', gap: 10, marginTop: 20, justifyContent:'flex-end' },
-  btnSecondary: { background:'transparent', color:'#9ca3af', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 18px', fontSize: 14, cursor:'pointer' },
+  btnSecondary: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 18px', fontSize: 14, cursor:'pointer' },
   table: { width:'100%', borderCollapse:'collapse' },
-  th: { textAlign:'left', color:'#6b7280', fontSize: 12, fontWeight: 600, padding:'10px 12px', borderBottom:'1px solid #374151', textTransform:'uppercase' },
-  td: { color:'#f9fafb', fontSize: 13, padding:'12px 12px', borderBottom:'1px solid #1f2937' },
+  th: { textAlign:'left', color:'#374151', fontSize: 11, fontWeight: 600, padding:'10px 12px', borderBottom:'1px solid #e2e8f0', textTransform:'uppercase', background:'#f8fafc' },
+  td: { color:'#1e293b', fontSize: 13, padding:'12px 12px', borderBottom:'1px solid #e2e8f0' },
   badge: (status) => ({ display:'inline-block', padding:'2px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-    background: status==='ACTIVE'?'#064e3b':'#7f1d1d', color: status==='ACTIVE'?'#6ee7b7':'#fca5a5' }),
-  typeBadge: { display:'inline-block', padding:'2px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600, background:'#1e3a5f', color:'#93c5fd' },
-  searchInput: { background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 12px', color:'#f9fafb', fontSize: 14, outline:'none', flex: 1 },
-  actionBtn: { background:'transparent', color:'#60a5fa', border:'none', fontSize: 13, cursor:'pointer', padding:'2px 8px' },
-  error: { color:'#f87171', fontSize: 13, marginTop: 8 },
-  divider: { borderTop:'1px solid #374151', marginBottom: 16, marginTop: 4 },
+    background: status==='ACTIVE'?'rgba(16,185,129,0.12)':'rgba(239,68,68,0.12)', color: status==='ACTIVE'?'#059669':'#dc2626' }),
+  typeBadge: { display:'inline-block', padding:'2px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600, background:'rgba(29,78,216,0.1)', color:'#1d4ed8' },
+  searchInput: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 12px', color:'#0f172a', fontSize: 14, outline:'none', flex: 1 },
+  actionBtn: { background:'transparent', color:'#1d4ed8', border:'none', fontSize: 13, cursor:'pointer', padding:'2px 8px' },
+  error: { color:'#dc2626', fontSize: 13, marginTop: 8 },
+  divider: { borderTop:'1px solid #e2e8f0', marginBottom: 16, marginTop: 4 },
 };
 
 const empty = {
@@ -102,16 +102,16 @@ export default function Payers() {
       {/* Stats */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap: 14, marginBottom: 20 }}>
         {PAYER_TYPES.map(t => (
-          <div key={t} style={{ background:'#1f2937', borderRadius: 10, padding: 14 }}>
-            <div style={{ color:'#6b7280', fontSize: 11, marginBottom: 4 }}>{t}</div>
-            <div style={{ color:'#60a5fa', fontSize: 22, fontWeight: 700 }}>{payers.filter(p=>p.payerType===t).length}</div>
+          <div key={t} style={{ background:'#ffffff', borderRadius: 10, padding: 14, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ color:'#64748b', fontSize: 11, marginBottom: 4 }}>{t}</div>
+            <div style={{ color:'#1d4ed8', fontSize: 22, fontWeight: 700 }}>{payers.filter(p=>p.payerType===t).length}</div>
           </div>
         ))}
       </div>
 
       {showForm && (
         <div style={s.card}>
-          <div style={{ color:'#60a5fa', fontSize: 13, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 14 }}>
+          <div style={{ color:'#1d4ed8', fontSize: 13, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 14 }}>
             {editId ? 'Edit Payer' : 'Add New Payer'}
           </div>
 
@@ -214,7 +214,7 @@ export default function Payers() {
         <div style={{ display:'flex', gap: 10, marginBottom: 16 }}>
           <input style={s.searchInput} placeholder="Search by name or code..."
             value={search} onChange={e => setSearch(e.target.value)} />
-          <select style={{ background:'#374151', border:'1px solid #4b5563', borderRadius: 6, padding:'8px 12px', color:'#f9fafb', fontSize: 14, outline:'none' }}
+          <select style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius: 6, padding:'8px 12px', color:'#0f172a', fontSize: 14, outline:'none' }}
             value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="ALL">All Status</option>
             <option value="ACTIVE">Active</option>
@@ -241,8 +241,8 @@ export default function Payers() {
               <tr><td colSpan={9} style={{ ...s.td, textAlign:'center', color:'#6b7280' }}>No payers found</td></tr>
             ) : filtered.map(p => (
               <tr key={p.id}>
-                <td style={s.td}><span style={{ fontFamily:'monospace', color:'#60a5fa' }}>{p.payerCode}</span></td>
-                <td style={s.td}><div style={{ fontWeight: 600 }}>{p.payerName}</div><div style={{ color:'#6b7280', fontSize: 12 }}>{p.email}</div></td>
+                <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{p.payerCode}</span></td>
+                <td style={s.td}><div style={{ fontWeight: 600 }}>{p.payerName}</div><div style={{ color:'#64748b', fontSize: 12 }}>{p.email}</div></td>
                 <td style={s.td}><span style={s.typeBadge}>{p.payerType}</span></td>
                 <td style={s.td}>{p.phone || '—'}</td>
                 <td style={s.td}>{p.contactPerson || '—'}</td>

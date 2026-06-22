@@ -3,12 +3,12 @@ import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 
 const STATUS_CFG = {
-  BOOKED:      { label:'Waiting',     color:'#3b82f6', bg:'rgba(59,130,246,.15)'  },
-  CHECKED_IN:  { label:'Checked In',  color:'#10b981', bg:'rgba(16,185,129,.15)'  },
-  IN_PROGRESS: { label:'In Progress', color:'#f59e0b', bg:'rgba(245,158,11,.15)'  },
-  COMPLETED:   { label:'Completed',   color:'#6b7280', bg:'rgba(107,114,128,.15)' },
-  NO_SHOW:     { label:'No Show',     color:'#ef4444', bg:'rgba(239,68,68,.15)'   },
-  CANCELLED:   { label:'Cancelled',   color:'#f87171', bg:'rgba(239,68,68,.10)'   },
+  BOOKED:      { label:'Waiting',     color:'#1d4ed8', bg:'#dbeafe'  },
+  CHECKED_IN:  { label:'Checked In',  color:'#16a34a', bg:'#dcfce7'  },
+  IN_PROGRESS: { label:'In Progress', color:'#ca8a04', bg:'#fef9c3'  },
+  COMPLETED:   { label:'Completed',   color:'#475569', bg:'#f1f5f9'  },
+  NO_SHOW:     { label:'No Show',     color:'#dc2626', bg:'#fee2e2'  },
+  CANCELLED:   { label:'Cancelled',   color:'#dc2626', bg:'#fee2e2'  },
 };
 
 const PRIORITY_COLOR = {
@@ -155,7 +155,7 @@ export default function CheckIn() {
           <p style={s.sub}>{todayLabel}</p>
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
-          <label style={{ color:'#6b7280', fontSize:12, display:'flex', alignItems:'center', gap:6, cursor:'pointer' }}>
+          <label style={{ color:'#64748b', fontSize:12, display:'flex', alignItems:'center', gap:6, cursor:'pointer' }}>
             <input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.target.checked)} />
             Auto-refresh (30s)
           </label>
@@ -174,12 +174,12 @@ export default function CheckIn() {
             <div style={s.cardTitle}>Search Appointment</div>
 
             {/* Mode toggle */}
-            <div style={{ display:'flex', background:'#111827', borderRadius:8, padding:3, marginBottom:14 }}>
+            <div style={{ display:'flex', background:'#f1f5f9', borderRadius:8, padding:3, marginBottom:14 }}>
               {[{ k:'appt', label:'Appointment No.' }, { k:'mrn', label:'Patient MRN' }].map(m => (
                 <button key={m.k} onClick={() => { setSearchMode(m.k); resetSearch(); }} style={{
                   flex:1, padding:'7px 0', borderRadius:6, border:'none', cursor:'pointer', fontSize:13, fontWeight:600,
-                  background: searchMode===m.k ? '#3b82f6' : 'transparent',
-                  color:      searchMode===m.k ? '#fff'    : '#6b7280',
+                  background: searchMode===m.k ? '#1d4ed8' : 'transparent',
+                  color:      searchMode===m.k ? '#fff'    : '#64748b',
                 }}>{m.label}</button>
               ))}
             </div>
@@ -196,7 +196,7 @@ export default function CheckIn() {
             </div>
 
             {searchError && (
-              <div style={{ color:'#f87171', fontSize:12, marginBottom:12, padding:'8px 12px', background:'rgba(239,68,68,.1)', borderRadius:6 }}>
+              <div style={{ color:'#dc2626', fontSize:12, marginBottom:12, padding:'8px 12px', background:'#fee2e2', borderRadius:6 }}>
                 {searchError}
               </div>
             )}
@@ -204,17 +204,17 @@ export default function CheckIn() {
             {/* ── VERIFY STEP ── */}
             {workflowStep === 'verify' && searchResult && (
               <div>
-                <div style={{ borderTop:'1px solid #374151', margin:'14px 0' }} />
+                <div style={{ borderTop:'1px solid #e2e8f0', margin:'14px 0' }} />
                 <div style={s.cardTitle}>Verify Patient</div>
 
                 {/* Patient card */}
-                <div style={{ background:'#111827', borderRadius:10, padding:16, marginBottom:14, border:'1px solid #374151' }}>
+                <div style={{ background:'#f8fafc', borderRadius:10, padding:16, marginBottom:14, border:'1px solid #e2e8f0' }}>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:10 }}>
                     <div>
-                      <div style={{ color:'#f9fafb', fontWeight:700, fontSize:15 }}>
+                      <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>
                         {searchResult.patient?.title} {searchResult.patient?.firstName} {searchResult.patient?.lastName}
                       </div>
-                      <div style={{ color:'#60a5fa', fontFamily:'monospace', fontSize:12, marginTop:2 }}>
+                      <div style={{ color:'#1d4ed8', fontFamily:'monospace', fontSize:12, marginTop:2 }}>
                         {searchResult.patient?.mrn}
                       </div>
                     </div>
@@ -241,7 +241,7 @@ export default function CheckIn() {
                   <div style={{ display:'flex', gap:8 }}>
                     {canEdit && (
                       <>
-                        <button style={{ ...s.btnPrimary, flex:1, background:'#10b981', fontSize:15, padding:'12px' }}
+                        <button style={{ ...s.btnPrimary, flex:1, background:'#16a34a', fontSize:15, padding:'12px' }}
                           onClick={doCheckIn}>
                           ✓ Mark Checked-In
                         </button>
@@ -253,7 +253,7 @@ export default function CheckIn() {
                     )}
                   </div>
                 ) : (
-                  <div style={{ background: searchResult.status==='CHECKED_IN'?'rgba(16,185,129,.1)':'rgba(107,114,128,.1)', borderRadius:8, padding:'10px 14px', textAlign:'center' }}>
+                  <div style={{ background: searchResult.status==='CHECKED_IN'?'#dcfce7':'#f1f5f9', borderRadius:8, padding:'10px 14px', textAlign:'center' }}>
                     <span style={{ color: STATUS_CFG[searchResult.status]?.color, fontWeight:600, fontSize:13 }}>
                       {STATUS_CFG[searchResult.status]?.label} — {searchResult.status==='CHECKED_IN'?`Token #${searchResult.tokenNumber}`:searchResult.status}
                     </span>
@@ -269,18 +269,18 @@ export default function CheckIn() {
 
           {/* ── DONE / CONFIRMATION ── */}
           {workflowStep === 'done' && checkedInAppt && (
-            <div style={{ ...s.card, border:'1px solid #10b981', marginTop:14 }}>
+            <div style={{ ...s.card, border:'1px solid #16a34a', marginTop:14 }}>
               <div style={{ textAlign:'center', padding:'8px 0 16px' }}>
                 <div style={{ fontSize:40, marginBottom:8 }}>✅</div>
-                <div style={{ color:'#10b981', fontWeight:700, fontSize:16, marginBottom:4 }}>
+                <div style={{ color:'#16a34a', fontWeight:700, fontSize:16, marginBottom:4 }}>
                   Patient Checked In!
                 </div>
-                <div style={{ color:'#6b7280', fontSize:13, marginBottom:16 }}>
+                <div style={{ color:'#64748b', fontSize:13, marginBottom:16 }}>
                   {checkedInAppt.patient?.firstName} {checkedInAppt.patient?.lastName}
                 </div>
-                <div style={{ background:'#064e3b', borderRadius:10, padding:'14px 20px', marginBottom:16 }}>
-                  <div style={{ color:'#6ee7b7', fontSize:11, marginBottom:4 }}>TOKEN NUMBER</div>
-                  <div style={{ color:'#fff', fontSize:36, fontWeight:900, fontFamily:'monospace' }}>
+                <div style={{ background:'#dcfce7', border:'1px solid #16a34a', borderRadius:10, padding:'14px 20px', marginBottom:16 }}>
+                  <div style={{ color:'#16a34a', fontSize:11, marginBottom:4, fontWeight:600 }}>TOKEN NUMBER</div>
+                  <div style={{ color:'#15803d', fontSize:36, fontWeight:900, fontFamily:'monospace' }}>
                     #{checkedInAppt.tokenNumber}
                   </div>
                 </div>
@@ -303,15 +303,15 @@ export default function CheckIn() {
           {/* Unified filter bar */}
           <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
             <input placeholder="Search patient, MRN, appointment…" value={queueSearch} onChange={e => setQueueSearch(e.target.value)}
-              style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
-                       color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+              style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                       color:'#0f172a', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
             <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); load(e.target.value, toDate); }}
-              style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
-            <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+              style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
+            <span style={{ color:'#64748b', fontSize:12 }}>to</span>
             <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); load(fromDate, e.target.value); }}
-              style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+              style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 10px', color:'#0f172a', fontSize:13, colorScheme:'light', outline:'none' }} />
             <select value={queueFilter} onChange={e => setQueueFilter(e.target.value)}
-              style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+              style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#0f172a', fontSize:13, outline:'none' }}>
               <option value="ALL">All Statuses</option>
               <option value="BOOKED">Waiting/Booked</option>
               <option value="CHECKED_IN">Checked In</option>
@@ -321,7 +321,7 @@ export default function CheckIn() {
             </select>
             {(queueSearch || fromDate || toDate || queueFilter !== 'ALL') && (
               <button onClick={() => { setQueueSearch(''); setFromDate(''); setToDate(''); setQueueFilter('ALL'); load('',''); }}
-                style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px', color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+                style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', color:'#64748b', fontSize:12, cursor:'pointer' }}>
                 Clear ✕
               </button>
             )}
@@ -339,7 +339,7 @@ export default function CheckIn() {
             </div>
 
             {sorted.length === 0 ? (
-              <div style={{ textAlign:'center', padding:40, color:'#4b5563' }}>
+              <div style={{ textAlign:'center', padding:40, color:'#94a3b8' }}>
                 {queueFilter === 'ALL' ? 'No appointments found' : `No ${STATUS_CFG[queueFilter]?.label} patients`}
               </div>
             ) : (
@@ -350,17 +350,17 @@ export default function CheckIn() {
                   const isActive  = a.status === 'CHECKED_IN';
                   return (
                     <div key={a.id} style={{
-                      background: isActive ? 'rgba(16,185,129,.06)' : isWaiting ? 'rgba(59,130,246,.04)' : '#111827',
-                      border: `1px solid ${isActive ? '#10b98133' : isWaiting ? '#3b82f633' : '#374151'}`,
+                      background: isActive ? '#f0fdf4' : isWaiting ? '#eff6ff' : '#ffffff',
+                      border: `1px solid ${isActive ? '#bbf7d0' : isWaiting ? '#bfdbfe' : '#e2e8f0'}`,
                       borderRadius:10, padding:'14px 16px',
                       display:'flex', alignItems:'center', gap:14,
                     }}>
                       {/* Token */}
                       <div style={{
                         width:44, height:44, borderRadius:10, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center',
-                        background: a.tokenNumber ? sc.bg : '#1f2937',
-                        border: `2px solid ${a.tokenNumber ? sc.color : '#374151'}`,
-                        fontWeight:900, fontSize:16, color: a.tokenNumber ? sc.color : '#4b5563',
+                        background: a.tokenNumber ? sc.bg : '#f1f5f9',
+                        border: `2px solid ${a.tokenNumber ? sc.color : '#e2e8f0'}`,
+                        fontWeight:900, fontSize:16, color: a.tokenNumber ? sc.color : '#94a3b8',
                         fontFamily:'monospace',
                       }}>
                         {a.tokenNumber ? `#${a.tokenNumber}` : String(idx+1).padStart(2,'0')}
@@ -369,7 +369,7 @@ export default function CheckIn() {
                       {/* Patient info */}
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:2 }}>
-                          <span style={{ color:'#f9fafb', fontWeight:700, fontSize:14 }}>
+                          <span style={{ color:'#0f172a', fontWeight:700, fontSize:14 }}>
                             {a.patient?.firstName} {a.patient?.lastName}
                           </span>
                           {a.priority !== 'NORMAL' && (
@@ -378,18 +378,18 @@ export default function CheckIn() {
                             </span>
                           )}
                         </div>
-                        <div style={{ color:'#6b7280', fontSize:11 }}>
-                          <span style={{ fontFamily:'monospace', color:'#60a5fa' }}>{a.patient?.mrn}</span>
+                        <div style={{ color:'#64748b', fontSize:11 }}>
+                          <span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</span>
                           {' · '}Dr. {a.doctor?.firstName} {a.doctor?.lastName}
                           {' · '}{a.appointmentTime}
                         </div>
                         {a.reasonForVisit && (
-                          <div style={{ color:'#4b5563', fontSize:11, marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                          <div style={{ color:'#94a3b8', fontSize:11, marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                             {a.reasonForVisit}
                           </div>
                         )}
                         {a.arrivalTime && (
-                          <div style={{ color:'#10b981', fontSize:11, marginTop:2 }}>
+                          <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>
                             Arrived: {a.arrivalTime}
                           </div>
                         )}
@@ -432,16 +432,16 @@ function InfoRow({ icon, value, color }) {
   return (
     <div style={{ display:'flex', gap:8, alignItems:'flex-start', marginBottom:6 }}>
       <span style={{ fontSize:13 }}>{icon}</span>
-      <span style={{ color: color || '#9ca3af', fontSize:12 }}>{value}</span>
+      <span style={{ color: color || '#64748b', fontSize:12 }}>{value}</span>
     </div>
   );
 }
 
 function DetailBox({ label, value, mono }) {
   return (
-    <div style={{ background:'#1f2937', borderRadius:6, padding:'8px 12px' }}>
-      <div style={{ color:'#6b7280', fontSize:10, fontWeight:600, textTransform:'uppercase', letterSpacing:.5, marginBottom:3 }}>{label}</div>
-      <div style={{ color:'#f9fafb', fontSize:13, fontWeight:600, fontFamily: mono?'monospace':'inherit' }}>{value || '—'}</div>
+    <div style={{ background:'#f8fafc', borderRadius:6, padding:'8px 12px', border:'1px solid #e2e8f0' }}>
+      <div style={{ color:'#64748b', fontSize:10, fontWeight:600, textTransform:'uppercase', letterSpacing:.5, marginBottom:3 }}>{label}</div>
+      <div style={{ color:'#0f172a', fontSize:13, fontWeight:600, fontFamily: mono?'monospace':'inherit' }}>{value || '—'}</div>
     </div>
   );
 }
@@ -458,13 +458,13 @@ function QueueBtn({ children, color, onClick }) {
 const s = {
   page: { padding:24 },
   header: { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20 },
-  title: { color:'#f9fafb', fontSize:22, fontWeight:700, margin:'0 0 4px' },
-  sub: { color:'#6b7280', fontSize:13, margin:0 },
-  btnPrimary: { background:'#3b82f6', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },
-  btnSec: { background:'transparent', color:'#9ca3af', border:'1px solid #374151', borderRadius:8, padding:'9px 16px', fontSize:13, cursor:'pointer' },
-  btnDanger: { background:'rgba(239,68,68,.1)', color:'#f87171', border:'1px solid #f8717144', borderRadius:8, fontSize:13, fontWeight:600, cursor:'pointer' },
-  btnRefresh: { background:'transparent', color:'#9ca3af', border:'1px solid #374151', borderRadius:8, padding:'9px 16px', fontSize:13, cursor:'pointer' },
-  card: { background:'#1f2937', borderRadius:12, padding:20, border:'1px solid #374151' },
-  cardTitle: { color:'#60a5fa', fontSize:12, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:14 },
-  input: { background:'#374151', border:'1px solid #4b5563', borderRadius:6, padding:'9px 12px', color:'#f9fafb', fontSize:14, outline:'none', boxSizing:'border-box' },
+  title: { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
+  sub: { color:'#64748b', fontSize:13, margin:0 },
+  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },
+  btnSec: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 16px', fontSize:13, cursor:'pointer' },
+  btnDanger: { background:'#fee2e2', color:'#dc2626', border:'1px solid #fca5a5', borderRadius:8, fontSize:13, fontWeight:600, cursor:'pointer' },
+  btnRefresh: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 16px', fontSize:13, cursor:'pointer' },
+  card: { background:'#ffffff', borderRadius:12, padding:20, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
+  cardTitle: { color:'#0f172a', fontSize:14, fontWeight:600, marginBottom:14 },
+  input: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
 };
