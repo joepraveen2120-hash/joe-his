@@ -315,12 +315,22 @@ export default function Radiology() {
     if (filterStatus !== 'ALL' && o.status !== filterStatus) return false;
     if (filterModality !== 'ALL' && o.modality !== filterModality) return false;
     if (search) {
-      const q = search.toLowerCase();
-      const name = `${o.patient?.firstName || ''} ${o.patient?.lastName || ''}`.toLowerCase();
-      const mrn  = (o.patient?.mrn || '').toLowerCase();
-      const proc = (o.procedure || '').toLowerCase();
-      const num  = (o.orderNumber || '').toLowerCase();
-      if (!name.includes(q) && !mrn.includes(q) && !proc.includes(q) && !num.includes(q)) return false;
+      const q        = search.toLowerCase();
+      const name     = `${o.patient?.firstName || ''} ${o.patient?.lastName || ''}`.toLowerCase();
+      const mrn      = (o.patient?.mrn || '').toLowerCase();
+      const proc     = (o.procedure || '').toLowerCase();
+      const num      = (o.orderNumber || '').toLowerCase();
+      const modality = (o.modality || '').toLowerCase();
+      const priority = (o.priority || '').toLowerCase();
+      const status   = (o.status || '').toLowerCase();
+      const refDoc   = `${o.referringDoctor?.firstName || ''} ${o.referringDoctor?.lastName || ''}`.toLowerCase();
+      const radiologist = `${o.radiologist?.firstName || ''} ${o.radiologist?.lastName || ''}`.toLowerCase();
+      const technician  = (o.technician || '').toLowerCase();
+      const room        = (o.room || '').toLowerCase();
+      if (!name.includes(q) && !mrn.includes(q) && !proc.includes(q) && !num.includes(q) &&
+          !modality.includes(q) && !priority.includes(q) && !status.includes(q) &&
+          !refDoc.includes(q) && !radiologist.includes(q) && !technician.includes(q) &&
+          !room.includes(q)) return false;
     }
     return true;
   });

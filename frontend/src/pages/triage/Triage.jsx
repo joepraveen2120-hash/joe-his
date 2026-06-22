@@ -205,7 +205,13 @@ export default function Triage() {
       a.patient?.lastName?.toLowerCase().includes(q)  ||
       a.patient?.mrn?.toLowerCase().includes(q)        ||
       a.appointmentNumber?.toLowerCase().includes(q)   ||
-      a.tokenNumber?.toLowerCase().includes(q);
+      String(a.tokenNumber || '').toLowerCase().includes(q) ||
+      `${a.doctor?.firstName || ''} ${a.doctor?.lastName || ''}`.toLowerCase().includes(q) ||
+      (a.department?.name || '').toLowerCase().includes(q) ||
+      (a.status || '').toLowerCase().includes(q) ||
+      (a.visitType || '').toLowerCase().includes(q) ||
+      (a.patient?.phone || '').toLowerCase().includes(q) ||
+      (a.appointmentDate || '').toLowerCase().includes(q);
     return matchStatus && matchSearch;
   });
 

@@ -320,11 +320,22 @@ export default function Lab() {
     if (filterStatus !== 'ALL' && o.status !== filterStatus) return false;
     if (search) {
       const q = search.toLowerCase();
-      const name = `${o.patient?.firstName || ''} ${o.patient?.lastName || ''}`.toLowerCase();
-      const mrn  = (o.patient?.mrn || '').toLowerCase();
-      const test = (o.testName || '').toLowerCase();
-      const num  = (o.orderNumber || '').toLowerCase();
-      if (!name.includes(q) && !mrn.includes(q) && !test.includes(q) && !num.includes(q)) return false;
+      const name       = `${o.patient?.firstName || ''} ${o.patient?.lastName || ''}`.toLowerCase();
+      const mrn        = (o.patient?.mrn || '').toLowerCase();
+      const test       = (o.testName || '').toLowerCase();
+      const num        = (o.orderNumber || '').toLowerCase();
+      const category   = (o.testCategory || '').toLowerCase();
+      const priority   = (o.priority || '').toLowerCase();
+      const status     = (o.status || '').toLowerCase();
+      const doctor     = `${o.doctor?.firstName || ''} ${o.doctor?.lastName || ''}`.toLowerCase();
+      const collectedBy   = (o.collectedBy || '').toLowerCase();
+      const technician    = (o.technician || '').toLowerCase();
+      const barcode       = (o.barcode || '').toLowerCase();
+      const specimenNumber = (o.specimenNumber || '').toLowerCase();
+      if (!name.includes(q) && !mrn.includes(q) && !test.includes(q) && !num.includes(q) &&
+          !category.includes(q) && !priority.includes(q) && !status.includes(q) &&
+          !doctor.includes(q) && !collectedBy.includes(q) && !technician.includes(q) &&
+          !barcode.includes(q) && !specimenNumber.includes(q)) return false;
     }
     return true;
   });

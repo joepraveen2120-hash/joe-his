@@ -156,10 +156,21 @@ export default function Patients() {
     return `${years} yr${years !== 1 ? 's' : ''}`;
   }
 
-  const listFiltered = patients.filter(p =>
-    !listSearch || `${p.mrn} ${p.firstName} ${p.lastName} ${p.phone} ${p.email}`.toLowerCase()
-      .includes(listSearch.toLowerCase())
-  );
+  const listFiltered = patients.filter(p => {
+    if (!listSearch) return true;
+    const q = listSearch.toLowerCase();
+    return (
+      (p.mrn || '').toLowerCase().includes(q) ||
+      `${p.firstName || ''} ${p.lastName || ''}`.toLowerCase().includes(q) ||
+      (p.phone || '').toLowerCase().includes(q) ||
+      (p.email || '').toLowerCase().includes(q) ||
+      (p.gender || '').toLowerCase().includes(q) ||
+      (p.bloodGroup || '').toLowerCase().includes(q) ||
+      (p.dateOfBirth || '').toLowerCase().includes(q) ||
+      (p.city || '').toLowerCase().includes(q) ||
+      (p.addressLine1 || '').toLowerCase().includes(q)
+    );
+  });
 
   // ════════════════════════════════════════════════════════════
   // VIEW: PATIENT DETAIL
