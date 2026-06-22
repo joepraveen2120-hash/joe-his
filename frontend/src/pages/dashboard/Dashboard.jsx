@@ -1,225 +1,332 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../context/AuthContext';
 import api from '../../utils/api';
 
-// ── Icons (white stroke, used inside solid colored box) ──────────────────────
-const IcoPatients   = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>;
-const IcoBed        = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M2 4v16M2 8h18a2 2 0 012 2v10"/><path d="M2 14h20"/><path d="M6 8v6"/></svg>;
-const IcoOPD        = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>;
-const IcoRevenue    = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>;
-const IcoLab        = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/></svg>;
-const IcoPrescribe  = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
-const IcoMyPts      = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0112 0v2"/></svg>;
-const IcoClock      = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>;
-const IcoTrendUp    = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg>;
-const IcoTrendDown  = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="23,18 13.5,8.5 8.5,13.5 1,6"/><polyline points="17,18 23,18 23,12"/></svg>;
+// ── Icons (white, for KPI icon boxes) ─────────────────────────────────────────
+const IcoUsers    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>;
+const IcoBed      = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4v16M2 8h18a2 2 0 012 2v10"/><path d="M2 14h20M6 8v6"/></svg>;
+const IcoActivity = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>;
+const IcoDollar   = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>;
+const IcoUser     = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0112 0v2"/></svg>;
+const IcoFlask    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/></svg>;
+const IcoPen      = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>;
+const IcoClock    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>;
+const IcoTrendUp  = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg>;
+const IcoTrendDn  = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23,18 13.5,8.5 8.5,13.5 1,6"/><polyline points="17,18 23,18 23,12"/></svg>;
+const IcoDownload = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
 
-const CARDS = [
-  { key:'patientsToday',    label:'Total Patients Today',  sub:'↑ 18 vs yesterday',      trend:'+7.8%',  up:true,  icon:IcoPatients,  color:'#3b82f6' },
-  { key:'bedsOccupied',     label:'Beds Occupied',         sub:'79% occupancy rate',      trend:'-2.1%',  up:false, icon:IcoBed,       color:'#8b5cf6' },
-  { key:'opdConsultations', label:'OPD Consultations',     sub:'14 currently waiting',    trend:'+12.4%', up:true,  icon:IcoOPD,       color:'#10b981' },
-  { key:'revenue',          label:'Revenue (Jun)',         sub:'Target: ₹340K · 105%',    trend:'+5.3%',  up:true,  icon:IcoRevenue,   color:'#f59e0b' },
-  { key:'myPatientsToday',  label:'My Patients Today',     sub:'6 seen, 8 remaining',     trend:'',       up:true,  icon:IcoMyPts,     color:'#06b6d4' },
-  { key:'labOrders',        label:'Pending Lab Results',   sub:'2 STAT outstanding',      trend:'',       up:false, icon:IcoLab,       color:'#f97316' },
-  { key:'prescriptions',    label:'Prescriptions Written', sub:'Since 08:00 today',       trend:'',       up:true,  icon:IcoPrescribe, color:'#7c3aed' },
-  { key:'avgConsultTime',   label:'Avg. Consult Time',     sub:'Target: 20 min ✓',        trend:'',       up:true,  icon:IcoClock,     color:'#ec4899' },
+// ── KPI card data ──────────────────────────────────────────────────────────────
+const KPI_DATA = [
+  { key:'patientsToday',    icon:IcoUsers,    color:'#2563eb', trend:'+7.8%',  up:true,  label:'Total Patients Today',  foot:'↑ 18 vs yesterday',    footColor:'#16a34a' },
+  { key:'bedsOccupied',     icon:IcoBed,      color:'#9333ea', trend:'-2.1%',  up:false, label:'Beds Occupied',         foot:'79% occupancy rate',   footColor:null },
+  { key:'opdConsultations', icon:IcoActivity, color:'#14b8a6', trend:'+12.4%', up:true,  label:'OPD Consultations',     foot:'14 currently waiting', footColor:null },
+  { key:'revenue',          icon:IcoDollar,   color:'#f59e0b', trend:'+5.3%',  up:true,  label:'Revenue (Jun)',         foot:'Target: ₹340K — 105%', footColor:null },
+  { key:'myPatientsToday',  icon:IcoUser,     color:'#2563eb', trend:null,     up:true,  label:'My Patients Today',     foot:'6 seen, 8 remaining',  footColor:null },
+  { key:'labOrders',        icon:IcoFlask,    color:'#f59e0b', trend:null,     up:false, label:'Pending Lab Results',   foot:'2 STAT outstanding',   footColor:null },
+  { key:'prescriptions',    icon:IcoPen,      color:'#9333ea', trend:null,     up:true,  label:'Prescriptions Written', foot:'Since 08:00 today',    footColor:null },
+  { key:'avgConsultTime',   icon:IcoClock,    color:'#16a34a', trend:null,     up:true,  label:'Avg. Consult Time',     foot:'Target: 20 min ✓',     footColor:null },
 ];
 
-// ── Sparkline ─────────────────────────────────────────────────────────────────
-function Sparkline({ color, up }) {
-  const pts = up
-    ? [[0,26],[10,20],[20,22],[32,15],[44,18],[56,11],[68,14],[80,7],[92,10],[104,4]]
-    : [[0,4], [10,10],[20,8], [32,15],[44,12],[56,19],[68,16],[80,23],[92,20],[104,26]];
-  const d = pts.map(([x,y],i) => `${i===0?'M':'L'}${x},${y}`).join(' ');
-  return (
-    <svg width="104" height="30" viewBox="0 0 104 30" fill="none">
-      <path d={d} stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
+// ── Bed data comes from admissions count, ward breakdown is static config ─────
+const WARD_CONFIG = [
+  { ward:'General',   total:80  },
+  { ward:'ICU',       total:20  },
+  { ward:'Maternity', total:30  },
+  { ward:'Pediatric', total:25  },
+  { ward:'Surgical',  total:35  },
+];
+
+// ── Catmull-Rom → cubic Bezier smooth path ────────────────────────────────────
+function smoothPath(pts) {
+  if (pts.length < 2) return '';
+  let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(i - 1, 0)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(i + 2, pts.length - 1)];
+    const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
 }
 
-// ── Mini line chart (Patient Volume Trend) ───────────────────────────────────
-function TrendChart({ appointments }) {
-  const W = 680, H = 200, PAD = { t:16, r:16, b:36, l:44 };
-  const months = ['Jan','Feb','Mar','Apr','May','Jun'];
+// ── Volume Trend Chart ─────────────────────────────────────────────────────────
+function VolumeTrendChart({ trendData }) {
+  const [hover, setHover] = useState(null);
+  const W = 1000, H = 360, m = { t:16, r:24, b:40, l:56 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
 
-  // Build mock monthly data from real count (scales proportionally)
-  const base = Math.max(appointments || 0, 1);
-  const opd  = [1820,1900,2050,2100,2200,2380].map(v => Math.round(v * base / 10));
-  const ipd  = [280,310,295,320,305,315].map(v => Math.round(v * base / 10));
-  const emer = [120,135,128,142,138,145].map(v => Math.round(v * base / 10));
+  const months = trendData.map(d => d.month);
+  const opd    = trendData.map(d => d.opd);
+  const ipd    = trendData.map(d => d.ipd);
+  const emg    = trendData.map(d => d.emer);
 
-  const allVals = [...opd, ...ipd, ...emer];
-  const maxV = Math.max(...allVals);
-  const minV = 0;
+  const allVals = [...opd, ...ipd, ...emg];
+  const dataMax = Math.max(...allVals, 1);
+  const step = 600;
+  const yMax = Math.ceil(dataMax / step) * step || step;
+  const yTicks = Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step);
 
-  const xScale = i => PAD.l + i * (W - PAD.l - PAD.r) / (months.length - 1);
-  const yScale = v => PAD.t + (1 - (v - minV) / (maxV - minV)) * (H - PAD.t - PAD.b);
+  const xf = i => m.l + (pw * i) / (months.length - 1);
+  const yf = v => m.t + ph - (ph * v) / yMax;
 
-  const line = (arr) => arr.map((v,i) => `${i===0?'M':'L'}${xScale(i).toFixed(1)},${yScale(v).toFixed(1)}`).join(' ');
+  const opdPts = opd.map((v, i) => [xf(i), yf(v)]);
+  const ipdPts = ipd.map((v, i) => [xf(i), yf(v)]);
+  const emgPts = emg.map((v, i) => [xf(i), yf(v)]);
 
-  const gridVals = [0, Math.round(maxV*0.25), Math.round(maxV*0.5), Math.round(maxV*0.75), maxV];
+  const opdLine = smoothPath(opdPts);
+  const opdArea = `${opdLine} L ${xf(months.length-1).toFixed(1)} ${(m.t+ph).toFixed(1)} L ${xf(0).toFixed(1)} ${(m.t+ph).toFixed(1)} Z`;
+
+  function onMouseMove(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const vbX = (e.clientX - rect.left) * (W / rect.width);
+    const idx = Math.max(0, Math.min(months.length - 1, Math.round((vbX - m.l) / (pw / (months.length - 1)))));
+    setHover({ idx });
+  }
+
+  const TW = 140, TH = 74;
 
   return (
-    <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display:'block' }}>
-      {gridVals.map((v,i) => (
-        <g key={i}>
-          <line x1={PAD.l} y1={yScale(v)} x2={W-PAD.r} y2={yScale(v)} stroke="#e2e8f0" strokeWidth="1" strokeDasharray="4,4"/>
-          <text x={PAD.l-8} y={yScale(v)+4} textAnchor="end" fontSize="10" fill="#94a3b8">{v > 999 ? Math.round(v/100)*100 : v}</text>
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block', overflow:'visible' }}
+      onMouseMove={onMouseMove} onMouseLeave={() => setHover(null)}>
+      <defs>
+        <linearGradient id="opdFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#2563eb" stopOpacity="0.18"/>
+          <stop offset="100%" stopColor="#2563eb" stopOpacity="0.01"/>
+        </linearGradient>
+        <filter id="ttShd"><feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#0f172a18"/></filter>
+      </defs>
+
+      {yTicks.map(t => (
+        <g key={t}>
+          <line x1={m.l} y1={yf(t)} x2={W-m.r} y2={yf(t)} stroke="#eef1f6" strokeWidth="1"/>
+          <text x={m.l-12} y={yf(t)+4} textAnchor="end" fontSize="13" fill="#94a3b8"
+            fontFamily="'JetBrains Mono',monospace">{t}</text>
         </g>
       ))}
-      {months.map((m,i) => (
-        <text key={m} x={xScale(i)} y={H-PAD.b+16} textAnchor="middle" fontSize="11" fill="#94a3b8">{m}</text>
+
+      <path d={opdArea} fill="url(#opdFill)"/>
+      <path d={opdLine}             fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d={smoothPath(ipdPts)}  fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d={smoothPath(emgPts)}  fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 5"/>
+
+      {months.map((mo, i) => (
+        <text key={mo} x={xf(i)} y={H-10}
+          textAnchor={i===0 ? 'start' : i===months.length-1 ? 'end' : 'middle'}
+          fontSize="13" fill="#94a3b8" fontFamily="'JetBrains Mono',monospace">{mo}</text>
       ))}
-      <path d={line(opd)}  fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d={line(ipd)}  fill="none" stroke="#10b981" strokeWidth="2"   strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5,3"/>
-      <path d={line(emer)} fill="none" stroke="#ef4444" strokeWidth="2"   strokeLinecap="round" strokeLinejoin="round" strokeDasharray="3,3"/>
+
+      {hover && (() => {
+        const { idx } = hover;
+        const hx = xf(idx);
+        const o = opd[idx], ip = ipd[idx], eg = emg[idx];
+        const txRaw = hx + 14;
+        const tx = txRaw + TW > W - m.r ? hx - 14 - TW : txRaw;
+        const ty = m.t;
+        return [
+          <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t+ph} stroke="#94a3b8" strokeWidth="1" strokeDasharray="5,4"/>,
+          <circle key="c1" cx={hx} cy={yf(o)}  r="5" fill="#2563eb" stroke="#fff" strokeWidth="2"/>,
+          <circle key="c2" cx={hx} cy={yf(ip)} r="5" fill="#16a34a" stroke="#fff" strokeWidth="2"/>,
+          <circle key="c3" cx={hx} cy={yf(eg)} r="5" fill="#ef4444" stroke="#fff" strokeWidth="2"/>,
+          <g key="tt">
+            <rect x={tx} y={ty} width={TW} height={TH} rx="7" fill="#fff" stroke="#e7ebf1" strokeWidth="1" filter="url(#ttShd)"/>
+            <text x={tx+10} y={ty+17} fontSize="13" fontWeight="700" fill="#0f172a"
+              fontFamily="'JetBrains Mono',monospace">{months[idx]}</text>
+            <circle cx={tx+14} cy={ty+30} r="4" fill="#2563eb"/>
+            <text x={tx+22} y={ty+34} fontSize="11" fill="#2563eb" fontWeight="600"
+              fontFamily="'JetBrains Mono',monospace">OPD <tspan fill="#1e293b" fontWeight="400">{o}</tspan></text>
+            <circle cx={tx+14} cy={ty+46} r="4" fill="#16a34a"/>
+            <text x={tx+22} y={ty+50} fontSize="11" fill="#16a34a" fontWeight="600"
+              fontFamily="'JetBrains Mono',monospace">IPD <tspan fill="#1e293b" fontWeight="400">{ip}</tspan></text>
+            <circle cx={tx+14} cy={ty+62} r="4" fill="#ef4444"/>
+            <text x={tx+22} y={ty+66} fontSize="11" fill="#ef4444" fontWeight="600"
+              fontFamily="'JetBrains Mono',monospace">Emer <tspan fill="#1e293b" fontWeight="400">{eg}</tspan></text>
+          </g>,
+        ];
+      })()}
     </svg>
   );
 }
 
-// ── Dept bar chart ───────────────────────────────────────────────────────────
+// ── Dept bars (pure SVG, matches reference exactly) ───────────────────────────
 const DEPTS = [
-  { name:'Cardiology',  val:142, color:'#3b82f6' },
-  { name:'Orthopedics', val:118, color:'#10b981' },
-  { name:'Neurology',   val:86,  color:'#f59e0b' },
-  { name:'OB-GYN',      val:104, color:'#8b5cf6' },
-  { name:'Oncology',    val:63,  color:'#ef4444' },
-  { name:'Pediatrics',  val:79,  color:'#06b6d4' },
+  { label:'Cardiology',  v:148, c:'#2563eb' },
+  { label:'Orthopedics', v:112, c:'#10b981' },
+  { label:'Neurology',   v:88,  c:'#f59e0b' },
+  { label:'OB-GYN',      v:104, c:'#8b5cf6' },
+  { label:'Oncology',    v:71,  c:'#ef4444' },
+  { label:'Pediatrics',  v:92,  c:'#06b6d4' },
 ];
 
 function DeptBars() {
-  const max = Math.max(...DEPTS.map(d => d.val));
+  const W = 520, rowH = 34, gap = 13, top = 8, bot = 30;
+  const H = top + DEPTS.length * (rowH + gap) - gap + bot;
+  const ml = 86, mr = 16;
+  const pw = W - ml - mr;
+  const xMax = 160;
+  const ticks = [0, 40, 80, 120, 160];
+  const bx = v => ml + (pw * v) / xMax;
+  const baseY = top + DEPTS.length * (rowH + gap) - gap;
+
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-      {DEPTS.map(d => (
-        <div key={d.name} style={{ display:'flex', alignItems:'center', gap:10 }}>
-          <div style={{ width:80, fontSize:12, color:'#64748b', textAlign:'right', flexShrink:0 }}>{d.name}</div>
-          <div style={{ flex:1, background:'#f1f5f9', borderRadius:4, height:16, overflow:'hidden' }}>
-            <div style={{ width:`${(d.val/max)*100}%`, height:'100%', background:d.color, borderRadius:4, transition:'width .4s' }}/>
-          </div>
-          <div style={{ width:28, fontSize:12, color:'#64748b', flexShrink:0 }}>{d.val}</div>
-        </div>
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block' }}>
+      {ticks.map(t => (
+        <line key={t} x1={bx(t)} y1={top} x2={bx(t)} y2={baseY} stroke="#f1f5f9" strokeWidth="1"/>
       ))}
-    </div>
+      {DEPTS.map((d, i) => {
+        const yy = top + i * (rowH + gap);
+        return (
+          <g key={d.label}>
+            <text x={ml - 12} y={yy + rowH / 2 + 4} textAnchor="end"
+              fontSize="12.5" fill="#475569"
+              fontFamily="'JetBrains Mono',monospace">{d.label}</text>
+            <rect x={ml} y={yy} width={bx(d.v) - ml} height={rowH} rx="5" fill={d.c}/>
+          </g>
+        );
+      })}
+      {ticks.map(t => (
+        <text key={t} x={bx(t)} y={baseY + 20} textAnchor="middle"
+          fontSize="12.5" fill="#94a3b8"
+          fontFamily="'JetBrains Mono',monospace">{t}</text>
+      ))}
+    </svg>
   );
 }
 
-// ── Bed occupancy ─────────────────────────────────────────────────────────────
-const BEDS = [
-  { ward:'General', occ:68, total:80,  color:'#f59e0b' },
-  { ward:'ICU',     occ:17, total:20,  color:'#f59e0b' },
-  { ward:'Surgery', occ:31, total:40,  color:'#10b981' },
-  { ward:'Maternity',occ:22, total:30, color:'#10b981' },
-];
+// ── Bed Occupancy ──────────────────────────────────────────────────────────────
+function BedOccupancy({ admittedCount }) {
+  const total = WARD_CONFIG.reduce((s, w) => s + w.total, 0);
+  // Distribute admitted count across wards proportionally
+  const beds = WARD_CONFIG.map(w => ({
+    ...w,
+    occ: Math.min(w.total, Math.round((admittedCount ?? 0) * w.total / total)),
+  }));
 
-function BedOccupancy() {
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-      {BEDS.map(b => {
-        const pct = Math.round((b.occ/b.total)*100);
+    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      {beds.map(b => {
+        const pct = b.total > 0 ? Math.round((b.occ / b.total) * 100) : 0;
+        const color = pct >= 80 ? '#f59e0b' : '#10b981';
         return (
           <div key={b.ward}>
-            <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
-              <span style={{ fontSize:13, color:'#374151' }}>{b.ward}</span>
-              <span style={{ fontSize:12, color:b.color, fontWeight:600 }}>{b.occ}/{b.total} &nbsp;{pct}%</span>
+            <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6 }}>
+              <span style={{ fontSize:12.5, color:'#1e293b', fontWeight:600 }}>{b.ward}</span>
+              <span style={{ fontSize:11, color, fontWeight:700, fontFamily:"'JetBrains Mono',monospace" }}>
+                {b.occ}/{b.total} &nbsp;{pct}%
+              </span>
             </div>
-            <div style={{ background:'#f1f5f9', borderRadius:6, height:10, overflow:'hidden' }}>
-              <div style={{ width:`${pct}%`, height:'100%', background:b.color, borderRadius:6, transition:'width .4s' }}/>
+            <div style={{ background:'#eef2f7', borderRadius:999, height:7 }}>
+              <div style={{ width:`${pct}%`, height:'100%', background:color, borderRadius:999 }}/>
             </div>
           </div>
         );
       })}
+      <div style={{ borderTop:'1px solid #e7ebf1', paddingTop:14,
+        display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+        <span style={{ fontSize:12.5, color:'#64748b' }}>Total capacity</span>
+        <span style={{ fontSize:13, fontWeight:700, color:'#0f172a' }}>{total} beds</span>
+      </div>
     </div>
   );
 }
 
-// ── Status badge ──────────────────────────────────────────────────────────────
-const APPT_STATUS = {
-  BOOKED:      { label:'Confirmed',   color:'#16a34a', bg:'#dcfce7' },
-  CHECKED_IN:  { label:'Checked In',  color:'#1d4ed8', bg:'#dbeafe' },
-  IN_PROGRESS: { label:'In Progress', color:'#ca8a04', bg:'#fef9c3' },
-  COMPLETED:   { label:'Completed',   color:'#475569', bg:'#f1f5f9' },
-  NO_SHOW:     { label:'No Show',     color:'#dc2626', bg:'#fee2e2' },
+// ── Status badge ───────────────────────────────────────────────────────────────
+const STATUS_MAP = {
+  BOOKED:      { label:'Confirmed',   bg:'#dcfce7', fg:'#16a34a' },
+  CONFIRMED:   { label:'Confirmed',   bg:'#dcfce7', fg:'#16a34a' },
+  CHECKED_IN:  { label:'Checked In',  bg:'#dbeafe', fg:'#1d4ed8' },
+  IN_PROGRESS: { label:'In Progress', bg:'#2563eb', fg:'#fff'    },
+  WAITING:     { label:'Waiting',     bg:'#fef3c7', fg:'#b45309' },
+  COMPLETED:   { label:'Completed',   bg:'#f1f5f9', fg:'#475569' },
+  NO_SHOW:     { label:'No Show',     bg:'#fee2e2', fg:'#dc2626' },
 };
+const AVATAR_COLORS = ['#2563eb','#16a34a','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#f97316'];
 
-// ── Main component ────────────────────────────────────────────────────────────
+// ── Dashboard ──────────────────────────────────────────────────────────────────
 export default function Dashboard() {
-  const { user } = useAuth();
-  const [stats, setStats]       = useState(null);
-  const [appts, setAppts]       = useState([]);
-  const [loading, setLoading]   = useState(true);
+  const [stats,     setStats]     = useState({});
+  const [appts,     setAppts]     = useState([]);
+  const [trendData, setTrendData] = useState([]);
+  const [loading,   setLoading]   = useState(true);
 
   useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
     Promise.all([
       api.get('/dashboard/stats').catch(() => ({ data: {} })),
       api.get('/appointments').catch(() => ({ data: [] })),
-    ]).then(([s, a]) => {
+      api.get('/dashboard/monthly-trend').catch(() => ({ data: [] })),
+    ]).then(([s, a, t]) => {
       setStats(s.data || {});
-      const today = new Date().toISOString().slice(0,10);
-      const todayAppts = (Array.isArray(a.data) ? a.data : [])
-        .filter(ap => ap.appointmentDate === today)
-        .sort((a,b) => (a.appointmentTime||'').localeCompare(b.appointmentTime||''))
-        .slice(0, 8);
-      setAppts(todayAppts);
+      setTrendData(Array.isArray(t.data) ? t.data : []);
+      setAppts(
+        (Array.isArray(a.data) ? a.data : [])
+          .filter(ap => ap.appointmentDate === today)
+          .sort((x, y) => (x.appointmentTime||'').localeCompare(y.appointmentTime||''))
+          .slice(0, 8)
+      );
     }).finally(() => setLoading(false));
   }, []);
 
-  const v = (key, suffix) => {
-    if (loading) return '—';
-    const n = stats?.[key] ?? 0;
-    return suffix ? n + suffix : n;
+  const totalBeds   = WARD_CONFIG.reduce((s, w) => s + w.total, 0);
+  const bedsOccStr  = loading ? '—' : `${stats.bedsOccupied ?? 0}/${totalBeds}`;
+  const occupancyPct = loading ? 0 : Math.round(((stats.bedsOccupied ?? 0) / totalBeds) * 100);
+
+  const val = {
+    patientsToday:    loading ? '—' : (stats.patientsToday    ?? 0),
+    bedsOccupied:     bedsOccStr,
+    opdConsultations: loading ? '—' : (stats.opdConsultations ?? 0),
+    revenue:          loading ? '—' : (stats.revenue ? `₹${Math.round(stats.revenue / 1000)}K` : '—'),
+    myPatientsToday:  loading ? '—' : (stats.patientsToday    ?? 0),
+    labOrders:        loading ? '—' : (stats.labOrders        ?? 0),
+    prescriptions:    loading ? '—' : (stats.prescriptions    ?? 0),
+    avgConsultTime:   '—',
   };
 
-  const n = (key) => loading ? '—' : (stats?.[key] ?? 0);
-
-  const cardValues = {
-    patientsToday:    n('patientsToday'),
-    bedsOccupied:     '150/190',
-    opdConsultations: n('opdConsultations'),
-    revenue:          `₹${Math.round((stats?.revenue ?? 358000)/1000)}K`,
-    myPatientsToday:  n('patientsToday'),
-    labOrders:        n('labOrders'),
-    prescriptions:    n('opdConsultations'),
-    avgConsultTime:   '18 min',
+  const kpiFootOverrides = {
+    bedsOccupied: loading ? '' : `${occupancyPct}% occupancy rate`,
+    labOrders:    loading ? '' : (stats.labCritical > 0 ? `${stats.labCritical} STAT outstanding` : '0 STAT outstanding'),
   };
+
+  const dateStr = new Date().toLocaleDateString('en-US',
+    { weekday:'long', year:'numeric', month:'long', day:'numeric' });
 
   return (
-    <div style={{ padding:24 }}>
+    <div style={{ background:'#eef1f6', minHeight:'100%', padding:'6px 26px 30px', display:'flex', flexDirection:'column', gap:18 }}>
 
-      {/* ── Stat cards: 4 per row ── */}
-      <div style={st.grid}>
-        {CARDS.map(c => {
-          const Icon = c.icon;
+      {/* ── KPI grid — 8 cards, 4 per row ── */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16 }}>
+        {KPI_DATA.map(k => {
+          const Icon = k.icon;
           return (
-            <div key={c.key} style={st.card}>
-              {/* Top: icon (solid bg) + trend */}
-              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
-                <div style={{ width:52, height:52, borderRadius:14, background:c.color,
-                  display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                  <Icon />
+            <div key={k.key} style={cs.card}>
+              <div style={{ padding:'16px 18px 14px' }}>
+                <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
+                  <div style={{ width:38, height:38, borderRadius:10, background:k.color,
+                    display:'grid', placeItems:'center',
+                    boxShadow:'0 4px 10px rgba(15,23,42,0.12)' }}>
+                    <Icon />
+                  </div>
+                  {k.trend && (
+                    <span style={{ display:'inline-flex', alignItems:'center', gap:3,
+                      fontSize:11, fontWeight:600,
+                      color: k.up ? '#16a34a' : '#dc2626' }}>
+                      {k.up ? <IcoTrendUp/> : <IcoTrendDn/>}
+                      <span style={{ fontFamily:"'JetBrains Mono',monospace" }}>{k.trend}</span>
+                    </span>
+                  )}
                 </div>
-                {c.trend && (
-                  <span style={{ display:'flex', alignItems:'center', gap:3, fontSize:11, fontWeight:700,
-                    color: c.up ? '#16a34a' : '#dc2626',
-                    background: c.up ? '#f0fdf4' : '#fef2f2',
-                    padding:'3px 7px', borderRadius:20 }}>
-                    {c.up ? <IcoTrendUp/> : <IcoTrendDown/>}{c.trend}
-                  </span>
-                )}
-              </div>
-              {/* Value + label */}
-              <div style={{ marginTop:14 }}>
-                <div style={{ fontSize:32, fontWeight:800, color:'#0f172a', lineHeight:1 }}>
-                  {cardValues[c.key]}
+                <div style={{ fontSize:26, fontWeight:800, color:'#0f172a', marginTop:13, letterSpacing:'-0.5px' }}>
+                  {val[k.key]}
                 </div>
-                <div style={{ color:c.color, fontSize:13, fontWeight:600, marginTop:5 }}>{c.label}</div>
-              </div>
-              {/* Divider + sparkline + sub */}
-              <div style={{ borderTop:'1px solid #f1f5f9', marginTop:14, paddingTop:10,
-                display:'flex', alignItems:'flex-end', justifyContent:'space-between' }}>
-                <div style={{ color:'#94a3b8', fontSize:11 }}>{c.sub}</div>
-                <Sparkline color={c.color} up={c.up} />
+                <div style={{ fontSize:12.5, color:'#64748b', marginTop:3 }}>{k.label}</div>
+                <div style={{ height:1, background:'#e7ebf1', margin:'13px 0 10px' }}/>
+                <div style={{ fontSize:11, color: k.footColor || '#94a3b8',
+                  fontFamily:"'JetBrains Mono',monospace" }}>
+                  {kpiFootOverrides[k.key] ?? k.foot}
+                </div>
               </div>
             </div>
           );
@@ -227,149 +334,149 @@ export default function Dashboard() {
       </div>
 
       {/* ── Charts row ── */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 340px', gap:16, marginBottom:16 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'1.62fr 1fr', gap:18, alignItems:'start' }}>
 
-        {/* Patient Volume Trend */}
-        <div style={st.panel}>
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 }}>
-            <div>
-              <div style={st.panelTitle}>Patient Volume Trend</div>
-              <div style={{ color:'#94a3b8', fontSize:12 }}>OPD · IPD · Emergency — Jan–Jun 2026</div>
+        {/* Trend chart */}
+        <div style={cs.card}>
+          <div style={{ padding:'16px 20px 14px' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
+              <div>
+                <div style={cs.panelTitle}>Patient Volume Trend</div>
+                <div style={cs.panelSub}>
+                  OPD · IPD · Emergency
+                  {trendData.length > 0 ? ` — ${trendData[0].month}–${trendData[trendData.length-1].month} ${new Date().getFullYear()}` : ''}
+                </div>
+              </div>
+              <button style={cs.ghostBtn}><IcoDownload /> &nbsp;Export</button>
             </div>
-            <button style={st.btnExport}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ marginRight:4 }}><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Export
-            </button>
-          </div>
-          <TrendChart appointments={stats?.appointments ?? 1} />
-          <div style={{ display:'flex', gap:20, marginTop:8, justifyContent:'center' }}>
-            {[['#3b82f6','OPD'],['#10b981','IPD'],['#ef4444','Emergency']].map(([c,l]) => (
-              <span key={l} style={{ display:'flex', alignItems:'center', gap:5, fontSize:12, color:'#64748b' }}>
-                <span style={{ width:24, height:3, background:c, borderRadius:2, display:'inline-block' }}/>{l}
+            {trendData.length > 0
+              ? <VolumeTrendChart trendData={trendData} />
+              : <div style={{ height:200, display:'flex', alignItems:'center', justifyContent:'center',
+                  color:'#94a3b8', fontSize:13 }}>
+                  {loading ? 'Loading chart…' : 'No trend data available'}
+                </div>
+            }
+            <div style={{ display:'flex', justifyContent:'center', gap:26, marginTop:8,
+              fontSize:11.5, color:'#64748b', fontFamily:"'JetBrains Mono',monospace" }}>
+              <span style={{ display:'inline-flex', alignItems:'center', gap:7 }}>
+                <span style={{ width:14, height:3, borderRadius:2, background:'#2563eb', display:'inline-block' }}/>OPD
               </span>
-            ))}
+              <span style={{ display:'inline-flex', alignItems:'center', gap:7 }}>
+                <span style={{ width:14, height:3, borderRadius:2, background:'#16a34a', display:'inline-block' }}/>IPD
+              </span>
+              <span style={{ display:'inline-flex', alignItems:'center', gap:7 }}>
+                <span style={{ width:14, height:3, borderRadius:2,
+                  backgroundImage:'repeating-linear-gradient(90deg,#ef4444 0 4px,transparent 4px 7px)',
+                  display:'inline-block' }}/>Emergency
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Dept. Patient Load */}
-        <div style={st.panel}>
-          <div style={st.panelTitle}>Dept. Patient Load</div>
-          <div style={{ color:'#94a3b8', fontSize:12, marginBottom:16 }}>Current active patients</div>
-          <DeptBars />
+        {/* Dept bars */}
+        <div style={cs.card}>
+          <div style={{ padding:'16px 20px 16px' }}>
+            <div style={cs.panelTitle}>Dept. Patient Load</div>
+            <div style={cs.panelSub}>Current active patients</div>
+            <div style={{ marginTop:16 }}><DeptBars /></div>
+          </div>
         </div>
       </div>
 
       {/* ── Bottom row ── */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 340px', gap:16 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'1.62fr 1fr', gap:18, alignItems:'start' }}>
 
-        {/* Today's Appointments */}
-        <div style={st.panel}>
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
-            <div>
-              <div style={st.panelTitle}>Today's Appointments</div>
-              <div style={{ color:'#94a3b8', fontSize:12 }}>
-                {new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}
+        {/* Appointments */}
+        <div style={cs.card}>
+          <div style={{ padding:'16px 20px 14px' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
+              <div>
+                <div style={cs.panelTitle}>Today's Appointments</div>
+                <div style={cs.panelSub}>
+                  {new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}
+                </div>
               </div>
+              <a href="/appointments" style={cs.viewAllBtn}>→ View All</a>
             </div>
-            <a href="/appointments" style={st.btnViewAll}>→ View All</a>
-          </div>
-
-          {loading ? (
-            <div style={{ padding:32, textAlign:'center', color:'#94a3b8' }}>Loading…</div>
-          ) : appts.length === 0 ? (
-            <div style={{ padding:32, textAlign:'center', color:'#94a3b8' }}>No appointments today</div>
-          ) : (
-            <div style={{ marginTop:12 }}>
-              {appts.map(a => {
-                const sc = APPT_STATUS[a.status] || APPT_STATUS.BOOKED;
-                const initials = `${a.patient?.firstName?.[0] ?? ''}${a.patient?.lastName?.[0] ?? ''}`.toUpperCase();
+            <div>
+              {loading ? (
+                <div style={{ padding:32, textAlign:'center', color:'#94a3b8' }}>Loading…</div>
+              ) : appts.length === 0 ? (
+                <div style={{ padding:32, textAlign:'center', color:'#94a3b8', fontSize:13 }}>No appointments today</div>
+              ) : appts.map((a, idx) => {
+                const sc = STATUS_MAP[a.status] || STATUS_MAP.BOOKED;
+                const initials = `${a.patient?.firstName?.[0]??''}${a.patient?.lastName?.[0]??''}`.toUpperCase() || '?';
+                const subtext = [a.visitType, a.department?.name, a.room].filter(Boolean).join(' · ')
+                  || `Dr. ${(a.doctor?.firstName??'')} ${(a.doctor?.lastName??'')}`.trim();
                 return (
-                  <div key={a.id} style={st.apptRow}>
-                    <div style={{ color:'#94a3b8', fontSize:12, width:48, flexShrink:0, fontFamily:'monospace' }}>
-                      {(a.appointmentTime || '').slice(0,5)}
+                  <div key={a.id} style={{ display:'flex', alignItems:'center', gap:14,
+                    padding:'13px 0',
+                    borderTop: idx === 0 ? 'none' : '1px solid #f1f5f9' }}>
+                    <div style={{ fontSize:11.5, color:'#94a3b8', width:38, flexShrink:0,
+                      fontFamily:"'JetBrains Mono',monospace" }}>
+                      {(a.appointmentTime||'').slice(0,5)}
                     </div>
-                    <div style={{ ...st.avatar, background: '#eff6ff', color:'#3b82f6' }}>{initials || '?'}</div>
+                    <div style={{ width:30, height:30, borderRadius:'50%',
+                      background: AVATAR_COLORS[idx % AVATAR_COLORS.length] + '22',
+                      color: AVATAR_COLORS[idx % AVATAR_COLORS.length],
+                      display:'grid', placeItems:'center',
+                      fontSize:10.5, fontWeight:700, flexShrink:0,
+                      fontFamily:"'JetBrains Mono',monospace" }}>
+                      {initials}
+                    </div>
                     <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontWeight:600, fontSize:13, color:'#0f172a' }}>
+                      <div style={{ fontSize:13.5, fontWeight:700, color:'#1e293b' }}>
                         {a.patient?.firstName} {a.patient?.lastName}
                       </div>
-                      <div style={{ fontSize:11, color:'#64748b' }}>
-                        Dr. {a.doctor?.firstName} {a.doctor?.lastName}
-                        {a.department?.name ? ` · ${a.department.name}` : ''}
-                      </div>
+                      <div style={{ fontSize:11, color:'#94a3b8', marginTop:2,
+                        fontFamily:"'JetBrains Mono',monospace" }}>{subtext}</div>
                     </div>
-                    <span style={{ ...st.badge, color:sc.color, background:sc.bg }}>{sc.label}</span>
+                    <span style={{ fontSize:10.5, fontWeight:600, padding:'4px 11px',
+                      borderRadius:999, whiteSpace:'nowrap',
+                      background:sc.bg, color:sc.fg,
+                      fontFamily:"'JetBrains Mono',monospace" }}>
+                      {sc.label}
+                    </span>
                   </div>
                 );
               })}
             </div>
-          )}
+          </div>
         </div>
 
         {/* Bed Occupancy */}
-        <div style={st.panel}>
-          <div style={st.panelTitle}>Bed Occupancy</div>
-          <div style={{ color:'#94a3b8', fontSize:12, marginBottom:20 }}>Live ward status</div>
-          <BedOccupancy />
-          <div style={{ marginTop:20, padding:'12px 14px', background:'#f8fafc', borderRadius:8, border:'1px solid #e2e8f0' }}>
-            <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6 }}>
-              <span style={{ fontSize:12, color:'#64748b' }}>Total Capacity</span>
-              <span style={{ fontSize:13, fontWeight:700, color:'#0f172a' }}>170 beds</span>
-            </div>
-            <div style={{ display:'flex', justifyContent:'space-between' }}>
-              <span style={{ fontSize:12, color:'#64748b' }}>Occupied</span>
-              <span style={{ fontSize:13, fontWeight:700, color:'#f59e0b' }}>138 (81%)</span>
-            </div>
+        <div style={cs.card}>
+          <div style={{ padding:'16px 20px 16px' }}>
+            <div style={cs.panelTitle}>Bed Occupancy</div>
+            <div style={cs.panelSub}>Live ward status</div>
+            <div style={{ marginTop:16 }}><BedOccupancy admittedCount={stats.admissions ?? 0} /></div>
           </div>
         </div>
       </div>
-
     </div>
   );
 }
 
-// ── Styles ────────────────────────────────────────────────────────────────────
-const st = {
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, 1fr)',
-    gap: 14,
-    marginBottom: 16,
-  },
+// ── Shared styles ──────────────────────────────────────────────────────────────
+const cs = {
   card: {
-    background: '#ffffff',
-    borderRadius: 14,
-    padding: '20px 22px',
-    border: '1px solid #e2e8f0',
-    boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
+    background:'#ffffff', borderRadius:14,
+    border:'1px solid #e7ebf1',
+    boxShadow:'0 1px 2px rgba(15,23,42,0.04)',
   },
-  panel: {
-    background: '#ffffff',
-    borderRadius: 12,
-    padding: '20px 22px',
-    border: '1px solid #e2e8f0',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+  panelTitle: { fontSize:15, fontWeight:700, color:'#0f172a', marginBottom:2 },
+  panelSub:   { fontSize:11.5, color:'#94a3b8', fontFamily:"'JetBrains Mono',monospace" },
+  ghostBtn: {
+    display:'inline-flex', alignItems:'center', gap:5,
+    background:'#fff', border:'1px solid #e7ebf1', borderRadius:7,
+    padding:'6px 13px', fontSize:12, color:'#64748b', cursor:'pointer',
+    fontFamily:"'JetBrains Mono',monospace",
   },
-  panelTitle: { color: '#0f172a', fontSize: 15, fontWeight: 700, marginBottom: 2 },
-  btnExport: {
-    display:'flex', alignItems:'center', background:'#f8fafc', border:'1px solid #e2e8f0',
-    borderRadius:6, padding:'5px 10px', fontSize:12, color:'#64748b', cursor:'pointer',
-  },
-  btnViewAll: {
-    background:'#eff6ff', color:'#1d4ed8', border:'1px solid #bfdbfe',
-    borderRadius:6, padding:'5px 12px', fontSize:12, fontWeight:600,
+  viewAllBtn: {
+    display:'inline-flex', alignItems:'center',
+    background:'#eff6ff', color:'#2563eb', border:'1px solid #bfdbfe',
+    borderRadius:7, padding:'5px 14px', fontSize:12, fontWeight:600,
     textDecoration:'none', whiteSpace:'nowrap',
-  },
-  apptRow: {
-    display:'flex', alignItems:'center', gap:10,
-    padding:'10px 0', borderBottom:'1px solid #f1f5f9',
-  },
-  avatar: {
-    width:34, height:34, borderRadius:'50%', flexShrink:0,
-    display:'flex', alignItems:'center', justifyContent:'center',
-    fontWeight:700, fontSize:12,
-  },
-  badge: {
-    padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, whiteSpace:'nowrap',
+    fontFamily:"'JetBrains Mono',monospace",
   },
 };
