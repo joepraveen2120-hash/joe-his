@@ -428,25 +428,25 @@ IMPORTANT INSTRUCTIONS:
 
     return (
       <>
-      <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#0d1117' }}>
+      <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#f1f5f9' }}>
         <style>{`
           @keyframes spin { to { transform: rotate(360deg); } }
           ::-webkit-scrollbar { width:5px; height:5px; }
-          ::-webkit-scrollbar-track { background:#0d1117; }
-          ::-webkit-scrollbar-thumb { background:#374151; border-radius:3px; }
+          ::-webkit-scrollbar-track { background:#f1f5f9; }
+          ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:3px; }
         `}</style>
 
         {/* ── Top bar ── */}
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
-          padding:'10px 20px', background:'#111827', borderBottom:'1px solid #1f2937', flexShrink:0 }}>
+          padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
           <div style={{ display:'flex', alignItems:'center', gap:16 }}>
             <button onClick={() => setView('queue')}
-              style={{ background:'none', border:'none', color:'#60a5fa', cursor:'pointer', fontSize:13 }}>
+              style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>
               ← Queue
             </button>
-            <div style={{ width:1, height:20, background:'#374151' }} />
+            <div style={{ width:1, height:20, background:'#e2e8f0' }} />
             <div>
-              <div style={{ color:'#f9fafb', fontWeight:700, fontSize:15 }}>
+              <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>
                 {p.title} {p.firstName} {p.middleName || ''} {p.lastName}
               </div>
               <div style={{ display:'flex', gap:6, marginTop:3, flexWrap:'wrap' }}>
@@ -460,12 +460,12 @@ IMPORTANT INSTRUCTIONS:
           </div>
           <div style={{ display:'flex', gap:8, alignItems:'center' }}>
             <div style={{ textAlign:'right', marginRight:8 }}>
-              <div style={{ color:'#9ca3af', fontSize:12 }}>Dr. {selected.doctor?.firstName} {selected.doctor?.lastName}</div>
-              <div style={{ color:'#6b7280', fontSize:11 }}>{selected.department?.name} · {selected.visitType}</div>
+              <div style={{ color:'#64748b', fontSize:12 }}>Dr. {selected.doctor?.firstName} {selected.doctor?.lastName}</div>
+              <div style={{ color:'#94a3b8', fontSize:11 }}>{selected.department?.name} · {selected.visitType}</div>
             </div>
             {saved && <span style={{ color:'#22c55e', fontSize:12, fontWeight:600 }}>✓ Saved</span>}
             <button onClick={() => saveConsult('DRAFT')} disabled={saving}
-              style={{ background:'#374151', border:'none', color:'#f9fafb', padding:'8px 16px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
+              style={{ background:'#f1f5f9', border:'none', color:'#0f172a', padding:'8px 16px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               {saving ? 'Saving…' : 'Save Draft'}
             </button>
             <button onClick={() => saveConsult('COMPLETED')} disabled={saving}
@@ -477,9 +477,9 @@ IMPORTANT INSTRUCTIONS:
 
         {/* ── Vitals strip ── */}
         {vitals && (
-          <div style={{ background:'#0a0f1a', borderBottom:'1px solid #1f2937', padding:'7px 20px',
+          <div style={{ background:'#f8fafc', borderBottom:'1px solid #e2e8f0', padding:'7px 20px',
             display:'flex', gap:8, alignItems:'center', flexWrap:'wrap', flexShrink:0 }}>
-            <span style={{ color:'#4b5563', fontSize:10, fontWeight:700, textTransform:'uppercase', marginRight:4 }}>Vitals</span>
+            <span style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', marginRight:4 }}>Vitals</span>
             {vitals.temperature  && <VChip label="Temp"  val={`${vitals.temperature}°C`}  warn={vitals.temperature > 38 || vitals.temperature < 36} />}
             {vitals.pulseRate    && <VChip label="Pulse" val={`${vitals.pulseRate} bpm`}   warn={vitals.pulseRate > 100 || vitals.pulseRate < 60} />}
             {vitals.bloodPressure && <VChip label="BP"   val={vitals.bloodPressure} />}
@@ -489,8 +489,8 @@ IMPORTANT INSTRUCTIONS:
             {vitals.bmi          && <VChip label="BMI"  val={vitals.bmi} />}
             {vitals.painScore != null && <VChip label="Pain" val={`${vitals.painScore}/10`} warn={vitals.painScore >= 7} />}
             {vitals.chiefComplaint && (
-              <span style={{ color:'#d1d5db', fontSize:12, marginLeft:4, borderLeft:'1px solid #374151', paddingLeft:8 }}>
-                <span style={{ color:'#6b7280' }}>CC: </span><strong>{vitals.chiefComplaint}</strong>
+              <span style={{ color:'#374151', fontSize:12, marginLeft:4, borderLeft:'1px solid #e2e8f0', paddingLeft:8 }}>
+                <span style={{ color:'#94a3b8' }}>CC: </span><strong>{vitals.chiefComplaint}</strong>
               </span>
             )}
             {vitals.riskAssessment && vitals.riskAssessment !== 'LOW' && (
@@ -507,31 +507,31 @@ IMPORTANT INSTRUCTIONS:
         <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
 
           {/* LEFT SIDEBAR */}
-          <div style={{ width:200, background:'#111827', borderRight:'1px solid #1f2937',
+          <div style={{ width:200, background:'#ffffff', borderRight:'1px solid #e2e8f0',
             overflowY:'auto', flexShrink:0, padding:'12px 0' }}>
             {groups.map(group => (
               <div key={group} style={{ marginBottom:8 }}>
-                <div style={{ color:'#4b5563', fontSize:10, fontWeight:700, textTransform:'uppercase',
+                <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase',
                   letterSpacing:0.8, padding:'6px 16px 4px' }}>{group}</div>
                 {EMR_SECTIONS.filter(sec => sec.group === group).map(sec => (
                   <button key={sec.key} onClick={() => setSection(sec.key)}
                     style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none',
                       border:'none', padding:'9px 16px', cursor:'pointer', textAlign:'left',
                       borderLeft: section === sec.key ? '3px solid #3b82f6' : '3px solid transparent',
-                      background: section === sec.key ? '#1e3a5f22' : 'none' }}>
+                      background: section === sec.key ? '#eff6ff' : 'none' }}>
                     <span style={{ fontSize:14 }}>{sec.icon}</span>
-                    <span style={{ color: section === sec.key ? '#60a5fa' : '#9ca3af', fontSize:13, fontWeight: section === sec.key ? 600 : 400 }}>
+                    <span style={{ color: section === sec.key ? '#1d4ed8' : '#64748b', fontSize:13, fontWeight: section === sec.key ? 600 : 400 }}>
                       {sec.label}
                     </span>
                   </button>
                 ))}
-                <div style={{ height:1, background:'#1f2937', margin:'6px 16px' }} />
+                <div style={{ height:1, background:'#e2e8f0', margin:'6px 16px' }} />
               </div>
             ))}
 
             {/* Completion status */}
             <div style={{ padding:'8px 16px', marginTop:4 }}>
-              <div style={{ color:'#4b5563', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.8, marginBottom:8 }}>Completion</div>
+              <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.8, marginBottom:8 }}>Completion</div>
               {[
                 { label:'Subjective', done: !!form.subjective },
                 { label:'Objective',  done: !!form.objective },
@@ -540,8 +540,8 @@ IMPORTANT INSTRUCTIONS:
                 { label:'Rx',         done: rxRows.length > 0 },
               ].map(({ label, done }) => (
                 <div key={label} style={{ display:'flex', alignItems:'center', gap:6, marginBottom:5 }}>
-                  <div style={{ width:8, height:8, borderRadius:'50%', background: done ? '#22c55e' : '#374151', flexShrink:0 }} />
-                  <span style={{ color: done ? '#86efac' : '#4b5563', fontSize:11 }}>{label}</span>
+                  <div style={{ width:8, height:8, borderRadius:'50%', background: done ? '#22c55e' : '#e2e8f0', flexShrink:0 }} />
+                  <span style={{ color: done ? '#16a34a' : '#94a3b8', fontSize:11 }}>{label}</span>
                 </div>
               ))}
             </div>
@@ -572,8 +572,8 @@ IMPORTANT INSTRUCTIONS:
                         ['Address', p.address || '—'],
                       ].map(([k, v]) => (
                         <div key={k}>
-                          <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', letterSpacing:0.5, marginBottom:2 }}>{k}</div>
-                          <div style={{ color:'#e5e7eb', fontSize:13, fontWeight: k==='MRN'?700:400, fontFamily: k==='MRN'?'monospace':'inherit' }}>{v}</div>
+                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', letterSpacing:0.5, marginBottom:2 }}>{k}</div>
+                          <div style={{ color:'#1e293b', fontSize:13, fontWeight: k==='MRN'?700:400, fontFamily: k==='MRN'?'monospace':'inherit' }}>{v}</div>
                         </div>
                       ))}
                     </div>
@@ -594,7 +594,7 @@ IMPORTANT INSTRUCTIONS:
                         : encounters.filter(e => e.diagnosisDescription || e.icd10Code).slice(0,5).map((e, i) => (
                           <div key={i} style={{ display:'flex', gap:8, alignItems:'flex-start', marginBottom:6 }}>
                             {e.icd10Code && <span style={{ background:'#4c1d95', color:'#c4b5fd', fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:4, fontFamily:'monospace', flexShrink:0 }}>{e.icd10Code}</span>}
-                            <span style={{ color:'#d1d5db', fontSize:12 }}>{e.diagnosisDescription || '—'}</span>
+                            <span style={{ color:'#374151', fontSize:12 }}>{e.diagnosisDescription || '—'}</span>
                           </div>
                         ))
                       }
@@ -617,9 +617,9 @@ IMPORTANT INSTRUCTIONS:
                         ['BMI', vitals.bmi, '', false],
                         ['Pain', vitals.painScore != null ? `${vitals.painScore}/10` : null, '', vitals.painScore >= 7],
                       ].filter(([, v]) => v != null && v !== '').map(([label, val, unit, warn]) => (
-                        <div key={label} style={{ background: warn ? '#2a1a0a' : '#1a1d27', border:`1px solid ${warn ? '#f59e0b55' : '#374151'}`, borderRadius:8, padding:'10px 16px', textAlign:'center', minWidth:70 }}>
-                          <div style={{ color:'#4b5563', fontSize:10, textTransform:'uppercase', marginBottom:4 }}>{label}</div>
-                          <div style={{ color: warn ? '#fbbf24' : '#f9fafb', fontSize:16, fontWeight:700 }}>{val}{unit}</div>
+                        <div key={label} style={{ background: warn ? '#fff7ed' : '#f8fafc', border:`1px solid ${warn ? '#f59e0b55' : '#e2e8f0'}`, borderRadius:8, padding:'10px 16px', textAlign:'center', minWidth:70 }}>
+                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:4 }}>{label}</div>
+                          <div style={{ color: warn ? '#fbbf24' : '#0f172a', fontSize:16, fontWeight:700 }}>{val}{unit}</div>
                         </div>
                       ))}
                     </div>
@@ -634,16 +634,16 @@ IMPORTANT INSTRUCTIONS:
                     {encounters.length === 0
                       ? <div style={{ color:'#374151', fontSize:12 }}>No past encounters</div>
                       : encounters.slice(0, 6).map((e, i) => (
-                        <div key={i} style={{ borderBottom:'1px solid #1f2937', paddingBottom:8, marginBottom:8 }}>
+                        <div key={i} style={{ borderBottom:'1px solid #e2e8f0', paddingBottom:8, marginBottom:8 }}>
                           <div style={{ display:'flex', justifyContent:'space-between', marginBottom:3 }}>
                             <span style={{ color:'#60a5fa', fontSize:12, fontWeight:600 }}>
                               {e.consultedAt ? new Date(e.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}
                             </span>
                             <span style={{ fontSize:10, fontWeight:600, color: e.status==='COMPLETED'?'#22c55e':'#f59e0b' }}>{e.status}</span>
                           </div>
-                          {e.diagnosisDescription && <div style={{ color:'#f9fafb', fontSize:12, marginBottom:2 }}>{e.diagnosisDescription}</div>}
+                          {e.diagnosisDescription && <div style={{ color:'#0f172a', fontSize:12, marginBottom:2 }}>{e.diagnosisDescription}</div>}
                           {e.icd10Code && <div style={{ color:'#a78bfa', fontSize:10, fontFamily:'monospace' }}>{e.icd10Code}</div>}
-                          {e.assessment && <div style={{ color:'#9ca3af', fontSize:11, marginTop:2 }}>{e.assessment.slice(0,80)}{e.assessment.length>80?'…':''}</div>}
+                          {e.assessment && <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{e.assessment.slice(0,80)}{e.assessment.length>80?'…':''}</div>}
                         </div>
                       ))
                     }
@@ -667,17 +667,17 @@ IMPORTANT INSTRUCTIONS:
                           return false;
                         })();
                         return (
-                          <div key={i} style={{ borderBottom:'1px solid #1f2937', paddingBottom:8, marginBottom:8, display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+                          <div key={i} style={{ borderBottom:'1px solid #e2e8f0', paddingBottom:8, marginBottom:8, display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
                             <div>
                               <div style={{ display:'flex', gap:6, alignItems:'center', marginBottom:2 }}>
-                                <span style={{ color:'#e5e7eb', fontSize:12, fontWeight:600 }}>{r.testName}</span>
+                                <span style={{ color:'#1e293b', fontSize:12, fontWeight:600 }}>{r.testName}</span>
                                 {isCritical && <span style={{ background:'#ef444422', border:'1px solid #ef4444', color:'#f87171', fontSize:9, fontWeight:700, padding:'1px 5px', borderRadius:8 }}>🚨 CRITICAL</span>}
                               </div>
-                              <div style={{ color:'#6b7280', fontSize:11 }}>{r.testCategory}</div>
+                              <div style={{ color:'#64748b', fontSize:11 }}>{r.testCategory}</div>
                             </div>
                             <div style={{ textAlign:'right' }}>
                               <div style={{ color: isCritical ? '#fbbf24' : '#34d399', fontSize:13, fontWeight:700 }}>{r.result || '—'}</div>
-                              <div style={{ color:'#4b5563', fontSize:10 }}>
+                              <div style={{ color:'#94a3b8', fontSize:10 }}>
                                 {r.status} · {r.collectionDate ? new Date(r.collectionDate).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) : ''}
                               </div>
                             </div>
@@ -739,8 +739,8 @@ IMPORTANT INSTRUCTIONS:
                     onChange={v => set('surgicalHistory', v)} rows={3}
                     placeholder="Previous surgeries, hospitalizations…" />
                   {vitals && (
-                    <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:14, marginTop:4 }}>
-                      <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>From Triage / Vitals</div>
+                    <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, marginTop:4 }}>
+                      <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>From Triage / Vitals</div>
                       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
                         {[
                           ['Allergies', vitals.allergies],
@@ -752,8 +752,8 @@ IMPORTANT INSTRUCTIONS:
                           ['Alcohol', vitals.alcoholUse],
                         ].filter(([,v]) => v).map(([label, val]) => (
                           <div key={label}>
-                            <div style={{ color:'#6b7280', fontSize:10, textTransform:'uppercase', marginBottom:2 }}>{label}</div>
-                            <div style={{ color:'#d1d5db', fontSize:12 }}>{val}</div>
+                            <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:2 }}>{label}</div>
+                            <div style={{ color:'#374151', fontSize:12 }}>{val}</div>
                           </div>
                         ))}
                       </div>
@@ -762,23 +762,23 @@ IMPORTANT INSTRUCTIONS:
                 </div>
 
                 {/* Previous visits sidebar */}
-                <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:16, overflowY:'auto', maxHeight:'calc(100vh - 200px)' }}>
-                  <div style={{ color:'#f9fafb', fontSize:13, fontWeight:700, marginBottom:12, paddingBottom:8, borderBottom:'1px solid #374151' }}>
+                <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:16, overflowY:'auto', maxHeight:'calc(100vh - 200px)' }}>
+                  <div style={{ color:'#0f172a', fontSize:13, fontWeight:700, marginBottom:12, paddingBottom:8, borderBottom:'1px solid #e2e8f0' }}>
                     Previous Visits ({history.length})
                   </div>
                   {history.length === 0
-                    ? <div style={{ color:'#6b7280', fontSize:12, textAlign:'center', padding:24 }}>No previous visits</div>
+                    ? <div style={{ color:'#94a3b8', fontSize:12, textAlign:'center', padding:24 }}>No previous visits</div>
                     : history.map(h => (
-                      <div key={h.id} style={{ background:'#252836', borderRadius:8, padding:10, marginBottom:8, border:'1px solid #374151' }}>
+                      <div key={h.id} style={{ background:'#ffffff', borderRadius:8, padding:10, marginBottom:8, border:'1px solid #e2e8f0' }}>
                         <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
                           <span style={{ color:'#60a5fa', fontSize:11, fontWeight:600 }}>
                             {h.consultedAt ? new Date(h.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}
                           </span>
                           <span style={{ fontSize:10, fontWeight:600, color: h.status === 'COMPLETED' ? '#22c55e' : '#f59e0b' }}>{h.status}</span>
                         </div>
-                        {h.diagnosisDescription && <div style={{ color:'#f9fafb', fontSize:12, fontWeight:600, marginBottom:2 }}>{h.diagnosisDescription}</div>}
+                        {h.diagnosisDescription && <div style={{ color:'#0f172a', fontSize:12, fontWeight:600, marginBottom:2 }}>{h.diagnosisDescription}</div>}
                         {h.icd10Code && <div style={{ color:'#a78bfa', fontSize:10, fontFamily:'monospace', marginBottom:3 }}>{h.icd10Code}</div>}
-                        {h.subjective && <div style={{ color:'#9ca3af', fontSize:11 }}>{h.subjective.slice(0,100)}{h.subjective.length>100?'…':''}</div>}
+                        {h.subjective && <div style={{ color:'#64748b', fontSize:11 }}>{h.subjective.slice(0,100)}{h.subjective.length>100?'…':''}</div>}
                       </div>
                     ))
                   }
@@ -799,7 +799,7 @@ IMPORTANT INSTRUCTIONS:
                     placeholder="CVS: …&#10;RS: …&#10;P/A: …&#10;CNS: …&#10;Musculoskeletal: …" />
                 </div>
                 <div>
-                  <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Quick Fill Templates</div>
+                  <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Quick Fill Templates</div>
                   {[
                     { label:'Normal General Exam',  field:'objective',  text:'Patient is conscious, cooperative, and well-oriented to time, place, and person. No pallor, icterus, cyanosis, clubbing, or lymphadenopathy. Edema absent. Tongue clean and moist.' },
                     { label:'Febrile Presentation',  field:'objective',  text:'Patient appears unwell, febrile, and mildly dehydrated. Tachycardic. Warm to touch. No signs of meningism. Throat mildly congested.' },
@@ -811,11 +811,11 @@ IMPORTANT INSTRUCTIONS:
                   ].map(t => (
                     <button key={t.label}
                       onClick={() => set(t.field, form[t.field] ? form[t.field] + '\n' + t.text : t.text)}
-                      style={{ display:'block', width:'100%', background:'#252836', border:'1px solid #374151',
-                        color:'#d1d5db', padding:'9px 12px', borderRadius:7, cursor:'pointer', fontSize:12,
+                      style={{ display:'block', width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0',
+                        color:'#374151', padding:'9px 12px', borderRadius:7, cursor:'pointer', fontSize:12,
                         marginBottom:8, textAlign:'left', lineHeight:1.4 }}>
                       <div style={{ color:'#60a5fa', fontWeight:600, fontSize:11, marginBottom:2 }}>{t.label}</div>
-                      <div style={{ color:'#4b5563', fontSize:10 }}>{t.text.slice(0,65)}…</div>
+                      <div style={{ color:'#94a3b8', fontSize:10 }}>{t.text.slice(0,65)}…</div>
                     </button>
                   ))}
                 </div>
@@ -829,12 +829,12 @@ IMPORTANT INSTRUCTIONS:
                   <SectionHeader icon="🔬" title="Assessment" subtitle="Diagnosis & clinical impression" />
 
                   {/* AI Assist */}
-                  <div style={{ background:'#0f172a', border:'1px solid #1e3a5f', borderRadius:12, padding:16, marginBottom:20 }}>
+                  <div style={{ background:'#f0f7ff', border:'1px solid #bfdbfe', borderRadius:12, padding:16, marginBottom:20 }}>
                     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: (aiSuggest || aiLoading || aiError) ? 14 : 0 }}>
                       <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                         <span style={{ fontSize:15 }}>✦</span>
-                        <span style={{ color:'#93c5fd', fontWeight:700, fontSize:13 }}>AI Clinical Assist</span>
-                        <span style={{ color:'#334155', fontSize:10 }}>powered by Claude</span>
+                        <span style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>AI Clinical Assist</span>
+                        <span style={{ color:'#64748b', fontSize:10 }}>powered by Claude</span>
                       </div>
                       <div style={{ display:'flex', gap:8 }}>
                         {aiSuggest && (
@@ -844,19 +844,19 @@ IMPORTANT INSTRUCTIONS:
                           </button>
                         )}
                         <button onClick={getAISuggestion} disabled={aiLoading}
-                          style={{ background: aiLoading ? '#1e3a5f' : '#1d4ed8', border:'none', color:'#fff', borderRadius:7, padding:'6px 18px', fontSize:12, cursor: aiLoading ? 'wait' : 'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
+                          style={{ background: aiLoading ? '#3b82f6' : '#1d4ed8', border:'none', color:'#fff', borderRadius:7, padding:'6px 18px', fontSize:12, cursor: aiLoading ? 'wait' : 'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
                           {aiLoading
                             ? <><span style={{ display:'inline-block', width:10, height:10, border:'2px solid #93c5fd', borderTopColor:'transparent', borderRadius:'50%', animation:'spin 0.8s linear infinite' }}/> Analyzing…</>
                             : '✦ AI Suggest'}
                         </button>
                       </div>
                     </div>
-                    {aiError && <div style={{ color:'#f87171', fontSize:12, background:'#1a0a0a', borderRadius:8, padding:'8px 12px', marginBottom:10 }}>⚠ {aiError}</div>}
+                    {aiError && <div style={{ color:'#dc2626', fontSize:12, background:'#fff5f5', borderRadius:8, padding:'8px 12px', marginBottom:10 }}>⚠ {aiError}</div>}
                     {aiSuggest && (
                       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
                           <AIBlock title="Primary Diagnosis" color="#60a5fa">
-                            <div style={{ fontWeight:700, color:'#e2e8f0', fontSize:13 }}>{aiSuggest.primaryDiagnosis}</div>
+                            <div style={{ fontWeight:700, color:'#0f172a', fontSize:13 }}>{aiSuggest.primaryDiagnosis}</div>
                             <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>ICD-10: {aiSuggest.icd10Code}</div>
                             {aiSuggest.urgency && (
                               <span style={{ display:'inline-block', marginTop:5, fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:5,
@@ -867,20 +867,20 @@ IMPORTANT INSTRUCTIONS:
                             )}
                           </AIBlock>
                           <AIBlock title="Differentials" color="#a78bfa">
-                            {aiSuggest.differentials?.map((d,i) => <div key={i} style={{ color:'#cbd5e1', fontSize:12, padding:'2px 0' }}>• {d}</div>)}
+                            {aiSuggest.differentials?.map((d,i) => <div key={i} style={{ color:'#374151', fontSize:12, padding:'2px 0' }}>• {d}</div>)}
                           </AIBlock>
                           {aiSuggest.examinationFindings && (
                             <AIBlock title="Examination Summary" color="#22d3ee">
-                              <div style={{ color:'#cffafe', fontSize:12, lineHeight:1.5, whiteSpace:'pre-wrap' }}>{aiSuggest.examinationFindings}</div>
+                              <div style={{ color:'#0e7490', fontSize:12, lineHeight:1.5, whiteSpace:'pre-wrap' }}>{aiSuggest.examinationFindings}</div>
                             </AIBlock>
                           )}
                         </div>
                         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
                           <AIBlock title="Recommended Tests" color="#fbbf24">
-                            {aiSuggest.recommendedTests?.map((t,i) => <div key={i} style={{ color:'#cbd5e1', fontSize:12, padding:'2px 0' }}>• {t}</div>)}
+                            {aiSuggest.recommendedTests?.map((t,i) => <div key={i} style={{ color:'#374151', fontSize:12, padding:'2px 0' }}>• {t}</div>)}
                           </AIBlock>
                           <AIBlock title="Treatment Plan" color="#38bdf8">
-                            <div style={{ color:'#bae6fd', fontSize:12, whiteSpace:'pre-wrap' }}>{aiSuggest.treatmentPlan}</div>
+                            <div style={{ color:'#0369a1', fontSize:12, whiteSpace:'pre-wrap' }}>{aiSuggest.treatmentPlan}</div>
                           </AIBlock>
                           {aiSuggest.redFlags?.length > 0 && (
                             <AIBlock title="⚠ Red Flags" color="#ef4444">
@@ -899,24 +899,24 @@ IMPORTANT INSTRUCTIONS:
 
                 {/* Right — ICD + exam summary */}
                 <div>
-                  <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:14, marginBottom:14 }}>
-                    <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Diagnosis</div>
+                  <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, marginBottom:14 }}>
+                    <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Diagnosis</div>
                     <Field label="ICD-10 Code" value={form.icd10Code} onChange={v => set('icd10Code', v)} placeholder="e.g. J06.9" />
                     <Field label="Diagnosis Description" value={form.diagnosisDescription}
                       onChange={v => set('diagnosisDescription', v)} placeholder="e.g. Acute URTI" />
                   </div>
-                  <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:14 }}>
-                    <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Examination Summary</div>
+                  <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14 }}>
+                    <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Examination Summary</div>
                     {form.objective
-                      ? <><div style={{ color:'#6b7280', fontSize:10, textTransform:'uppercase', marginBottom:3 }}>General</div>
-                          <div style={{ color:'#d1d5db', fontSize:12, lineHeight:1.5, marginBottom:10 }}>{form.objective}</div></>
-                      : <div style={{ color:'#374151', fontSize:12, marginBottom:10 }}>No general exam recorded</div>}
+                      ? <><div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:3 }}>General</div>
+                          <div style={{ color:'#374151', fontSize:12, lineHeight:1.5, marginBottom:10 }}>{form.objective}</div></>
+                      : <div style={{ color:'#94a3b8', fontSize:12, marginBottom:10 }}>No general exam recorded</div>}
                     {form.assessment
-                      ? <><div style={{ color:'#6b7280', fontSize:10, textTransform:'uppercase', marginBottom:3 }}>Systemic</div>
-                          <div style={{ color:'#d1d5db', fontSize:12, lineHeight:1.5 }}>{form.assessment}</div></>
-                      : <div style={{ color:'#374151', fontSize:12 }}>No systemic findings recorded</div>}
+                      ? <><div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:3 }}>Systemic</div>
+                          <div style={{ color:'#374151', fontSize:12, lineHeight:1.5 }}>{form.assessment}</div></>
+                      : <div style={{ color:'#94a3b8', fontSize:12 }}>No systemic findings recorded</div>}
                     {!form.objective && !form.assessment && (
-                      <div style={{ color:'#4b5563', fontSize:11, fontStyle:'italic', marginTop:6 }}>
+                      <div style={{ color:'#94a3b8', fontSize:11, fontStyle:'italic', marginTop:6 }}>
                         Fill in the Objective section to see findings here.
                       </div>
                     )}
@@ -941,35 +941,35 @@ IMPORTANT INSTRUCTIONS:
                 </div>
                 <div>
                   {aiSuggest && (
-                    <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:14, marginBottom:14 }}>
-                      <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>AI Recommended Plan</div>
+                    <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, marginBottom:14 }}>
+                      <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>AI Recommended Plan</div>
                       {aiSuggest.treatmentPlan && (
                         <div style={{ marginBottom:10 }}>
-                          <div style={{ color:'#6b7280', fontSize:10, textTransform:'uppercase', marginBottom:4 }}>Treatment</div>
-                          <div style={{ color:'#bae6fd', fontSize:12, lineHeight:1.6 }}>{aiSuggest.treatmentPlan}</div>
+                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:4 }}>Treatment</div>
+                          <div style={{ color:'#0369a1', fontSize:12, lineHeight:1.6 }}>{aiSuggest.treatmentPlan}</div>
                         </div>
                       )}
                       {aiSuggest.advice && (
                         <div style={{ marginBottom:10 }}>
-                          <div style={{ color:'#6b7280', fontSize:10, textTransform:'uppercase', marginBottom:4 }}>Advice</div>
-                          <div style={{ color:'#fbcfe8', fontSize:12, lineHeight:1.6 }}>{aiSuggest.advice}</div>
+                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:4 }}>Advice</div>
+                          <div style={{ color:'#9d174d', fontSize:12, lineHeight:1.6 }}>{aiSuggest.advice}</div>
                         </div>
                       )}
                       {aiSuggest.recommendedTests?.length > 0 && (
                         <div>
-                          <div style={{ color:'#6b7280', fontSize:10, textTransform:'uppercase', marginBottom:4 }}>Investigations</div>
+                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:4 }}>Investigations</div>
                           {aiSuggest.recommendedTests.map((t,i) => (
-                            <div key={i} style={{ color:'#fde68a', fontSize:12, padding:'2px 0' }}>• {t}</div>
+                            <div key={i} style={{ color:'#92400e', fontSize:12, padding:'2px 0' }}>• {t}</div>
                           ))}
                         </div>
                       )}
                     </div>
                   )}
-                  <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:14 }}>
-                    <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Quick Actions</div>
+                  <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14 }}>
+                    <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Quick Actions</div>
                     {['Order Lab Test', 'Order Radiology', 'Physiotherapy Referral', 'Specialist Referral', 'Admit Patient'].map(action => (
-                      <button key={action} style={{ display:'block', width:'100%', background:'#252836', border:'1px solid #374151',
-                        color:'#d1d5db', padding:'9px 12px', borderRadius:6, cursor:'pointer', fontSize:13,
+                      <button key={action} style={{ display:'block', width:'100%', background:'#ffffff', border:'1px solid #e2e8f0',
+                        color:'#374151', padding:'9px 12px', borderRadius:6, cursor:'pointer', fontSize:13,
                         marginBottom:8, textAlign:'left' }}>
                         {action}
                       </button>
@@ -982,12 +982,12 @@ IMPORTANT INSTRUCTIONS:
             {/* ══ ORDERS ══ */}
             {section === 'orders' && (
               <div>
-                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20, paddingBottom:14, borderBottom:'1px solid #1f2937' }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20, paddingBottom:14, borderBottom:'1px solid #e2e8f0' }}>
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
                     <span style={{ fontSize:20 }}>🧪</span>
                     <div>
-                      <div style={{ color:'#f9fafb', fontSize:18, fontWeight:700 }}>Orders</div>
-                      <div style={{ color:'#6b7280', fontSize:12, marginTop:2 }}>Select tests to send to Laboratory</div>
+                      <div style={{ color:'#0f172a', fontSize:18, fontWeight:700 }}>Orders</div>
+                      <div style={{ color:'#94a3b8', fontSize:12, marginTop:2 }}>Select tests to send to Laboratory</div>
                     </div>
                   </div>
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
@@ -1005,9 +1005,9 @@ IMPORTANT INSTRUCTIONS:
                               testName, testCategory, priority: 'ROUTINE', clinicalNotes
                             }))});
                           }}
-                          style={{ background: hasLab ? '#1e3a5f' : '#1f2937',
-                            border: `1px solid ${hasLab ? '#60a5fa' : '#374151'}`,
-                            color: hasLab ? '#60a5fa' : '#4b5563',
+                          style={{ background: hasLab ? '#eff6ff' : '#f1f5f9',
+                            border: `1px solid ${hasLab ? '#60a5fa' : '#e2e8f0'}`,
+                            color: hasLab ? '#1d4ed8' : '#94a3b8',
                             padding:'8px 16px', borderRadius:8,
                             cursor: hasLab ? 'pointer' : 'not-allowed', fontSize:13, fontWeight:700 }}>
                           {`🧪 Review & Send Lab${labItems.length > 0 ? ` (${labItems.length})` : ''}`}
@@ -1033,9 +1033,9 @@ IMPORTANT INSTRUCTIONS:
                                 durationMinutes: master?.durationMinutes || null };
                             })});
                           }}
-                          style={{ background: hasRad ? '#2d1f5f' : '#1f2937',
-                            border: `1px solid ${hasRad ? '#a78bfa' : '#374151'}`,
-                            color: hasRad ? '#a78bfa' : '#4b5563',
+                          style={{ background: hasRad ? '#f5f3ff' : '#f1f5f9',
+                            border: `1px solid ${hasRad ? '#a78bfa' : '#e2e8f0'}`,
+                            color: hasRad ? '#7c3aed' : '#94a3b8',
                             padding:'8px 16px', borderRadius:8,
                             cursor: hasRad ? 'pointer' : 'not-allowed', fontSize:13, fontWeight:700 }}>
                           {`🔬 Review & Send Radiology${radItems.length > 0 ? ` (${radItems.length})` : ''}`}
@@ -1051,7 +1051,7 @@ IMPORTANT INSTRUCTIONS:
                   {(() => {
                     const LAB_ITEMS = ['Complete Blood Count (CBC)','Renal Function Tests','Liver Function Tests','Blood Glucose (Fasting/PP)','HbA1c','Lipid Profile','Serum Electrolytes','Urine Routine & Microscopy','Blood Culture & Sensitivity','Thyroid Profile (TSH/T3/T4)','ESR / CRP','D-Dimer','Troponin I','PT / INR','Serum Amylase / Lipase'];
                     return (
-                      <div style={{ background:'#1a1d27', border:'1px solid #60a5fa33', borderRadius:10, padding:14 }}>
+                      <div style={{ background:'#f8fafc', border:'1px solid #60a5fa33', borderRadius:10, padding:14 }}>
                         <div style={{ color:'#60a5fa', fontSize:12, fontWeight:700, marginBottom:12 }}>Laboratory</div>
                         {LAB_ITEMS.map(item => {
                           const isChecked = !!orderedTests[item];
@@ -1061,7 +1061,7 @@ IMPORTANT INSTRUCTIONS:
                               <input type="checkbox" checked={isChecked} disabled={isSent}
                                 style={{ accentColor:'#60a5fa', width:14, height:14 }}
                                 onChange={e => setOrderedTests(prev => { const n={...prev}; if(e.target.checked) n[item]='Laboratory'; else delete n[item]; return n; })} />
-                              <span style={{ color: isChecked?'#f9fafb':'#d1d5db', fontSize:12, fontWeight: isChecked?600:400, textDecoration: isSent?'line-through':'none' }}>{item}</span>
+                              <span style={{ color: isChecked?'#0f172a':'#374151', fontSize:12, fontWeight: isChecked?600:400, textDecoration: isSent?'line-through':'none' }}>{item}</span>
                               {isSent && <span style={{ color:'#22c55e', fontSize:10, marginLeft:'auto' }}>✓</span>}
                             </label>
                           );
@@ -1071,14 +1071,14 @@ IMPORTANT INSTRUCTIONS:
                   })()}
 
                   {/* ── RADIOLOGY (dynamic from master) ── */}
-                  <div style={{ background:'#1a1d27', border:'1px solid #a78bfa33', borderRadius:10, padding:14 }}>
+                  <div style={{ background:'#f8fafc', border:'1px solid #a78bfa33', borderRadius:10, padding:14 }}>
                     <div style={{ color:'#a78bfa', fontSize:12, fontWeight:700, marginBottom:10 }}>Radiology</div>
                     {/* Modality dropdown */}
                     <div style={{ marginBottom:10 }}>
-                      <label style={{ display:'block', color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>Modality</label>
+                      <label style={{ display:'block', color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>Modality</label>
                       <select value={radModality} onChange={e => setRadModality(e.target.value)}
-                        style={{ width:'100%', background:'#111827', border:'1px solid #374151', borderRadius:7,
-                          padding:'7px 10px', color:'#f9fafb', fontSize:12 }}>
+                        style={{ width:'100%', background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:7,
+                          padding:'7px 10px', color:'#0f172a', fontSize:12 }}>
                         <option value="">-- Select Modality --</option>
                         {[...new Set(radProcs.map(p => p.modality))].sort().map(m => (
                           <option key={m} value={m}>{m}</option>
@@ -1090,7 +1090,7 @@ IMPORTANT INSTRUCTIONS:
                       ? (() => {
                           const procs = radProcs.filter(p => p.modality === radModality);
                           return procs.length === 0
-                            ? <div style={{ color:'#4b5563', fontSize:12, textAlign:'center', padding:'20px 0' }}>No procedures for this modality</div>
+                            ? <div style={{ color:'#94a3b8', fontSize:12, textAlign:'center', padding:'20px 0' }}>No procedures for this modality</div>
                             : procs.map(proc => {
                                 const key = proc.procedureName;
                                 const isChecked = !!orderedTests[key];
@@ -1101,12 +1101,12 @@ IMPORTANT INSTRUCTIONS:
                                       style={{ accentColor:'#a78bfa', width:14, height:14, marginTop:1, flexShrink:0 }}
                                       onChange={e => setOrderedTests(prev => { const n={...prev}; if(e.target.checked) n[key]='Radiology'; else delete n[key]; return n; })} />
                                     <div style={{ flex:1 }}>
-                                      <span style={{ color: isChecked?'#f9fafb':'#d1d5db', fontSize:12, fontWeight: isChecked?600:400, textDecoration: isSent?'line-through':'none' }}>{proc.procedureName}</span>
+                                      <span style={{ color: isChecked?'#0f172a':'#374151', fontSize:12, fontWeight: isChecked?600:400, textDecoration: isSent?'line-through':'none' }}>{proc.procedureName}</span>
                                       <div style={{ display:'flex', gap:6, marginTop:2, flexWrap:'wrap' }}>
                                         {proc.contrastRequired && <span style={{ color:'#f87171', fontSize:9, fontWeight:700 }}>CONTRAST</span>}
                                         {proc.preparationRequired && <span style={{ color:'#fbbf24', fontSize:9, fontWeight:700 }}>PREP</span>}
                                         {proc.chargeAmount && <span style={{ color:'#34d399', fontSize:9 }}>₹{Number(proc.chargeAmount).toLocaleString()}</span>}
-                                        {proc.durationMinutes && <span style={{ color:'#6b7280', fontSize:9 }}>{proc.durationMinutes}min</span>}
+                                        {proc.durationMinutes && <span style={{ color:'#64748b', fontSize:9 }}>{proc.durationMinutes}min</span>}
                                       </div>
                                     </div>
                                     {isSent && <span style={{ color:'#22c55e', fontSize:10 }}>✓</span>}
@@ -1114,7 +1114,7 @@ IMPORTANT INSTRUCTIONS:
                                 );
                               });
                         })()
-                      : <div style={{ color:'#4b5563', fontSize:12, textAlign:'center', padding:'30px 0' }}>
+                      : <div style={{ color:'#94a3b8', fontSize:12, textAlign:'center', padding:'30px 0' }}>
                           {radProcs.length === 0
                             ? <span>No procedures in master.<br/><a href="/master/radiology-procedures" style={{ color:'#a78bfa' }}>Set up Procedure Master →</a></span>
                             : 'Select a modality above'}
@@ -1126,7 +1126,7 @@ IMPORTANT INSTRUCTIONS:
                   {(() => {
                     const PROC_ITEMS = ['Nebulization','IV Cannulation','Urinary Catheterization','Nasogastric Tube Insertion','ECG Monitoring','Pulse Oximetry Monitoring','Blood Transfusion','Wound Dressing','Pleural Tap','Ascitic Tap','Lumbar Puncture'];
                     return (
-                      <div style={{ background:'#1a1d27', border:'1px solid #34d39933', borderRadius:10, padding:14 }}>
+                      <div style={{ background:'#f8fafc', border:'1px solid #34d39933', borderRadius:10, padding:14 }}>
                         <div style={{ color:'#34d399', fontSize:12, fontWeight:700, marginBottom:12 }}>Procedures</div>
                         {PROC_ITEMS.map(item => {
                           const isChecked = !!orderedTests[item];
@@ -1136,7 +1136,7 @@ IMPORTANT INSTRUCTIONS:
                               <input type="checkbox" checked={isChecked} disabled={isSent}
                                 style={{ accentColor:'#34d399', width:14, height:14 }}
                                 onChange={e => setOrderedTests(prev => { const n={...prev}; if(e.target.checked) n[item]='Procedures'; else delete n[item]; return n; })} />
-                              <span style={{ color: isChecked?'#f9fafb':'#d1d5db', fontSize:12, fontWeight: isChecked?600:400, textDecoration: isSent?'line-through':'none' }}>{item}</span>
+                              <span style={{ color: isChecked?'#0f172a':'#374151', fontSize:12, fontWeight: isChecked?600:400, textDecoration: isSent?'line-through':'none' }}>{item}</span>
                               {isSent && <span style={{ color:'#22c55e', fontSize:10, marginLeft:'auto' }}>✓</span>}
                             </label>
                           );
@@ -1184,9 +1184,9 @@ IMPORTANT INSTRUCTIONS:
                   <SectionHeader icon="💊" title="Prescription" subtitle="Medications & drug orders" />
                   <PrescriptionTable rows={rxRows} onChange={setRxRows} medicines={medicines} />
                   {aiSuggest && rxRows.length === 0 && (
-                    <div style={{ background:'#0f172a', border:'1px solid #1e3a5f', borderRadius:8, padding:12, marginTop:8 }}>
-                      <div style={{ color:'#93c5fd', fontSize:12, marginBottom:8 }}>✦ AI suggested prescription available</div>
-                      <pre style={{ color:'#a7f3d0', fontSize:11, whiteSpace:'pre-wrap', fontFamily:'monospace', margin:'0 0 10px' }}>{aiSuggest.prescription}</pre>
+                    <div style={{ background:'#f0f7ff', border:'1px solid #bfdbfe', borderRadius:8, padding:12, marginTop:8 }}>
+                      <div style={{ color:'#1d4ed8', fontSize:12, marginBottom:8 }}>✦ AI suggested prescription available</div>
+                      <pre style={{ color:'#166534', fontSize:11, whiteSpace:'pre-wrap', fontFamily:'monospace', margin:'0 0 10px' }}>{aiSuggest.prescription}</pre>
                       <button onClick={applyAISuggestion}
                         style={{ background:'#22c55e22', border:'1px solid #22c55e66', color:'#22c55e', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                         ✓ Import AI Prescription
@@ -1285,8 +1285,8 @@ IMPORTANT INSTRUCTIONS:
 
                   {/* Actions */}
                   <div>
-                    <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:16, marginBottom:16 }}>
-                      <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Print / Export</div>
+                    <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:16, marginBottom:16 }}>
+                      <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Print / Export</div>
                       {[
                         { label:'🖨 Print EMR Summary', action: () => {
                           const w = window.open('','_blank');
@@ -1298,15 +1298,15 @@ IMPORTANT INSTRUCTIONS:
                         { label:'📋 Print Discharge Summary' },
                         { label:'📧 Send to Patient (Email)' },
                       ].map(({label}) => (
-                        <button key={label} style={{ display:'block', width:'100%', background:'#252836',
-                          border:'1px solid #374151', color:'#d1d5db', padding:'10px 14px', borderRadius:7,
+                        <button key={label} style={{ display:'block', width:'100%', background:'#ffffff',
+                          border:'1px solid #e2e8f0', color:'#374151', padding:'10px 14px', borderRadius:7,
                           cursor:'pointer', fontSize:13, marginBottom:8, textAlign:'left' }}>
                           {label}
                         </button>
                       ))}
                     </div>
-                    <div style={{ background:'#1a1d27', border:'1px solid #374151', borderRadius:10, padding:16 }}>
-                      <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Consultation Status</div>
+                    <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                      <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 }}>Consultation Status</div>
                       <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
                         {[
                           { label:'Subjective',  done: !!form.subjective },
@@ -1316,9 +1316,9 @@ IMPORTANT INSTRUCTIONS:
                           { label:'Prescription',done: rxRows.length > 0 },
                         ].map(({ label, done }) => (
                           <div key={label} style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
-                            padding:'8px 12px', background:'#252836', borderRadius:6 }}>
-                            <span style={{ color:'#d1d5db', fontSize:13 }}>{label}</span>
-                            <span style={{ color: done ? '#22c55e' : '#6b7280', fontSize:12, fontWeight:600 }}>
+                            padding:'8px 12px', background:'#ffffff', borderRadius:6 }}>
+                            <span style={{ color:'#374151', fontSize:13 }}>{label}</span>
+                            <span style={{ color: done ? '#22c55e' : '#94a3b8', fontSize:12, fontWeight:600 }}>
                               {done ? '✓ Done' : '○ Pending'}
                             </span>
                           </div>
@@ -1873,10 +1873,10 @@ function PrescriptionTable({ rows, onChange, medicines }) {
     ).slice(0, 10);
   };
 
-  const th = { background:'#111827', color:'#6b7280', fontSize:10, fontWeight:700, textTransform:'uppercase',
-    letterSpacing:0.5, padding:'8px 10px', textAlign:'left', borderBottom:'1px solid #1f2937', whiteSpace:'nowrap' };
-  const td = { padding:'5px 6px', verticalAlign:'top', borderBottom:'1px solid #1a2030' };
-  const inp = { background:'#0d1117', border:'1px solid #1f2937', borderRadius:6, color:'#e5e7eb',
+  const th = { background:'#f8fafc', color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase',
+    letterSpacing:0.5, padding:'8px 10px', textAlign:'left', borderBottom:'1px solid #e2e8f0', whiteSpace:'nowrap' };
+  const td = { padding:'5px 6px', verticalAlign:'top', borderBottom:'1px solid #f1f5f9' };
+  const inp = { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:6, color:'#374151',
     fontSize:12, padding:'5px 8px', width:'100%', outline:'none' };
   const sel = { ...inp, cursor:'pointer' };
 
@@ -1889,12 +1889,12 @@ function PrescriptionTable({ rows, onChange, medicines }) {
       </div>
 
       {rows.length === 0 ? (
-        <div style={{ background:'#0d1117', border:'1px dashed #1f2937', borderRadius:8, padding:'24px',
-          textAlign:'center', color:'#374151', fontSize:13 }}>
+        <div style={{ background:'#f8fafc', border:'1px dashed #e2e8f0', borderRadius:8, padding:'24px',
+          textAlign:'center', color:'#64748b', fontSize:13 }}>
           No drugs added. Click <strong style={{ color:'#3b82f6' }}>+ Add Drug</strong> or use <strong style={{ color:'#a78bfa' }}>✦ AI Suggest</strong> in Diagnosis tab.
         </div>
       ) : (
-        <div style={{ overflowX:'auto', borderRadius:10, border:'1px solid #1f2937' }}>
+        <div style={{ overflowX:'auto', borderRadius:10, border:'1px solid #e2e8f0' }}>
           <table style={{ width:'100%', minWidth:760, borderCollapse:'collapse', fontSize:12 }}>
             <thead>
               <tr>
@@ -1910,12 +1910,12 @@ function PrescriptionTable({ rows, onChange, medicines }) {
             </thead>
             <tbody>
               {rows.map((row, i) => (
-                <tr key={i} style={{ background: i % 2 === 0 ? '#0a0f1a' : '#0d1117' }}>
-                  <td style={{ ...td, color:'#4b5563', textAlign:'center', paddingLeft:8 }}>{i + 1}</td>
+                <tr key={i} style={{ background: i % 2 === 0 ? '#f8fafc' : '#ffffff' }}>
+                  <td style={{ ...td, color:'#94a3b8', textAlign:'center', paddingLeft:8 }}>{i + 1}</td>
 
                   {/* Drug Name with inventory search */}
                   <td style={td}>
-                    <input style={{ ...inp, color: row.drugName ? '#e5e7eb' : '#6b7280' }}
+                    <input style={{ ...inp, color: row.drugName ? '#374151' : '#94a3b8' }}
                       ref={el => { inputRefs[i] = el; }}
                       value={drugOpen === i ? (drugSearch[i] ?? row.drugName) : row.drugName}
                       placeholder="Search medicine..."
@@ -1970,7 +1970,7 @@ function PrescriptionTable({ rows, onChange, medicines }) {
                   {/* Delete */}
                   <td style={{ ...td, textAlign:'center' }}>
                     <button onClick={() => removeRow(i)}
-                      style={{ background:'#1a0a0a', border:'1px solid #3a1a1a', color:'#ef4444',
+                      style={{ background:'#fff5f5', border:'1px solid #fca5a5', color:'#ef4444',
                         borderRadius:5, padding:'4px 8px', cursor:'pointer', fontSize:13 }}>✕</button>
                   </td>
                 </tr>
@@ -1983,16 +1983,16 @@ function PrescriptionTable({ rows, onChange, medicines }) {
       {/* Fixed-position drug search dropdown — escapes table overflow clipping */}
       {drugOpen !== null && filteredMeds(drugOpen).length > 0 && (
         <div style={{ position:'fixed', top: dropPos.top, left: dropPos.left, width: Math.max(dropPos.width, 260),
-          zIndex:9999, background:'#111827', border:'1px solid #374151', borderRadius:8,
-          boxShadow:'0 12px 32px #000c', maxHeight:240, overflowY:'auto' }}>
+          zIndex:9999, background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:8,
+          boxShadow:'0 12px 32px rgba(0,0,0,0.12)', maxHeight:240, overflowY:'auto' }}>
           {filteredMeds(drugOpen).map(med => (
             <div key={med.id}
               onMouseDown={() => pickDrug(drugOpen, med)}
-              style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #1f2937' }}
-              onMouseEnter={e => e.currentTarget.style.background='#1e293b'}
+              style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
+              onMouseEnter={e => e.currentTarget.style.background='#f1f5f9'}
               onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-              <div style={{ color:'#e5e7eb', fontWeight:600, fontSize:13 }}>{med.medicineName}</div>
-              <div style={{ color:'#6b7280', fontSize:11, marginTop:2 }}>
+              <div style={{ color:'#0f172a', fontWeight:600, fontSize:13 }}>{med.medicineName}</div>
+              <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>
                 {med.genericName && <span>{med.genericName} · </span>}
                 {med.dosageForm && <span>{med.dosageForm} · </span>}
                 <span style={{ color: med.stock > 10 ? '#22c55e' : '#ef4444' }}>Stock: {med.stock ?? '?'}</span>
@@ -2035,7 +2035,7 @@ function VChip({ label, val, warn }) {
 
 function AIBlock({ title, color, children }) {
   return (
-    <div style={{ background:'#0a1628', border:`1px solid ${color}33`, borderRadius:8, padding:'10px 12px' }}>
+    <div style={{ background:'#f0f7ff', border:`1px solid ${color}33`, borderRadius:8, padding:'10px 12px' }}>
       <div style={{ color, fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:6 }}>{title}</div>
       {children}
     </div>
@@ -2169,7 +2169,7 @@ function PrescriptionPreview({ patient, doctor, department, rows, diagnosis, tre
   return (
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-        <div style={{ color:'#9ca3af', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5 }}>Prescription Preview</div>
+        <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5 }}>Prescription Preview</div>
         <button onClick={printPrescription}
           style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:6, padding:'5px 14px', fontSize:11, cursor:'pointer', fontWeight:600 }}>
           🖨 Print / PDF

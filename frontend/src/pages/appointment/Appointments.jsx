@@ -1198,46 +1198,42 @@ export default function Appointments() {
                      color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
           />
         </div>
-        <div style={{ marginLeft:'auto' }}>
+        <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
+          <FilterPanel
+            filters={{ search: apptSearch, fromDate, toDate, status: statusFilter, doctor: doctorFilter }}
+            onApply={f => {
+              setApptSearch(f.search || '');
+              setFromDate(f.fromDate || '');
+              setToDate(f.toDate || '');
+              setStatusFilter(f.status || 'ALL');
+              setDoctorFilter(f.doctor || 'ALL');
+            }}
+            onReset={() => {
+              setApptSearch(''); setFromDate(''); setToDate('');
+              setStatusFilter('ALL'); setDoctorFilter('ALL');
+            }}
+            statusOptions={Object.entries(STATUS_STYLE).map(([key]) => ({ value: key, label: key.replace(/_/g,' ') }))}
+            extraFilters={(draft, set) => (
+              <>
+                <div style={{ color:'#94a3b8', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:8 }}>Doctor</div>
+                <div style={{ position:'relative' }}>
+                  <select value={draft.doctor || 'ALL'} onChange={e => set('doctor', e.target.value)}
+                    style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                             padding:'9px 36px 9px 12px', color:'#0f172a', fontSize:13, outline:'none',
+                             appearance:'none', cursor:'pointer', boxSizing:'border-box' }}>
+                    <option value="ALL">All Doctors</option>
+                    {doctors.map(d => <option key={d.id} value={String(d.id)}>Dr. {d.firstName} {d.lastName}</option>)}
+                  </select>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.5"
+                    style={{ position:'absolute', right:12, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </div>
+              </>
+            )}
+          />
           {canCreate && <button style={s.btnPrimary} onClick={startBook}>+ Book Appointment</button>}
         </div>
-      </div>
-
-      {/* Filter panel */}
-      <div style={{ marginBottom: 16 }}>
-        <FilterPanel
-          filters={{ search: apptSearch, fromDate, toDate, status: statusFilter, doctor: doctorFilter }}
-          onApply={f => {
-            setApptSearch(f.search || '');
-            setFromDate(f.fromDate || '');
-            setToDate(f.toDate || '');
-            setStatusFilter(f.status || 'ALL');
-            setDoctorFilter(f.doctor || 'ALL');
-          }}
-          onReset={() => {
-            setApptSearch(''); setFromDate(''); setToDate('');
-            setStatusFilter('ALL'); setDoctorFilter('ALL');
-          }}
-          statusOptions={Object.entries(STATUS_STYLE).map(([key]) => ({ value: key, label: key.replace(/_/g,' ') }))}
-          extraFilters={(draft, set) => (
-            <>
-              <div style={{ color:'#94a3b8', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:8 }}>Doctor</div>
-              <div style={{ position:'relative' }}>
-                <select value={draft.doctor || 'ALL'} onChange={e => set('doctor', e.target.value)}
-                  style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
-                           padding:'9px 36px 9px 12px', color:'#0f172a', fontSize:13, outline:'none',
-                           appearance:'none', cursor:'pointer', boxSizing:'border-box' }}>
-                  <option value="ALL">All Doctors</option>
-                  {doctors.map(d => <option key={d.id} value={String(d.id)}>Dr. {d.firstName} {d.lastName}</option>)}
-                </select>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.5"
-                  style={{ position:'absolute', right:12, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
-                  <path d="M6 9l6 6 6-6"/>
-                </svg>
-              </div>
-            </>
-          )}
-        />
       </div>
 
       {/* Table */}

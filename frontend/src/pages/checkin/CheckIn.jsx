@@ -208,159 +208,24 @@ export default function CheckIn() {
 
 
 
-      <div style={{ display:'grid', gridTemplateColumns:'380px 1fr', gap:20, alignItems:'start' }}>
-
-        {/* ── LEFT PANEL: Search + Verify ── */}
-        <div>
-          {/* Search panel */}
-          <div style={s.card}>
-            <div style={s.cardTitle}>Search Appointment</div>
-
-            {/* Mode toggle */}
-            <div style={{ display:'flex', background:'#f1f5f9', borderRadius:8, padding:3, marginBottom:14 }}>
-              {[{ k:'appt', label:'Appointment No.' }, { k:'mrn', label:'Patient MRN' }].map(m => (
-                <button key={m.k} onClick={() => { setSearchMode(m.k); resetSearch(); }} style={{
-                  flex:1, padding:'7px 0', borderRadius:6, border:'none', cursor:'pointer', fontSize:13, fontWeight:600,
-                  background: searchMode===m.k ? '#1d4ed8' : 'transparent',
-                  color:      searchMode===m.k ? '#fff'    : '#64748b',
-                }}>{m.label}</button>
-              ))}
-            </div>
-
-            <div style={{ display:'flex', gap:8, marginBottom: searchError ? 8 : 0 }}>
-              <input ref={searchRef} style={{ ...s.input, flex:1 }}
-                value={searchVal}
-                onChange={e => { setSearchVal(e.target.value.toUpperCase()); setSearchError(''); setSearchResult(null); setWorkflowStep('search'); }}
-                onKeyDown={e => e.key === 'Enter' && doSearch()}
-                placeholder={searchMode === 'appt' ? 'e.g. APT20250115' : 'e.g. MRN20250101'} />
-              <button style={s.btnPrimary} onClick={doSearch} disabled={searching}>
-                {searching ? '...' : '🔍'}
-              </button>
-            </div>
-
-            {searchError && (
-              <div style={{ color:'#dc2626', fontSize:12, marginBottom:12, padding:'8px 12px', background:'#fee2e2', borderRadius:6 }}>
-                {searchError}
-              </div>
-            )}
-
-            {/* ── VERIFY STEP ── */}
-            {workflowStep === 'verify' && searchResult && (
-              <div>
-                <div style={{ borderTop:'1px solid #e2e8f0', margin:'14px 0' }} />
-                <div style={s.cardTitle}>Verify Patient</div>
-
-                {/* Patient card */}
-                <div style={{ background:'#f8fafc', borderRadius:10, padding:16, marginBottom:14, border:'1px solid #e2e8f0' }}>
-                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:10 }}>
-                    <div>
-                      <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>
-                        {searchResult.patient?.title} {searchResult.patient?.firstName} {searchResult.patient?.lastName}
-                      </div>
-                      <div style={{ color:'#1d4ed8', fontFamily:'monospace', fontSize:12, marginTop:2 }}>
-                        {searchResult.patient?.mrn}
-                      </div>
-                    </div>
-                    <StatusBadge status={searchResult.status} />
-                  </div>
-
-                  <InfoRow icon="👨‍⚕️" value={`Dr. ${searchResult.doctor?.firstName} ${searchResult.doctor?.lastName} · ${searchResult.doctor?.specialization || ''}`} />
-                  <InfoRow icon="📅" value={`${searchResult.appointmentDate}  ${searchResult.appointmentTime}`} />
-                  <InfoRow icon="🏷" value={`${searchResult.visitType} · ${searchResult.priority}`} color={PRIORITY_COLOR[searchResult.priority]} />
-                  {searchResult.reasonForVisit && <InfoRow icon="📝" value={searchResult.reasonForVisit} />}
-                  {searchResult.patient?.phone && <InfoRow icon="📞" value={searchResult.patient.phone} />}
-                </div>
-
-                {/* Appointment details */}
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:14 }}>
-                  <DetailBox label="Appointment No." value={searchResult.appointmentNumber} mono />
-                  <DetailBox label="Arrival Time" value={searchResult.arrivalTime || 'Not checked in'} />
-                  <DetailBox label="Token No." value={searchResult.tokenNumber ? `#${searchResult.tokenNumber}` : 'Not assigned'} />
-                  <DetailBox label="Check-In Status" value={STATUS_CFG[searchResult.status]?.label || searchResult.status} />
-                </div>
-
-                {/* Actions */}
-                {searchResult.status === 'BOOKED' ? (
-                  <div style={{ display:'flex', gap:8 }}>
-                    {canEdit && (
-                      <>
-                        <button style={{ ...s.btnPrimary, flex:1, background:'#16a34a', fontSize:15, padding:'12px' }}
-                          onClick={doCheckIn}>
-                          ✓ Mark Checked-In
-                        </button>
-                        <button style={{ ...s.btnDanger, padding:'12px 14px' }}
-                          onClick={async () => { await markNoShow(searchResult.id); resetSearch(); }}>
-                          No Show
-                        </button>
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <div style={{ background: searchResult.status==='CHECKED_IN'?'#dcfce7':'#f1f5f9', borderRadius:8, padding:'10px 14px', textAlign:'center' }}>
-                    <span style={{ color: STATUS_CFG[searchResult.status]?.color, fontWeight:600, fontSize:13 }}>
-                      {STATUS_CFG[searchResult.status]?.label} — {searchResult.status==='CHECKED_IN'?`Token #${searchResult.tokenNumber}`:searchResult.status}
-                    </span>
-                  </div>
-                )}
-
-                <button style={{ ...s.btnSec, width:'100%', marginTop:10, fontSize:12 }} onClick={resetSearch}>
-                  ← Search Another
-                </button>
-              </div>
-            )}
+      {/* Queue */}
+      <div style={s.card}>
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
+          <div style={s.cardTitle}>
+            {queueFilter === 'ALL' ? `Queue (${sorted.length})` : `${STATUS_CFG[queueFilter]?.label || queueFilter} (${sorted.length})`}
           </div>
-
-          {/* ── DONE / CONFIRMATION ── */}
-          {workflowStep === 'done' && checkedInAppt && (
-            <div style={{ ...s.card, border:'1px solid #16a34a', marginTop:14 }}>
-              <div style={{ textAlign:'center', padding:'8px 0 16px' }}>
-                <div style={{ fontSize:40, marginBottom:8 }}>✅</div>
-                <div style={{ color:'#16a34a', fontWeight:700, fontSize:16, marginBottom:4 }}>
-                  Patient Checked In!
-                </div>
-                <div style={{ color:'#64748b', fontSize:13, marginBottom:16 }}>
-                  {checkedInAppt.patient?.firstName} {checkedInAppt.patient?.lastName}
-                </div>
-                <div style={{ background:'#dcfce7', border:'1px solid #16a34a', borderRadius:10, padding:'14px 20px', marginBottom:16 }}>
-                  <div style={{ color:'#16a34a', fontSize:11, marginBottom:4, fontWeight:600 }}>TOKEN NUMBER</div>
-                  <div style={{ color:'#15803d', fontSize:36, fontWeight:900, fontFamily:'monospace' }}>
-                    #{checkedInAppt.tokenNumber}
-                  </div>
-                </div>
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, textAlign:'left', marginBottom:14 }}>
-                  <DetailBox label="Arrival Time" value={checkedInAppt.arrivalTime} />
-                  <DetailBox label="Doctor" value={`Dr. ${checkedInAppt.doctor?.firstName} ${checkedInAppt.doctor?.lastName}`} />
-                </div>
-                {canEdit && (
-                  <button style={{ ...s.btnPrimary, width:'100%' }} onClick={resetSearch}>
-                    Check In Next Patient
-                  </button>
-                )}
-              </div>
-            </div>
+          {noShow > 0 && (
+            <span style={{ color:'#f87171', fontSize:12 }}>{noShow} No Show{noShow>1?'s':''}</span>
           )}
         </div>
 
-        {/* ── RIGHT PANEL: Queue ── */}
-        <div>
-          {/* Queue list */}
-          <div style={s.card}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <div style={s.cardTitle}>
-                {queueFilter === 'ALL' ? `Queue (${sorted.length})` : `${STATUS_CFG[queueFilter]?.label || queueFilter} (${sorted.length})`}
-              </div>
-              {noShow > 0 && (
-                <span style={{ color:'#f87171', fontSize:12 }}>{noShow} No Show{noShow>1?'s':''}</span>
-              )}
-            </div>
-
-            {sorted.length === 0 ? (
-              <div style={{ textAlign:'center', padding:40, color:'#94a3b8' }}>
-                {queueFilter === 'ALL' ? 'No appointments found' : `No ${STATUS_CFG[queueFilter]?.label} patients`}
-              </div>
-            ) : (
-              <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                {sorted.map((a, idx) => {
+        {sorted.length === 0 ? (
+          <div style={{ textAlign:'center', padding:40, color:'#94a3b8' }}>
+            {queueFilter === 'ALL' ? 'No appointments found' : `No ${STATUS_CFG[queueFilter]?.label} patients`}
+          </div>
+        ) : (
+          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            {sorted.map((a, idx) => {
                   const sc   = STATUS_CFG[a.status] || {};
                   const isWaiting = a.status === 'BOOKED';
                   const isActive  = a.status === 'CHECKED_IN';
@@ -423,11 +288,9 @@ export default function CheckIn() {
                       </div>
                     </div>
                   );
-                })}
-              </div>
-            )}
+            })}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
