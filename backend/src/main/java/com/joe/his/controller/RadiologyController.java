@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -23,12 +25,25 @@ public class RadiologyController {
     private final DoctorRepository         doctorRepo;
 
     @GetMapping("/orders")
-    public List<RadiologyOrder> getAll(@RequestParam(required = false) String status) {
-        if (status != null && !status.isBlank()) {
-            try { return radRepo.findByStatusOrderByIdDesc(RadiologyOrder.Status.valueOf(status)); }
-            catch (IllegalArgumentException ignored) {}
+    public List<RadiologyOrder> getAll(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        List<RadiologyOrder> list;
+        if (from != null || to != null) {
+            LocalDateTime f = from != null ? from.atStartOfDay() : LocalDate.of(2000,1,1).atStartOfDay();
+            LocalDateTime t = to   != null ? to.atTime(23,59,59) : LocalDate.now().atTime(23,59,59);
+            list = radRepo.findByCreatedDateBetween(f, t);
+        } else {
+            list = radRepo.findAllByOrderByIdDesc();
         }
-        return radRepo.findAllByOrderByIdDesc();
+        if (status != null && !status.isBlank() && !status.equals("ALL")) {
+            try {
+                RadiologyOrder.Status s = RadiologyOrder.Status.valueOf(status);
+                list = list.stream().filter(o -> o.getStatus() == s).toList();
+            } catch (IllegalArgumentException ignored) {}
+        }
+        return list;
     }
 
     @GetMapping("/orders/patient/{patientId}")

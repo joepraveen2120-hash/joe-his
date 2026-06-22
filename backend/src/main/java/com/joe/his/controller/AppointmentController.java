@@ -32,9 +32,14 @@ public class AppointmentController {
 
     @GetMapping
     public List<Appointment> getByDate(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         if (date != null) return appointmentRepo.findByAppointmentDate(date);
-        return appointmentRepo.findAll();
+        if (from != null && to != null) return appointmentRepo.findByDateBetween(from, to);
+        if (from != null) return appointmentRepo.findByDateBetween(from, LocalDate.now());
+        if (to != null) return appointmentRepo.findByDateBetween(LocalDate.of(2000,1,1), to);
+        return appointmentRepo.findAllOrderByDateDesc();
     }
 
     // Search by appointment number

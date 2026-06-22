@@ -276,9 +276,11 @@ export default function Appointments() {
   // List view
   const [appointments, setAppts]  = useState([]);
   const [loading, setLoading]     = useState(false);
-  const [dateFilter, setDateFilter] = useState(today());
-  const [statusFilter, setStatusFilter] = useState('ALL');
-  const [doctorFilter, setDoctorFilter] = useState('ALL');
+  const [fromDate, setFromDate]           = useState('');
+  const [toDate, setToDate]               = useState('');
+  const [statusFilter, setStatusFilter]   = useState('ALL');
+  const [doctorFilter, setDoctorFilter]   = useState('ALL');
+  const [apptSearch, setApptSearch]       = useState('');
 
   // Booking form
   const [form, setForm]           = useState(emptyForm);
@@ -305,7 +307,7 @@ export default function Appointments() {
   const isDragging = useRef(false);
 
   useEffect(() => { loadDoctors(); loadDepts(); }, []);
-  useEffect(() => { loadAppts(); }, [dateFilter]);
+  useEffect(() => { loadAppts(); }, [fromDate, toDate]);
 
   // When doctor or calDate changes in book view, reload slots + appts
   useEffect(() => {
@@ -324,7 +326,10 @@ export default function Appointments() {
 
   async function loadAppts() {
     setLoading(true);
-    try { setAppts((await api.get(`/appointments?date=${dateFilter}`)).data); }
+    try {
+      const params = (fromDate || toDate) ? `?from=${fromDate || ''}&to=${toDate || ''}` : '';
+      setAppts((await api.get(`/appointments${params}`)).data);
+    }
     catch { setAppts([]); } finally { setLoading(false); }
   }
   async function loadDoctors() {
@@ -528,7 +533,12 @@ export default function Appointments() {
   const filtered = appointments.filter(a => {
     const ms = statusFilter === 'ALL' || a.status === statusFilter;
     const md = doctorFilter === 'ALL' || String(a.doctor?.id) === doctorFilter;
-    return ms && md;
+    const q = apptSearch.toLowerCase();
+    const matchSearch = !q ||
+      `${a.patient?.firstName} ${a.patient?.lastName}`.toLowerCase().includes(q) ||
+      (a.patient?.mrn || '').toLowerCase().includes(q) ||
+      (a.appointmentNumber || '').toLowerCase().includes(q);
+    return ms && md && matchSearch;
   });
 
   const stats = {};
@@ -1166,41 +1176,32 @@ export default function Appointments() {
         {canCreate && <button style={s.btnPrimary} onClick={startBook}>+ Book Appointment</button>}
       </div>
 
-      {/* Date filter row */}
-      <div style={{ display:'flex', gap: 12, alignItems:'center', marginBottom: 16, flexWrap:'wrap' }}>
-        <div style={{ display:'flex', alignItems:'center', gap: 8 }}>
-          <label style={{ color:'#9ca3af', fontSize: 13 }}>Date:</label>
-          <input type="date" style={{ ...s.input, width: 170, colorScheme:'dark' }}
-            value={dateFilter} onChange={e => setDateFilter(e.target.value)} />
-        </div>
-        <button style={{ ...s.btnSec, padding:'8px 14px', fontSize: 13 }}
-          onClick={() => setDateFilter(today())}>Today</button>
-        <button style={{ ...s.btnSec, padding:'8px 14px', fontSize: 13 }}
-          onClick={() => { const d = new Date(dateFilter); d.setDate(d.getDate()-1); setDateFilter(d.toISOString().split('T')[0]); }}>‹ Prev</button>
-        <button style={{ ...s.btnSec, padding:'8px 14px', fontSize: 13 }}
-          onClick={() => { const d = new Date(dateFilter); d.setDate(d.getDate()+1); setDateFilter(d.toISOString().split('T')[0]); }}>Next ›</button>
-      </div>
-
-      {/* Status stats */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(6,1fr)', gap: 10, marginBottom: 16 }}>
-        {Object.entries(STATUS_STYLE).map(([status, st]) => (
-          <div key={status} style={{ background:'#1f2937', borderRadius: 8, padding: '10px 12px', cursor:'pointer', border:`1px solid ${statusFilter===status?st.color:'transparent'}` }}
-            onClick={() => setStatusFilter(statusFilter===status?'ALL':status)}>
-            <div style={{ color:'#6b7280', fontSize: 10, marginBottom: 2 }}>{status.replace(/_/g,' ')}</div>
-            <div style={{ color: st.color, fontSize: 20, fontWeight: 700 }}>{stats[status] || 0}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div style={{ display:'flex', gap: 10, marginBottom: 16 }}>
-        <select style={{ ...s.select, maxWidth: 220 }} value={doctorFilter} onChange={e => setDoctorFilter(e.target.value)}>
+      {/* Unified filter bar */}
+      <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
+        <input placeholder="Search patient, MRN, appt no…" value={apptSearch} onChange={e => setApptSearch(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
+                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+        <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); }}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+        <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); }}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+          <option value="ALL">All Statuses</option>
+          {Object.entries(STATUS_STYLE).map(([key]) => (
+            <option key={key} value={key}>{key.replace(/_/g,' ')}</option>
+          ))}
+        </select>
+        <select value={doctorFilter} onChange={e => setDoctorFilter(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
           <option value="ALL">All Doctors</option>
           {doctors.map(d => <option key={d.id} value={String(d.id)}>Dr. {d.firstName} {d.lastName}</option>)}
         </select>
-        {statusFilter !== 'ALL' && (
-          <button style={{ ...s.btnSec, padding:'8px 14px', fontSize: 13 }} onClick={() => setStatusFilter('ALL')}>
-            Clear Filter ✕
+        {(apptSearch || fromDate || toDate || statusFilter !== 'ALL' || doctorFilter !== 'ALL') && (
+          <button onClick={() => { setApptSearch(''); setFromDate(''); setToDate(''); setStatusFilter('ALL'); setDoctorFilter('ALL'); }}
+            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px', color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            Clear ✕
           </button>
         )}
       </div>
@@ -1220,7 +1221,7 @@ export default function Appointments() {
               <tr><td colSpan={8} style={{ padding:40, textAlign:'center', color:'#6b7280' }}>Loading...</td></tr>
             ) : filtered.length === 0 ? (
               <tr><td colSpan={8} style={{ padding:40, textAlign:'center', color:'#6b7280' }}>
-                No appointments {statusFilter !== 'ALL' ? `with status ${statusFilter}` : ''} for {dateFilter}
+                No appointments match the current filters.
               </td></tr>
             ) : filtered.map(a => {
               const ss = STATUS_STYLE[a.status] || {};

@@ -130,6 +130,36 @@ public class ConsultationController {
         return ResponseEntity.ok(consultationRepo.save(c));
     }
 
+    // ── All appointments history (for history view, not queue) ───────────────
+    @GetMapping("/history")
+    public ResponseEntity<?> getAllHistory(
+            @RequestParam(required = false) String date,
+            Authentication auth) {
+        AppUser user = userRepo.findByUsername(auth.getName()).orElse(null);
+        if (user == null) return ResponseEntity.status(403).build();
+
+        // If a specific date is requested, reuse the queue queries
+        if (date != null && !date.isBlank()) {
+            try {
+                LocalDate d = LocalDate.parse(date);
+                if (user.getRole() == AppUser.Role.ADMIN)
+                    return ResponseEntity.ok(consultationRepo.findTodayQueueAll(d));
+                Doctor doctor = findDoctorForUser(user);
+                if (doctor != null)
+                    return ResponseEntity.ok(consultationRepo.findTodayQueueForDoctor(doctor.getId(), d));
+                return ResponseEntity.ok(List.of());
+            } catch (Exception e) { /* fall through to full history */ }
+        }
+
+        // No date = full history
+        if (user.getRole() == AppUser.Role.ADMIN)
+            return ResponseEntity.ok(consultationRepo.findAllHistory());
+        Doctor doctor = findDoctorForUser(user);
+        if (doctor != null)
+            return ResponseEntity.ok(consultationRepo.findHistoryForDoctor(doctor.getId()));
+        return ResponseEntity.ok(List.of());
+    }
+
     // ── Match AppUser(DOCTOR) → Doctor master entity by email or name ─────────
     private Doctor findDoctorForUser(AppUser user) {
         return doctorRepo.findAll().stream()

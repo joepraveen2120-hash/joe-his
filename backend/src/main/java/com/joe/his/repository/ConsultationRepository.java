@@ -15,7 +15,31 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
 
     List<Consultation> findByPatientIdOrderByConsultedAtDesc(Long patientId);
 
-    // Today's appointments for a specific doctor (IN_PROGRESS status = triaged and ready)
+    // All consultations (history) — full list for admin/history view
+    @Query("""
+        SELECT a FROM com.joe.his.entity.appointment.Appointment a
+        WHERE a.status IN ('CHECKED_IN','IN_PROGRESS','COMPLETED')
+        ORDER BY a.appointmentDate DESC, a.tokenNumber ASC
+        """)
+    List<com.joe.his.entity.appointment.Appointment> findAllHistory();
+
+    @Query("""
+        SELECT a FROM com.joe.his.entity.appointment.Appointment a
+        WHERE a.doctor.id = :doctorId
+        AND a.status IN ('CHECKED_IN','IN_PROGRESS','COMPLETED')
+        ORDER BY a.appointmentDate DESC, a.tokenNumber ASC
+        """)
+    List<com.joe.his.entity.appointment.Appointment> findHistoryForDoctor(@Param("doctorId") Long doctorId);
+
+    @Query("""
+        SELECT a FROM com.joe.his.entity.appointment.Appointment a
+        WHERE a.appointmentDate = :date
+        AND a.status IN ('CHECKED_IN','IN_PROGRESS','COMPLETED')
+        ORDER BY a.doctor.id ASC, a.tokenNumber ASC
+        """)
+    List<com.joe.his.entity.appointment.Appointment> findTodayQueueAll(@Param("date") LocalDate date);
+
+    // Today's appointments for a specific doctor
     @Query("""
         SELECT a FROM com.joe.his.entity.appointment.Appointment a
         WHERE a.appointmentDate = :date
@@ -25,13 +49,4 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
         """)
     List<com.joe.his.entity.appointment.Appointment> findTodayQueueForDoctor(
             @Param("doctorId") Long doctorId, @Param("date") LocalDate date);
-
-    // All today's appointments (for ADMIN)
-    @Query("""
-        SELECT a FROM com.joe.his.entity.appointment.Appointment a
-        WHERE a.appointmentDate = :date
-        AND a.status IN ('CHECKED_IN','IN_PROGRESS','COMPLETED')
-        ORDER BY a.doctor.id ASC, a.tokenNumber ASC
-        """)
-    List<com.joe.his.entity.appointment.Appointment> findTodayQueueAll(@Param("date") LocalDate date);
 }

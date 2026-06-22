@@ -33,17 +33,22 @@ export default function Triage() {
   const [saving, setSaving]       = useState(false);
   const [saved, setSaved]         = useState(false);
   const [searchQ, setSearchQ]     = useState('');
-  const [statusFilter, setStatusFilter] = useState('CHECKED_IN');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [tempUnit, setTempUnit]   = useState('C');
+  const [fromDate, setFromDate]   = useState('');
+  const [toDate, setToDate]       = useState('');
 
-  const loadQueue = useCallback(async () => {
+  const loadQueue = useCallback(async (from, to) => {
     try {
-      const _d = new Date();
-      const today = `${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;
-      const res = await api.get(`/appointments?date=${today}`);
+      const f = from !== undefined ? from : fromDate;
+      const t = to   !== undefined ? to   : toDate;
+      const qs = (f || t)
+        ? '?' + (f ? 'from=' + f : '') + (f && t ? '&' : '') + (t ? 'to=' + t : '')
+        : '';
+      const res = await api.get(`/appointments${qs}`);
       setQueue(Array.isArray(res.data) ? res.data : []);
     } catch { setQueue([]); }
-  }, []);
+  }, [fromDate, toDate]);
 
   useEffect(() => { loadQueue(); }, [loadQueue]);
 
@@ -175,7 +180,7 @@ export default function Triage() {
         appointmentId: selected.id,
       });
       setSaved(true);
-      await loadQueue();
+      await loadQueue(fromDate, toDate);
       setTimeout(() => { setView('queue'); setSaved(false); }, 1800);
     } catch (e) {
       alert('Failed to save vitals: ' + (e.response?.data || e.message));
@@ -447,32 +452,32 @@ export default function Triage() {
           <h2 style={s.title}>Triage / Vitals</h2>
           <p style={s.sub}>Capture patient vitals and assessment before doctor consultation</p>
         </div>
-        <button onClick={loadQueue} style={s.btnRefresh}>↻ Refresh</button>
+        <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+          <button onClick={() => loadQueue(fromDate, toDate)} style={s.btnRefresh}>↻ Refresh</button>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:10, marginBottom:16 }}>
-        {[
-          { label:'Waiting for Triage', key:'CHECKED_IN',  color:'#3b82f6' },
-          { label:'In Progress',        key:'IN_PROGRESS', color:'#f59e0b' },
-          { label:'Completed Today',    key:'COMPLETED',   color:'#22c55e' },
-        ].map(({ label, key, color }) => (
-          <div key={key} onClick={() => setStatusFilter(statusFilter === key ? 'ALL' : key)}
-            style={{ background:'#1f2937', borderRadius:8, padding:'10px 12px', cursor:'pointer',
-                     border:`1px solid ${statusFilter === key ? color : 'transparent'}` }}>
-            <div style={{ color:'#6b7280', fontSize:10, marginBottom:2 }}>{label.toUpperCase()}</div>
-            <div style={{ color, fontSize:20, fontWeight:700 }}>{stats[key]}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Search */}
-      <div style={s.searchBar}>
-        <input style={s.searchInput} placeholder="Search by patient name, MRN, token or appointment no..."
-          value={searchQ} onChange={e => setSearchQ(e.target.value)} />
-        {statusFilter !== 'ALL' && (
-          <button onClick={() => setStatusFilter('ALL')} style={s.clearFilter}>
-            Filter: {statusFilter.replace('_',' ')} ✕
+      {/* Unified filter bar */}
+      <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
+        <input placeholder="Search patient, MRN, token…" value={searchQ} onChange={e => setSearchQ(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
+                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+        <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); loadQueue(e.target.value, toDate); }}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+        <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); loadQueue(fromDate, e.target.value); }}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+          <option value="ALL">All Statuses</option>
+          <option value="CHECKED_IN">Checked In</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="COMPLETED">Completed</option>
+        </select>
+        {(searchQ || fromDate || toDate || statusFilter !== 'ALL') && (
+          <button onClick={() => { setSearchQ(''); setFromDate(''); setToDate(''); setStatusFilter('ALL'); loadQueue('',''); }}
+            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px', color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            Clear ✕
           </button>
         )}
       </div>
@@ -490,7 +495,7 @@ export default function Triage() {
           <tbody>
             {filtered.length === 0 ? (
               <tr><td colSpan={9} style={s.empty}>
-                {statusFilter === 'CHECKED_IN' ? 'No patients waiting for triage' : 'No patients match this filter'}
+                {'No patients match this filter'}
               </td></tr>
             ) : filtered.map(a => {
               const hasvitals = a.status === 'IN_PROGRESS' || a.status === 'COMPLETED';

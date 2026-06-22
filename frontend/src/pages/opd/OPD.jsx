@@ -42,9 +42,13 @@ export default function OPD() {
   const { user } = useAuth();
   const isAdmin  = user?.role === 'ADMIN';
 
-  const [view, setView]         = useState('queue');   // 'queue' | 'consult'
+  const [view, setView]         = useState('queue');   // 'queue' | 'consult' | 'history'
   const [queue, setQueue]       = useState([]);
   const [loading, setLoading]   = useState(false);
+  const [historyList, setHistoryList]   = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyDate, setHistoryDate]   = useState('');
+  const [historySearch, setHistorySearch] = useState('');
   const [selected, setSelected] = useState(null);      // appointment
   const [vitals, setVitals]     = useState(null);
   const [history, setHistory]   = useState([]);
@@ -55,7 +59,10 @@ export default function OPD() {
   const [isDraft, setIsDraft]   = useState(true);
   const [labResults, setLabResults]   = useState([]);
   const [encounters, setEncounters]   = useState([]);
-  const [filter, setFilter]     = useState('IN_PROGRESS');
+  const [filter, setFilter]           = useState('ALL');
+  const [queueSearch, setQueueSearch] = useState('');
+  const [queueFrom, setQueueFrom]     = useState('');
+  const [queueTo, setQueueTo]         = useState('');
   const [aiSuggest, setAiSuggest] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError]   = useState('');
@@ -73,13 +80,26 @@ export default function OPD() {
   const [radProcs, setRadProcs]   = useState([]);    // all active procedures from master
   const [radModality, setRadModality] = useState(''); // selected modality in orders section
 
-  const loadQueue = useCallback(async () => {
+  const loadQueue = useCallback(async (from, to) => {
     setLoading(true);
     try {
-      const res = await api.get('/consultations/queue');
+      const f = from !== undefined ? from : queueFrom;
+      const t = to   !== undefined ? to   : queueTo;
+      const params = (f || t) ? `?from=${f || ''}&to=${t || ''}` : '';
+      const res = await api.get(`/consultations/queue${params}`);
       setQueue(Array.isArray(res.data) ? res.data : []);
     } catch { setQueue([]); }
     finally { setLoading(false); }
+  }, [queueFrom, queueTo]);
+
+  const loadHistory = useCallback(async (date) => {
+    setHistoryLoading(true);
+    try {
+      const params = date ? `?date=${date}` : '';
+      const res = await api.get(`/consultations/history${params}`);
+      setHistoryList(Array.isArray(res.data) ? res.data : []);
+    } catch { setHistoryList([]); }
+    finally { setHistoryLoading(false); }
   }, []);
 
   useEffect(() => { loadQueue(); }, [loadQueue]);
@@ -378,7 +398,16 @@ IMPORTANT INSTRUCTIONS:
     COMPLETED:   queue.filter(a => a.status === 'COMPLETED').length,
   };
 
-  const filtered = filter === 'ALL' ? queue : queue.filter(a => a.status === filter);
+  const filtered = queue.filter(a => {
+    const matchStatus = filter === 'ALL' || a.status === filter;
+    const q = queueSearch.toLowerCase();
+    const matchSearch = !q ||
+      `${a.patient?.firstName} ${a.patient?.lastName}`.toLowerCase().includes(q) ||
+      (a.patient?.mrn || '').toLowerCase().includes(q) ||
+      (a.appointmentNumber || '').toLowerCase().includes(q) ||
+      (a.tokenNumber || '').toLowerCase().includes(q);
+    return matchStatus && matchSearch;
+  });
 
   // ── CONSULTATION / EMR VIEW ──────────────────────────────────────────────
   if (view === 'consult' && selected) {
@@ -1544,6 +1573,98 @@ IMPORTANT INSTRUCTIONS:
     );
   }
 
+  // ── HISTORY VIEW ──────────────────────────────────────────────────────────
+  if (view === 'history') {
+    const histFiltered = historyList.filter(a => {
+      if (!historySearch) return true;
+      const q = historySearch.toLowerCase();
+      return (
+        `${a.patient?.firstName} ${a.patient?.lastName}`.toLowerCase().includes(q) ||
+        (a.patient?.mrn || '').toLowerCase().includes(q) ||
+        (a.appointmentNumber || '').toLowerCase().includes(q) ||
+        `${a.doctor?.firstName} ${a.doctor?.lastName}`.toLowerCase().includes(q)
+      );
+    });
+
+    return (
+      <div style={s.page}>
+        <div style={s.topBar}>
+          <div>
+            <h2 style={s.title}>OPD Consultation</h2>
+            <p style={s.sub}>Patient visit history</p>
+          </div>
+          <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+            <button onClick={() => setView('queue')}
+              style={{ ...s.btnRefresh, background:'#1f2937', color:'#9ca3af' }}>← Today's Queue</button>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div style={{ display:'flex', gap:10, alignItems:'center', marginBottom:16, flexWrap:'wrap' }}>
+          <input value={historySearch} onChange={e => setHistorySearch(e.target.value)}
+            placeholder="Search patient name, MRN, doctor, appointment no…"
+            style={{ flex:1, minWidth:260, background:'#1f2937', border:'1px solid #374151', borderRadius:8,
+              padding:'8px 14px', color:'#f9fafb', fontSize:13, outline:'none' }} />
+          <input type="date" value={historyDate}
+            onChange={e => { setHistoryDate(e.target.value); loadHistory(e.target.value); }}
+            style={{ background:'#1f2937', border:'1px solid #374151', borderRadius:8,
+              padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }} />
+          {historyDate && (
+            <button onClick={() => { setHistoryDate(''); loadHistory(''); }}
+              style={{ ...s.btnRefresh, background:'#374151', color:'#9ca3af' }}>✕ Clear Date</button>
+          )}
+          <button onClick={() => loadHistory(historyDate)}
+            style={s.btnRefresh} disabled={historyLoading}>
+            {historyLoading ? 'Loading…' : '↻ Refresh'}
+          </button>
+        </div>
+
+        <div style={{ color:'#6b7280', fontSize:12, marginBottom:10 }}>
+          {histFiltered.length} record{histFiltered.length !== 1 ? 's' : ''} {historyDate ? `on ${historyDate}` : '(all time)'}
+        </div>
+
+        <div style={s.tableWrap}>
+          <table style={s.table}>
+            <thead>
+              <tr>
+                {['Date','Token','Patient','MRN','Doctor','Dept','Visit Type','Appt No.','Status','Action'].map(h => (
+                  <th key={h} style={s.th}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {historyLoading ? (
+                <tr><td colSpan={10} style={s.empty}>Loading history…</td></tr>
+              ) : histFiltered.length === 0 ? (
+                <tr><td colSpan={10} style={s.empty}>No records found.</td></tr>
+              ) : histFiltered.map(a => (
+                <tr key={a.id} style={s.tr}>
+                  <td style={{ ...s.td, color:'#9ca3af', fontSize:12, whiteSpace:'nowrap' }}>
+                    {a.appointmentDate || '—'}
+                  </td>
+                  <td style={{ ...s.td, fontWeight:700, color:'#f59e0b' }}>{a.tokenNumber || '—'}</td>
+                  <td style={s.td}>
+                    <div style={{ fontWeight:600, color:'#f9fafb' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
+                    <div style={{ fontSize:11, color:'#6b7280' }}>{a.patient?.phone}</div>
+                  </td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#a78bfa' }}>{a.patient?.mrn}</td>
+                  <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
+                  <td style={s.td}>{a.department?.name || '—'}</td>
+                  <td style={s.td}>{a.visitType || 'OPD'}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#60a5fa', fontSize:12 }}>{a.appointmentNumber}</td>
+                  <td style={s.td}><StatusBadge status={a.status} /></td>
+                  <td style={s.td}>
+                    <button onClick={() => openConsult(a)} style={s.btnView}>View</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   // ── QUEUE VIEW ────────────────────────────────────────────────────────────
   return (
     <div style={s.page}>
@@ -1554,25 +1675,41 @@ IMPORTANT INSTRUCTIONS:
             {isAdmin ? 'All doctors — today\'s patient queue' : 'Your patient queue for today'}
           </p>
         </div>
-        <button onClick={loadQueue} style={s.btnRefresh} disabled={loading}>
-          {loading ? 'Loading...' : '↻ Refresh'}
-        </button>
+        <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+          <button
+            onClick={() => { setView('history'); loadHistory(''); }}
+            style={{ ...s.btnRefresh, background:'#1f2937', color:'#a78bfa', border:'1px solid #a78bfa44' }}>
+            📋 Patient History
+          </button>
+          <button onClick={loadQueue} style={s.btnRefresh} disabled={loading}>
+            {loading ? 'Loading...' : '↻ Refresh'}
+          </button>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:10, marginBottom:16 }}>
-        {[
-          { label:'Ready for Consultation', key:'IN_PROGRESS', color:'#f59e0b' },
-          { label:'Checked In / Waiting',   key:'CHECKED_IN',  color:'#3b82f6' },
-          { label:'Completed Today',         key:'COMPLETED',   color:'#22c55e' },
-        ].map(({ label, key, color }) => (
-          <div key={key} onClick={() => setFilter(filter === key ? 'ALL' : key)}
-            style={{ background:'#1f2937', borderRadius:8, padding:'10px 12px', cursor:'pointer',
-                     border:`1px solid ${filter === key ? color : 'transparent'}` }}>
-            <div style={{ color:'#6b7280', fontSize:10, marginBottom:2 }}>{label.toUpperCase()}</div>
-            <div style={{ color, fontSize:20, fontWeight:700 }}>{stats[key]}</div>
-          </div>
-        ))}
+      {/* Unified filter bar */}
+      <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
+        <input placeholder="Search patient, MRN, token…" value={queueSearch} onChange={e => setQueueSearch(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
+                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+        <input type="date" value={queueFrom} onChange={e => { setQueueFrom(e.target.value); loadQueue(e.target.value, queueTo); }}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+        <input type="date" value={queueTo} onChange={e => { setQueueTo(e.target.value); loadQueue(queueFrom, e.target.value); }}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+        <select value={filter} onChange={e => setFilter(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+          <option value="ALL">All Statuses</option>
+          <option value="CHECKED_IN">Checked In</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="COMPLETED">Completed</option>
+        </select>
+        {(queueSearch || queueFrom || queueTo || filter !== 'ALL') && (
+          <button onClick={() => { setQueueSearch(''); setQueueFrom(''); setQueueTo(''); setFilter('ALL'); loadQueue('',''); }}
+            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px', color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            Clear ✕
+          </button>
+        )}
       </div>
 
       {/* Queue table */}
@@ -1588,9 +1725,7 @@ IMPORTANT INSTRUCTIONS:
           <tbody>
             {filtered.length === 0 ? (
               <tr><td colSpan={9} style={s.empty}>
-                {loading ? 'Loading...' : filter === 'IN_PROGRESS'
-                  ? 'No patients ready for consultation. Patients appear here after Triage is complete.'
-                  : 'No patients for this filter.'}
+                {loading ? 'Loading...' : 'No patients for this filter.'}
               </td></tr>
             ) : filtered.map(a => (
               <tr key={a.id} style={s.tr}>

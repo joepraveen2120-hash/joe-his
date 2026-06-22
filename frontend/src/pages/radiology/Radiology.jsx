@@ -80,10 +80,22 @@ export default function Radiology() {
   const [activeSection, setActiveSection] = useState('order');
   const [saveMsg, setSaveMsg]   = useState('');
 
-  const load = useCallback(async () => {
+  const [search, setSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [filterModality, setFilterModality] = useState('ALL');
+
+  const buildParams = (from, to) => {
+    const params = [];
+    if (from) params.push(`from=${from}`);
+    if (to)   params.push(`to=${to}`);
+    return params.length ? '?' + params.join('&') : '';
+  };
+
+  const load = useCallback(async (from = '', to = '') => {
     setLoading(true);
     try {
-      const res = await api.get('/radiology/orders');
+      const res = await api.get('/radiology/orders' + buildParams(from, to));
       setOrders(Array.isArray(res.data) ? res.data : []);
     } catch { setOrders([]); }
     finally { setLoading(false); }
@@ -298,9 +310,19 @@ export default function Radiology() {
     setView('detail');
   };
 
-  const filtered = filterStatus === 'ALL' ? orders : orders.filter(o => o.status === filterStatus);
-  const stats = {};
-  STATUS_FLOW.forEach(sf => { stats[sf.key] = orders.filter(o => o.status === sf.key).length; });
+  const filtered = orders.filter(o => {
+    if (filterStatus !== 'ALL' && o.status !== filterStatus) return false;
+    if (filterModality !== 'ALL' && o.modality !== filterModality) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      const name = `${o.patient?.firstName || ''} ${o.patient?.lastName || ''}`.toLowerCase();
+      const mrn  = (o.patient?.mrn || '').toLowerCase();
+      const proc = (o.procedure || '').toLowerCase();
+      const num  = (o.orderNumber || '').toLowerCase();
+      if (!name.includes(q) && !mrn.includes(q) && !proc.includes(q) && !num.includes(q)) return false;
+    }
+    return true;
+  });
 
   // ── LIST VIEW ──────────────────────────────────────────────────────────────
   if (view === 'list') return (
@@ -316,38 +338,37 @@ export default function Radiology() {
         </div>
       </div>
 
-      {/* Modality summary cards */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:10, marginBottom:20 }}>
-        {['X-Ray','CT Scan','MRI','Ultrasound','Other'].map(mod => {
-          const count = mod === 'Other'
-            ? orders.filter(o => !['X-Ray','CT Scan','MRI','Ultrasound'].includes(o.modality)).length
-            : orders.filter(o => o.modality === mod).length;
-          const mc = MODALITY_COLOR[mod] || { color:'#9ca3af', bg:'#1f2937', icon:'🔬' };
-          return (
-            <div key={mod} style={{ background:'#111827', border:'1px solid #1f2937', borderRadius:10, padding:'14px 16px',
-              borderTop:`3px solid ${mc.color}` }}>
-              <div style={{ fontSize:24, marginBottom:6 }}>{mc.icon}</div>
-              <div style={{ color:'#f9fafb', fontWeight:700, fontSize:22 }}>{count}</div>
-              <div style={{ color:'#6b7280', fontSize:12 }}>{mod}</div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Status filter */}
-      <div style={{ display:'flex', gap:8, marginBottom:20, flexWrap:'wrap' }}>
-        {[{ key:'ALL', label:'All Orders', color:'#9ca3af', bg:'#1f2937', icon:'' }, ...STATUS_FLOW].map(sf => (
-          <button key={sf.key} onClick={() => setFilterStatus(sf.key)}
-            style={{ background: filterStatus===sf.key ? sf.bg : '#111827',
-              border:`1px solid ${filterStatus===sf.key ? sf.color : '#374151'}`,
-              color: filterStatus===sf.key ? sf.color : '#6b7280',
-              borderRadius:8, padding:'6px 14px', cursor:'pointer', fontSize:12, fontWeight:600 }}>
-            {sf.icon} {sf.label}
-            <span style={{ marginLeft:6, background:'#0005', borderRadius:10, padding:'1px 6px', fontSize:11 }}>
-              {sf.key==='ALL' ? orders.length : (stats[sf.key] || 0)}
-            </span>
+      {/* Unified filter bar */}
+      <div style={{ display:'flex', gap:10, marginBottom:20, flexWrap:'wrap', alignItems:'center' }}>
+        <input placeholder="Search patient, MRN, test…" value={search} onChange={e => setSearch(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
+                   color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+        <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); load(e.target.value, toDate); }}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px',
+                   color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+        <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+        <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); load(fromDate, e.target.value); }}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px',
+                   color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
+                   color:'#f9fafb', fontSize:13, outline:'none' }}>
+          <option value="ALL">All Statuses</option>
+          {STATUS_FLOW.map(sf => <option key={sf.key} value={sf.key}>{sf.label}</option>)}
+        </select>
+        <select value={filterModality} onChange={e => setFilterModality(e.target.value)}
+          style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
+                   color:'#f9fafb', fontSize:13, outline:'none' }}>
+          <option value="ALL">All Modalities</option>
+          {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+        {(search || fromDate || toDate || filterStatus !== 'ALL' || filterModality !== 'ALL') && (
+          <button onClick={() => { setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL'); setFilterModality('ALL'); load('',''); }}
+            style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px',
+                     color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+            Clear ✕
           </button>
-        ))}
+        )}
       </div>
 
       <div style={{ background:'#111827', borderRadius:12, overflow:'auto', border:'1px solid #1f2937' }}>

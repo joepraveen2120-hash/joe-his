@@ -24,6 +24,7 @@ export default function CheckIn() {
   const [loading, setLoading]      = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [queueFilter, setQueueFilter] = useState('ALL');
+  const [queueSearch, setQueueSearch] = useState('');
 
   // Search workflow
   const [searchMode, setSearchMode] = useState('appt');  // 'appt' | 'mrn'
@@ -36,19 +37,25 @@ export default function CheckIn() {
 
   const searchRef = useRef();
   const _now = new Date();
-  const todayStr  = `${_now.getFullYear()}-${String(_now.getMonth()+1).padStart(2,'0')}-${String(_now.getDate()).padStart(2,'0')}`;
   const todayLabel = _now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate]     = useState('');
 
   useEffect(() => {
-    load();
+    load(fromDate, toDate);
     let interval;
-    if (autoRefresh) interval = setInterval(load, 30000);
+    if (autoRefresh) interval = setInterval(() => load(fromDate, toDate), 30000);
     return () => clearInterval(interval);
   }, [autoRefresh]);
 
-  async function load() {
+  async function load(from, to) {
+    const f = from !== undefined ? from : fromDate;
+    const t = to   !== undefined ? to   : toDate;
+    const qs = (f || t)
+      ? '?' + (f ? 'from=' + f : '') + (f && t ? '&' : '') + (t ? 'to=' + t : '')
+      : '';
     setLoading(true);
-    try { setAppts((await api.get(`/appointments?date=${todayStr}`)).data); }
+    try { setAppts((await api.get(`/appointments${qs}`)).data); }
     catch { setAppts([]); }
     finally { setLoading(false); }
   }
@@ -92,15 +99,15 @@ export default function CheckIn() {
       setCheckedInAppt(r.data);
       setWorkflowStep('done');
       setQueueFilter('CHECKED_IN');
-      load();
+      load(fromDate, toDate);
     } catch { setSearchError('Check-in failed. Please try again.'); }
   }
 
   async function markNoShow(id) {
-    try { await api.patch(`/appointments/${id}/status?status=NO_SHOW`); load(); } catch {}
+    try { await api.patch(`/appointments/${id}/status?status=NO_SHOW`); load(fromDate, toDate); } catch {}
   }
   async function updateStatus(id, status) {
-    try { await api.patch(`/appointments/${id}/status?status=${status}`); load(); } catch {}
+    try { await api.patch(`/appointments/${id}/status?status=${status}`); load(fromDate, toDate); } catch {}
   }
 
   function resetSearch() {
@@ -117,9 +124,19 @@ export default function CheckIn() {
   const completed  = queue.filter(a => a.status === 'COMPLETED').length;
   const noShow     = queue.filter(a => a.status === 'NO_SHOW').length;
 
-  const displayAppts = queueFilter === 'ALL'
-    ? queue
-    : queue.filter(a => a.status === queueFilter);
+  const displayAppts = queue
+    .filter(a => queueFilter === 'ALL' || a.status === queueFilter)
+    .filter(a => {
+      if (!queueSearch) return true;
+      const q = queueSearch.toLowerCase();
+      return (
+        a.patient?.firstName?.toLowerCase().includes(q) ||
+        a.patient?.lastName?.toLowerCase().includes(q)  ||
+        a.patient?.mrn?.toLowerCase().includes(q)       ||
+        a.appointmentNumber?.toLowerCase().includes(q)  ||
+        String(a.tokenNumber || '').toLowerCase().includes(q)
+      );
+    });
 
   // ── Sort: BOOKED first, then CHECKED_IN, then IN_PROGRESS, then rest
   const ORDER = { BOOKED:0, CHECKED_IN:1, IN_PROGRESS:2, COMPLETED:3, NO_SHOW:4 };
@@ -142,7 +159,7 @@ export default function CheckIn() {
             <input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.target.checked)} />
             Auto-refresh (30s)
           </label>
-          <button style={s.btnRefresh} onClick={load}>{loading ? '...' : '↻ Refresh'}</button>
+          <button style={s.btnRefresh} onClick={() => load(fromDate, toDate)}>{loading ? '...' : '↻ Refresh'}</button>
         </div>
       </div>
 
@@ -283,30 +300,38 @@ export default function CheckIn() {
 
         {/* ── RIGHT PANEL: Queue ── */}
         <div>
-          {/* Queue stats */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:10, marginBottom:16 }}>
-            {[
-              { key:'ALL',        label:'Total',      count: queue.length,  color:'#9ca3af' },
-              { key:'BOOKED',     label:'Waiting',    count: waiting,       color:'#3b82f6' },
-              { key:'CHECKED_IN', label:'Checked In', count: checkedIn,     color:'#10b981' },
-              { key:'IN_PROGRESS',label:'In Progress',count: inProgress,    color:'#f59e0b' },
-              { key:'COMPLETED',  label:'Completed',  count: completed,     color:'#6b7280' },
-            ].map(st => (
-              <div key={st.key} onClick={() => setQueueFilter(st.key)}
-                style={{ background:'#1f2937', borderRadius:8, padding:'12px', cursor:'pointer', textAlign:'center',
-                  border:`2px solid ${queueFilter===st.key ? st.color : 'transparent'}`,
-                  borderTop:`3px solid ${st.color}` }}>
-                <div style={{ color:'#6b7280', fontSize:10, marginBottom:2 }}>{st.label}</div>
-                <div style={{ color: st.color, fontSize:22, fontWeight:700 }}>{st.count}</div>
-              </div>
-            ))}
+          {/* Unified filter bar */}
+          <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
+            <input placeholder="Search patient, MRN, appointment…" value={queueSearch} onChange={e => setQueueSearch(e.target.value)}
+              style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px',
+                       color:'#f9fafb', fontSize:13, outline:'none', flex:'1 1 200px', minWidth:150 }} />
+            <input type="date" value={fromDate} onChange={e => { setFromDate(e.target.value); load(e.target.value, toDate); }}
+              style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+            <span style={{ color:'#6b7280', fontSize:12 }}>to</span>
+            <input type="date" value={toDate} onChange={e => { setToDate(e.target.value); load(fromDate, e.target.value); }}
+              style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 10px', color:'#f9fafb', fontSize:13, colorScheme:'dark', outline:'none' }} />
+            <select value={queueFilter} onChange={e => setQueueFilter(e.target.value)}
+              style={{ background:'#111827', border:'1px solid #374151', borderRadius:8, padding:'8px 12px', color:'#f9fafb', fontSize:13, outline:'none' }}>
+              <option value="ALL">All Statuses</option>
+              <option value="BOOKED">Waiting/Booked</option>
+              <option value="CHECKED_IN">Checked In</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="NO_SHOW">No Show</option>
+            </select>
+            {(queueSearch || fromDate || toDate || queueFilter !== 'ALL') && (
+              <button onClick={() => { setQueueSearch(''); setFromDate(''); setToDate(''); setQueueFilter('ALL'); load('',''); }}
+                style={{ background:'#374151', border:'none', borderRadius:8, padding:'8px 12px', color:'#9ca3af', fontSize:12, cursor:'pointer' }}>
+                Clear ✕
+              </button>
+            )}
           </div>
 
           {/* Queue list */}
           <div style={s.card}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
               <div style={s.cardTitle}>
-                {queueFilter === 'ALL' ? 'Today\'s Queue' : `${STATUS_CFG[queueFilter]?.label || queueFilter} (${displayAppts.length})`}
+                {queueFilter === 'ALL' ? `Queue (${sorted.length})` : `${STATUS_CFG[queueFilter]?.label || queueFilter} (${sorted.length})`}
               </div>
               {noShow > 0 && (
                 <span style={{ color:'#f87171', fontSize:12 }}>{noShow} No Show{noShow>1?'s':''}</span>
@@ -315,7 +340,7 @@ export default function CheckIn() {
 
             {sorted.length === 0 ? (
               <div style={{ textAlign:'center', padding:40, color:'#4b5563' }}>
-                {queueFilter === 'ALL' ? 'No appointments today' : `No ${STATUS_CFG[queueFilter]?.label} patients`}
+                {queueFilter === 'ALL' ? 'No appointments found' : `No ${STATUS_CFG[queueFilter]?.label} patients`}
               </div>
             ) : (
               <div style={{ display:'flex', flexDirection:'column', gap:8 }}>

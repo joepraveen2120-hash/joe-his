@@ -27,6 +27,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query("SELECT a FROM Appointment a WHERE a.doctor.id = :doctorId ORDER BY a.appointmentDate DESC, a.appointmentTime ASC")
     List<Appointment> findByDoctorIdOrderByDateTimeDesc(@Param("doctorId") Long doctorId);
 
+    @Query("SELECT a FROM Appointment a WHERE a.appointmentDate BETWEEN :from AND :to ORDER BY a.appointmentDate DESC, a.appointmentTime ASC")
+    List<Appointment> findByDateBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @Query("SELECT a FROM Appointment a ORDER BY a.appointmentDate DESC, a.appointmentTime ASC")
+    List<Appointment> findAllOrderByDateDesc();
+
     // Exact-time check (legacy, kept for reference)
     @Query("SELECT COUNT(a) > 0 FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentDate = :date AND a.appointmentTime = :time AND a.status NOT IN ('CANCELLED', 'NO_SHOW')")
     boolean existsByDoctorDateTimeNotCancelled(@Param("doctorId") Long doctorId, @Param("date") LocalDate date, @Param("time") java.time.LocalTime time);
