@@ -145,11 +145,11 @@ export default function Inventory() {
     <div style={s.page}>
       {/* Header */}
       <div style={s.header}>
-        <div>
+        <div style={{ flexShrink: 0 }}>
           <h2 style={s.title}>Inventory Management</h2>
           <p style={s.sub}>Item Master · Vendors · Procurement · Stock · Audits</p>
         </div>
-        <div style={{ position:'relative', flex:'0 1 280px', minWidth:180 }}>
+        <div style={{ position:'relative', flex:'1 1 0', maxWidth:340, minWidth:180 }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
             style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
             <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
@@ -163,7 +163,9 @@ export default function Inventory() {
                      color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
           />
         </div>
-        <button onClick={load} style={s.btnRefresh}>↻ Refresh</button>
+        <div style={{ marginLeft:'auto' }}>
+          <button onClick={load} style={s.btnRefresh}>↻ Refresh</button>
+        </div>
       </div>
 
       {/* Flash message */}

@@ -158,16 +158,51 @@ export default function CheckIn() {
 
       {/* ── Header ── */}
       <div style={s.header}>
-        <div>
+        <div style={{ flexShrink: 0 }}>
           <h2 style={s.title}>Patient Check-In</h2>
           <p style={s.sub}>{todayLabel}</p>
         </div>
-        <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+        <div style={{ position:'relative', flex:'1 1 0', maxWidth:340, minWidth:180 }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
+            style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input
+            placeholder="Search patients, MRN, appointment…"
+            value={queueSearch}
+            onChange={e => setQueueSearch(e.target.value)}
+            style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0',
+                     borderRadius:8, padding:'8px 12px 8px 32px',
+                     color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
+          />
+        </div>
+        <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
           <label style={{ color:'#64748b', fontSize:12, display:'flex', alignItems:'center', gap:6, cursor:'pointer' }}>
             <input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.target.checked)} />
             Auto-refresh (30s)
           </label>
           <button style={s.btnRefresh} onClick={() => load(fromDate, toDate)}>{loading ? '...' : '↻ Refresh'}</button>
+          <FilterPanel
+            filters={{ search: queueSearch, fromDate, toDate, status: queueFilter }}
+            onApply={f => {
+              setQueueSearch(f.search || '');
+              setFromDate(f.fromDate || '');
+              setToDate(f.toDate || '');
+              setQueueFilter(f.status || 'ALL');
+              load(f.fromDate || '', f.toDate || '');
+            }}
+            onReset={() => {
+              setQueueSearch(''); setFromDate(''); setToDate('');
+              setQueueFilter('ALL'); load('', '');
+            }}
+            statusOptions={[
+              { value: 'BOOKED',      label: 'Waiting / Booked' },
+              { value: 'CHECKED_IN',  label: 'Checked In' },
+              { value: 'IN_PROGRESS', label: 'In Progress' },
+              { value: 'COMPLETED',   label: 'Completed' },
+              { value: 'NO_SHOW',     label: 'No Show' },
+            ]}
+          />
         </div>
       </div>
 
@@ -310,50 +345,13 @@ export default function CheckIn() {
         <div>
           {/* Queue list */}
           <div style={s.card}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:14 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
               <div style={s.cardTitle}>
                 {queueFilter === 'ALL' ? `Queue (${sorted.length})` : `${STATUS_CFG[queueFilter]?.label || queueFilter} (${sorted.length})`}
               </div>
-              <div style={{ position:'relative', flex:'0 1 280px', minWidth:180 }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
-                  style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
-                  <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-                </svg>
-                <input
-                  placeholder="Search patients, MRN, appointment…"
-                  value={queueSearch}
-                  onChange={e => setQueueSearch(e.target.value)}
-                  style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0',
-                           borderRadius:8, padding:'8px 12px 8px 32px',
-                           color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
-                />
-              </div>
-              <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-                {noShow > 0 && (
-                  <span style={{ color:'#f87171', fontSize:12 }}>{noShow} No Show{noShow>1?'s':''}</span>
-                )}
-                <FilterPanel
-                  filters={{ search: queueSearch, fromDate, toDate, status: queueFilter }}
-                  onApply={f => {
-                    setQueueSearch(f.search || '');
-                    setFromDate(f.fromDate || '');
-                    setToDate(f.toDate || '');
-                    setQueueFilter(f.status || 'ALL');
-                    load(f.fromDate || '', f.toDate || '');
-                  }}
-                  onReset={() => {
-                    setQueueSearch(''); setFromDate(''); setToDate('');
-                    setQueueFilter('ALL'); load('', '');
-                  }}
-                  statusOptions={[
-                    { value: 'BOOKED',      label: 'Waiting / Booked' },
-                    { value: 'CHECKED_IN',  label: 'Checked In' },
-                    { value: 'IN_PROGRESS', label: 'In Progress' },
-                    { value: 'COMPLETED',   label: 'Completed' },
-                    { value: 'NO_SHOW',     label: 'No Show' },
-                  ]}
-                />
-              </div>
+              {noShow > 0 && (
+                <span style={{ color:'#f87171', fontSize:12 }}>{noShow} No Show{noShow>1?'s':''}</span>
+              )}
             </div>
 
             {sorted.length === 0 ? (
@@ -475,7 +473,7 @@ function QueueBtn({ children, color, onClick }) {
 
 const s = {
   page: { padding:24 },
-  header: { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20 },
+  header: { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:20 },
   title: { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
   sub: { color:'#64748b', fontSize:13, margin:0 },
   btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },

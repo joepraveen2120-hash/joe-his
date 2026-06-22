@@ -1601,11 +1601,11 @@ IMPORTANT INSTRUCTIONS:
     return (
       <div style={s.page}>
         <div style={s.topBar}>
-          <div>
+          <div style={{ flexShrink: 0 }}>
             <h2 style={s.title}>OPD Consultation</h2>
             <p style={s.sub}>Patient visit history</p>
           </div>
-          <div style={{ position:'relative', flex:'0 1 280px', minWidth:180 }}>
+          <div style={{ position:'relative', flex:'1 1 0', maxWidth:340, minWidth:180 }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
               style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
               <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
@@ -1619,7 +1619,7 @@ IMPORTANT INSTRUCTIONS:
                        color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
             />
           </div>
-          <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+          <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
             <FilterPanel
               filters={{ search: historySearch, fromDate: historyDate, toDate: '' }}
               onApply={f => {
@@ -1691,13 +1691,13 @@ IMPORTANT INSTRUCTIONS:
   return (
     <div style={s.page}>
       <div style={s.topBar}>
-        <div>
+        <div style={{ flexShrink: 0 }}>
           <h2 style={s.title}>OPD Consultation</h2>
           <p style={s.sub}>
             {isAdmin ? 'All doctors — today\'s patient queue' : 'Your patient queue for today'}
           </p>
         </div>
-        <div style={{ position:'relative', flex:'0 1 280px', minWidth:180 }}>
+        <div style={{ position:'relative', flex:'1 1 0', maxWidth:340, minWidth:180 }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
             style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
             <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
@@ -1711,7 +1711,7 @@ IMPORTANT INSTRUCTIONS:
                      color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
           />
         </div>
-        <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+        <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
           <FilterPanel
             filters={{ search: queueSearch, fromDate: queueFrom, toDate: queueTo, status: filter }}
             onApply={f => {
