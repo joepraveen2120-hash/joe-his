@@ -639,7 +639,9 @@ IMPORTANT INSTRUCTIONS:
                 {vitals && (
                   <div style={{ ...sumCard, marginBottom:16 }}>
                     <SumHead>Latest Vitals</SumHead>
-                    <VitalsChart vitals={vitals} />
+                    <div style={{ paddingBottom:4, overflow:'visible' }}>
+                      <VitalsChart vitals={vitals} />
+                    </div>
                   </div>
                 )}
 
@@ -1032,7 +1034,7 @@ IMPORTANT INSTRUCTIONS:
 
             {/* ══ PRESCRIPTION ══ */}
             {section === 'prescription' && (
-              <div style={{ display:'grid', gridTemplateColumns:'3fr 2fr', gap:20, alignItems:'start' }}>
+              <div style={{ display:'grid', gridTemplateColumns:'minmax(0,3fr) minmax(0,2fr)', gap:20, alignItems:'start' }}>
                 <div>
                   <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10.5 20H4a2 2 0 01-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H20a2 2 0 012 2v2"/><circle cx="18" cy="18" r="3"/><path d="M18 15v6M15 18h6"/></svg>} title="Prescription" subtitle="Medications & drug orders" />
                   <PrescriptionTable rows={rxRows} onChange={setRxRows} medicines={medicines} />
@@ -1754,7 +1756,7 @@ function VitalsChart({ vitals }) {
   }
   if (SERIES.length === 0) return null;
 
-  const W = 1000, H = 160, m = { t:10, r:24, b:30, l:40 };
+  const W = 1000, H = 220, m = { t:10, r:24, b:55, l:50 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const xf = (i) => m.l + (SERIES.length <= 1 ? pw / 2 : (pw * i) / (SERIES.length - 1));
   const yNorm = (s) => Math.max(0, Math.min(1, (s.val - s.min) / (s.max - s.min)));
@@ -1765,7 +1767,7 @@ function VitalsChart({ vitals }) {
     ? `${linePath} L ${xf(SERIES.length-1).toFixed(1)} ${(m.t+ph).toFixed(1)} L ${xf(0).toFixed(1)} ${(m.t+ph).toFixed(1)} Z`
     : '';
   const yTicks = [0, 25, 50, 75, 100];
-  const TW = 120, TH = 36;
+  const TW = 180, TH = 58;
 
   function onMouseMove(e) {
     if (SERIES.length < 2) return;
@@ -1776,7 +1778,7 @@ function VitalsChart({ vitals }) {
   }
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block', overflow:'visible' }}
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block' }}
       onMouseMove={onMouseMove} onMouseLeave={() => setHover(null)}>
       <defs>
         <linearGradient id="opdVFill" x1="0" y1="0" x2="0" y2="1">
@@ -1790,7 +1792,7 @@ function VitalsChart({ vitals }) {
         return (
           <g key={t}>
             <line x1={m.l} y1={gy} x2={W - m.r} y2={gy} stroke="#eef1f6" strokeWidth="1"/>
-            <text x={m.l - 6} y={gy + 4} textAnchor="end" fontSize="9" fill="#94a3b8"
+            <text x={m.l - 6} y={gy + 4} textAnchor="end" fontSize="10" fill="#94a3b8"
               fontFamily="'JetBrains Mono',monospace">{t}%</text>
           </g>
         );
@@ -1803,15 +1805,15 @@ function VitalsChart({ vitals }) {
         const col = isWarn ? (Math.abs(yNorm(s) - 0.5) > 0.35 ? '#ef4444' : '#f59e0b') : s.color;
         return (
           <g key={s.key}>
-            <circle cx={x} cy={y} r="3" fill={col} stroke="#fff" strokeWidth="1.5"/>
-            {isWarn && <circle cx={x} cy={y} r="5.5" fill="none" stroke={col} strokeWidth="1" opacity="0.4"/>}
+            <circle cx={x} cy={y} r="4" fill={col} stroke="#fff" strokeWidth="2"/>
+            {isWarn && <circle cx={x} cy={y} r="7" fill="none" stroke={col} strokeWidth="1" opacity="0.4"/>}
           </g>
         );
       })}
       {SERIES.map((s, i) => (
-        <text key={s.key} x={xf(i)} y={H - 8}
+        <text key={s.key} x={xf(i)} y={H - 16}
           textAnchor={i === 0 ? 'start' : i === SERIES.length - 1 ? 'end' : 'middle'}
-          fontSize="9" fill="#94a3b8" fontFamily="'JetBrains Mono',monospace">
+          fontSize="13" fill="#475569" fontWeight="500" fontFamily="'JetBrains Mono',monospace">
           {s.label}
         </text>
       ))}
@@ -1823,15 +1825,15 @@ function VitalsChart({ vitals }) {
         const txRaw = hx + 14;
         const tx = txRaw + TW > W - m.r ? hx - 14 - TW : txRaw;
         return [
-          <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t + ph} stroke="#94a3b8" strokeWidth="1" strokeDasharray="5,4"/>,
-          <circle key="dot" cx={hx} cy={hy} r="3" fill={col} stroke="#fff" strokeWidth="1.5"/>,
+          <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t + ph} stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="6,4"/>,
+          <circle key="dot" cx={hx} cy={hy} r="5" fill={col} stroke="#fff" strokeWidth="2"/>,
           <g key="tt">
-            <rect x={tx} y={m.t} width={TW} height={TH} rx="4" fill="#fff" stroke="#e7ebf1" strokeWidth="1" filter="url(#opdVShd)"/>
-            <text x={tx + 8} y={m.t + 13} fontSize="7" fontWeight="700" fill="#0f172a" fontFamily="'JetBrains Mono',monospace">{s.label}</text>
-            <circle cx={tx + 10} cy={m.t + 25} r="2.5" fill={col}/>
-            <text x={tx + 16} y={m.t + 29} fontSize="7" fill={col} fontWeight="700" fontFamily="'JetBrains Mono',monospace">
+            <rect x={tx} y={m.t} width={TW} height={TH} rx="5" fill="#fff" stroke="#e7ebf1" strokeWidth="1.5" filter="url(#opdVShd)"/>
+            <text x={tx + 12} y={m.t + 18} fontSize="12" fontWeight="700" fill="#0f172a" fontFamily="'JetBrains Mono',monospace">{s.label}</text>
+            <circle cx={tx + 12} cy={m.t + 34} r="3" fill={col}/>
+            <text x={tx + 20} y={m.t + 39} fontSize="10" fill={col} fontWeight="700" fontFamily="'JetBrains Mono',monospace">
               {s.val}{s.unit}
-              <tspan fill="#94a3b8" fontWeight="400" fontSize="6"> ({isWarn ? '⚠ abnormal' : 'normal'})</tspan>
+              <tspan fill="#94a3b8" fontWeight="400" fontSize="9"> ({isWarn ? '⚠ abnormal' : 'normal'})</tspan>
             </text>
           </g>,
         ];
@@ -2233,7 +2235,7 @@ function PrescriptionPreview({ patient, doctor, department, rows, diagnosis, tre
 
       {/* Paper-style preview */}
       <div style={{ background:'#fff', borderRadius:6, border:'1px solid #d1d5db', boxShadow:'0 2px 12px #0003',
-                    padding:'24px 28px', ...P }}>
+                    padding:'16px 18px', overflowX:'hidden', wordBreak:'break-word', ...P }}>
 
         {/* Letterhead */}
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:4 }}>

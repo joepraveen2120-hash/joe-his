@@ -44,6 +44,7 @@ public class ChatController {
     private final ConsultationRepository   consultationRepo;
     private final VitalsRepository         vitalsRepo;
     private final DoctorRepository         doctorRepo;
+    private final AppUserRepository        appUserRepo;
 
     @Value("${aws.accessKeyId}")     private String accessKeyId;
     @Value("${aws.secretAccessKey}") private String secretAccessKey;
@@ -99,46 +100,119 @@ public class ChatController {
                 lastAssistant.contains("Available doctors") ||
                 lastAssistant.contains("should I book");
 
-        // Book appointment intent — either fresh or continuing a booking conversation
+        boolean registrationInProgress = lastAssistant.contains("patient's date of birth") ||
+                lastAssistant.contains("patient's gender") ||
+                lastAssistant.contains("patient's phone") ||
+                lastAssistant.contains("full name") && lastAssistant.contains("register");
+
+        // ── Route to action handler with permission check ─────
+        String permErr;
+
+        // DELETE patient
+        if (lower.matches(".*\\b(delete|remove|deactivate|disable)\\b.*\\bpatient\\b.*")) {
+            permErr = checkPerm(userId, "PATIENTS_DELETE");
+            String reply = permErr != null ? permErr : handleDeletePatient(userMessage);
+            chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
+            return ResponseEntity.ok(Map.of("reply", reply));
+        }
+
+        // UPDATE patient
+        if (lower.matches(".*\\b(edit|update|change|modify|rename|correct)\\b.*\\b(patient|name|gender|phone|email|dob|address)\\b.*") ||
+            lower.matches(".*\\bpatient\\b.*\\b(edit|update|change|modify)\\b.*")) {
+            permErr = checkPerm(userId, "PATIENTS_EDIT");
+            String reply = permErr != null ? permErr : handleUpdatePatient(userMessage);
+            chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
+            return ResponseEntity.ok(Map.of("reply", reply));
+        }
+
+        // REGISTER patient
+        if (lower.matches(".*\\b(register|add|create|new)\\b.*\\b(patient|patient record)\\b.*") ||
+            lower.matches(".*\\bnew patient\\b.*") || registrationInProgress) {
+            permErr = checkPerm(userId, "PATIENTS_CREATE");
+            String fullContext = registrationInProgress && !lower.matches(".*\\bnew patient\\b.*")
+                ? reconstructRegistrationContext(allHistory, userMessage) : userMessage;
+            String reply = permErr != null ? permErr : handleRegisterPatient(fullContext);
+            chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
+            return ResponseEntity.ok(Map.of("reply", reply));
+        }
+
+        // CANCEL appointment
+        if (lower.matches(".*\\b(cancel|delete|remove)\\b.*\\b(appointment|appt)\\b.*")) {
+            permErr = checkPerm(userId, "APPOINTMENTS_DELETE");
+            String reply = permErr != null ? permErr : handleCancelAppointment(userMessage);
+            chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
+            return ResponseEntity.ok(Map.of("reply", reply));
+        }
+
+        // BOOK appointment
         boolean freshBooking = lower.matches(".*\\b(book|schedule|create|make)\\b.*\\b(appointment|appt|visit|slot)\\b.*") ||
                                lower.matches(".*\\b(appointment|appt)\\b.*\\b(book|schedule|for|with)\\b.*");
-
         if (freshBooking || bookingInProgress) {
-            // For continuations, reconstruct the full booking context from conversation history
+            permErr = checkPerm(userId, "APPOINTMENTS_CREATE");
             String fullContext = freshBooking ? userMessage : reconstructBookingContext(allHistory, userMessage);
-            String reply = handleBookAppointment(fullContext);
+            String reply = permErr != null ? permErr : handleBookAppointment(fullContext);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
         }
 
-        // Generate prescription intent
+        // CHECK-IN patient
+        if (lower.matches(".*\\bcheck.?in\\b.*\\b(patient|mrn|him|her)\\b.*") ||
+            lower.matches(".*\\b(patient|mrn)\\b.*\\bcheck.?in\\b.*")) {
+            permErr = checkPerm(userId, "CHECKIN_EDIT");
+            String reply = permErr != null ? permErr : handleCheckInPatient(userMessage);
+            chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
+            return ResponseEntity.ok(Map.of("reply", reply));
+        }
+
+        // RECORD vitals / triage
+        if (lower.matches(".*\\b(record|add|enter|take|update)\\b.*\\b(vital|vitals|bp|blood pressure|temperature|pulse|weight|height|spo2|oxygen)\\b.*")) {
+            permErr = checkPerm(userId, "TRIAGE_CREATE");
+            String reply = permErr != null ? permErr : handleRecordVitals(userMessage);
+            chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
+            return ResponseEntity.ok(Map.of("reply", reply));
+        }
+
+        // ORDER lab test
+        if (lower.matches(".*\\b(order|request|create|add)\\b.*\\b(lab|blood test|cbc|urine|culture|hba1c|lipid|thyroid|creatinine|bilirubin|ecg|x.ray)\\b.*") ||
+            lower.matches(".*\\blab order\\b.*")) {
+            permErr = checkPerm(userId, "LAB_CREATE");
+            String reply = permErr != null ? permErr : handleCreateLabOrder(userMessage);
+            chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
+            return ResponseEntity.ok(Map.of("reply", reply));
+        }
+
+        // GENERATE prescription (OPD)
         if (lower.matches(".*\\b(generate|create|print|write|show)\\b.*\\b(prescription|rx)\\b.*") ||
             lower.matches(".*\\bprescription\\b.*\\b(for|patient|generate|create)\\b.*")) {
-            String reply = handleGeneratePrescription(userMessage);
+            permErr = checkPerm(userId, "OPD_CREATE");
+            String reply = permErr != null ? permErr : handleGeneratePrescription(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
         }
 
-        // Generate discharge summary intent
+        // GENERATE discharge summary
         if (lower.matches(".*\\b(generate|create|print|write|show)\\b.*\\b(discharge|summary|discharge summary)\\b.*") ||
             lower.matches(".*\\bdischarge summary\\b.*\\b(for|patient|generate|create)\\b.*")) {
-            String reply = handleGenerateDischargeSummary(userMessage);
+            permErr = checkPerm(userId, "DISCHARGE_CREATE");
+            String reply = permErr != null ? permErr : handleGenerateDischargeSummary(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
         }
 
-        // Generate lab report intent
+        // GENERATE lab report
         if (lower.matches(".*\\b(generate|create|write|produce)\\b.*\\b(lab|laboratory)\\b.*\\b(report|result|summary)\\b.*") ||
             lower.matches(".*\\blab report\\b.*\\b(generate|for|order|number)\\b.*")) {
-            String reply = handleGenerateLabReport(userMessage);
+            permErr = checkPerm(userId, "LAB_VIEW");
+            String reply = permErr != null ? permErr : handleGenerateLabReport(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
         }
 
-        // Generate radiology report intent
+        // GENERATE radiology report
         if (lower.matches(".*\\b(generate|create|write|produce)\\b.*\\b(radiology|xray|x-ray|mri|ct|scan|imaging)\\b.*\\b(report|impression|summary)\\b.*") ||
             lower.matches(".*\\bradiology report\\b.*\\b(generate|for|order|number)\\b.*")) {
-            String reply = handleGenerateRadiologyReport(userMessage);
+            permErr = checkPerm(userId, "RADIOLOGY_VIEW");
+            String reply = permErr != null ? permErr : handleGenerateRadiologyReport(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
         }
@@ -166,6 +240,8 @@ public class ChatController {
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
         } catch (Exception e) {
+            System.err.println("[CHAT ERROR] " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            e.printStackTrace();
             String errMsg = "I'm sorry, I encountered an error. Please try again.";
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(errMsg).build());
             return ResponseEntity.ok(Map.of("reply", errMsg));
@@ -198,6 +274,419 @@ public class ChatController {
             }
         }
         return combined.toString().trim();
+    }
+
+    // ── Permission check ──────────────────────────────────────
+    private String checkPerm(Long userId, String permission) {
+        com.joe.his.entity.user.AppUser user = appUserRepo.findById(userId).orElse(null);
+        if (user == null) return "❌ User session not found. Please log in again.";
+        if (user.getPermissions() == null || !user.getPermissions().contains(permission)) {
+            String action = permission.replace("_", " ").toLowerCase();
+            return "❌ You don't have permission to **" + action + "**. Please contact your administrator to request access.";
+        }
+        return null; // granted
+    }
+
+    // ── ACTION: Delete Patient (soft delete) ──────────────────
+    private String handleDeletePatient(String message) {
+        try {
+            List<Patient> patients = searchPatientInText(message);
+            if (patients.isEmpty()) return "Which patient should I delete? Please specify name or MRN.";
+            Patient p = patients.get(0);
+            p.setStatus("INACTIVE");
+            patientRepo.save(p);
+            return "🗑️ **Patient Deactivated**\n\n• **MRN:** " + p.getMrn() + "\n• **Name:** " + p.getFirstName() + " " + p.getLastName()
+                + "\n\nThe patient record has been deactivated and will no longer appear in active lists. [NAV:/patients]";
+        } catch (Exception e) {
+            return "Could not delete patient: " + e.getMessage();
+        }
+    }
+
+    // ── ACTION: Cancel Appointment ────────────────────────────
+    private String handleCancelAppointment(String message) {
+        try {
+            // Try by appointment number first
+            java.util.regex.Matcher apptNum = java.util.regex.Pattern
+                .compile("\\bAPT-[\\w\\-]+\\b", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(message);
+            if (apptNum.find()) {
+                return appointmentRepo.findByAppointmentNumber(apptNum.group())
+                    .map(a -> {
+                        a.setStatus(Appointment.Status.CANCELLED);
+                        appointmentRepo.save(a);
+                        return "🚫 **Appointment Cancelled**\n\n• **Appointment #:** " + a.getAppointmentNumber()
+                            + "\n• **Patient:** " + a.getPatient().getFirstName() + " " + a.getPatient().getLastName()
+                            + "\n• **Date:** " + a.getAppointmentDate() + "\n\nThe appointment has been cancelled. [NAV:/appointments]";
+                    }).orElse("Appointment number not found: " + apptNum.group());
+            }
+            // Try by patient name — cancel their next upcoming appointment
+            List<Patient> patients = searchPatientInText(message);
+            if (patients.isEmpty()) return "Please specify an appointment number (e.g. APT-20260624-0001) or patient name to cancel.";
+            Patient patient = patients.get(0);
+            List<Appointment> appts = appointmentRepo.findByPatientId(patient.getId()).stream()
+                .filter(a -> a.getStatus() == Appointment.Status.BOOKED)
+                .sorted(java.util.Comparator.comparing(Appointment::getAppointmentDate))
+                .toList();
+            if (appts.isEmpty()) return "No upcoming booked appointments found for **" + patient.getFirstName() + " " + patient.getLastName() + "**.";
+            Appointment a = appts.get(0);
+            a.setStatus(Appointment.Status.CANCELLED);
+            appointmentRepo.save(a);
+            return "🚫 **Appointment Cancelled**\n\n• **Appointment #:** " + a.getAppointmentNumber()
+                + "\n• **Patient:** " + patient.getFirstName() + " " + patient.getLastName()
+                + "\n• **Date:** " + a.getAppointmentDate() + " at " + a.getAppointmentTime()
+                + "\n\nThe appointment has been cancelled. [NAV:/appointments]";
+        } catch (Exception e) {
+            return "Could not cancel appointment: " + e.getMessage();
+        }
+    }
+
+    // ── ACTION: Check-In Patient ──────────────────────────────
+    private String handleCheckInPatient(String message) {
+        try {
+            List<Patient> patients = searchPatientInText(message);
+            if (patients.isEmpty()) return "Which patient should I check in? Please specify name or MRN.";
+            Patient patient = patients.get(0);
+            LocalDate today = LocalDate.now();
+            List<Appointment> todayAppts = appointmentRepo.findByPatientId(patient.getId()).stream()
+                .filter(a -> today.equals(a.getAppointmentDate()) && a.getStatus() == Appointment.Status.BOOKED)
+                .toList();
+            if (todayAppts.isEmpty()) return "No booked appointment found for **" + patient.getFirstName() + " " + patient.getLastName() + "** today.";
+            Appointment appt = todayAppts.get(0);
+            appt.setStatus(Appointment.Status.CHECKED_IN);
+            appt.setArrivalTime(LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+            long checkedInToday = appointmentRepo.findAll().stream()
+                .filter(a -> today.equals(a.getAppointmentDate()) && a.getStatus() == Appointment.Status.CHECKED_IN).count();
+            appt.setTokenNumber(String.valueOf(checkedInToday + 1));
+            appointmentRepo.save(appt);
+            return "✅ **Patient Checked In**\n\n• **Patient:** " + patient.getFirstName() + " " + patient.getLastName()
+                + " (MRN: " + patient.getMrn() + ")\n• **Token #:** " + appt.getTokenNumber()
+                + "\n• **Arrival Time:** " + appt.getArrivalTime()
+                + "\n• **Doctor:** Dr. " + appt.getDoctor().getFirstName() + " " + appt.getDoctor().getLastName()
+                + "\n\nPatient is now in the waiting queue. [NAV:/checkin]";
+        } catch (Exception e) {
+            return "Could not check in patient: " + e.getMessage();
+        }
+    }
+
+    // ── ACTION: Record Vitals ─────────────────────────────────
+    private String handleRecordVitals(String message) {
+        try {
+            List<Patient> patients = searchPatientInText(message);
+            if (patients.isEmpty()) return "Which patient's vitals should I record? Please specify name or MRN.";
+            Patient patient = patients.get(0);
+
+            Vitals v = new Vitals();
+            v.setPatient(patient);
+            v.setRecordedAt(java.time.LocalDateTime.now());
+
+            // BP: "120/80" or "BP 120/80"
+            java.util.regex.Matcher bp = java.util.regex.Pattern.compile("(?:bp|blood pressure)[:\\s]*(\\d{2,3}/\\d{2,3})", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(message);
+            if (!bp.find()) bp = java.util.regex.Pattern.compile("\\b(\\d{2,3}/\\d{2,3})\\b").matcher(message);
+            if (bp.find()) v.setBloodPressure(bp.group(1));
+
+            // Temperature
+            java.util.regex.Matcher temp = java.util.regex.Pattern.compile("(?:temp|temperature)[:\\s]*(\\d{2,3}\\.?\\d*)\\s*(?:°?[CF]?)", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(message);
+            if (temp.find()) v.setTemperature(new java.math.BigDecimal(temp.group(1)));
+
+            // Pulse
+            java.util.regex.Matcher pulse = java.util.regex.Pattern.compile("(?:pulse|hr|heart rate)[:\\s]*(\\d{2,3})", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(message);
+            if (pulse.find()) v.setPulseRate(Integer.parseInt(pulse.group(1)));
+
+            // SpO2
+            java.util.regex.Matcher spo2 = java.util.regex.Pattern.compile("(?:spo2|oxygen|o2)[:\\s]*(\\d{2,3})", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(message);
+            if (spo2.find()) v.setSpo2(Integer.parseInt(spo2.group(1)));
+
+            // Weight
+            java.util.regex.Matcher wt = java.util.regex.Pattern.compile("(?:weight|wt)[:\\s]*(\\d{2,3}\\.?\\d*)\\s*(?:kg)?", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(message);
+            if (wt.find()) v.setWeight(new java.math.BigDecimal(wt.group(1)));
+
+            // Height
+            java.util.regex.Matcher ht = java.util.regex.Pattern.compile("(?:height|ht)[:\\s]*(\\d{2,3}\\.?\\d*)\\s*(?:cm)?", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(message);
+            if (ht.find()) v.setHeight(new java.math.BigDecimal(ht.group(1)));
+
+            if (v.getBloodPressure() == null && v.getTemperature() == null && v.getPulseRate() == null) {
+                return "Please include vitals values, e.g.:\n*Record vitals for John Michael — BP 120/80, temp 37.2, pulse 88, SpO2 98*";
+            }
+            vitalsRepo.save(v);
+
+            StringBuilder sb = new StringBuilder("📋 **Vitals Recorded**\n\n• **Patient:** " + patient.getFirstName() + " " + patient.getLastName() + " (MRN: " + patient.getMrn() + ")\n");
+            if (v.getBloodPressure() != null) sb.append("• **BP:** ").append(v.getBloodPressure()).append(" mmHg\n");
+            if (v.getTemperature() != null) sb.append("• **Temperature:** ").append(v.getTemperature()).append(" °C\n");
+            if (v.getPulseRate() != null) sb.append("• **Pulse:** ").append(v.getPulseRate()).append(" bpm\n");
+            if (v.getSpo2() != null) sb.append("• **SpO2:** ").append(v.getSpo2()).append("%\n");
+            if (v.getWeight() != null) sb.append("• **Weight:** ").append(v.getWeight()).append(" kg\n");
+            if (v.getHeight() != null) sb.append("• **Height:** ").append(v.getHeight()).append(" cm\n");
+            sb.append("\nVitals have been saved. [NAV:/triage]");
+            return sb.toString();
+        } catch (Exception e) {
+            return "Could not record vitals: " + e.getMessage();
+        }
+    }
+
+    // ── ACTION: Create Lab Order ──────────────────────────────
+    private String handleCreateLabOrder(String message) {
+        try {
+            List<Patient> patients = searchPatientInText(message);
+            if (patients.isEmpty()) return "Which patient should I create a lab order for? Please specify name or MRN.";
+            Patient patient = patients.get(0);
+
+            // Extract test name from message
+            String[] testKeywords = {"CBC","Complete Blood Count","Blood Sugar","HbA1c","Lipid Profile","Thyroid","TSH","Creatinine","Urea","LFT","Liver Function","Urine","Culture","Bilirubin","Haemoglobin","Haemogram","ECG","X-Ray","VDRL","HIV","HBsAg","Widal","ESR","CRP","PT","INR","ABG","Electrolytes","Sodium","Potassium"};
+            String testName = "General Lab Test";
+            String lm = message.toLowerCase();
+            for (String t : testKeywords) {
+                if (lm.contains(t.toLowerCase())) { testName = t; break; }
+            }
+
+            // Generate order number
+            String orderNum = "LAB-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + String.format("%04d", labRepo.count() + 1);
+
+            LabOrder order = new LabOrder();
+            order.setOrderNumber(orderNum);
+            order.setPatient(patient);
+            order.setTestName(testName);
+            order.setTestCategory("General");
+            order.setPriority("ROUTINE");
+            order.setCollectionDate(java.time.LocalDateTime.now());
+            Doctor doc = extractDoctor(message);
+            if (doc != null) order.setDoctor(doc);
+            labRepo.save(order);
+
+            return "🧪 **Lab Order Created**\n\n• **Order #:** " + orderNum + "\n• **Patient:** " + patient.getFirstName() + " " + patient.getLastName() + " (MRN: " + patient.getMrn() + ")\n• **Test:** " + testName + "\n• **Priority:** ROUTINE\n\nThe lab order is now visible in the Laboratory module. [NAV:/lab]";
+        } catch (Exception e) {
+            return "Could not create lab order: " + e.getMessage();
+        }
+    }
+
+    // ── Reconstruct registration context from conversation history ──
+    private String reconstructRegistrationContext(List<ChatMessage> history, String latestMessage) {
+        int threadStart = -1;
+        for (int i = history.size() - 1; i >= 0; i--) {
+            ChatMessage m = history.get(i);
+            if ("user".equals(m.getRole())) {
+                String c = m.getContent().toLowerCase();
+                if (c.contains("register") || c.contains("new patient") || c.contains("add patient") || c.contains("create patient")) {
+                    threadStart = i;
+                    break;
+                }
+            }
+        }
+        if (threadStart < 0) return latestMessage;
+        StringBuilder combined = new StringBuilder();
+        for (int i = threadStart; i < history.size(); i++) {
+            ChatMessage m = history.get(i);
+            if ("user".equals(m.getRole())) combined.append(m.getContent()).append(" ");
+        }
+        return combined.toString().trim();
+    }
+
+    // ── ACTION: Register Patient ──────────────────────────────
+    private String handleRegisterPatient(String message) {
+        try {
+            // Extract name — most specific patterns first
+            String firstName = null, lastName = null;
+            String stripped = message.replaceAll("[,;:]", " ");
+
+            // Pattern 1: "new patient John Michael" or "register patient John Michael"
+            java.util.regex.Matcher nm1 = java.util.regex.Pattern
+                .compile("(?:new\\s+patient|register(?:\\s+new)?\\s+patient|add\\s+patient|create\\s+patient)\\s+([A-Za-z]+)\\s+([A-Za-z]+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(stripped);
+            if (nm1.find()) { firstName = nm1.group(1); lastName = nm1.group(2); }
+
+            // Pattern 2: "name: John Michael"
+            if (firstName == null) {
+                java.util.regex.Matcher nm2 = java.util.regex.Pattern
+                    .compile("name\\s*[:\\s]\\s*([A-Za-z]+)\\s+([A-Za-z]+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(stripped);
+                if (nm2.find()) { firstName = nm2.group(1); lastName = nm2.group(2); }
+            }
+
+            // Pattern 3: two consecutive non-keyword capitalized words
+            if (firstName == null) {
+                java.util.Set<String> skip = new java.util.HashSet<>(java.util.Arrays.asList(
+                    "register", "create", "add", "new", "patient", "first", "last", "name",
+                    "male", "female", "other", "dob", "date", "birth", "phone", "email",
+                    "please", "could", "would", "can", "the", "for", "with"));
+                java.util.regex.Matcher nm3 = java.util.regex.Pattern
+                    .compile("([A-Z][a-z]+)\\s+([A-Z][a-z]+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(stripped);
+                while (nm3.find()) {
+                    String fn = nm3.group(1).toLowerCase(), ln = nm3.group(2).toLowerCase();
+                    if (!skip.contains(fn) && !skip.contains(ln)) { firstName = nm3.group(1); lastName = nm3.group(2); break; }
+                }
+            }
+
+            if (firstName == null) {
+                return "I'll register the new patient. What is the patient's **full name** (first and last name)?";
+            }
+
+            // Extract DOB
+            LocalDate dob = extractDate(message);
+            if (dob == null) {
+                return "Got it — registering **" + firstName + " " + lastName + "**.\n\nWhat is the patient's **date of birth**? (e.g. 1990-05-15, 15 May 1990)";
+            }
+
+            // Extract gender
+            String gender = null;
+            String lm = message.toLowerCase();
+            if (lm.contains("female") || lm.contains("woman") || lm.contains("girl") || lm.contains("f ") || lm.contains(" f,")) gender = "FEMALE";
+            else if (lm.contains("male") || lm.contains("man") || lm.contains("boy") || lm.contains("m ") || lm.contains(" m,")) gender = "MALE";
+            if (gender == null) {
+                return "What is **" + firstName + " " + lastName + "'s** gender? (Male / Female / Other)";
+            }
+
+            // Extract phone — look after "phone/mobile/tel" keyword first, then standalone 10+ digit number
+            String phone = null;
+            java.util.regex.Matcher phoneKw = java.util.regex.Pattern
+                .compile("(?:phone|mobile|mob|ph|tel|contact)[:\\s]+([\\d\\s\\-+]{10,15})", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(message);
+            if (phoneKw.find()) phone = phoneKw.group(1).replaceAll("[\\s\\-]", "");
+            if (phone == null) {
+                // Fallback: any 10-digit block not preceded by a date separator
+                java.util.regex.Matcher phoneNum = java.util.regex.Pattern
+                    .compile("(?<!\\d[\\-/])(?<![\\-/]\\d)\\b(\\d{10,12})\\b(?![\\-/]\\d)")
+                    .matcher(message);
+                if (phoneNum.find()) phone = phoneNum.group(1);
+            }
+            if (phone == null) {
+                return "What is **" + firstName + " " + lastName + "'s** phone number?";
+            }
+
+            // Extract email (optional)
+            String email = null;
+            java.util.regex.Matcher emailMatcher = java.util.regex.Pattern.compile("[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}").matcher(message);
+            if (emailMatcher.find()) email = emailMatcher.group();
+
+            // All required info collected — create the patient
+            String date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+            long count = patientRepo.count() + 1;
+            String mrn = "MRN" + date + String.format("%04d", count);
+
+            Patient patient = new Patient();
+            patient.setMrn(mrn);
+            patient.setFirstName(firstName);
+            patient.setLastName(lastName);
+            patient.setGender(gender);
+            patient.setDateOfBirth(dob);
+            patient.setPhone(phone);
+            patient.setEmail(email);
+            patient.setStatus("ACTIVE");
+            Patient saved = patientRepo.save(patient);
+
+            int age = LocalDate.now().getYear() - dob.getYear();
+            return "✅ **New Patient Registered Successfully!**\n\n" +
+                "• **MRN:** " + saved.getMrn() + "\n" +
+                "• **Name:** " + saved.getFirstName() + " " + saved.getLastName() + "\n" +
+                "• **Date of Birth:** " + dob.format(DateTimeFormatter.ofPattern("dd MMM yyyy")) + " (Age " + age + ")\n" +
+                "• **Gender:** " + gender + "\n" +
+                "• **Phone:** " + phone + "\n" +
+                (email != null ? "• **Email:** " + email + "\n" : "") +
+                "\nThe patient is now visible in the Patients module. [NAV:/patients]";
+
+        } catch (Exception e) {
+            return "I couldn't register the patient: " + e.getMessage()
+                + "\n\nPlease try: *Register new patient John Michael, DOB 1990-05-15, Male, Phone 9876543210*";
+        }
+    }
+
+    // ── ACTION: Update Patient ────────────────────────────────
+    private String handleUpdatePatient(String message) {
+        try {
+            // Find patient — try targeted patterns before generic search
+            List<Patient> patients = new ArrayList<>();
+
+            // Pattern: "edit/update Ruben patient" or "edit/update patient Ruben"
+            java.util.regex.Matcher editMatcher = java.util.regex.Pattern
+                .compile("(?:edit|update|change|modify)\\s+([A-Za-z]+(?:\\s+[A-Za-z]+)?)\\s+patient", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(message);
+            if (editMatcher.find()) patients = safeSearch(editMatcher.group(1).trim());
+
+            // Pattern: "patient Ruben" or "patient named Ruben"
+            if (patients.isEmpty()) {
+                java.util.regex.Matcher patMatcher = java.util.regex.Pattern
+                    .compile("patient\\s+(?:named?\\s+)?([A-Za-z]+(?:\\s+[A-Za-z]+)?)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(message);
+                if (patMatcher.find()) {
+                    String cand = patMatcher.group(1).trim();
+                    // Skip action words that might follow "patient"
+                    if (!cand.matches("(?i)(his|her|their|the|a|an|record|name|info).*"))
+                        patients = safeSearch(cand);
+                }
+            }
+
+            // Fallback to generic search
+            if (patients.isEmpty()) patients = searchPatientInText(message);
+
+            if (patients.isEmpty()) {
+                String all = patientRepo.findAll().stream()
+                    .map(p -> "• " + p.getFirstName() + " " + p.getLastName() + " (MRN: " + p.getMrn() + ")")
+                    .collect(java.util.stream.Collectors.joining("\n"));
+                return "Which patient would you like to update? Registered patients:\n" + all
+                    + "\n\nPlease specify by name or MRN, e.g. *Update patient John Michael — change name to Robert Parker*";
+            }
+            Patient patient = patients.get(0);
+            String lm = message.toLowerCase();
+            boolean changed = false;
+
+            // Update name — look for "name to/is X Y" or "rename to X Y"
+            java.util.regex.Matcher nameMatcher = java.util.regex.Pattern
+                .compile("(?:name\\s+(?:to|is)|rename\\s+(?:to)?|change\\s+name\\s+(?:to|to be)?)\\s+([A-Za-z]+)\\s+([A-Za-z]+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(message);
+            if (nameMatcher.find()) {
+                patient.setFirstName(nameMatcher.group(1));
+                patient.setLastName(nameMatcher.group(2));
+                changed = true;
+            }
+
+            // Update gender — handle "male", "mail" (typo), "female", "man", "woman"
+            if (lm.contains("female") || lm.contains("woman") || lm.contains("girl")) {
+                patient.setGender("FEMALE"); changed = true;
+            } else if (lm.matches(".*\\b(mail|male|man|boy)\\b.*")) {
+                patient.setGender("MALE"); changed = true;
+            } else if (lm.contains("other")) {
+                patient.setGender("OTHER"); changed = true;
+            }
+
+            // Update phone
+            java.util.regex.Matcher phoneKw = java.util.regex.Pattern
+                .compile("(?:phone|mobile|mob|tel|contact)\\s+(?:to|is)?\\s*([\\d\\s\\-+]{10,15})", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(message);
+            if (phoneKw.find()) { patient.setPhone(phoneKw.group(1).replaceAll("[\\s\\-]", "")); changed = true; }
+
+            // Update email
+            java.util.regex.Matcher emailM = java.util.regex.Pattern
+                .compile("email\\s+(?:to|is)?\\s*([a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,})", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(message);
+            if (emailM.find()) { patient.setEmail(emailM.group(1)); changed = true; }
+
+            // Update DOB
+            LocalDate newDob = extractDate(message);
+            if (newDob != null && !newDob.equals(patient.getDateOfBirth())) {
+                patient.setDateOfBirth(newDob);
+                changed = true;
+            }
+
+            if (!changed) {
+                return "I found patient **" + patient.getFirstName() + " " + patient.getLastName()
+                    + "** (MRN: " + patient.getMrn() + ") but couldn't identify what to update.\n\n"
+                    + "Please specify what to change, e.g.:\n"
+                    + "• *change name to Robert Parker*\n"
+                    + "• *change gender to Male*\n"
+                    + "• *change phone to 9876543210*";
+            }
+
+            patientRepo.save(patient);
+            return "⚡ **Patient Updated Successfully!**\n\n"
+                + "• **MRN:** " + patient.getMrn() + "\n"
+                + "• **Name:** " + patient.getFirstName() + " " + patient.getLastName() + "\n"
+                + "• **Gender:** " + patient.getGender() + "\n"
+                + "• **Phone:** " + patient.getPhone() + "\n"
+                + (patient.getEmail() != null ? "• **Email:** " + patient.getEmail() + "\n" : "")
+                + "\nThe patient record has been updated. [NAV:/patients]";
+
+        } catch (Exception e) {
+            return "I couldn't update the patient: " + e.getMessage()
+                + "\n\nTry: *Update patient Ruben Barca — change name to Robert Parker and gender to Male*";
+        }
     }
 
     // ── ACTION: Book Appointment ──────────────────────────────
@@ -270,7 +759,7 @@ public class ChatController {
                 + "• **Date:** " + date.format(DateTimeFormatter.ofPattern("dd MMM yyyy")) + "\n"
                 + "• **Time:** " + time.format(DateTimeFormatter.ofPattern("hh:mm a")) + "\n"
                 + "• **Status:** BOOKED\n\n"
-                + "The appointment is now visible in the Appointments module.";
+                + "The appointment is now visible in the Appointments module. [NAV:/appointments]";
 
         } catch (Exception e) {
             return "I couldn't book the appointment: " + e.getMessage()
@@ -653,6 +1142,34 @@ public class ChatController {
                "Always include MRN when referencing patients. For lab results, note if values are abnormal. " +
                "Be concise and clear. Use bullet points for lists. " +
                "If information is not in the provided data, say so clearly.\n\n" +
+               "=== CAPABILITIES (permission-controlled) ===\n" +
+               "Patients: register, update, delete (deactivate) | Appointments: book, cancel | Check-In: check in patient | " +
+               "Triage: record vitals (BP, temperature, pulse, SpO2, weight, height) | Lab: create lab orders | " +
+               "OPD: generate prescriptions | IPD: generate discharge summaries | Reports: generate lab/radiology reports.\n" +
+               "Each action checks the user's permissions. If they lack access, say so and redirect with [NAV:/path].\n" +
+               "NEVER generate fake MRNs, appointment numbers, or IDs — the system generates these automatically.\n" +
+               "For actions not handled above (pharmacy, billing, IPD admission, inventory), direct user to the right module.\n\n" +
+               "=== NAVIGATION ===\n" +
+               "If the user asks to open, go to, navigate to, or show a specific module/page, " +
+               "include a [NAV:/path] tag at the END of your response (after your text). " +
+               "Available paths:\n" +
+               "  /dashboard     — Dashboard / home\n" +
+               "  /patients      — Patient Registration & Records\n" +
+               "  /appointments  — Appointment Booking & Management\n" +
+               "  /checkin       — Patient Check-In / Queue\n" +
+               "  /triage        — Triage & Vitals\n" +
+               "  /opd           — OPD Consultation / Prescription\n" +
+               "  /lab           — Laboratory / Lab Orders & Results\n" +
+               "  /radiology     — Radiology / Imaging\n" +
+               "  /pharmacy      — Pharmacy & Dispensing\n" +
+               "  /billing       — Billing & Payments\n" +
+               "  /inventory     — Inventory / Stock\n" +
+               "  /users         — User Management\n" +
+               "  /adt           — ADT / Admissions-Discharge-Transfer\n" +
+               "  /ipd           — IPD / Inpatient\n" +
+               "  /nursing       — Nursing Station\n" +
+               "  /emr           — Electronic Medical Records\n" +
+               "Example: if user says 'open lab', respond with your answer then append [NAV:/lab]\n\n" +
                "=== LIVE HOSPITAL DATA (fetched right now) ===\n" + context;
     }
 

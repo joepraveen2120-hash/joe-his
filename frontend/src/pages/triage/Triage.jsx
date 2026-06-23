@@ -717,7 +717,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
                   <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
                   <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
                   <td style={s.td}>{a.department?.name || '—'}</td>
-                  <td style={s.td}>{a.arrivalTime || '—'}</td>
+                  <td style={s.td}>{a.arrivalTime ? a.arrivalTime.slice(0, 8) : '—'}</td>
                   <td style={s.td}><StatusBadge status={a.status} /></td>
                   <td style={s.td}>
                     {(a.status === 'CHECKED_IN' || a.status === 'IN_PROGRESS') ? (
@@ -778,7 +778,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
   const SERIES = ALL_SERIES.filter(s => form[s.key] && !isNaN(s.val));
   if (SERIES.length === 0) return null;
 
-  const W = 1000, H = 160, m = { t:10, r:24, b:30, l:40 };
+  const W = 1000, H = 220, m = { t:10, r:24, b:55, l:50 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
 
   // X: evenly space each vital along the chart width
@@ -809,7 +809,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
   }
 
   // Tooltip: show the hovered vital + its value — sized like dashboard tooltip
-  const TW = 120, TH = 36;
+  const TW = 145, TH = 46;
 
   return (
     <div style={{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:'16px 20px', marginBottom:16, boxShadow:'0 1px 4px rgba(0,0,0,0.05)' }}>
@@ -827,7 +827,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
       </div>
 
       {/* SVG chart — identical structure to VolumeTrendChart */}
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block', overflow:'visible' }}
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block' }}
         onMouseMove={onMouseMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id="vFill" x1="0" y1="0" x2="0" y2="1">
@@ -843,7 +843,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
           return (
             <g key={t}>
               <line x1={m.l} y1={gy} x2={W - m.r} y2={gy} stroke="#eef1f6" strokeWidth="1"/>
-              <text x={m.l - 6} y={gy + 4} textAnchor="end" fontSize="9" fill="#94a3b8"
+              <text x={m.l - 6} y={gy + 4} textAnchor="end" fontSize="10" fill="#94a3b8"
                 fontFamily="'JetBrains Mono',monospace">{t}%</text>
             </g>
           );
@@ -863,17 +863,17 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
           const col = isWarn ? (Math.abs(yNorm(s) - 0.5) > 0.35 ? '#ef4444' : '#f59e0b') : s.color;
           return (
             <g key={s.key}>
-              <circle cx={x} cy={y} r="3" fill={col} stroke="#fff" strokeWidth="1.5"/>
-              {isWarn && <circle cx={x} cy={y} r="5.5" fill="none" stroke={col} strokeWidth="1" opacity="0.4"/>}
+              <circle cx={x} cy={y} r="4" fill={col} stroke="#fff" strokeWidth="2"/>
+              {isWarn && <circle cx={x} cy={y} r="7" fill="none" stroke={col} strokeWidth="1" opacity="0.4"/>}
             </g>
           );
         })}
 
         {/* X-axis labels — same style as dashboard month labels */}
         {SERIES.map((s, i) => (
-          <text key={s.key} x={xf(i)} y={H - 8}
+          <text key={s.key} x={xf(i)} y={H - 16}
             textAnchor={i === 0 ? 'start' : i === SERIES.length - 1 ? 'end' : 'middle'}
-            fontSize="9" fill="#94a3b8" fontFamily="'JetBrains Mono',monospace">
+            fontSize="9" fill="#475569" fontWeight="500" fontFamily="'JetBrains Mono',monospace">
             {s.label}
           </text>
         ))}
@@ -890,18 +890,18 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
           const ty = m.t;
           return [
             <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t + ph}
-              stroke="#94a3b8" strokeWidth="1" strokeDasharray="5,4"/>,
-            <circle key="dot" cx={hx} cy={hy} r="3" fill={col} stroke="#fff" strokeWidth="1.5"/>,
+              stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="6,4"/>,
+            <circle key="dot" cx={hx} cy={hy} r="5" fill={col} stroke="#fff" strokeWidth="2"/>,
             <g key="tt">
-              <rect x={tx} y={ty} width={TW} height={TH} rx="4"
-                fill="#fff" stroke="#e7ebf1" strokeWidth="1" filter="url(#vShd)"/>
-              <text x={tx + 8} y={ty + 13} fontSize="7" fontWeight="700" fill="#0f172a"
+              <rect x={tx} y={ty} width={TW} height={TH} rx="5"
+                fill="#fff" stroke="#e7ebf1" strokeWidth="1.5" filter="url(#vShd)"/>
+              <text x={tx + 10} y={ty + 14} fontSize="10" fontWeight="700" fill="#0f172a"
                 fontFamily="'JetBrains Mono',monospace">{s.label}</text>
-              <circle cx={tx + 10} cy={ty + 25} r="2.5" fill={col}/>
-              <text x={tx + 16} y={ty + 29} fontSize="7" fill={col} fontWeight="700"
+              <circle cx={tx + 11} cy={ty + 28} r="3" fill={col}/>
+              <text x={tx + 18} y={ty + 33} fontSize="9" fill={col} fontWeight="700"
                 fontFamily="'JetBrains Mono',monospace">
                 {s.val}{s.unit}
-                <tspan fill="#94a3b8" fontWeight="400" fontSize="6">
+                <tspan fill="#94a3b8" fontWeight="400" fontSize="8">
                   {' '}({isWarn ? '⚠ abnormal' : 'normal'})
                 </tspan>
               </text>
@@ -1162,15 +1162,15 @@ const s = {
   clearFilter:  { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 14px', borderRadius:8, cursor:'pointer', fontSize:13 },
   tableWrap:    { background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   table:        { width:'100%', borderCollapse:'collapse' },
-  th:           { padding:'12px 16px', textAlign:'left', background:'#f8fafc', color:'#374151', fontSize:11, fontWeight:600,
+  th:           { padding:'8px 12px', textAlign:'left', background:'#f8fafc', color:'#374151', fontSize:11, fontWeight:600,
                   textTransform:'uppercase', letterSpacing:'0.05em', borderBottom:'1px solid #e2e8f0' },
   tr:           { borderBottom:'1px solid #f1f5f9' },
-  td:           { padding:'12px 16px', color:'#1e293b', fontSize:14, verticalAlign:'middle' },
+  td:           { padding:'8px 12px', color:'#1e293b', fontSize:13, verticalAlign:'middle' },
   empty:        { textAlign:'center', color:'#64748b', padding:40, fontSize:15 },
-  btnCapture:   { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'7px 14px',
-                  fontSize:13, fontWeight:600, cursor:'pointer' },
-  btnView:      { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'7px 14px',
-                  fontSize:13, cursor:'pointer' },
+  btnCapture:   { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:7, padding:'5px 12px',
+                  fontSize:12, fontWeight:600, cursor:'pointer' },
+  btnView:      { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:7, padding:'5px 12px',
+                  fontSize:12, cursor:'pointer' },
   btnRefresh:   { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px',
                   borderRadius:8, cursor:'pointer', fontSize:14 },
   formGrid:     { display:'flex', flexDirection:'column', gap:16, marginBottom:20 },

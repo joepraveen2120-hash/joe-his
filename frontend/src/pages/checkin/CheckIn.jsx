@@ -245,7 +245,7 @@ export default function CheckIn() {
                       )}
                     </div>
                     {a.arrivalTime && (
-                      <div style={{ fontSize:12, color:'#16a34a' }}>Arrived: {a.arrivalTime}</div>
+                      <div style={{ fontSize:12, color:'#16a34a' }}>Arrived: {a.arrivalTime.slice(0, 8)}</div>
                     )}
                   </td>
 
@@ -309,10 +309,10 @@ const s = {
   btnRefresh: { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:14 },
   tableWrap:  { background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   table:      { width:'100%', borderCollapse:'collapse' },
-  th:         { padding:'12px 16px', textAlign:'left', background:'#f8fafc', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', borderBottom:'1px solid #e2e8f0' },
+  th:         { padding:'8px 12px', textAlign:'left', background:'#f8fafc', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', borderBottom:'1px solid #e2e8f0' },
   tr:         { borderBottom:'1px solid #f1f5f9' },
-  td:         { padding:'12px 16px', color:'#1e293b', fontSize:14, verticalAlign:'middle' },
+  td:         { padding:'8px 12px', color:'#1e293b', fontSize:13, verticalAlign:'middle' },
   empty:      { textAlign:'center', color:'#64748b', padding:40, fontSize:15 },
-  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'7px 14px', fontSize:13, fontWeight:600, cursor:'pointer' },
-  btnView:    { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'7px 14px', fontSize:13, cursor:'pointer' },
+  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:7, padding:'5px 12px', fontSize:12, fontWeight:600, cursor:'pointer' },
+  btnView:    { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:7, padding:'5px 12px', fontSize:12, cursor:'pointer' },
 };

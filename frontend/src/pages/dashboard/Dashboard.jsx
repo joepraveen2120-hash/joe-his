@@ -56,7 +56,7 @@ function smoothPath(pts) {
 // ── Volume Trend Chart ─────────────────────────────────────────────────────────
 function VolumeTrendChart({ trendData }) {
   const [hover, setHover] = useState(null);
-  const W = 1000, H = 360, m = { t:16, r:24, b:40, l:56 };
+  const W = 1000, H = 400, m = { t:16, r:24, b:55, l:56 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
 
   const months = trendData.map(d => d.month);
@@ -87,10 +87,10 @@ function VolumeTrendChart({ trendData }) {
     setHover({ idx });
   }
 
-  const TW = 140, TH = 74;
+  const TW = 200, TH = 100;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block', overflow:'visible' }}
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block' }}
       onMouseMove={onMouseMove} onMouseLeave={() => setHover(null)}>
       <defs>
         <linearGradient id="opdFill" x1="0" y1="0" x2="0" y2="1">
@@ -103,7 +103,7 @@ function VolumeTrendChart({ trendData }) {
       {yTicks.map(t => (
         <g key={t}>
           <line x1={m.l} y1={yf(t)} x2={W-m.r} y2={yf(t)} stroke="#eef1f6" strokeWidth="1"/>
-          <text x={m.l-12} y={yf(t)+4} textAnchor="end" fontSize="13" fill="#94a3b8"
+          <text x={m.l-12} y={yf(t)+4} textAnchor="end" fontSize="18" fill="#94a3b8"
             fontFamily="'JetBrains Mono',monospace">{t}</text>
         </g>
       ))}
@@ -114,9 +114,9 @@ function VolumeTrendChart({ trendData }) {
       <path d={smoothPath(emgPts)}  fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 5"/>
 
       {months.map((mo, i) => (
-        <text key={mo} x={xf(i)} y={H-10}
+        <text key={mo} x={xf(i)} y={H - 16}
           textAnchor={i===0 ? 'start' : i===months.length-1 ? 'end' : 'middle'}
-          fontSize="13" fill="#94a3b8" fontFamily="'JetBrains Mono',monospace">{mo}</text>
+          fontSize="20" fill="#475569" fontWeight="500" fontFamily="'JetBrains Mono',monospace">{mo}</text>
       ))}
 
       {hover && (() => {
@@ -127,22 +127,22 @@ function VolumeTrendChart({ trendData }) {
         const tx = txRaw + TW > W - m.r ? hx - 14 - TW : txRaw;
         const ty = m.t;
         return [
-          <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t+ph} stroke="#94a3b8" strokeWidth="1" strokeDasharray="5,4"/>,
+          <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t+ph} stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="6,4"/>,
           <circle key="c1" cx={hx} cy={yf(o)}  r="5" fill="#2563eb" stroke="#fff" strokeWidth="2"/>,
           <circle key="c2" cx={hx} cy={yf(ip)} r="5" fill="#16a34a" stroke="#fff" strokeWidth="2"/>,
           <circle key="c3" cx={hx} cy={yf(eg)} r="5" fill="#ef4444" stroke="#fff" strokeWidth="2"/>,
           <g key="tt">
-            <rect x={tx} y={ty} width={TW} height={TH} rx="7" fill="#fff" stroke="#e7ebf1" strokeWidth="1" filter="url(#ttShd)"/>
-            <text x={tx+10} y={ty+17} fontSize="13" fontWeight="700" fill="#0f172a"
+            <rect x={tx} y={ty} width={TW} height={TH} rx="5" fill="#fff" stroke="#e7ebf1" strokeWidth="1.5" filter="url(#ttShd)"/>
+            <text x={tx+14} y={ty+22} fontSize="16" fontWeight="700" fill="#0f172a"
               fontFamily="'JetBrains Mono',monospace">{months[idx]}</text>
-            <circle cx={tx+14} cy={ty+30} r="4" fill="#2563eb"/>
-            <text x={tx+22} y={ty+34} fontSize="11" fill="#2563eb" fontWeight="600"
+            <circle cx={tx+16} cy={ty+40} r="5" fill="#2563eb"/>
+            <text x={tx+26} y={ty+46} fontSize="14" fill="#2563eb" fontWeight="600"
               fontFamily="'JetBrains Mono',monospace">OPD <tspan fill="#1e293b" fontWeight="400">{o}</tspan></text>
-            <circle cx={tx+14} cy={ty+46} r="4" fill="#16a34a"/>
-            <text x={tx+22} y={ty+50} fontSize="11" fill="#16a34a" fontWeight="600"
+            <circle cx={tx+16} cy={ty+60} r="5" fill="#16a34a"/>
+            <text x={tx+26} y={ty+66} fontSize="14" fill="#16a34a" fontWeight="600"
               fontFamily="'JetBrains Mono',monospace">IPD <tspan fill="#1e293b" fontWeight="400">{ip}</tspan></text>
-            <circle cx={tx+14} cy={ty+62} r="4" fill="#ef4444"/>
-            <text x={tx+22} y={ty+66} fontSize="11" fill="#ef4444" fontWeight="600"
+            <circle cx={tx+16} cy={ty+80} r="5" fill="#ef4444"/>
+            <text x={tx+26} y={ty+86} fontSize="14" fill="#ef4444" fontWeight="600"
               fontFamily="'JetBrains Mono',monospace">Emer <tspan fill="#1e293b" fontWeight="400">{eg}</tspan></text>
           </g>,
         ];
@@ -302,11 +302,11 @@ export default function Dashboard() {
           const Icon = k.icon;
           return (
             <div key={k.key} style={cs.card}>
-              <div style={{ padding:'16px 18px 14px' }}>
+              <div style={{ padding:'10px 14px 10px' }}>
                 <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
-                  <div style={{ width:38, height:38, borderRadius:10, background:k.color,
+                  <div style={{ width:32, height:32, borderRadius:8, background:k.color,
                     display:'grid', placeItems:'center',
-                    boxShadow:'0 4px 10px rgba(15,23,42,0.12)' }}>
+                    boxShadow:'0 3px 8px rgba(15,23,42,0.12)' }}>
                     <Icon />
                   </div>
                   {k.trend && (
@@ -318,12 +318,12 @@ export default function Dashboard() {
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize:26, fontWeight:800, color:'#0f172a', marginTop:13, letterSpacing:'-0.5px' }}>
+                <div style={{ fontSize:22, fontWeight:800, color:'#0f172a', marginTop:8, letterSpacing:'-0.5px' }}>
                   {val[k.key]}
                 </div>
-                <div style={{ fontSize:12.5, color:'#64748b', marginTop:3 }}>{k.label}</div>
-                <div style={{ height:1, background:'#e7ebf1', margin:'13px 0 10px' }}/>
-                <div style={{ fontSize:11, color: k.footColor || '#94a3b8',
+                <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>{k.label}</div>
+                <div style={{ height:1, background:'#e7ebf1', margin:'8px 0 6px' }}/>
+                <div style={{ fontSize:10.5, color: k.footColor || '#94a3b8',
                   fontFamily:"'JetBrains Mono',monospace" }}>
                   {kpiFootOverrides[k.key] ?? k.foot}
                 </div>

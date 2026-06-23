@@ -462,11 +462,26 @@ function printChatContent(title, content) {
 // CHATBOT COMPONENT
 // ════════════════════════════════════════════════════════
 function ChatBot({ user }) {
+  const navigate = useNavigate();
   const [open, setOpen]           = useState(false);
   const [messages, setMessages]   = useState([]);
   const [input, setInput]         = useState('');
   const [sending, setSending]     = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [assistantName, setAssistantName] = useState(() => localStorage.getItem('his_assistant_name') || 'Joe');
+  const [editingName, setEditingName]     = useState(false);
+  const [nameInput, setNameInput]         = useState('');
+  const [wakeEnabled, setWakeEnabled]     = useState(false);
+  const [wakeActive, setWakeActive]       = useState(false);
+  const [commandMode, setCommandMode]     = useState(false);
+  const recognitionRef   = useRef(null);
+  const wakeRef          = useRef(null);
+  const wakeEnabledRef   = useRef(false);
+  const assistantNameRef = useRef(assistantName);
+  const voiceSupported   = typeof window !== 'undefined' &&
+    ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
   const bottomRef  = useRef(null);
   const inputRef   = useRef(null);
   const userId = user?.id;
@@ -491,8 +506,158 @@ function ChatBot({ user }) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  async function sendMessage() {
-    const text = input.trim();
+  // Cleanup wake recognition on unmount
+  useEffect(() => {
+    return () => {
+      wakeEnabledRef.current = false;
+      wakeRef.current?.stop();
+    };
+  }, []);
+
+  function speakText(text) {
+    if (!autoSpeak || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const clean = text.replace(/\[NAV:[^\]]+\]/g, '').replace(/[*_#`>]/g, '').trim();
+    const utt = new SpeechSynthesisUtterance(clean);
+    utt.lang = 'en-IN';
+    utt.rate = 1.0;
+    window.speechSynthesis.speak(utt);
+  }
+
+  function handleNavTag(text) {
+    const match = text.match(/\[NAV:([^\]]+)\]/);
+    if (!match) return;
+    const path = match[1];
+    setTimeout(() => {
+      if (window.location.pathname === path) {
+        window.location.reload();
+      } else {
+        navigate(path);
+      }
+    }, 800);
+  }
+
+  function startVoice() {
+    if (!voiceSupported || listening) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      setListening(false);
+      sendMessage(transcript);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend   = () => setListening(false);
+    rec.start();
+  }
+
+  function stopVoice() {
+    recognitionRef.current?.stop();
+    setListening(false);
+  }
+
+  function saveName(name) {
+    const trimmed = (name || '').trim() || 'Joe';
+    setAssistantName(trimmed);
+    assistantNameRef.current = trimmed;
+    localStorage.setItem('his_assistant_name', trimmed);
+    setEditingName(false);
+  }
+
+  function startCommandAfterWake() {
+    if (!voiceSupported) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    recognitionRef.current = rec;
+    setListening(true);
+    setCommandMode(true);
+    let gotResult = false;
+    rec.onresult = (e) => {
+      gotResult = true;
+      const transcript = e.results[0][0].transcript;
+      setListening(false);
+      setCommandMode(false);
+      sendMessage(transcript);
+      if (wakeEnabledRef.current) setTimeout(startWakeLoop, 2000);
+    };
+    rec.onerror = () => {
+      setListening(false);
+      setCommandMode(false);
+      if (wakeEnabledRef.current) setTimeout(startWakeLoop, 500);
+    };
+    rec.onend = () => {
+      if (!gotResult) {
+        setListening(false);
+        setCommandMode(false);
+        if (wakeEnabledRef.current) setTimeout(startWakeLoop, 500);
+      }
+    };
+    try { rec.start(); } catch { setListening(false); setCommandMode(false); }
+  }
+
+  function startWakeLoop() {
+    if (!voiceSupported) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    rec.lang = 'en-IN';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    let wakeDetected = false;
+    rec.onresult = (e) => {
+      const latest = e.results[e.results.length - 1];
+      const transcript = latest[0].transcript.toLowerCase().trim();
+      const wakePhrase = `hey ${assistantNameRef.current.toLowerCase()}`;
+      if (transcript.includes(wakePhrase) && !wakeDetected) {
+        wakeDetected = true;
+        setOpen(true);
+        rec.stop(); // onend will fire → start command listening there
+      }
+    };
+    rec.onend = () => {
+      setWakeActive(false);
+      if (wakeDetected) {
+        // Mic fully released — safe to start command recognizer now
+        setTimeout(startCommandAfterWake, 150);
+      } else if (wakeEnabledRef.current) {
+        setTimeout(() => { if (wakeEnabledRef.current) startWakeLoop(); }, 400);
+      }
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'aborted') return;
+      setWakeActive(false);
+      if (wakeEnabledRef.current) setTimeout(() => { if (wakeEnabledRef.current) startWakeLoop(); }, 1200);
+    };
+    try {
+      rec.start();
+      wakeRef.current = rec;
+      setWakeActive(true);
+    } catch { /* browser blocked mic */ }
+  }
+
+  function toggleWake() {
+    if (wakeEnabled) {
+      wakeEnabledRef.current = false;
+      wakeRef.current?.stop();
+      setWakeEnabled(false);
+      setWakeActive(false);
+    } else {
+      wakeEnabledRef.current = true;
+      setWakeEnabled(true);
+      startWakeLoop();
+    }
+  }
+
+  async function sendMessage(overrideText) {
+    const text = (overrideText !== undefined ? overrideText : input).trim();
     if (!text || sending || !userId) return;
     setInput('');
     const userMsg = { role: 'user', content: text, createdAt: new Date().toISOString() };
@@ -502,6 +667,8 @@ function ChatBot({ user }) {
       const r = await api.post('/chat/send', { userId, message: text });
       const reply = r.data?.reply || 'No response received.';
       setMessages(prev => [...prev, { role: 'assistant', content: reply, createdAt: new Date().toISOString() }]);
+      handleNavTag(reply);
+      speakText(reply);
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, something went wrong. Please try again.', createdAt: new Date().toISOString() }]);
     } finally {
@@ -522,17 +689,22 @@ function ChatBot({ user }) {
   return (
     <>
       {/* Floating bubble */}
+      <style>{`
+        @keyframes wakeRing { 0%{box-shadow:0 0 0 0 rgba(16,185,129,0.7),0 4px 20px rgba(0,0,0,0.25)} 70%{box-shadow:0 0 0 14px rgba(16,185,129,0),0 4px 20px rgba(0,0,0,0.25)} 100%{box-shadow:0 0 0 0 rgba(16,185,129,0),0 4px 20px rgba(0,0,0,0.25)} }
+        @keyframes cmdRing  { 0%{box-shadow:0 0 0 0 rgba(239,68,68,0.7),0 4px 20px rgba(0,0,0,0.25)}  70%{box-shadow:0 0 0 14px rgba(239,68,68,0),0 4px 20px rgba(0,0,0,0.25)}  100%{box-shadow:0 0 0 0 rgba(239,68,68,0),0 4px 20px rgba(0,0,0,0.25)}  }
+      `}</style>
       <button
         onClick={() => setOpen(o => !o)}
-        title="HIS Assistant"
+        title={wakeEnabled ? `Hey ${assistantName} is listening` : assistantName}
         style={{
           position: 'fixed', bottom: 28, right: 28, zIndex: 9000,
           width: 52, height: 52, borderRadius: '50%',
-          background: open ? '#374151' : '#1e3a5f',
+          background: open ? '#374151' : commandMode ? '#ef4444' : '#1e3a5f',
           border: 'none', cursor: 'pointer',
           boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          transition: 'background 0.2s',
+          transition: 'background 0.3s',
+          animation: commandMode ? 'cmdRing 1.2s infinite' : wakeActive ? 'wakeRing 2s infinite' : 'none',
         }}
       >
         {open
@@ -555,21 +727,96 @@ function ChatBot({ user }) {
         }}>
           {/* Header */}
           <div style={{
-            background: '#1e3a5f', padding: '14px 16px',
-            display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0,
+            background: '#1e3a5f', padding: '12px 14px',
+            display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
           }}>
             <div style={{
-              width: 34, height: 34, borderRadius: '50%',
-              background: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
+              background: commandMode ? '#ef4444' : wakeActive ? '#10b981' : '#3b82f6',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              transition: 'background 0.3s',
             }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
             </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ color: '#fff', fontSize: 14, fontWeight: 700 }}>HIS Assistant</div>
-              <div style={{ color: '#93c5fd', fontSize: 11 }}>Ask about patients, labs, appointments…</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {editingName ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <input
+                    autoFocus
+                    value={nameInput}
+                    onChange={e => setNameInput(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') saveName(nameInput); if (e.key === 'Escape') setEditingName(false); }}
+                    style={{
+                      background: '#2d4f6b', border: '1px solid #3b82f6', borderRadius: 4,
+                      color: '#fff', fontSize: 13, padding: '1px 6px', width: 80,
+                      outline: 'none', fontWeight: 700,
+                    }}
+                  />
+                  <button onClick={() => saveName(nameInput)} style={{ background: '#10b981', border: 'none', borderRadius: 4, padding: '2px 6px', color: '#fff', fontSize: 10, fontWeight: 700, cursor: 'pointer' }}>✓</button>
+                  <button onClick={() => setEditingName(false)} style={{ background: 'none', border: 'none', color: '#93c5fd', fontSize: 12, cursor: 'pointer', padding: 0 }}>✕</button>
+                </div>
+              ) : (
+                <div style={{ color: '#fff', fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+                  {assistantName}
+                  <button
+                    onClick={() => { setNameInput(assistantName); setEditingName(true); }}
+                    title="Rename assistant"
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#6b9fd4', lineHeight: 1 }}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                      <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                  </button>
+                </div>
+              )}
+              <div style={{ color: '#93c5fd', fontSize: 10, marginTop: 1 }}>
+                {commandMode
+                  ? '🎤 Listening for your command…'
+                  : wakeActive
+                    ? `👂 Say "Hey ${assistantName}" to activate`
+                    : voiceSupported
+                      ? '🎤 Voice · Ask about patients, labs…'
+                      : 'Ask about patients, labs, appointments…'
+                }
+              </div>
             </div>
+            {/* Wake word toggle */}
+            {voiceSupported && (
+              <button
+                onClick={toggleWake}
+                title={wakeEnabled ? `Wake word ON — say "Hey ${assistantName}"` : `Enable "Hey ${assistantName}" wake word`}
+                style={{
+                  background: wakeEnabled ? '#10b981' : 'rgba(255,255,255,0.12)',
+                  border: 'none', cursor: 'pointer', padding: '4px 7px',
+                  borderRadius: 6, color: '#fff', fontSize: 10, fontWeight: 700,
+                  display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0,
+                  animation: wakeActive ? 'voicePulse 2s infinite' : 'none',
+                }}
+              >
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <rect x="9" y="2" width="6" height="12" rx="3"/>
+                  <path d="M5 10a7 7 0 0014 0M12 19v3M9 22h6"/>
+                </svg>
+                {wakeEnabled ? 'Hey' : '···'}
+              </button>
+            )}
+            {/* Speaker toggle */}
+            {voiceSupported && (
+              <button
+                onClick={() => { setAutoSpeak(s => !s); window.speechSynthesis.cancel(); }}
+                title={autoSpeak ? 'Mute voice responses' : 'Enable voice responses'}
+                style={{ background: autoSpeak ? '#3b82f6' : 'none', border: 'none', cursor: 'pointer',
+                  padding: 5, borderRadius: 6, color: autoSpeak ? '#fff' : '#93c5fd' }}
+              >
+                {autoSpeak
+                  ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>
+                  : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                }
+              </button>
+            )}
             <button
               onClick={clearHistory}
               title="Clear history"
@@ -601,6 +848,9 @@ function ChatBot({ user }) {
               </div>
             )}
             {messages.map((m, i) => {
+              const displayContent = m.role === 'assistant'
+                ? m.content.replace(/\[NAV:[^\]]+\]/g, '').trim()
+                : m.content;
               const isPrintable = m.role === 'assistant' && (
                 m.content.includes('Report Generated') ||
                 m.content.includes('Lab Report') ||
@@ -627,8 +877,8 @@ function ChatBot({ user }) {
                     wordBreak: 'break-word',
                   }}>
                     {m.role === 'user'
-                      ? <span style={{ whiteSpace: 'pre-wrap' }}>{m.content}</span>
-                      : renderMarkdown(m.content)
+                      ? <span style={{ whiteSpace: 'pre-wrap' }}>{displayContent}</span>
+                      : renderMarkdown(displayContent)
                     }
                     {isPrintable && (
                       <button
@@ -659,7 +909,6 @@ function ChatBot({ user }) {
                       animation: `bounce 1.2s ${d * 0.2}s infinite`,
                     }} />
                   ))}
-                  <style>{`@keyframes bounce { 0%,80%,100% { transform:translateY(0); } 40% { transform:translateY(-5px); } }`}</style>
                 </div>
               </div>
             )}
@@ -667,36 +916,79 @@ function ChatBot({ user }) {
           </div>
 
           {/* Input */}
-          <div style={{ padding: '10px 12px', borderTop: '1px solid #e2e8f0', flexShrink: 0, display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-            <textarea
-              ref={inputRef}
-              rows={1}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={handleKey}
-              placeholder="Ask anything about the hospital…"
-              style={{
-                flex: 1, resize: 'none', border: '1px solid #e2e8f0', borderRadius: 10,
-                padding: '9px 12px', fontSize: 13, color: '#1e293b',
-                background: '#f8fafc', outline: 'none', fontFamily: 'inherit',
-                maxHeight: 80, overflowY: 'auto', lineHeight: 1.5,
-              }}
-            />
-            <button
-              onClick={sendMessage}
-              disabled={sending || !input.trim()}
-              style={{
-                width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
-                background: sending || !input.trim() ? '#e2e8f0' : '#1e3a5f',
-                border: 'none', cursor: sending || !input.trim() ? 'not-allowed' : 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'background 0.15s',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={sending || !input.trim() ? '#94a3b8' : '#fff'} strokeWidth="2.5" strokeLinecap="round">
-                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
-              </svg>
-            </button>
+          <div style={{ padding: '10px 12px', borderTop: '1px solid #e2e8f0', flexShrink: 0 }}>
+            {listening && (
+              <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:6,
+                background: commandMode ? '#fef0ff' : '#fef2f2',
+                border: `1px solid ${commandMode ? '#e9d5ff' : '#fecaca'}`,
+                borderRadius:8, padding:'5px 10px' }}>
+                <span style={{ width:8, height:8, borderRadius:'50%',
+                  background: commandMode ? '#9333ea' : '#ef4444',
+                  animation:'voicePulse 1s infinite', display:'inline-block' }}/>
+                <span style={{ fontSize:12, color: commandMode ? '#7e22ce' : '#dc2626', fontWeight:600 }}>
+                  {commandMode ? `Hey ${assistantName} — speak your command…` : 'Listening… speak now'}
+                </span>
+                <button onClick={stopVoice} style={{ marginLeft:'auto', background:'none', border:'none',
+                  color: commandMode ? '#7e22ce' : '#dc2626', cursor:'pointer', fontSize:11, fontWeight:600 }}>Stop</button>
+              </div>
+            )}
+            <div style={{ display:'flex', gap:8, alignItems:'flex-end' }}>
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={input}
+                onChange={e => { setInput(e.target.value); if (listening) stopVoice(); }}
+                onKeyDown={handleKey}
+                placeholder="Ask anything about the hospital…"
+                style={{
+                  flex: 1, resize: 'none', border: '1px solid #e2e8f0', borderRadius: 10,
+                  padding: '9px 12px', fontSize: 13, color: '#1e293b',
+                  background: '#f8fafc', outline: 'none', fontFamily: 'inherit',
+                  maxHeight: 80, overflowY: 'auto', lineHeight: 1.5,
+                }}
+              />
+              {voiceSupported && (
+                <button
+                  onClick={listening ? stopVoice : startVoice}
+                  title={listening ? 'Stop listening' : 'Voice input (click to speak)'}
+                  style={{
+                    width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
+                    background: listening ? '#ef4444' : '#f1f5f9',
+                    border: listening ? 'none' : '1px solid #e2e8f0',
+                    cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    transition: 'all 0.2s',
+                    animation: listening ? 'voicePulse 1s infinite' : 'none',
+                    boxShadow: listening ? '0 0 0 4px rgba(239,68,68,0.2)' : 'none',
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke={listening ? '#fff' : '#64748b'} strokeWidth="2" strokeLinecap="round">
+                    <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+                    <path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+                  </svg>
+                </button>
+              )}
+              <button
+                onClick={() => sendMessage()}
+                disabled={sending || !input.trim()}
+                style={{
+                  width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
+                  background: sending || !input.trim() ? '#e2e8f0' : '#1e3a5f',
+                  border: 'none', cursor: sending || !input.trim() ? 'not-allowed' : 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  transition: 'background 0.15s',
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={sending || !input.trim() ? '#94a3b8' : '#fff'} strokeWidth="2.5" strokeLinecap="round">
+                  <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                </svg>
+              </button>
+            </div>
+            <style>{`
+              @keyframes voicePulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+              @keyframes bounce { 0%,80%,100% { transform:translateY(0); } 40% { transform:translateY(-5px); } }
+            `}</style>
           </div>
         </div>
       )}
