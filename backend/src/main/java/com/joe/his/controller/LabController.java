@@ -1,8 +1,12 @@
 package com.joe.his.controller;
 
+import com.joe.his.entity.Notification;
 import com.joe.his.entity.lab.LabOrder;
+import com.joe.his.entity.user.AppUser;
+import com.joe.his.repository.AppUserRepository;
 import com.joe.his.repository.DoctorRepository;
 import com.joe.his.repository.LabOrderRepository;
+import com.joe.his.repository.NotificationRepository;
 import com.joe.his.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +24,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class LabController {
 
-    private final LabOrderRepository labRepo;
-    private final PatientRepository  patientRepo;
-    private final DoctorRepository   doctorRepo;
+    private final LabOrderRepository   labRepo;
+    private final PatientRepository    patientRepo;
+    private final DoctorRepository     doctorRepo;
+    private final NotificationRepository notifRepo;
+    private final AppUserRepository    userRepo;
 
     // ── List / filter ─────────────────────────────────────────────────────────
 
@@ -238,7 +244,51 @@ public class LabController {
             o.setTechNotes(str(body, "techNotes"));
             o.setTechVerifiedAt(LocalDateTime.now());
             o.setStatus(LabOrder.Status.VERIFIED);
-            return ResponseEntity.ok(labRepo.save(o));
+            LabOrder saved = labRepo.save(o);
+
+            // Notify the referring doctor — wrapped in try-catch so a notification
+            // failure never rolls back or blocks the verify response
+            try {
+                if (saved.getDoctor() != null) {
+                    com.joe.his.entity.master.Doctor doc = saved.getDoctor();
+                    java.util.Optional<AppUser> docUserOpt = (doc.getEmail() != null && !doc.getEmail().isBlank())
+                            ? userRepo.findByEmail(doc.getEmail()).stream()
+                                .filter(u -> u.getRole() == AppUser.Role.DOCTOR || u.getRole() == AppUser.Role.ADMIN)
+                                .findFirst()
+                            : java.util.Optional.empty();
+                    if (docUserOpt.isEmpty()) {
+                        List<AppUser> byName = userRepo.findByRoleAndFirstNameAndLastName(
+                                AppUser.Role.DOCTOR, doc.getFirstName(), doc.getLastName());
+                        if (!byName.isEmpty()) docUserOpt = java.util.Optional.of(byName.get(0));
+                    }
+                    if (docUserOpt.isEmpty()) {
+                        docUserOpt = userRepo.findAll().stream()
+                                .filter(u -> doc.getFirstName().equalsIgnoreCase(u.getFirstName())
+                                        && doc.getLastName().equalsIgnoreCase(u.getLastName()))
+                                .findFirst();
+                    }
+                    if (docUserOpt.isPresent()) {
+                        String patientName = saved.getPatient() != null
+                                ? saved.getPatient().getFirstName() + " " + saved.getPatient().getLastName()
+                                : "a patient";
+                        notifRepo.save(Notification.builder()
+                                .recipientUserId(docUserOpt.get().getId())
+                                .type("LAB_RESULT_VERIFIED")
+                                .message("Lab result verified for " + patientName
+                                        + " — " + saved.getTestName()
+                                        + ". Verified by " + saved.getTechnician() + ". Please review.")
+                                .linkType("LAB_ORDER")
+                                .linkId(saved.getId())
+                                .build());
+                    }
+                }
+            } catch (Exception ex) {
+                // Notification failure must not affect verify response
+                ex.printStackTrace();
+                System.err.println("Notification error on verify: " + ex.getClass().getName() + ": " + ex.getMessage());
+            }
+
+            return ResponseEntity.ok(saved);
         }).orElse(ResponseEntity.notFound().build());
     }
 

@@ -32,11 +32,14 @@ public class AuthController {
         }
         String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name());
         return ResponseEntity.ok(new LoginResponse(
+                user.getId(),
                 token,
                 user.getUsername(),
                 user.getRole().name(),
                 user.getFirstName() + " " + user.getLastName(),
-                user.getPermissions()
+                user.getPermissions(),
+                user.getFirstName(),
+                user.getLastName()
         ));
     }
 }

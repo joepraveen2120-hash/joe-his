@@ -1,14 +1,25 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
 
+// ── AI helpers ────────────────────────────────────────────────────────────────
+async function callAI(prompt) {
+  const { data } = await api.post('/ai/suggest', { prompt });
+  return data.text || '';
+}
+
 const STATUS_FLOW = [
-  { key: 'ORDERED',          label: 'Ordered',          color: '#1d4ed8', bg: '#dbeafe' },
-  { key: 'SAMPLE_COLLECTED', label: 'Sample Collected', color: '#7c3aed', bg: '#ede9fe' },
-  { key: 'PROCESSING',       label: 'Processing',       color: '#ca8a04', bg: '#fef9c3' },
-  { key: 'RESULTED',         label: 'Resulted',         color: '#16a34a', bg: '#dcfce7' },
-  { key: 'APPROVED',         label: 'Approved',         color: '#15803d', bg: '#f0fdf4' },
-  { key: 'DELIVERED',        label: 'Delivered',        color: '#475569', bg: '#f1f5f9' },
+  { key: 'ORDERED',            label: 'Ordered',           color: '#1d4ed8', bg: '#dbeafe' },
+  { key: 'COLLECTION_PENDING', label: 'Collection Pending',color: '#0369a1', bg: '#e0f2fe' },
+  { key: 'COLLECTED',          label: 'Collected',         color: '#0891b2', bg: '#cffafe' },
+  { key: 'RECEIVED',           label: 'Received',          color: '#ca8a04', bg: '#fef9c3' },
+  { key: 'RESULT_ENTERED',     label: 'Result Entered',    color: '#16a34a', bg: '#dcfce7' },
+  { key: 'VERIFIED',           label: 'Verified',          color: '#15803d', bg: '#f0fdf4' },
+  { key: 'VALIDATED',          label: 'Validated',         color: '#0f766e', bg: '#ccfbf1' },
+  { key: 'APPROVED',           label: 'Approved',          color: '#1d4ed8', bg: '#dbeafe' },
+  { key: 'RELEASED',           label: 'Released',          color: '#475569', bg: '#f1f5f9' },
 ];
 
 const TEST_CATALOG = {
@@ -78,7 +89,7 @@ function detectCritical(testName, resultText) {
   return null;
 }
 
-const statusInfo = (key) => STATUS_FLOW.find(s => s.key === key) || STATUS_FLOW[0];
+const statusInfo = (key) => STATUS_FLOW.find(s => s.key === key) || { key, label: key?.replace(/_/g,' ') || 'Unknown', color:'#64748b', bg:'#f1f5f9' };
 
 const emptyForm = () => ({
   patientId: '', patientName: '', doctorId: '',
@@ -88,6 +99,12 @@ const emptyForm = () => ({
 });
 
 export default function Lab() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const canVerify   = user?.role === 'ADMIN' || user?.role === 'LAB_TECHNICIAN';
+  const canValidate = user?.role === 'ADMIN' || user?.role === 'DOCTOR';
+  const canApprove  = user?.role === 'ADMIN' || user?.role === 'DOCTOR';
+
   const [orders, setOrders]       = useState([]);
   const [loading, setLoading]     = useState(false);
   const [view, setView]           = useState('list');
@@ -104,6 +121,13 @@ export default function Lab() {
   const [activeSection, setActiveSection] = useState('order');
   const [criticalAlert, setCriticalAlert] = useState(null);
   const [criticalAck, setCriticalAck]     = useState({});
+
+  const [aiResult, setAiResult]     = useState(null);
+  const [aiLoading, setAiLoading]   = useState(false);
+  const [aiError, setAiError]       = useState('');
+
+  const [verifyModal, setVerifyModal] = useState(false);
+  const [verifyForm, setVerifyForm]   = useState({ technician: '', techNotes: '' });
 
   const [search, setSearch] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -126,6 +150,16 @@ export default function Lab() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // Auto-open order when navigated from a notification
+  useEffect(() => {
+    const openOrderId = location.state?.openOrderId;
+    if (!openOrderId || orders.length === 0) return;
+    const target = orders.find(o => o.id === openOrderId);
+    if (target) openDetail(target);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders, location.state?.openOrderId]);
+
   useEffect(() => {
     api.get('/patients').then(r => setPatients(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     api.get('/doctors').then(r => setDoctors(Array.isArray(r.data) ? r.data : [])).catch(() => {});
@@ -156,13 +190,18 @@ export default function Lab() {
     }
     setSaving(true);
     try {
+      const RESULT_ELIGIBLE = ['COLLECTED','RECEIVED','PROCESSING'];
+      const SAMPLE_ELIGIBLE = ['ORDERED','COLLECTION_PENDING'];
       let autoStatus = overrideStatus;
       if (!autoStatus && selected) {
-        if (activeSection === 'sample' && form.sampleType && form.collectedBy) {
-          autoStatus = 'SAMPLE_COLLECTED';
-        } else if (activeSection === 'result' && form.result) {
-          autoStatus = 'RESULTED';
+        if (activeSection === 'sample' && form.sampleType && form.collectedBy
+            && SAMPLE_ELIGIBLE.includes(selected.status)) {
+          autoStatus = 'COLLECTED';
+        } else if (activeSection === 'result' && form.result
+            && RESULT_ELIGIBLE.includes(selected.status)) {
+          autoStatus = 'RESULT_ENTERED';
         }
+        // If already VERIFIED or beyond, save only the field values — no status change
       }
 
       const payload = {
@@ -190,7 +229,7 @@ export default function Lab() {
       }
 
       // Critical value detection on result save
-      if (autoStatus === 'RESULTED' || activeSection === 'result') {
+      if (autoStatus === 'RESULT_ENTERED' || activeSection === 'result') {
         const testName = form.testName || selected?.testName;
         const crit = detectCritical(testName, form.result);
         if (crit) {
@@ -219,10 +258,27 @@ export default function Lab() {
     if (!selected) return;
     setSaving(true);
     try {
-      const res = await api.put(`/lab/orders/${selected.id}`, { status: 'APPROVED' });
+      const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || 'Doctor';
+      const res = await api.post(`/lab/orders/${selected.id}/approve`, { approvedBy: name });
       await load();
       openDetail(res.data);
     } catch (e) { alert('Failed: ' + e.message); }
+    finally { setSaving(false); }
+  };
+
+  const verifyResult = async () => {
+    if (!selected || !verifyForm.technician.trim()) return;
+    setSaving(true);
+    try {
+      const res = await api.post(`/lab/orders/${selected.id}/verify`, {
+        technician: verifyForm.technician.trim(),
+        techNotes:  verifyForm.techNotes.trim() || null,
+      });
+      setVerifyModal(false);
+      setVerifyForm({ technician: '', techNotes: '' });
+      await load();
+      openDetail(res.data);
+    } catch (e) { alert('Verify failed: ' + e.message); }
     finally { setSaving(false); }
   };
 
@@ -230,7 +286,7 @@ export default function Lab() {
     if (!selected) return;
     setSaving(true);
     try {
-      const res = await api.put(`/lab/orders/${selected.id}`, { status: 'DELIVERED' });
+      const res = await api.put(`/lab/orders/${selected.id}`, { status: 'RELEASED' });
       await load();
       openDetail(res.data);
       printReport(res.data);
@@ -310,10 +366,60 @@ export default function Lab() {
     setPatSearch(order.patient ? `${order.patient.firstName} ${order.patient.lastName}` : '');
     setDocSearch(order.doctor ? `Dr. ${order.doctor.firstName} ${order.doctor.lastName}` : '');
     // Show the relevant section for current status
-    if (['ORDERED'].includes(order.status)) setActiveSection('order');
-    else if (['SAMPLE_COLLECTED','PROCESSING'].includes(order.status)) setActiveSection('sample');
+    if (['ORDERED','COLLECTION_PENDING'].includes(order.status)) setActiveSection('order');
+    else if (['COLLECTED','RECEIVED'].includes(order.status)) setActiveSection('sample');
     else setActiveSection('result');
     setView('detail');
+    setAiResult(null); setAiError('');
+  };
+
+  const interpretResult = async () => {
+    const result  = form.result || selected?.result;
+    const test    = selected?.testName || form.testName;
+    const patient = selected?.patient;
+    if (!result || !test) { setAiError('Enter result values first.'); return; }
+    setAiLoading(true); setAiError(''); setAiResult(null);
+    const age = patient?.dateOfBirth
+      ? Math.floor((Date.now() - new Date(patient.dateOfBirth)) / 31557600000) : '?';
+    const prompt = `You are a clinical laboratory AI assistant. Interpret the following lab result and provide a structured clinical report.
+
+PATIENT: Age ${age} years, Gender: ${patient?.gender || 'Unknown'}, Blood Group: ${patient?.bloodGroup || 'Unknown'}
+TEST: ${test} (Category: ${selected?.testCategory || 'Laboratory'})
+PRIORITY: ${selected?.priority || 'ROUTINE'}
+RESULT VALUES:
+${result}
+${form.referenceRange ? `REFERENCE RANGE: ${form.referenceRange}` : REF_RANGES[test] ? `REFERENCE RANGE: ${REF_RANGES[test]}` : ''}
+${selected?.clinicalNotes ? `CLINICAL CONTEXT: ${selected.clinicalNotes}` : ''}
+
+Respond ONLY with this JSON — no markdown, no text outside JSON:
+{
+  "interpretation": "One clear sentence summarizing if result is normal, mildly abnormal, or critically abnormal",
+  "status": "NORMAL or ABNORMAL or CRITICAL",
+  "unit": "Standard SI or conventional unit for this test (e.g. mg/dL, g/dL, ×10³/µL, IU/L, mmol/L). Empty string if not applicable.",
+  "referenceRange": "Standard adult reference range for this test (e.g. 70-100 mg/dL, 13.5-17.5 g/dL). Adjust for patient age/gender if relevant.",
+  "remarks": "Concise clinical interpretation suitable for the lab report remarks field — 1-2 sentences max",
+  "abnormalValues": ["List each out-of-range value with its significance"],
+  "clinicalSignificance": "What these findings mean clinically in 2-3 sentences",
+  "possibleCauses": ["Most likely cause 1", "Possible cause 2", "Possible cause 3"],
+  "recommendations": ["Specific action 1", "Specific action 2", "Specific action 3"],
+  "urgency": "ROUTINE or URGENT or IMMEDIATE",
+  "followUpTests": ["Suggested follow-up test 1", "Suggested follow-up test 2"],
+  "patientAdvice": "Brief patient-friendly explanation and advice"
+}`;
+    try {
+      const text = await callAI(prompt);
+      const clean = text.replace(/```json\n?|\n?```/g, '').trim();
+      const parsed = JSON.parse(clean);
+      setAiResult(parsed);
+      // Auto-fill fields — only fill if field is currently empty
+      if (parsed.unit         && !form.unit)           set('unit', parsed.unit);
+      if (parsed.referenceRange && !form.referenceRange) set('referenceRange', parsed.referenceRange);
+      if (parsed.remarks      && !form.remarks)         set('remarks', parsed.remarks);
+    } catch (e) {
+      setAiError('AI interpretation failed. ' + (e.message || ''));
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const filtered = orders.filter(o => {
@@ -341,17 +447,30 @@ export default function Lab() {
   });
 
   // ── Save button label ──────────────────────────────────────────────────────
+  const LOCKED_STATUSES = ['VERIFIED','VALIDATED','APPROVED','RELEASED'];
   const saveLabel = () => {
     if (saving) return 'Saving…';
     if (!selected) return 'Create Order';
-    if (activeSection === 'sample' && form.sampleType && form.collectedBy) return 'Confirm Sample Collection';
+    if (activeSection === 'sample' && form.sampleType && form.collectedBy) return 'Confirm Collection';
     if (activeSection === 'result' && form.result) return 'Save Result';
     return 'Save';
   };
 
+  const validateResult = async () => {
+    if (!selected) return;
+    setSaving(true);
+    try {
+      const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || 'Doctor';
+      const res = await api.post(`/lab/orders/${selected.id}/validate`, { pathologist: name });
+      await load();
+      openDetail(res.data);
+    } catch (e) { alert('Validate failed: ' + e.message); }
+    finally { setSaving(false); }
+  };
+
   // ── LIST VIEW ──────────────────────────────────────────────────────────────
   if (view === 'list') return (
-    <div style={s.page}>
+    <div style={{ ...s.page, height:'100%', minHeight:0, overflowY:'auto', boxSizing:'border-box' }}>
       <div style={s.topBar}>
         <div style={{ flexShrink: 0 }}>
           <h2 style={s.title}>Laboratory</h2>
@@ -472,7 +591,7 @@ export default function Lab() {
   const wfIdx = selected ? STATUS_FLOW.findIndex(sf => sf.key === selected.status) : -1;
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#f1f5f9' }}>
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', minHeight:0, overflow:'hidden', background:'#f1f5f9' }}>
       <style>{`::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#f1f5f9}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}`}</style>
 
       {/* Top bar */}
@@ -492,29 +611,61 @@ export default function Lab() {
           </div>
         </div>
         <div style={{ display:'flex', gap:10 }}>
-          {/* Approve button — shown when RESULTED */}
-          {isEdit && selected?.status === 'RESULTED' && (
-            <button onClick={approveResult} disabled={saving}
-              style={{ background:'#f0fdf4', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : 'Approve Result'}
-            </button>
+          {/* Verify button — shown when RESULT_ENTERED */}
+          {isEdit && selected?.status === 'RESULT_ENTERED' && (
+            canVerify
+              ? <button onClick={() => { const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || ''; setVerifyForm({ technician: name, techNotes: '' }); setVerifyModal(true); }} disabled={saving}
+                  style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1d4ed8', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+                  Verify Result
+                </button>
+              : <span style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:'#94a3b8', padding:'8px 14px', background:'#f1f5f9', borderRadius:7, border:'1px solid #e2e8f0' }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                  Verify — Lab Technician only
+                </span>
           )}
-          {/* Print & Deliver — shown when APPROVED */}
+          {/* Validate button — shown when VERIFIED */}
+          {isEdit && selected?.status === 'VERIFIED' && (
+            canValidate
+              ? <button onClick={validateResult} disabled={saving}
+                  style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1d4ed8', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  {saving ? '…' : 'Validate'}
+                </button>
+              : <span style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:'#94a3b8', padding:'8px 14px', background:'#f1f5f9', borderRadius:7, border:'1px solid #e2e8f0' }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                  Validate — Doctor only
+                </span>
+          )}
+          {/* Approve button — shown when VALIDATED */}
+          {isEdit && selected?.status === 'VALIDATED' && (
+            canApprove
+              ? <button onClick={approveResult} disabled={saving}
+                  style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  {saving ? '…' : 'Approve'}
+                </button>
+              : <span style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:'#94a3b8', padding:'8px 14px', background:'#f1f5f9', borderRadius:7, border:'1px solid #e2e8f0' }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                  Approve — Doctor only
+                </span>
+          )}
+          {/* Print & Release — shown when APPROVED */}
           {isEdit && selected?.status === 'APPROVED' && (
             <button onClick={printAndDeliver} disabled={saving}
               style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : 'Print & Deliver'}
+              {saving ? '…' : 'Print & Release'}
             </button>
           )}
-          {/* Print only — shown when DELIVERED */}
-          {isEdit && selected?.status === 'DELIVERED' && (
+          {/* Print only — shown when RELEASED */}
+          {isEdit && selected?.status === 'RELEASED' && (
             <button onClick={() => printReport(selected)}
               style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               Print Report
             </button>
           )}
-          {/* Main save — not shown for APPROVED / DELIVERED */}
-          {(!isEdit || !['APPROVED','DELIVERED'].includes(selected?.status)) && (
+          {/* Main save — hidden when status is locked (verified or beyond) */}
+          {(!isEdit || !LOCKED_STATUSES.includes(selected?.status)) && (
             <button onClick={() => saveOrder()} disabled={saving}
               style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 20px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saveLabel()}
@@ -611,83 +762,103 @@ export default function Lab() {
 
           {/* ── ORDER DETAILS ── */}
           {activeSection === 'order' && (
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 300px', gap:20, maxWidth:1000 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 280px', gap:20 }}>
               <div>
                 <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Order Details" sub="Patient, doctor & test" />
 
-                {/* Patient search */}
+                {/* Patient */}
                 <div style={{ marginBottom:14, position:'relative' }}>
                   <label style={s.label}>Patient *</label>
-                  <input style={s.input} placeholder="Search by name or MRN…"
-                    value={patSearch} disabled={isEdit}
-                    onFocus={() => setPatOpen(true)}
-                    onChange={e => { setPatSearch(e.target.value); setPatOpen(true); set('patientId',''); }}
-                    onBlur={() => setTimeout(() => setPatOpen(false), 150)} />
-                  {form.patientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {form.patientName}</div>}
-                  {patOpen && filteredPats.length > 0 && (
-                    <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#ffffff',
-                      border:'1px solid #e2e8f0', borderRadius:8, boxShadow:'0 8px 24px rgba(0,0,0,0.08)', maxHeight:200, overflowY:'auto' }}>
-                      {filteredPats.map(p => (
-                        <div key={p.id} onMouseDown={() => {
-                          set('patientId', p.id); set('patientName', `${p.firstName} ${p.lastName}`);
-                          setPatSearch(`${p.firstName} ${p.lastName}`); setPatOpen(false);
-                        }} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
-                          onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
-                          onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                          <div style={{ color:'#1e293b', fontWeight:600 }}>{p.firstName} {p.lastName}</div>
-                          <div style={{ color:'#64748b', fontSize:11 }}>{p.mrn} · {p.phone}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  {isEdit
+                    ? <div style={{ ...s.readBox }}>
+                        <span style={{ fontWeight:600, color:'#0f172a' }}>{selected?.patient?.firstName} {selected?.patient?.lastName}</span>
+                        <span style={{ color:'#64748b', fontSize:11, marginLeft:8 }}>{selected?.patient?.mrn}</span>
+                      </div>
+                    : <>
+                        <input style={s.input} placeholder="Search by name or MRN…"
+                          value={patSearch}
+                          onFocus={() => setPatOpen(true)}
+                          onChange={e => { setPatSearch(e.target.value); setPatOpen(true); set('patientId',''); }}
+                          onBlur={() => setTimeout(() => setPatOpen(false), 150)} />
+                        {form.patientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {form.patientName}</div>}
+                        {patOpen && filteredPats.length > 0 && (
+                          <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#ffffff',
+                            border:'1px solid #e2e8f0', borderRadius:8, boxShadow:'0 8px 24px rgba(0,0,0,0.08)', maxHeight:200, overflowY:'auto' }}>
+                            {filteredPats.map(p => (
+                              <div key={p.id} onMouseDown={() => {
+                                set('patientId', p.id); set('patientName', `${p.firstName} ${p.lastName}`);
+                                setPatSearch(`${p.firstName} ${p.lastName}`); setPatOpen(false);
+                              }} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
+                                onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
+                                onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+                                <div style={{ color:'#1e293b', fontWeight:600 }}>{p.firstName} {p.lastName}</div>
+                                <div style={{ color:'#64748b', fontSize:11 }}>{p.mrn} · {p.phone}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                  }
                 </div>
 
-                {/* Doctor search */}
+                {/* Doctor */}
                 <div style={{ marginBottom:14, position:'relative' }}>
                   <label style={s.label}>Ordering Doctor</label>
-                  <input style={s.input} placeholder="Search doctor…"
-                    value={docSearch} disabled={isEdit}
-                    onFocus={() => setDocOpen(true)}
-                    onChange={e => { setDocSearch(e.target.value); setDocOpen(true); set('doctorId',''); }}
-                    onBlur={() => setTimeout(() => setDocOpen(false), 150)} />
-                  {docOpen && filteredDocs.length > 0 && (
-                    <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#ffffff',
-                      border:'1px solid #e2e8f0', borderRadius:8, boxShadow:'0 8px 24px rgba(0,0,0,0.08)', maxHeight:180, overflowY:'auto' }}>
-                      {filteredDocs.map(d => (
-                        <div key={d.id} onMouseDown={() => {
-                          set('doctorId', d.id); setDocSearch(`Dr. ${d.firstName} ${d.lastName}`); setDocOpen(false);
-                        }} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
-                          onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
-                          onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                          <div style={{ color:'#1e293b', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
-                          <div style={{ color:'#64748b', fontSize:11 }}>{d.specialization}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  {isEdit
+                    ? <div style={s.readBox}>
+                        {selected?.doctor ? `Dr. ${selected.doctor.firstName} ${selected.doctor.lastName}` : '—'}
+                      </div>
+                    : <>
+                        <input style={s.input} placeholder="Search doctor…"
+                          value={docSearch}
+                          onFocus={() => setDocOpen(true)}
+                          onChange={e => { setDocSearch(e.target.value); setDocOpen(true); set('doctorId',''); }}
+                          onBlur={() => setTimeout(() => setDocOpen(false), 150)} />
+                        {docOpen && filteredDocs.length > 0 && (
+                          <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#ffffff',
+                            border:'1px solid #e2e8f0', borderRadius:8, boxShadow:'0 8px 24px rgba(0,0,0,0.08)', maxHeight:180, overflowY:'auto' }}>
+                            {filteredDocs.map(d => (
+                              <div key={d.id} onMouseDown={() => {
+                                set('doctorId', d.id); setDocSearch(`Dr. ${d.firstName} ${d.lastName}`); setDocOpen(false);
+                              }} style={{ padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid #f1f5f9' }}
+                                onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
+                                onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+                                <div style={{ color:'#1e293b', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
+                                <div style={{ color:'#64748b', fontSize:11 }}>{d.specialization}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                  }
                 </div>
 
                 {/* Category + Test */}
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 }}>
                   <div>
                     <label style={s.label}>Category</label>
-                    <select style={s.input} value={form.testCategory} disabled={isEdit}
-                      onChange={e => { set('testCategory', e.target.value); set('testName',''); set('referenceRange',''); }}>
-                      <option value="">-- All --</option>
-                      {Object.keys(TEST_CATALOG).map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                    {isEdit
+                      ? <div style={s.readBox}>{selected?.testCategory || '—'}</div>
+                      : <select style={s.input} value={form.testCategory}
+                          onChange={e => { set('testCategory', e.target.value); set('testName',''); set('referenceRange',''); }}>
+                          <option value="">-- All --</option>
+                          {Object.keys(TEST_CATALOG).map(c => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                    }
                   </div>
                   <div>
                     <label style={s.label}>Test Name *</label>
-                    {form.testCategory
-                      ? <select style={s.input} value={form.testName} disabled={isEdit}
-                          onChange={e => { set('testName', e.target.value); set('referenceRange', REF_RANGES[e.target.value]||''); }}>
-                          <option value="">-- Select --</option>
-                          {(TEST_CATALOG[form.testCategory]||[]).map(t => <option key={t} value={t}>{t}</option>)}
-                        </select>
-                      : <input style={s.input} value={form.testName} disabled={isEdit}
-                          placeholder="Type test name…"
-                          onChange={e => { set('testName', e.target.value); set('referenceRange', REF_RANGES[e.target.value]||''); }} />
+                    {isEdit
+                      ? <div style={s.readBox}>{selected?.testName || '—'}</div>
+                      : form.testCategory
+                        ? <select style={s.input} value={form.testName}
+                            onChange={e => { set('testName', e.target.value); set('referenceRange', REF_RANGES[e.target.value]||''); }}>
+                            <option value="">-- Select --</option>
+                            {(TEST_CATALOG[form.testCategory]||[]).map(t => <option key={t} value={t}>{t}</option>)}
+                          </select>
+                        : <input style={s.input} value={form.testName}
+                            placeholder="Type test name…"
+                            onChange={e => { set('testName', e.target.value); set('referenceRange', REF_RANGES[e.target.value]||''); }} />
                     }
                   </div>
                 </div>
@@ -695,150 +866,484 @@ export default function Lab() {
                 {/* Priority */}
                 <div style={{ marginBottom:14 }}>
                   <label style={s.label}>Priority</label>
-                  <div style={{ display:'flex', gap:10 }}>
-                    {['ROUTINE','URGENT','STAT'].map(p => (
-                      <button key={p} disabled={isEdit} onClick={() => set('priority', p)}
-                        style={{ flex:1, padding:'8px', borderRadius:8, border:'2px solid',
-                          borderColor: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#e2e8f0',
-                          background: form.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef3c7':'#dbeafe') : '#f8fafc',
-                          color: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#64748b',
-                          cursor: isEdit ? 'default' : 'pointer', fontWeight:700, fontSize:13 }}>
-                        {p}
-                      </button>
-                    ))}
-                  </div>
+                  {isEdit
+                    ? <div style={{ display:'flex', gap:10 }}>
+                        {['ROUTINE','URGENT','STAT'].map(p => (
+                          <div key={p} style={{ flex:1, padding:'8px', borderRadius:8, border:'2px solid', textAlign:'center',
+                            borderColor: selected?.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#e2e8f0',
+                            background: selected?.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef3c7':'#dbeafe') : '#f8fafc',
+                            color: selected?.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#94a3b8',
+                            fontWeight:700, fontSize:13 }}>{p}</div>
+                        ))}
+                      </div>
+                    : <div style={{ display:'flex', gap:10 }}>
+                        {['ROUTINE','URGENT','STAT'].map(p => (
+                          <button key={p} onClick={() => set('priority', p)}
+                            style={{ flex:1, padding:'8px', borderRadius:8, border:'2px solid',
+                              borderColor: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#e2e8f0',
+                              background: form.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef3c7':'#dbeafe') : '#f8fafc',
+                              color: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#64748b',
+                              cursor:'pointer', fontWeight:700, fontSize:13 }}>{p}</button>
+                        ))}
+                      </div>
+                  }
                 </div>
 
                 <div style={{ marginBottom:14 }}>
                   <label style={s.label}>Clinical Notes</label>
-                  <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit', lineHeight:1.6 }}
-                    rows={3} value={form.clinicalNotes} disabled={isEdit}
-                    placeholder="Indication, relevant history…"
-                    onChange={e => set('clinicalNotes', e.target.value)} />
+                  {isEdit
+                    ? <div style={{ ...s.readBox, minHeight:64, whiteSpace:'pre-wrap', lineHeight:1.6 }}>{selected?.clinicalNotes || '—'}</div>
+                    : <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit', lineHeight:1.6 }}
+                        rows={4} value={form.clinicalNotes}
+                        placeholder="Indication, relevant history…"
+                        onChange={e => set('clinicalNotes', e.target.value)} />
+                  }
                 </div>
               </div>
 
-              {/* Test catalog */}
-              <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, maxHeight:'65vh', overflowY:'auto' }}>
-                <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Test Catalog</div>
-                {Object.entries(TEST_CATALOG).map(([cat, tests]) => (
-                  <div key={cat} style={{ marginBottom:10 }}>
-                    <div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>{cat}</div>
-                    {tests.map(test => (
-                      <button key={test} disabled={isEdit}
-                        onClick={() => { set('testCategory', cat); set('testName', test); set('referenceRange', REF_RANGES[test]||''); }}
-                        style={{ display:'block', width:'100%',
-                          background: form.testName===test ? '#dbeafe' : 'transparent',
-                          border: form.testName===test ? '1px solid #93c5fd' : '1px solid transparent',
-                          color: form.testName===test ? '#1d4ed8' : '#64748b',
-                          padding:'4px 8px', borderRadius:5, cursor: isEdit ? 'default' : 'pointer',
-                          textAlign:'left', fontSize:11, marginBottom:1 }}>
-                        {test}
-                      </button>
+              {/* Right panel — test catalog for new orders, order info for existing */}
+              {isEdit
+                ? <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+                    {/* Order summary card */}
+                    <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                      <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order Summary</div>
+                      <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber}</span>} />
+                      <InfoRow label="Test" value={<span style={{ fontWeight:700, color:'#0f172a' }}>{selected?.testName}</span>} />
+                      <InfoRow label="Category" value={selected?.testCategory || '—'} />
+                      <InfoRow label="Priority" value={
+                        <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
+                          background: selected?.priority==='STAT'?'#fee2e2':selected?.priority==='URGENT'?'#fef3c7':'#dbeafe',
+                          color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1d4ed8' }}>
+                          {selected?.priority}
+                        </span>
+                      } />
+                    </div>
+                    {/* Patient card */}
+                    <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                      <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Patient</div>
+                      <InfoRow label="Name" value={<span style={{ fontWeight:600 }}>{selected?.patient?.firstName} {selected?.patient?.lastName}</span>} />
+                      <InfoRow label="MRN" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:11 }}>{selected?.patient?.mrn}</span>} />
+                      <InfoRow label="Gender" value={selected?.patient?.gender} />
+                      <InfoRow label="DOB" value={selected?.patient?.dateOfBirth} />
+                    </div>
+                    {/* Doctor card */}
+                    {selected?.doctor && (
+                      <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                        <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Ordering Doctor</div>
+                        <InfoRow label="Name" value={<span style={{ fontWeight:600 }}>Dr. {selected.doctor.firstName} {selected.doctor.lastName}</span>} />
+                        <InfoRow label="Specialization" value={selected.doctor.specialization} />
+                      </div>
+                    )}
+                    {/* Reference range card */}
+                    {REF_RANGES[selected?.testName] && (
+                      <div style={{ background:'#f0fdf4', border:'1px solid #86efac', borderRadius:10, padding:16 }}>
+                        <div style={{ color:'#15803d', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Reference Range</div>
+                        <div style={{ color:'#166534', fontSize:12, lineHeight:1.7 }}>{REF_RANGES[selected.testName]}</div>
+                      </div>
+                    )}
+                  </div>
+                : <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, overflowY:'auto' }}>
+                    <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Test Catalog</div>
+                    {Object.entries(TEST_CATALOG).map(([cat, tests]) => (
+                      <div key={cat} style={{ marginBottom:10 }}>
+                        <div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>{cat}</div>
+                        {tests.map(test => (
+                          <button key={test}
+                            onClick={() => { set('testCategory', cat); set('testName', test); set('referenceRange', REF_RANGES[test]||''); }}
+                            style={{ display:'block', width:'100%',
+                              background: form.testName===test ? '#dbeafe' : 'transparent',
+                              border: form.testName===test ? '1px solid #93c5fd' : '1px solid transparent',
+                              color: form.testName===test ? '#1d4ed8' : '#64748b',
+                              padding:'4px 8px', borderRadius:5, cursor:'pointer',
+                              textAlign:'left', fontSize:11, marginBottom:1 }}>
+                            {test}
+                          </button>
+                        ))}
+                      </div>
                     ))}
                   </div>
-                ))}
-              </div>
+              }
             </div>
           )}
 
           {/* ── SAMPLE COLLECTION ── */}
           {activeSection === 'sample' && (
-            <div style={{ maxWidth:600 }}>
-              <SectionHead icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 2L6.5 11a6 6 0 1011 0L12 2z"/></svg>} title="Sample Collection" sub="Record sample type and phlebotomist details" />
-              {isEdit && selected?.status === 'ORDERED' && (
-                <div style={{ background:'#ede9fe', border:'1px solid #c4b5fd', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#6d28d9', fontSize:13 }}>
-                  Fill sample details below and click Save — status auto-advances to Sample Collected.
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 280px', gap:20 }}>
+              <div>
+                <SectionHead icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 2L6.5 11a6 6 0 1011 0L12 2z"/></svg>} title="Sample Collection" sub="Record sample type and phlebotomist details" />
+                {isEdit && ['ORDERED','COLLECTION_PENDING'].includes(selected?.status) && (
+                  <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#1d4ed8', fontSize:13 }}>
+                    Fill sample details below and click Confirm Collection — status auto-advances to Collected.
+                  </div>
+                )}
+
+                <div style={{ marginBottom:14 }}>
+                  <label style={s.label}>Sample Type</label>
+                  <select style={s.input} value={form.sampleType} onChange={e => set('sampleType', e.target.value)}>
+                    <option value="">-- Select Sample --</option>
+                    {SAMPLE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  </select>
                 </div>
-              )}
 
-              <div style={{ marginBottom:14 }}>
-                <label style={s.label}>Sample Type</label>
-                <select style={s.input} value={form.sampleType} onChange={e => set('sampleType', e.target.value)}>
-                  <option value="">-- Select Sample --</option>
-                  {SAMPLE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
+                <div style={{ marginBottom:14 }}>
+                  <label style={s.label}>Collected By</label>
+                  <input style={s.input} placeholder="Phlebotomist / Nurse name…"
+                    value={form.collectedBy} onChange={e => set('collectedBy', e.target.value)} />
+                </div>
+
+                <div style={{ marginBottom:14 }}>
+                  <label style={s.label}>Collection Date & Time</label>
+                  <input style={s.input} type="datetime-local" value={form.collectionDate}
+                    onChange={e => set('collectionDate', e.target.value)} />
+                </div>
+
+                {/* Specimen & barcode — shown when already collected */}
+                {selected?.barcode && (
+                  <div style={{ background:'#f0fdf4', border:'1px solid #86efac', borderRadius:8, padding:'12px 14px', marginTop:8 }}>
+                    <div style={{ color:'#15803d', fontSize:11, fontWeight:700, textTransform:'uppercase', marginBottom:8 }}>Specimen Details</div>
+                    <InfoRow label="Specimen #" value={<span style={{ fontFamily:'monospace' }}>{selected.specimenNumber}</span>} />
+                    <InfoRow label="Barcode" value={<span style={{ fontFamily:'monospace' }}>{selected.barcode}</span>} />
+                    {selected.collectedBy && <InfoRow label="Collected By" value={selected.collectedBy} />}
+                    {selected.sampleType && <InfoRow label="Sample Type" value={selected.sampleType} />}
+                  </div>
+                )}
               </div>
 
-              <div style={{ marginBottom:14 }}>
-                <label style={s.label}>Collected By</label>
-                <input style={s.input} placeholder="Phlebotomist / Nurse name…"
-                  value={form.collectedBy} onChange={e => set('collectedBy', e.target.value)} />
-              </div>
+              {/* Right — order & patient summary */}
+              <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+                <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                  <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order</div>
+                  <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber}</span>} />
+                  <InfoRow label="Test" value={<span style={{ fontWeight:600 }}>{selected?.testName}</span>} />
+                  <InfoRow label="Category" value={selected?.testCategory} />
+                  <InfoRow label="Priority" value={
+                    <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
+                      background: selected?.priority==='STAT'?'#fee2e2':selected?.priority==='URGENT'?'#fef3c7':'#dbeafe',
+                      color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1d4ed8' }}>
+                      {selected?.priority}
+                    </span>
+                  } />
+                  {selected?.clinicalNotes && <div style={{ marginTop:8, padding:'8px 10px', background:'#f8fafc', borderRadius:6, fontSize:11, color:'#475569', lineHeight:1.6 }}>
+                    <span style={{ color:'#94a3b8', fontWeight:600, fontSize:10, textTransform:'uppercase' }}>Clinical Notes · </span>
+                    {selected.clinicalNotes}
+                  </div>}
+                </div>
 
-              <div style={{ marginBottom:14 }}>
-                <label style={s.label}>Collection Date & Time</label>
-                <input style={s.input} type="datetime-local" value={form.collectionDate}
-                  onChange={e => set('collectionDate', e.target.value)} />
+                <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                  <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Patient</div>
+                  <InfoRow label="Name" value={<span style={{ fontWeight:600 }}>{selected?.patient?.firstName} {selected?.patient?.lastName}</span>} />
+                  <InfoRow label="MRN" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:11 }}>{selected?.patient?.mrn}</span>} />
+                  <InfoRow label="Gender" value={selected?.patient?.gender} />
+                  <InfoRow label="DOB" value={selected?.patient?.dateOfBirth} />
+                  <InfoRow label="Blood Group" value={selected?.patient?.bloodGroup} />
+                </div>
+
+                <div style={{ background:'#fef9c3', border:'1px solid #fde68a', borderRadius:10, padding:14 }}>
+                  <div style={{ color:'#92400e', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8 }}>Sample Handling Guide</div>
+                  {(() => {
+                    const TIPS = [
+                      { key:'EDTA',    tip:'Use purple-top tube. Mix gently 8× by inversion. Store at 2–8°C.' },
+                      { key:'Plain',   tip:'Use red-top tube. Allow to clot 30 min before centrifuge.' },
+                      { key:'Citrate', tip:'Use blue-top tube. Fill to line exactly. Mix 4× gently.' },
+                      { key:'Fluoride',tip:'Use grey-top tube for glucose. Mix 8× immediately.' },
+                      { key:'Urine',   tip:'Mid-stream clean catch into sterile container. Process within 2 hours.' },
+                      { key:'Sputum',  tip:'Early morning sample preferred. Collected into sterile container.' },
+                      { key:'Stool',   tip:'Collect into sterile container. Process within 1 hour.' },
+                      { key:'Swab',    tip:'Use sterile swab. Transport in appropriate medium.' },
+                      { key:'CSF',     tip:'Label tube 1–3 in order collected. Transport immediately.' },
+                    ];
+                    const found = TIPS.find(g => form.sampleType?.includes(g.key));
+                    return found
+                      ? <div style={{ color:'#78350f', fontSize:12, lineHeight:1.7 }}>{found.tip}</div>
+                      : <div style={{ color:'#92400e', fontSize:12, lineHeight:1.7 }}>Select a sample type above to see handling instructions.</div>;
+                  })()}
+                </div>
               </div>
             </div>
           )}
 
           {/* ── RESULT ENTRY ── */}
           {activeSection === 'result' && (
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, maxWidth:1000 }}>
-              <div>
-                <SectionHead icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>} title="Result Entry" sub="Enter analyzer output or manual result" />
-                {isEdit && ['SAMPLE_COLLECTED','PROCESSING'].includes(selected?.status) && (
-                  <div style={{ background:'#fef9c3', border:'1px solid #fde68a', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#92400e', fontSize:13 }}>
-                    Enter the result below and click Save Result — status auto-advances to Resulted.
-                  </div>
-                )}
+            <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+              <style>{`@keyframes spin{to{transform:rotate(360deg)}} @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}`}</style>
 
-                <div style={{ marginBottom:14 }}>
-                  <label style={s.label}>Test Result *</label>
-                  <textarea style={{ ...s.input, resize:'vertical', fontFamily:'monospace', lineHeight:1.7 }}
-                    rows={8} value={form.result}
-                    placeholder={`Enter result values…\ne.g.\nHgb: 13.2 g/dL\nWBC: 7.5 ×10³/µL\nPlatelets: 250,000`}
-                    onChange={e => set('result', e.target.value)} />
-                </div>
-
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 }}>
-                  <div>
-                    <label style={s.label}>Unit</label>
-                    <input style={s.input} placeholder="e.g. mg/dL…"
-                      value={form.unit} onChange={e => set('unit', e.target.value)} />
-                  </div>
-                  <div>
-                    <label style={s.label}>Reference Range</label>
-                    <input style={s.input} placeholder="e.g. 70-100 mg/dL"
-                      value={form.referenceRange} onChange={e => set('referenceRange', e.target.value)} />
-                  </div>
-                </div>
-
-                <div style={{ marginBottom:14 }}>
-                  <label style={s.label}>Remarks</label>
-                  <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit' }}
-                    rows={3} value={form.remarks}
-                    placeholder="Interpretation, flags, comments…"
-                    onChange={e => set('remarks', e.target.value)} />
-                </div>
-              </div>
-
-              {/* Live preview */}
-              <div>
-                <div style={{ background:'#fff', borderRadius:8, padding:'16px 20px', border:'1px solid #d1d5db',
-                  fontFamily:'Georgia,serif', fontSize:12, color:'#1a1a1a', lineHeight:1.7 }}>
-                  <div style={{ fontWeight:700, fontSize:14 }}>Joe HIS — Laboratory</div>
-                  <div style={{ fontSize:10, color:'#555' }}>Result Report</div>
-                  <hr style={{ borderTop:'2px solid #1a1a1a', margin:'6px 0 10px' }} />
-                  <div style={{ fontWeight:700, marginBottom:4 }}>
-                    {form.patientName || `${selected?.patient?.firstName} ${selected?.patient?.lastName}`}
-                  </div>
-                  <div style={{ fontSize:11, color:'#555', marginBottom:10 }}>{selected?.patient?.mrn}</div>
-                  <div style={{ fontWeight:700, fontSize:13, marginBottom:4 }}>{form.testName || selected?.testName}</div>
-                  <hr style={{ borderTop:'1px solid #ddd', margin:'6px 0 8px' }} />
-                  <div style={{ fontWeight:700, fontSize:15, whiteSpace:'pre-wrap', fontFamily:'monospace', marginBottom:6 }}>
-                    {form.result || <span style={{ color:'#aaa', fontFamily:'Georgia', fontWeight:400, fontSize:12 }}>Pending…</span>}
-                  </div>
-                  {form.referenceRange && (
-                    <div style={{ background:'#f9fafb', border:'1px solid #e5e7eb', borderRadius:4, padding:'6px 10px', fontSize:11, marginBottom:8 }}>
-                      <strong>Ref:</strong> {form.referenceRange}
+              {/* Top section: form fields */}
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20 }}>
+                {/* Left — result textarea */}
+                <div>
+                  <SectionHead icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>} title="Result Entry" sub="Enter analyzer output or manual result" />
+                  {isEdit && ['COLLECTED','RECEIVED','PROCESSING'].includes(selected?.status) && (
+                    <div style={{ background:'#fef9c3', border:'1px solid #fde68a', borderRadius:8, padding:'10px 14px', marginBottom:14, color:'#92400e', fontSize:13 }}>
+                      Enter the result below and click Save Result — status auto-advances to Result Entered.
                     </div>
                   )}
-                  {form.remarks && <div style={{ fontSize:11, color:'#555' }}><strong>Remarks:</strong> {form.remarks}</div>}
+                  {/* Verification / approval trail */}
+                  {isEdit && selected?.status === 'RESULT_ENTERED' && (
+                    <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:14, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                      <div style={{ color:'#1d4ed8', fontSize:13 }}>Result entered. Click <strong>Verify Result</strong> to advance to the verification step.</div>
+                    </div>
+                  )}
+                  {isEdit && selected?.technician && (
+                    <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:14 }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+                        <span style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>Verified by {selected.technician}</span>
+                        {selected.techVerifiedAt && <span style={{ color:'#3b82f6', fontSize:11 }}>· {new Date(selected.techVerifiedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>}
+                        {selected.techNotes && <span style={{ color:'#1e40af', fontSize:11, fontStyle:'italic' }}>· "{selected.techNotes}"</span>}
+                      </div>
+                    </div>
+                  )}
+                  {isEdit && selected?.approvedBy && (
+                    <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:14 }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>Approved by {selected.approvedBy}</span>
+                        {selected.approvedAt && <span style={{ color:'#93c5fd', fontSize:11 }}>· {new Date(selected.approvedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>}
+                      </div>
+                    </div>
+                  )}
+                  <div style={{ marginBottom:14 }}>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
+                      <label style={s.label}>Test Result *</label>
+                      <button onClick={interpretResult} disabled={aiLoading || !form.result}
+                        style={{ display:'flex', alignItems:'center', gap:6, padding:'5px 14px',
+                          background: aiLoading ? '#e2e8f0' : '#1d4ed8',
+                          border:'none', borderRadius:6, cursor:(aiLoading||!form.result)?'not-allowed':'pointer',
+                          color: aiLoading ? '#94a3b8' : '#fff', fontSize:12, fontWeight:600,
+                          opacity:!form.result?0.45:1,
+                          boxShadow:form.result&&!aiLoading?'0 2px 10px rgba(109,40,217,0.35)':'none',
+                          transition:'all 0.2s' }}>
+                        {aiLoading
+                          ? <><span style={{ width:11,height:11,border:'2px solid #cbd5e1',borderTopColor:'#64748b',borderRadius:'50%',display:'inline-block',animation:'spin 0.8s linear infinite'}}/>Analysing…</>
+                          : <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>AI Interpret</>
+                        }
+                      </button>
+                    </div>
+                    <textarea style={{ ...s.input, resize:'vertical', fontFamily:'monospace', lineHeight:1.8 }}
+                      rows={9} value={form.result}
+                      placeholder={`Enter result values…\ne.g.\nHgb: 13.2 g/dL\nWBC: 7.5 ×10³/µL\nPlatelets: 250,000`}
+                      onChange={e => { set('result', e.target.value); setAiResult(null); setAiError(''); }} />
+                  </div>
+                </div>
+
+                {/* Right — unit, reference range, remarks */}
+                <div style={{ display:'flex', flexDirection:'column', gap:14, paddingTop:46 }}>
+                  <div>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
+                      <label style={s.label}>Unit</label>
+                      {aiResult?.unit && <span style={{ fontSize:10, color:'#1d4ed8', fontWeight:600 }}>✦ AI filled</span>}
+                    </div>
+                    <input style={{ ...s.input, borderColor: aiResult?.unit ? '#93c5fd' : undefined }}
+                      placeholder="e.g. mg/dL…" value={form.unit} onChange={e => set('unit', e.target.value)} />
+                  </div>
+                  <div>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
+                      <label style={s.label}>Reference Range</label>
+                      {aiResult?.referenceRange && <span style={{ fontSize:10, color:'#1d4ed8', fontWeight:600 }}>✦ AI filled</span>}
+                    </div>
+                    <input style={{ ...s.input, borderColor: aiResult?.referenceRange ? '#93c5fd' : undefined }}
+                      placeholder="e.g. 70-100 mg/dL" value={form.referenceRange} onChange={e => set('referenceRange', e.target.value)} />
+                  </div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
+                      <label style={s.label}>Remarks / Interpretation</label>
+                      {aiResult?.remarks && <span style={{ fontSize:10, color:'#1d4ed8', fontWeight:600 }}>✦ AI filled</span>}
+                    </div>
+                    <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit', lineHeight:1.6,
+                      borderColor: aiResult?.remarks ? '#93c5fd' : undefined }}
+                      rows={5} value={form.remarks}
+                      placeholder="Interpretation, flags, comments…"
+                      onChange={e => set('remarks', e.target.value)} />
+                  </div>
                 </div>
               </div>
+
+              {/* Bottom — AI landscape summary strip */}
+              {aiLoading && (
+                <div style={{ background:'#0f172a', borderRadius:10, padding:'20px 24px',
+                  display:'flex', alignItems:'center', gap:16, border:'1px solid #1e3a5f' }}>
+                  <div style={{ width:24,height:24,border:'3px solid rgba(255,255,255,0.12)',
+                    borderTopColor:'#60a5fa',borderRadius:'50%',flexShrink:0,animation:'spin 0.8s linear infinite'}}/>
+                  <div>
+                    <div style={{ color:'#93c5fd', fontWeight:600, fontSize:13 }}>AI is analysing the result…</div>
+                    <div style={{ color:'#475569', fontSize:11, marginTop:2 }}>Reading values · Checking ranges · Generating clinical insights</div>
+                  </div>
+                  <div style={{ marginLeft:'auto', color:'rgba(255,255,255,0.2)', fontSize:11 }}>Powered by Claude</div>
+                </div>
+              )}
+
+              {aiError && (
+                <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:10, padding:'12px 16px', color:'#dc2626', fontSize:13 }}>
+                  {aiError}
+                </div>
+              )}
+
+              {/* Report preview — shown when AI is not active */}
+              {!aiLoading && !aiResult && !aiError && (
+                <div style={{ background:'#fff', borderRadius:10, border:'1px solid #cbd5e1',
+                  boxShadow:'0 2px 8px rgba(0,0,0,0.06)', overflow:'hidden' }}>
+                  {/* Header band */}
+                  <div style={{ background:'#1e3a5f', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                    <div>
+                      <div style={{ color:'#fff', fontWeight:700, fontSize:15, letterSpacing:'-0.2px' }}>Joe HIS — Laboratory Report</div>
+                      <div style={{ color:'#93c5fd', fontSize:11, marginTop:2 }}>Live Preview · {new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</div>
+                    </div>
+                    <div style={{ textAlign:'right' }}>
+                      <div style={{ color:'#e0f2fe', fontSize:11, fontWeight:600 }}>{selected?.orderNumber}</div>
+                      <div style={{ color:'rgba(255,255,255,0.4)', fontSize:10 }}>Order No.</div>
+                    </div>
+                  </div>
+
+                  {/* Patient + Doctor + Test strip */}
+                  <div style={{ background:'#f8fafc', borderBottom:'1px solid #e2e8f0', padding:'12px 20px',
+                    display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:16 }}>
+                    <div>
+                      <div style={{ color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:3 }}>Patient</div>
+                      <div style={{ color:'#0f172a', fontWeight:700, fontSize:14 }}>{selected?.patient?.firstName} {selected?.patient?.lastName}</div>
+                      <div style={{ color:'#64748b', fontSize:11, fontFamily:'monospace' }}>{selected?.patient?.mrn}</div>
+                    </div>
+                    <div>
+                      <div style={{ color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:3 }}>Referring Doctor</div>
+                      <div style={{ color:'#0f172a', fontWeight:600, fontSize:13 }}>{selected?.doctor ? `Dr. ${selected.doctor.firstName} ${selected.doctor.lastName}` : '—'}</div>
+                    </div>
+                    <div>
+                      <div style={{ color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:3 }}>Test</div>
+                      <div style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>{selected?.testName}</div>
+                      <div style={{ color:'#64748b', fontSize:11 }}>{selected?.testCategory}</div>
+                    </div>
+                  </div>
+
+                  {/* Result + Unit + Ref Range + Remarks — 4-col landscape */}
+                  <div style={{ display:'grid', gridTemplateColumns:'2fr 1fr 1.5fr 2fr', gap:0 }}>
+                    <div style={{ padding:'14px 20px', borderRight:'1px solid #f1f5f9' }}>
+                      <div style={{ color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Result</div>
+                      {form.result
+                        ? <div style={{ color:'#0f172a', fontSize:14, fontWeight:700, fontFamily:'monospace', whiteSpace:'pre-wrap', lineHeight:1.8 }}>{form.result}</div>
+                        : <div style={{ color:'#cbd5e1', fontSize:13, fontStyle:'italic' }}>Awaiting result entry…</div>
+                      }
+                    </div>
+                    <div style={{ padding:'14px 16px', borderRight:'1px solid #f1f5f9' }}>
+                      <div style={{ color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Unit</div>
+                      <div style={{ color:'#0f172a', fontSize:13, fontFamily:'monospace' }}>{form.unit || <span style={{ color:'#cbd5e1', fontStyle:'italic' }}>—</span>}</div>
+                    </div>
+                    <div style={{ padding:'14px 16px', borderRight:'1px solid #f1f5f9', background:'#f0fdf4' }}>
+                      <div style={{ color:'#15803d', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Reference Range</div>
+                      <div style={{ color:'#166534', fontSize:12, lineHeight:1.6 }}>{form.referenceRange || REF_RANGES[selected?.testName] || <span style={{ color:'#cbd5e1', fontStyle:'italic' }}>—</span>}</div>
+                    </div>
+                    <div style={{ padding:'14px 16px' }}>
+                      <div style={{ color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Remarks / Interpretation</div>
+                      <div style={{ color:'#374151', fontSize:12, lineHeight:1.6 }}>{form.remarks || <span style={{ color:'#cbd5e1', fontStyle:'italic' }}>—</span>}</div>
+                    </div>
+                  </div>
+
+                  {/* Footer */}
+                  <div style={{ background:'#f8fafc', borderTop:'1px solid #e2e8f0', padding:'8px 20px',
+                    display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                    <div style={{ color:'#94a3b8', fontSize:10 }}>
+                      {selected?.sampleType && <>Sample: <strong style={{ color:'#64748b' }}>{selected.sampleType}</strong></>}
+                      {selected?.barcode && <> · Barcode: <span style={{ fontFamily:'monospace', color:'#64748b' }}>{selected.barcode}</span></>}
+                    </div>
+                    <div style={{ borderTop:'1px solid #cbd5e1', paddingTop:4, textAlign:'center', minWidth:140 }}>
+                      <div style={{ color:'#64748b', fontSize:9 }}>Authorized Signatory</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {aiResult && (() => {
+                const statusColor = aiResult.status==='CRITICAL'?'#dc2626':aiResult.status==='ABNORMAL'?'#d97706':'#16a34a';
+                const statusBg    = aiResult.status==='CRITICAL'?'#fee2e2':aiResult.status==='ABNORMAL'?'#fef3c7':'#dcfce7';
+                const urgencyColor= aiResult.urgency==='IMMEDIATE'?'#dc2626':aiResult.urgency==='URGENT'?'#d97706':'#16a34a';
+                return (
+                  <div style={{ background:'#0f172a', borderRadius:12, overflow:'hidden',
+                    border:'1px solid #1e3a5f', boxShadow:'0 4px 24px rgba(15,23,42,0.25)',
+                    animation:'fadeUp 0.3s ease' }}>
+
+                    {/* Header row */}
+                    <div style={{ background:'#1e3a5f', padding:'12px 20px',
+                      display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" strokeWidth="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        <span style={{ color:'#e2e8f0', fontWeight:700, fontSize:13 }}>AI Lab Interpretation</span>
+                        <span style={{ background:statusBg, color:statusColor, fontWeight:700, fontSize:11,
+                          padding:'2px 10px', borderRadius:20 }}>{aiResult.status}</span>
+                        <span style={{ background: urgencyColor==='#dc2626'?'#fee2e2':urgencyColor==='#d97706'?'#fef3c7':'#dcfce7',
+                          color:urgencyColor, fontWeight:600, fontSize:10, padding:'2px 8px', borderRadius:20 }}>
+                          {aiResult.urgency}
+                        </span>
+                      </div>
+                      <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                        <span style={{ color:'rgba(255,255,255,0.3)', fontSize:10 }}>Powered by Claude · For clinical guidance only</span>
+                        <button onClick={() => { setAiResult(null); setAiError(''); }}
+                          style={{ background:'rgba(255,255,255,0.1)', border:'none', color:'#94a3b8',
+                            borderRadius:4, padding:'3px 10px', cursor:'pointer', fontSize:12 }}>✕ Close</button>
+                      </div>
+                    </div>
+
+                    {/* Interpretation banner */}
+                    <div style={{ background:'rgba(99,102,241,0.1)', borderBottom:'1px solid rgba(99,102,241,0.2)',
+                      padding:'10px 20px' }}>
+                      <span style={{ color:'#93c5fd', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5, marginRight:10 }}>Interpretation</span>
+                      <span style={{ color:'#e2e8f0', fontSize:13 }}>{aiResult.interpretation}</span>
+                    </div>
+
+                    {/* Main landscape grid */}
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr 1fr', gap:0 }}>
+
+                      {/* Col 1 — Abnormal Values */}
+                      <div style={{ padding:'14px 16px', borderRight:'1px solid rgba(255,255,255,0.06)' }}>
+                        <div style={{ color:'#fca5a5', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8 }}>
+                          Abnormal Values
+                        </div>
+                        {aiResult.abnormalValues?.length > 0
+                          ? aiResult.abnormalValues.map((v,i) => (
+                              <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
+                                <span style={{ color:'#ef4444', fontSize:12, flexShrink:0 }}>↑</span>
+                                <span style={{ color:'#fcd34d', fontSize:11, lineHeight:1.5 }}>{v}</span>
+                              </div>
+                            ))
+                          : <span style={{ color:'#22c55e', fontSize:11 }}>All values within range</span>
+                        }
+                      </div>
+
+                      {/* Col 2 — Clinical Significance + Causes */}
+                      <div style={{ padding:'14px 16px', borderRight:'1px solid rgba(255,255,255,0.06)' }}>
+                        <div style={{ color:'#93c5fd', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Clinical Significance</div>
+                        <p style={{ color:'#cbd5e1', fontSize:11, lineHeight:1.6, margin:'0 0 10px' }}>{aiResult.clinicalSignificance}</p>
+                        {aiResult.possibleCauses?.length > 0 && <>
+                          <div style={{ color:'#93c5fd', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:5 }}>Possible Causes</div>
+                          {aiResult.possibleCauses.slice(0,3).map((c,i) => (
+                            <div key={i} style={{ color:'#94a3b8', fontSize:11, lineHeight:1.5, marginBottom:3 }}>▸ {c}</div>
+                          ))}
+                        </>}
+                      </div>
+
+                      {/* Col 3 — Recommendations + Follow-up */}
+                      <div style={{ padding:'14px 16px', borderRight:'1px solid rgba(255,255,255,0.06)' }}>
+                        <div style={{ color:'#86efac', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Recommendations</div>
+                        {aiResult.recommendations?.map((r,i) => (
+                          <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
+                            <span style={{ color:'#22c55e', fontSize:12, flexShrink:0 }}>✓</span>
+                            <span style={{ color:'#bbf7d0', fontSize:11, lineHeight:1.5 }}>{r}</span>
+                          </div>
+                        ))}
+                        {aiResult.followUpTests?.length > 0 && <>
+                          <div style={{ color:'#86efac', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginTop:10, marginBottom:5 }}>Follow-up Tests</div>
+                          {aiResult.followUpTests.map((t,i) => (
+                            <div key={i} style={{ color:'#6ee7b7', fontSize:11, lineHeight:1.5, marginBottom:2 }}>· {t}</div>
+                          ))}
+                        </>}
+                      </div>
+
+                      {/* Col 4 — Patient Advice */}
+                      <div style={{ padding:'14px 16px' }}>
+                        <div style={{ color:'#fcd34d', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Patient Advice</div>
+                        <p style={{ color:'#fef3c7', fontSize:11, lineHeight:1.7, margin:0 }}>{aiResult.patientAdvice}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -851,6 +1356,90 @@ export default function Lab() {
           setCriticalAck(a => ({ ...a, [criticalAlert.order?.id]: true }));
           setCriticalAlert(null);
         }} onClose={() => setCriticalAlert(null)} />}
+
+      {/* ── Verify Result Modal ─────────────────────────────────────────────── */}
+      {verifyModal && (
+        <div style={{ position:'fixed', inset:0, background:'rgba(15,23,42,0.55)', zIndex:1100,
+          display:'flex', alignItems:'center', justifyContent:'center' }}
+          onClick={e => { if (e.target === e.currentTarget) setVerifyModal(false); }}>
+          <div style={{ background:'#fff', borderRadius:12, width:440, boxShadow:'0 16px 48px rgba(0,0,0,0.2)',
+            overflow:'hidden' }}>
+            {/* Header */}
+            <div style={{ background:'#1e3a5f', padding:'16px 20px',
+              display:'flex', alignItems:'center', gap:10 }}>
+              <div style={{ width:32, height:32, background:'rgba(255,255,255,0.15)', borderRadius:8,
+                display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+              </div>
+              <div>
+                <div style={{ color:'#fff', fontWeight:700, fontSize:15 }}>Verify Lab Result</div>
+                <div style={{ color:'rgba(255,255,255,0.65)', fontSize:11 }}>{selected?.orderNumber} · {selected?.testName}</div>
+              </div>
+            </div>
+
+            {/* Result summary */}
+            <div style={{ background:'#f8fafc', borderBottom:'1px solid #e2e8f0', padding:'12px 20px' }}>
+              <div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>Result to verify</div>
+              <div style={{ color:'#1e293b', fontSize:12, fontFamily:'monospace', whiteSpace:'pre-wrap', lineHeight:1.6 }}>
+                {selected?.result || '(no result entered)'}
+              </div>
+              {selected?.unit && <div style={{ color:'#64748b', fontSize:11, marginTop:4 }}>Unit: <strong>{selected.unit}</strong></div>}
+              {selected?.referenceRange && <div style={{ color:'#64748b', fontSize:11 }}>Ref: {selected.referenceRange}</div>}
+            </div>
+
+            {/* Form */}
+            <div style={{ padding:'20px' }}>
+              <div style={{ marginBottom:14 }}>
+                <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#374151', marginBottom:5 }}>
+                  Verified by (Technician / Lab Staff) *
+                </label>
+                <input
+                  autoFocus
+                  style={{ width:'100%', border:'1.5px solid #93c5fd', borderRadius:8, padding:'9px 12px',
+                    fontSize:13, color:'#0f172a', outline:'none', boxSizing:'border-box',
+                    background: '#f8fafc' }}
+                  placeholder="Enter full name…"
+                  value={verifyForm.technician}
+                  onChange={e => setVerifyForm(f => ({ ...f, technician: e.target.value }))}
+                  onKeyDown={e => e.key === 'Enter' && verifyForm.technician.trim() && verifyResult()}
+                />
+              </div>
+              <div style={{ marginBottom:20 }}>
+                <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#374151', marginBottom:5 }}>
+                  Verification Notes <span style={{ color:'#94a3b8', fontWeight:400 }}>(optional)</span>
+                </label>
+                <textarea
+                  style={{ width:'100%', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px',
+                    fontSize:12, color:'#374151', resize:'vertical', fontFamily:'inherit', lineHeight:1.6,
+                    outline:'none', boxSizing:'border-box' }}
+                  rows={3}
+                  placeholder="e.g. Values confirmed against analyzer printout. QC passed."
+                  value={verifyForm.techNotes}
+                  onChange={e => setVerifyForm(f => ({ ...f, techNotes: e.target.value }))}
+                />
+              </div>
+              <div style={{ display:'flex', gap:10 }}>
+                <button onClick={() => setVerifyModal(false)}
+                  style={{ flex:1, padding:'9px 0', border:'1px solid #e2e8f0', borderRadius:8,
+                    background:'#f8fafc', color:'#64748b', fontSize:13, fontWeight:600, cursor:'pointer' }}>
+                  Cancel
+                </button>
+                <button onClick={verifyResult} disabled={saving || !verifyForm.technician.trim()}
+                  style={{ flex:2, padding:'9px 0', border:'none', borderRadius:8,
+                    background: !verifyForm.technician.trim() ? '#dbeafe' : '#1d4ed8',
+                    color: !verifyForm.technician.trim() ? '#93c5fd' : '#fff',
+                    fontSize:13, fontWeight:700, cursor: !verifyForm.technician.trim() ? 'not-allowed' : 'pointer',
+                    display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+                  {saving
+                    ? <><span style={{ width:12,height:12,border:'2px solid rgba(255,255,255,0.3)',borderTopColor:'#fff',borderRadius:'50%',display:'inline-block',animation:'spin 0.8s linear infinite'}}/>Verifying…</>
+                    : <><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>Confirm Verify</>
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -943,6 +1532,15 @@ function CriticalModal({ alert, onAck, onClose }) {
   );
 }
 
+function InfoRow({ label, value }) {
+  return (
+    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', padding:'5px 0', borderBottom:'1px solid #f1f5f9' }}>
+      <span style={{ color:'#94a3b8', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.3, flexShrink:0, marginRight:8 }}>{label}</span>
+      <span style={{ color:'#1e293b', fontSize:12, textAlign:'right' }}>{value || '—'}</span>
+    </div>
+  );
+}
+
 function SectionHead({ icon, title, sub }) {
   return (
     <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #e2e8f0' }}>
@@ -971,4 +1569,6 @@ const s = {
   label:      { display:'block', color:'#374151', fontSize:12, marginBottom:5, fontWeight:500 },
   input:      { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
                 padding:'10px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
+  readBox:    { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                padding:'10px 12px', color:'#0f172a', fontSize:13, boxSizing:'border-box', minHeight:40 },
 };

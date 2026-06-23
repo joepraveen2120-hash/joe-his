@@ -1,6 +1,8 @@
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Sidebar from './Sidebar';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import api from '../../utils/api';
 
 const PAGE_TITLES = {
   '/':                             { title: 'Dashboard',          sub: 'Overview & key metrics' },
@@ -34,6 +36,196 @@ const PAGE_TITLES = {
   '/master/radiology-procedures':  { title: 'Radiology Procedures', sub: 'Master settings' },
 };
 
+function timeAgo(dateStr) {
+  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+
+function NotificationBell({ user }) {
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const dropdownRef = useRef(null);
+  const navigate = useNavigate();
+  const userId = user?.id;
+
+  const fetchUnreadCount = useCallback(() => {
+    if (!userId) return;
+    api.get('/notifications/unread-count', { params: { userId } })
+      .then(r => setUnreadCount(r.data.count || 0))
+      .catch(() => {});
+  }, [userId]);
+
+  const fetchNotifications = useCallback(() => {
+    if (!userId) return;
+    setLoading(true);
+    api.get('/notifications', { params: { userId } })
+      .then(r => setNotifications((r.data || []).slice(0, 10)))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [userId]);
+
+  // Poll unread count every 30s
+  useEffect(() => {
+    fetchUnreadCount();
+    const interval = setInterval(fetchUnreadCount, 30000);
+    return () => clearInterval(interval);
+  }, [fetchUnreadCount]);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    if (!open) return;
+    function handleClickOutside(e) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open]);
+
+  function handleBellClick() {
+    if (!open) {
+      fetchNotifications();
+    }
+    setOpen(o => !o);
+  }
+
+  function handleMarkRead(notif) {
+    api.post(`/notifications/${notif.id}/read`)
+      .then(() => {
+        setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, read: true } : n));
+        setUnreadCount(c => Math.max(0, c - 1));
+      })
+      .catch(() => {});
+    setOpen(false);
+    // Navigate to the linked resource
+    if (notif.linkType === 'LAB_ORDER' && notif.linkId) {
+      navigate('/lab', { state: { openOrderId: notif.linkId } });
+    }
+  }
+
+  function handleMarkAllRead() {
+    if (!userId) return;
+    api.post('/notifications/mark-all-read', null, { params: { userId } })
+      .then(() => {
+        setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+        setUnreadCount(0);
+      })
+      .catch(() => {});
+  }
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative' }}>
+      {/* Bell button */}
+      <button
+        onClick={handleBellClick}
+        style={{
+          background: 'transparent', border: 'none', cursor: 'pointer',
+          padding: '7px', borderRadius: 8, display: 'flex', alignItems: 'center',
+          position: 'relative',
+        }}
+        title="Notifications"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round">
+          <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>
+        </svg>
+        {unreadCount > 0 && (
+          <span style={{
+            position: 'absolute', top: 3, right: 3,
+            background: '#ef4444', color: '#fff',
+            borderRadius: '50%', fontSize: 9, fontWeight: 700,
+            minWidth: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '0 2px', lineHeight: 1,
+          }}>
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {/* Dropdown */}
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+          width: 340, background: '#fff',
+          border: '1px solid #e2e8f0', borderRadius: 12,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+          zIndex: 1000, overflow: 'hidden',
+        }}>
+          {/* Header */}
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '12px 16px', borderBottom: '1px solid #f1f5f9',
+          }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Notifications</span>
+            {unreadCount > 0 && (
+              <button
+                onClick={handleMarkAllRead}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  color: '#1d4ed8', fontSize: 12, fontWeight: 600, padding: 0,
+                }}
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
+
+          {/* List */}
+          <div style={{ maxHeight: 360, overflowY: 'auto' }}>
+            {loading && (
+              <div style={{ padding: '20px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+                Loading…
+              </div>
+            )}
+            {!loading && notifications.length === 0 && (
+              <div style={{ padding: '24px 16px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+                No notifications
+              </div>
+            )}
+            {!loading && notifications.map(n => (
+              <div
+                key={n.id}
+                onClick={() => handleMarkRead(n)}
+                style={{
+                  display: 'flex', alignItems: 'flex-start', gap: 10,
+                  padding: '12px 16px', cursor: 'pointer',
+                  background: n.read ? '#fff' : '#f0f6ff',
+                  borderBottom: '1px solid #f1f5f9',
+                  transition: 'background 0.15s',
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                onMouseLeave={e => e.currentTarget.style.background = n.read ? '#fff' : '#f0f6ff'}
+              >
+                {/* Status dot */}
+                <span style={{
+                  width: 8, height: 8, borderRadius: '50%', flexShrink: 0, marginTop: 4,
+                  background: n.read ? '#cbd5e1' : '#1d4ed8',
+                }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{
+                    margin: 0, fontSize: 13, color: '#1e293b', lineHeight: 1.4,
+                    fontWeight: n.read ? 400 : 600,
+                  }}>
+                    {n.message}
+                  </p>
+                  <p style={{ margin: '3px 0 0', fontSize: 11, color: '#94a3b8' }}>
+                    {timeAgo(n.createdAt)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TopBar({ user }) {
   const loc = useLocation();
   const info = PAGE_TITLES[loc.pathname] || { title: 'Joe HIS', sub: '' };
@@ -56,12 +248,8 @@ function TopBar({ user }) {
           </svg>
           <span style={{ color: '#94a3b8', fontSize: 13 }}>Quick search…</span>
         </div>
-        {/* Bell */}
-        <button style={ts.iconBtn}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round">
-            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>
-          </svg>
-        </button>
+        {/* Bell with live notifications */}
+        <NotificationBell user={user} />
         {/* User pill */}
         <div style={ts.userPill}>
           <div style={ts.avatar}>{initials}</div>
@@ -75,18 +263,466 @@ function TopBar({ user }) {
   );
 }
 
+// ════════════════════════════════════════════════════════
+// CHATBOT MARKDOWN RENDERER
+// ════════════════════════════════════════════════════════
+function renderMarkdown(text) {
+  if (!text) return null;
+  const lines = text.split('\n');
+  const elements = [];
+  let i = 0;
+
+  function inlineFormat(line) {
+    // Bold: **text**
+    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((p, idx) => {
+      if (p.startsWith('**') && p.endsWith('**')) {
+        return <strong key={idx} style={{ fontWeight: 700 }}>{p.slice(2, -2)}</strong>;
+      }
+      // Inline code: `text`
+      if (p.startsWith('`') && p.endsWith('`') && p.length > 2) {
+        return <code key={idx} style={{ background: 'rgba(0,0,0,0.08)', borderRadius: 3, padding: '1px 4px', fontSize: '0.9em', fontFamily: 'monospace' }}>{p.slice(1, -1)}</code>;
+      }
+      return p;
+    });
+  }
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    // Horizontal rule
+    if (/^---+$/.test(trimmed)) {
+      elements.push(<hr key={i} style={{ border: 'none', borderTop: '1px solid rgba(0,0,0,0.12)', margin: '8px 0' }} />);
+      i++; continue;
+    }
+
+    // Heading: ### or ## or #
+    const headMatch = trimmed.match(/^(#{1,3})\s+(.+)/);
+    if (headMatch) {
+      const level = headMatch[1].length;
+      const sizes = [15, 14, 13];
+      elements.push(
+        <div key={i} style={{ fontWeight: 700, fontSize: sizes[level - 1] || 13, color: '#0f172a', marginTop: level === 1 ? 10 : 6, marginBottom: 2 }}>
+          {inlineFormat(headMatch[2])}
+        </div>
+      );
+      i++; continue;
+    }
+
+    // Bullet list items: • or - or *
+    if (/^[•\-\*]\s/.test(trimmed)) {
+      const listItems = [];
+      while (i < lines.length && /^[•\-\*]\s/.test(lines[i].trim())) {
+        listItems.push(
+          <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', marginBottom: 2 }}>
+            <span style={{ color: '#3b82f6', flexShrink: 0, marginTop: 1 }}>•</span>
+            <span>{inlineFormat(lines[i].trim().replace(/^[•\-\*]\s/, ''))}</span>
+          </div>
+        );
+        i++;
+      }
+      elements.push(<div key={`list-${i}`} style={{ marginTop: 4, marginBottom: 4 }}>{listItems}</div>);
+      continue;
+    }
+
+    // ✅ success line
+    if (trimmed.startsWith('✅')) {
+      elements.push(
+        <div key={i} style={{ background: '#dcfce7', border: '1px solid #86efac', borderRadius: 8, padding: '6px 10px', marginBottom: 6, color: '#15803d', fontWeight: 600, fontSize: 13 }}>
+          {inlineFormat(trimmed)}
+        </div>
+      );
+      i++; continue;
+    }
+
+    // ⚠️ warning line
+    if (trimmed.startsWith('⚠️') || trimmed.startsWith('⚠')) {
+      elements.push(
+        <div key={i} style={{ background: '#fef9c3', border: '1px solid #fde047', borderRadius: 8, padding: '6px 10px', marginBottom: 6, color: '#854d0e', fontWeight: 600, fontSize: 13 }}>
+          {inlineFormat(trimmed)}
+        </div>
+      );
+      i++; continue;
+    }
+
+    // italics note at bottom: *text*
+    if (trimmed.startsWith('*') && trimmed.endsWith('*') && !trimmed.startsWith('**')) {
+      elements.push(
+        <div key={i} style={{ color: '#64748b', fontSize: 11, fontStyle: 'italic', marginTop: 4 }}>
+          {trimmed.slice(1, -1)}
+        </div>
+      );
+      i++; continue;
+    }
+
+    // Empty line → spacer
+    if (trimmed === '') {
+      elements.push(<div key={i} style={{ height: 4 }} />);
+      i++; continue;
+    }
+
+    // Normal line
+    elements.push(<div key={i} style={{ lineHeight: 1.55 }}>{inlineFormat(trimmed)}</div>);
+    i++;
+  }
+
+  return <>{elements}</>;
+}
+
+function markdownToHtml(text) {
+  if (!text) return '';
+  const lines = text.split('\n');
+  const out = [];
+  let inList = false;
+
+  function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function inlineFmt(s) {
+    return escHtml(s)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code style="background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:0.9em">$1</code>');
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const t = raw.trim();
+
+    if (/^---+$/.test(t)) {
+      if (inList) { out.push('</ul>'); inList = false; }
+      out.push('<hr style="border:none;border-top:1.5px solid #cbd5e1;margin:14px 0"/>');
+      continue;
+    }
+    const hm = t.match(/^(#{1,3})\s+(.+)/);
+    if (hm) {
+      if (inList) { out.push('</ul>'); inList = false; }
+      const lvl = hm[1].length;
+      if (lvl === 1) {
+        out.push(`<table width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 4px"><tr><td align="center"><strong style="font-size:18px;color:#000">${inlineFmt(hm[2])}</strong></td></tr></table>`);
+      } else if (lvl === 2) {
+        out.push(`<h3 style="color:#000;font-size:15px;margin:12px 0 4px">${inlineFmt(hm[2])}</h3>`);
+      } else {
+        out.push(`<h4 style="color:#000;font-size:13px;margin:10px 0 2px">${inlineFmt(hm[2])}</h4>`);
+      }
+      continue;
+    }
+    if (/^[•\-\*]\s/.test(t)) {
+      if (!inList) { out.push('<ul style="margin:6px 0 6px 18px;padding:0">'); inList = true; }
+      out.push(`<li style="margin-bottom:3px;line-height:1.6">${inlineFmt(t.replace(/^[•\-\*]\s/,''))}</li>`);
+      continue;
+    }
+    if (inList) { out.push('</ul>'); inList = false; }
+
+    if (t.startsWith('✅') || t.startsWith('⚠️') || t.startsWith('⚠')) {
+      // Skip the status line entirely in print output
+      continue;
+    }
+    if (t.startsWith('*') && t.endsWith('*') && !t.startsWith('**')) {
+      out.push(`<p style="color:#64748b;font-size:12px;font-style:italic;margin:8px 0">${escHtml(t.slice(1,-1))}</p>`);
+      continue;
+    }
+    if (t === '') { out.push('<div style="height:4px"></div>'); continue; }
+    out.push(`<p style="margin:3px 0;line-height:1.6">${inlineFmt(t)}</p>`);
+  }
+  if (inList) out.push('</ul>');
+  return out.join('\n');
+}
+
+function printChatContent(title, content) {
+  const w = window.open('', '_blank');
+  if (!w) return;
+  const bodyHtml = markdownToHtml(content);
+  w.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 36px auto; color: #000; font-size: 14px; line-height: 1.6; }
+    h2 { color: #000; font-size: 18px; margin: 20px 0 4px; }
+    h3 { color: #000; font-size: 15px; margin: 14px 0 4px; }
+    h4 { color: #000; font-size: 13px; margin: 10px 0 2px; }
+    ul { margin: 6px 0 6px 20px; padding: 0; }
+    li { margin-bottom: 3px; }
+    strong { font-weight: 700; }
+    .doc-header { text-align: center; padding-bottom: 16px; border-bottom: 2px solid #1e3a5f; margin-bottom: 20px; }
+    .doc-header .hospital-name { font-size: 22px; font-weight: 800; color: #1e3a5f; }
+    .doc-header .hospital-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .doc-footer { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 32px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+    @media print { body { margin: 18px 24px; } }
+  </style></head><body>
+  <div class="doc-header">
+    <div class="hospital-name">Joe Hospital Information System</div>
+    <div class="hospital-sub">Generated: ${new Date().toLocaleString()} &nbsp;|&nbsp; Confidential Medical Document</div>
+  </div>
+  ${bodyHtml}
+  <div class="doc-footer">Joe HIS &nbsp;•&nbsp; This document is computer-generated and for authorized use only.</div>
+  </body></html>`);
+  w.document.close();
+  setTimeout(() => w.print(), 400);
+}
+
+// ════════════════════════════════════════════════════════
+// CHATBOT COMPONENT
+// ════════════════════════════════════════════════════════
+function ChatBot({ user }) {
+  const [open, setOpen]           = useState(false);
+  const [messages, setMessages]   = useState([]);
+  const [input, setInput]         = useState('');
+  const [sending, setSending]     = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const bottomRef  = useRef(null);
+  const inputRef   = useRef(null);
+  const userId = user?.id;
+
+  // Load history when first opened
+  useEffect(() => {
+    if (open && !historyLoaded && userId) {
+      api.get('/chat/history', { params: { userId } })
+        .then(r => {
+          setMessages(r.data || []);
+          setHistoryLoaded(true);
+        })
+        .catch(() => setHistoryLoaded(true));
+    }
+    if (open) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [open, historyLoaded, userId]);
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  async function sendMessage() {
+    const text = input.trim();
+    if (!text || sending || !userId) return;
+    setInput('');
+    const userMsg = { role: 'user', content: text, createdAt: new Date().toISOString() };
+    setMessages(prev => [...prev, userMsg]);
+    setSending(true);
+    try {
+      const r = await api.post('/chat/send', { userId, message: text });
+      const reply = r.data?.reply || 'No response received.';
+      setMessages(prev => [...prev, { role: 'assistant', content: reply, createdAt: new Date().toISOString() }]);
+    } catch {
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, something went wrong. Please try again.', createdAt: new Date().toISOString() }]);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function clearHistory() {
+    if (!userId) return;
+    await api.delete('/chat/history', { params: { userId } }).catch(() => {});
+    setMessages([]);
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  return (
+    <>
+      {/* Floating bubble */}
+      <button
+        onClick={() => setOpen(o => !o)}
+        title="HIS Assistant"
+        style={{
+          position: 'fixed', bottom: 28, right: 28, zIndex: 9000,
+          width: 52, height: 52, borderRadius: '50%',
+          background: open ? '#374151' : '#1e3a5f',
+          border: 'none', cursor: 'pointer',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'background 0.2s',
+        }}
+      >
+        {open
+          ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+        }
+      </button>
+
+      {/* Chat panel */}
+      {open && (
+        <div style={{
+          position: 'fixed', bottom: 92, right: 28, zIndex: 9000,
+          width: 380, height: 540,
+          background: '#fff', borderRadius: 16,
+          boxShadow: '0 12px 48px rgba(0,0,0,0.18)',
+          border: '1px solid #e2e8f0',
+          display: 'flex', flexDirection: 'column', overflow: 'hidden',
+        }}>
+          {/* Header */}
+          <div style={{
+            background: '#1e3a5f', padding: '14px 16px',
+            display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0,
+          }}>
+            <div style={{
+              width: 34, height: 34, borderRadius: '50%',
+              background: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ color: '#fff', fontSize: 14, fontWeight: 700 }}>HIS Assistant</div>
+              <div style={{ color: '#93c5fd', fontSize: 11 }}>Ask about patients, labs, appointments…</div>
+            </div>
+            <button
+              onClick={clearHistory}
+              title="Clear history"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, borderRadius: 6, color: '#93c5fd' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+              </svg>
+            </button>
+          </div>
+
+          {/* Messages */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '14px 14px 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {messages.length === 0 && !sending && (
+              <div style={{ textAlign: 'center', marginTop: 40 }}>
+                <div style={{ fontSize: 32, marginBottom: 10 }}>👋</div>
+                <div style={{ color: '#1e293b', fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Hi, I'm your HIS Assistant</div>
+                <div style={{ color: '#64748b', fontSize: 12, lineHeight: 1.6 }}>
+                  Ask me anything about patients, lab results,<br/>appointments, or radiology orders.
+                </div>
+                <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {["How many patients today?", "Show today's appointments", "Any pending lab results?", "Recent radiology orders"].map(q => (
+                    <button key={q} onClick={() => { setInput(q); setTimeout(() => inputRef.current?.focus(), 50); }}
+                      style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 20, padding: '6px 14px', fontSize: 12, color: '#374151', cursor: 'pointer', textAlign: 'left' }}>
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((m, i) => {
+              const isPrintable = m.role === 'assistant' && (
+                m.content.includes('Report Generated') ||
+                m.content.includes('Lab Report') ||
+                m.content.includes('Radiology Report') ||
+                m.content.includes('TECHNIQUE') ||
+                m.content.includes('FINDINGS') ||
+                m.content.includes('IMPRESSION') ||
+                m.content.includes('RECOMMENDATION') ||
+                m.content.includes('clinical significance') ||
+                m.content.includes('Discharge Summary') ||
+                m.content.includes('Prescription')
+              );
+              const isSuccess = m.role === 'assistant' && m.content.startsWith('✅');
+              return (
+                <div key={i} style={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
+                  <div style={{
+                    maxWidth: '88%',
+                    background: m.role === 'user' ? '#1e3a5f' : isSuccess ? '#f0fdf4' : '#f1f5f9',
+                    color: m.role === 'user' ? '#fff' : '#1e293b',
+                    borderRadius: m.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                    border: isSuccess ? '1px solid #86efac' : 'none',
+                    padding: '9px 13px',
+                    fontSize: 13,
+                    wordBreak: 'break-word',
+                  }}>
+                    {m.role === 'user'
+                      ? <span style={{ whiteSpace: 'pre-wrap' }}>{m.content}</span>
+                      : renderMarkdown(m.content)
+                    }
+                    {isPrintable && (
+                      <button
+                        onClick={() => printChatContent('Clinical Report', m.content)}
+                        style={{
+                          marginTop: 8, display: 'flex', alignItems: 'center', gap: 5,
+                          background: '#1e3a5f', color: '#fff', border: 'none',
+                          borderRadius: 6, padding: '4px 10px', fontSize: 11,
+                          cursor: 'pointer', fontWeight: 600,
+                        }}
+                      >
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
+                          <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+                        </svg>
+                        Print Report
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {sending && (
+              <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                <div style={{ background: '#f1f5f9', borderRadius: '16px 16px 16px 4px', padding: '10px 14px', display: 'flex', gap: 4, alignItems: 'center' }}>
+                  {[0,1,2].map(d => (
+                    <span key={d} style={{
+                      width: 7, height: 7, borderRadius: '50%', background: '#94a3b8',
+                      animation: `bounce 1.2s ${d * 0.2}s infinite`,
+                    }} />
+                  ))}
+                  <style>{`@keyframes bounce { 0%,80%,100% { transform:translateY(0); } 40% { transform:translateY(-5px); } }`}</style>
+                </div>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Input */}
+          <div style={{ padding: '10px 12px', borderTop: '1px solid #e2e8f0', flexShrink: 0, display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={handleKey}
+              placeholder="Ask anything about the hospital…"
+              style={{
+                flex: 1, resize: 'none', border: '1px solid #e2e8f0', borderRadius: 10,
+                padding: '9px 12px', fontSize: 13, color: '#1e293b',
+                background: '#f8fafc', outline: 'none', fontFamily: 'inherit',
+                maxHeight: 80, overflowY: 'auto', lineHeight: 1.5,
+              }}
+            />
+            <button
+              onClick={sendMessage}
+              disabled={sending || !input.trim()}
+              style={{
+                width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
+                background: sending || !input.trim() ? '#e2e8f0' : '#1e3a5f',
+                border: 'none', cursor: sending || !input.trim() ? 'not-allowed' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'background 0.15s',
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={sending || !input.trim() ? '#94a3b8' : '#fff'} strokeWidth="2.5" strokeLinecap="round">
+                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function Layout({ children }) {
   const { user } = useAuth();
+  const loc = useLocation();
   if (!user) return <Navigate to="/login" />;
+  // OPD manages its own scroll internally; all other pages get a standard scroll wrapper
+  const isFullScreen = ['/opd', '/lab'].includes(loc.pathname);
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100vw', background: '#f1f5f9', overflow: 'hidden' }}>
       <Sidebar />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
         <TopBar user={user} />
-        <main style={{ flex: 1, overflowY: 'auto', padding: '20px 24px 24px', minWidth: 0 }}>
-          {children}
+        <main style={{ flex: 1, display:'flex', flexDirection:'column', overflow: 'hidden', minWidth: 0 }}>
+          {isFullScreen
+            ? children
+            : <div style={{ flex:1, overflowY:'auto', padding:'20px 24px 24px', minWidth:0 }}>{children}</div>
+          }
         </main>
       </div>
+      <ChatBot user={user} />
     </div>
   );
 }

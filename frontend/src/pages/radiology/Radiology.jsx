@@ -81,6 +81,10 @@ export default function Radiology() {
   const [activeSection, setActiveSection] = useState('order');
   const [saveMsg, setSaveMsg]   = useState('');
 
+  const [aiResult, setAiResult]   = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError]     = useState('');
+
   const [search, setSearch] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -110,6 +114,55 @@ export default function Radiology() {
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const flash = (msg) => { setSaveMsg(msg); setTimeout(() => setSaveMsg(''), 2500); };
+
+  const generateReport = async () => {
+    if (!form.findings) { setAiError('Enter findings first.'); return; }
+    setAiLoading(true); setAiError(''); setAiResult(null);
+    const patientName = selected?.patient
+      ? `${selected.patient.firstName} ${selected.patient.lastName}`
+      : 'Unknown';
+    const radiologist = selected?.radiologist
+      ? `Dr. ${selected.radiologist.firstName} ${selected.radiologist.lastName}`
+      : 'Unknown';
+    const prompt = `You are an expert radiologist AI assistant. Based on the imaging findings below, generate a structured radiology report.
+
+PATIENT: ${patientName}
+MODALITY: ${selected?.modality || form.modality || 'Unknown'}
+PROCEDURE: ${selected?.procedure || form.procedure || 'Unknown'}
+RADIOLOGIST: ${radiologist}
+${selected?.clinicalHistory || form.clinicalHistory ? `CLINICAL HISTORY: ${selected?.clinicalHistory || form.clinicalHistory}` : ''}
+PRIORITY: ${selected?.priority || 'ROUTINE'}
+
+IMAGING FINDINGS:
+${form.findings}
+
+Respond ONLY with this JSON — no markdown, no text outside JSON:
+{
+  "impression": "Professional radiologist-style impression paragraph — clear, concise, structured like a formal radiology report",
+  "keyFindings": ["Specific finding 1", "Specific finding 2", "Specific finding 3"],
+  "recommendations": ["Clinical action or follow-up recommendation 1", "Recommendation 2"],
+  "urgency": "ROUTINE or URGENT or CRITICAL",
+  "followUpImaging": ["Suggested follow-up imaging study 1", "Suggested study 2"],
+  "criticalFindings": null
+}
+
+If there are critical/urgent findings that require immediate action, set criticalFindings to a descriptive string. Otherwise leave it as null.`;
+    try {
+      const { data } = await api.post('/ai/suggest', { prompt });
+      const text  = data.text || '';
+      const clean = text.replace(/```json\n?|\n?```/g, '').trim();
+      const parsed = JSON.parse(clean);
+      setAiResult(parsed);
+      // Auto-fill impression and recommendation only if fields are currently empty
+      if (parsed.impression   && !form.impression)   set('impression',   parsed.impression);
+      if (parsed.recommendations?.length && !form.recommendation)
+        set('recommendation', parsed.recommendations.join('\n'));
+    } catch (e) {
+      setAiError('AI report generation failed. ' + (e.message || ''));
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const filteredPats = patients.filter(p =>
     patSearch.length > 1 && (
@@ -472,7 +525,7 @@ export default function Radiology() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#f1f5f9' }}>
-      <style>{`::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#f1f5f9}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}`}</style>
+      <style>{`::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#f1f5f9}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px} @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}} @keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
       {/* Top bar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
@@ -861,7 +914,8 @@ export default function Radiology() {
 
           {/* ── RADIOLOGIST REPORT ── */}
           {activeSection === 'report' && (
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24, maxWidth:1100 }}>
+            <div style={{ display:'flex', flexDirection:'column', gap:20, maxWidth:1100 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24 }}>
               <div>
                 <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Radiologist Report" sub="Findings, impression & recommendation" />
 
@@ -887,11 +941,27 @@ export default function Radiology() {
                 </div>
 
                 <div style={{ marginBottom:14 }}>
-                  <label style={s.label}>Findings *</label>
+                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
+                    <label style={{ ...s.label, marginBottom:0 }}>Findings *</label>
+                    <button onClick={generateReport} disabled={aiLoading || !form.findings || ['APPROVED','DELIVERED'].includes(selected?.status)}
+                      style={{ display:'flex', alignItems:'center', gap:6, padding:'5px 14px',
+                        background: aiLoading ? '#e2e8f0' : 'linear-gradient(135deg,#1d4ed8,#1e3a5f)',
+                        border:'none', borderRadius:6,
+                        cursor:(aiLoading || !form.findings || ['APPROVED','DELIVERED'].includes(selected?.status)) ? 'not-allowed' : 'pointer',
+                        color: aiLoading ? '#94a3b8' : '#fff', fontSize:12, fontWeight:600,
+                        opacity: (!form.findings || ['APPROVED','DELIVERED'].includes(selected?.status)) ? 0.45 : 1,
+                        boxShadow: form.findings && !aiLoading ? '0 2px 10px rgba(29,78,216,0.35)' : 'none',
+                        transition:'all 0.2s' }}>
+                      {aiLoading
+                        ? <><span style={{ width:11,height:11,border:'2px solid #cbd5e1',borderTopColor:'#64748b',borderRadius:'50%',display:'inline-block',animation:'spin 0.8s linear infinite'}}/>Generating…</>
+                        : <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>AI Generate Report</>
+                      }
+                    </button>
+                  </div>
                   <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit', lineHeight:1.7 }}
                     rows={7} value={form.findings}
                     placeholder={'Describe imaging findings in detail…\n\ne.g.\nThe lungs are clear bilaterally. No consolidation, effusion or pneumothorax seen. Heart size within normal limits. Mediastinum is not widened.'}
-                    onChange={e => set('findings', e.target.value)}
+                    onChange={e => { set('findings', e.target.value); setAiResult(null); setAiError(''); }}
                     disabled={['APPROVED','DELIVERED'].includes(selected?.status)} />
                 </div>
 
@@ -971,6 +1041,114 @@ export default function Radiology() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* ── AI landscape strip ── */}
+            {aiLoading && (
+              <div style={{ background:'#0f172a', borderRadius:10, padding:'20px 24px',
+                display:'flex', alignItems:'center', gap:16, border:'1px solid #1e3a5f' }}>
+                <div style={{ width:24,height:24,border:'3px solid rgba(255,255,255,0.12)',
+                  borderTopColor:'#60a5fa',borderRadius:'50%',flexShrink:0,animation:'spin 0.8s linear infinite'}}/>
+                <div>
+                  <div style={{ color:'#93c5fd', fontWeight:600, fontSize:13 }}>AI is generating the radiology report…</div>
+                  <div style={{ color:'#475569', fontSize:11, marginTop:2 }}>Reading findings · Drafting impression · Checking for critical values</div>
+                </div>
+                <div style={{ marginLeft:'auto', color:'rgba(255,255,255,0.2)', fontSize:11 }}>Powered by Claude</div>
+              </div>
+            )}
+
+            {aiError && (
+              <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:10, padding:'12px 16px', color:'#dc2626', fontSize:13 }}>
+                {aiError}
+              </div>
+            )}
+
+            {aiResult && (() => {
+              const urgencyColor = aiResult.urgency === 'CRITICAL' ? '#dc2626' : aiResult.urgency === 'URGENT' ? '#d97706' : '#16a34a';
+              const urgencyBg    = aiResult.urgency === 'CRITICAL' ? '#fee2e2' : aiResult.urgency === 'URGENT' ? '#fef3c7' : '#dcfce7';
+              return (
+                <div style={{ background:'#0f172a', borderRadius:12, overflow:'hidden',
+                  border:'1px solid #1e3a5f', boxShadow:'0 4px 24px rgba(15,23,42,0.25)',
+                  animation:'fadeUp 0.3s ease' }}>
+
+                  {/* Header row */}
+                  <div style={{ background:'#1e3a5f', padding:'12px 20px',
+                    display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" strokeWidth="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                      <span style={{ color:'#e2e8f0', fontWeight:700, fontSize:13 }}>AI Radiology Report</span>
+                      <span style={{ background:urgencyBg, color:urgencyColor, fontWeight:700, fontSize:11,
+                        padding:'2px 10px', borderRadius:20 }}>{aiResult.urgency}</span>
+                    </div>
+                    <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                      <span style={{ color:'rgba(255,255,255,0.3)', fontSize:10 }}>Powered by Claude · For clinical guidance only</span>
+                      <button onClick={() => { setAiResult(null); setAiError(''); }}
+                        style={{ background:'rgba(255,255,255,0.1)', border:'none', color:'#94a3b8',
+                          borderRadius:4, padding:'3px 10px', cursor:'pointer', fontSize:12 }}>✕ Close</button>
+                    </div>
+                  </div>
+
+                  {/* Main landscape 4-col grid */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1.2fr 1fr 1fr', gap:0 }}>
+
+                    {/* Col 1 — Key Findings */}
+                    <div style={{ padding:'14px 16px', borderRight:'1px solid rgba(255,255,255,0.06)' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
+                        <div style={{ color:'#93c5fd', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5 }}>Key Findings</div>
+                        {aiResult.urgency !== 'ROUTINE' && (
+                          <span style={{ background:urgencyBg, color:urgencyColor, fontSize:9, fontWeight:700,
+                            padding:'1px 6px', borderRadius:10 }}>{aiResult.urgency}</span>
+                        )}
+                      </div>
+                      {aiResult.keyFindings?.length > 0
+                        ? aiResult.keyFindings.map((f,i) => (
+                            <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
+                              <span style={{ color:'#93c5fd', fontSize:12, flexShrink:0 }}>▸</span>
+                              <span style={{ color:'#cbd5e1', fontSize:11, lineHeight:1.5 }}>{f}</span>
+                            </div>
+                          ))
+                        : <span style={{ color:'#475569', fontSize:11, fontStyle:'italic' }}>No key findings listed</span>
+                      }
+                    </div>
+
+                    {/* Col 2 — Impression */}
+                    <div style={{ padding:'14px 16px', borderRight:'1px solid rgba(255,255,255,0.06)' }}>
+                      <div style={{ color:'#86efac', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8 }}>Impression</div>
+                      <p style={{ color:'#e2e8f0', fontSize:11, lineHeight:1.7, margin:0 }}>{aiResult.impression}</p>
+                    </div>
+
+                    {/* Col 3 — Recommendations */}
+                    <div style={{ padding:'14px 16px', borderRight:'1px solid rgba(255,255,255,0.06)' }}>
+                      <div style={{ color:'#fcd34d', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8 }}>Recommendations</div>
+                      {aiResult.recommendations?.map((r,i) => (
+                        <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
+                          <span style={{ color:'#22c55e', fontSize:12, flexShrink:0 }}>✓</span>
+                          <span style={{ color:'#bbf7d0', fontSize:11, lineHeight:1.5 }}>{r}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Col 4 — Follow-up Imaging + Critical Alert */}
+                    <div style={{ padding:'14px 16px' }}>
+                      <div style={{ color:'#fca5a5', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8 }}>Follow-up Imaging</div>
+                      {aiResult.followUpImaging?.length > 0
+                        ? aiResult.followUpImaging.map((f,i) => (
+                            <div key={i} style={{ color:'#fcd34d', fontSize:11, lineHeight:1.5, marginBottom:3 }}>· {f}</div>
+                          ))
+                        : <span style={{ color:'#475569', fontSize:11, fontStyle:'italic' }}>None suggested</span>
+                      }
+                      {aiResult.criticalFindings && (
+                        <div style={{ marginTop:12, background:'rgba(220,38,38,0.15)', border:'1px solid rgba(220,38,38,0.4)',
+                          borderRadius:8, padding:'10px 12px' }}>
+                          <div style={{ color:'#fca5a5', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>Critical Alert</div>
+                          <div style={{ color:'#fecaca', fontSize:11, lineHeight:1.6 }}>{aiResult.criticalFindings}</div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             </div>
           )}
 

@@ -279,7 +279,7 @@ export default function RadiologyProcedureMaster() {
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
         <div>
-          <div style={{ color:'#0f172a', fontSize:22, fontWeight:700 }}>🔬 Radiology Procedure Master</div>
+          <div style={{ color:'#0f172a', fontSize:22, fontWeight:700, display:'flex', alignItems:'center', gap:8 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ marginRight:8, verticalAlign:'middle' }}><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>Radiology Procedure Master</div>
           <div style={{ color:'#64748b', fontSize:13, marginTop:3 }}>{procedures.length} procedures across {Object.keys(byMod).length} modalities</div>
         </div>
         <div style={{ display:'flex', gap:10 }}>

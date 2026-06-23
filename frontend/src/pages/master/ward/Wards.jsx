@@ -75,7 +75,10 @@ export default function Wards() {
       <div style={{display:'flex',gap:0,marginBottom:16,background:'#f1f5f9',borderRadius:8,border:'1px solid #e2e8f0',width:'fit-content'}}>
         {['ward','bed'].map(t=>(
           <button key={t} style={{...s.tabBtn,...(tab===t?s.tabActive:{})}} onClick={()=>{setTab(t);setSearch('');}}>
-            {t==='ward'?`🏥 Wards (${wards.length})`:`🛏 Beds (${beds.length})`}
+            {t==='ward'
+              ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg> Wards ({wards.length})</>
+              : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 012 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg> Beds ({beds.length})</>
+            }
           </button>
         ))}
       </div>

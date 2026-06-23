@@ -3,6 +3,8 @@ import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
 
+const spinKeyframes = `@keyframes aiSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`;
+
 const DOSAGE_FORMS = ['Tablet','Capsule','Syrup','Injection','Cream','Ointment','Drops','Inhaler','Patch','Suppository','Powder','Gel','Lotion','Suspension'];
 const CATEGORIES  = ['Antibiotic','Analgesic','Antifungal','Antiviral','Antidiabetic','Antihypertensive','Antihistamine','Vitamin','Supplement','Vaccine','Contraceptive','Psychotropic','Cardiovascular','Gastrointestinal','Respiratory','Other'];
 
@@ -59,6 +61,9 @@ export default function Pharmacy() {
   const [filterForm, setFilterForm] = useState('ALL');
   const [error, setError]           = useState('');
   const [saving, setSaving]         = useState(false);
+  const [aiResult, setAiResult]     = useState(null);
+  const [aiLoading, setAiLoading]   = useState(false);
+  const [aiError, setAiError]       = useState('');
 
   useEffect(() => { load(); }, []);
 
@@ -68,7 +73,7 @@ export default function Pharmacy() {
 
   function openNew() {
     if (!canCreate) return;
-    setForm(emptyForm); setEditId(null); setError(''); setShowForm(true);
+    setForm(emptyForm); setEditId(null); setError(''); setAiResult(null); setAiError(''); setShowForm(true);
   }
 
   function openEdit(m) {
@@ -89,10 +94,41 @@ export default function Pharmacy() {
       location:     m.location     || '',
       status:       m.status       || 'ACTIVE',
     });
-    setEditId(m.id); setError(''); setShowForm(true);
+    setEditId(m.id); setError(''); setAiResult(null); setAiError(''); setShowForm(true);
   }
 
   function set(field, val) { setForm(f => ({ ...f, [field]: val })); }
+
+  async function fetchDrugInfo() {
+    const drugName = (form.medicineName || form.genericName || '').trim();
+    if (!drugName) return;
+    setAiLoading(true); setAiError(''); setAiResult(null);
+    try {
+      const prompt = `You are a clinical pharmacist. Provide drug information for: "${drugName}"${form.genericName ? ` (generic: ${form.genericName})` : ''}.
+Return ONLY valid JSON matching this exact schema, no extra text:
+{
+  "drugClass": "Pharmacological class of the drug",
+  "standardDosageForms": ["Tablet", "Capsule"],
+  "commonInteractions": ["Drug A — risk description", "Drug B — risk description"],
+  "storageRequirements": "Storage temperature and conditions",
+  "commonSideEffects": ["Side effect 1", "Side effect 2", "Side effect 3"],
+  "isControlledSubstance": false,
+  "controlledSchedule": "Schedule H / Schedule X / OTC / null",
+  "suggestedReorderLevel": 50,
+  "clinicalNotes": "Any important clinical pharmacology notes"
+}`;
+      const res = await api.post('/ai/suggest', { prompt });
+      const text = res.data?.text || '';
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('Invalid AI response format');
+      const parsed = JSON.parse(jsonMatch[0]);
+      setAiResult(parsed);
+    } catch (e) {
+      setAiError(e.message === 'Invalid AI response format' ? 'AI returned an unexpected format. Please try again.' : 'Failed to get AI drug info. Please try again.');
+    } finally {
+      setAiLoading(false);
+    }
+  }
 
   async function save() {
     if (!form.medicineCode.trim()) return setError('Medicine Code is required');
@@ -219,7 +255,35 @@ export default function Pharmacy() {
 
           {/* Drug Details */}
           <div style={{ marginBottom: 16 }}>
-            <div style={{ color:'#64748b', fontSize: 12, fontWeight: 600, marginBottom: 10 }}>Drug Details</div>
+            <div style={{ display:'flex', alignItems:'center', gap: 10, marginBottom: 10 }}>
+              <div style={{ color:'#64748b', fontSize: 12, fontWeight: 600 }}>Drug Details</div>
+              <button
+                type="button"
+                onClick={fetchDrugInfo}
+                disabled={aiLoading || (!form.medicineName && !form.genericName)}
+                style={{
+                  background: (aiLoading || (!form.medicineName && !form.genericName)) ? '#e2e8f0' : '#1d4ed8',
+                  color: (aiLoading || (!form.medicineName && !form.genericName)) ? '#94a3b8' : '#fff',
+                  border: 'none', borderRadius: 6, padding: '4px 12px',
+                  fontSize: 12, fontWeight: 600, cursor: (aiLoading || (!form.medicineName && !form.genericName)) ? 'not-allowed' : 'pointer',
+                  display: 'flex', alignItems: 'center', gap: 5,
+                }}
+              >
+                {aiLoading ? (
+                  <>
+                    <span style={{ width: 10, height: 10, border: '2px solid #fff', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'aiSpin 0.7s linear infinite' }} />
+                    Fetching...
+                  </>
+                ) : (
+                  <>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>
+                    AI Drug Info
+                  </>
+                )}
+              </button>
+            </div>
             <div style={s.grid3}>
               <div style={s.field}>
                 <label style={s.label}>Strength</label>
@@ -301,6 +365,122 @@ export default function Pharmacy() {
               </select>
             </div>
           </div>
+
+          {/* AI Drug Info Panel */}
+          <style>{spinKeyframes}</style>
+          {aiError && (
+            <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius: 8, padding:'10px 14px', marginBottom: 12, color:'#dc2626', fontSize: 13 }}>
+              {aiError}
+            </div>
+          )}
+          {aiResult && (
+            <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius: 10, padding: 16, marginBottom: 16 }}>
+              {/* Header row: drug class + controlled substance */}
+              <div style={{ display:'flex', alignItems:'center', gap: 10, flexWrap:'wrap', marginBottom: 12 }}>
+                <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius: 20, padding:'3px 12px', fontSize: 12, fontWeight: 700 }}>
+                  {aiResult.drugClass || 'Unknown Class'}
+                </span>
+                {aiResult.isControlledSubstance && (
+                  <span style={{ background:'rgba(239,68,68,0.12)', color:'#dc2626', borderRadius: 20, padding:'3px 12px', fontSize: 12, fontWeight: 700, display:'flex', alignItems:'center', gap: 4 }}>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    Controlled — {aiResult.controlledSchedule || 'Restricted'}
+                  </span>
+                )}
+                {!aiResult.isControlledSubstance && (
+                  <span style={{ background:'rgba(16,185,129,0.1)', color:'#059669', borderRadius: 20, padding:'3px 12px', fontSize: 12, fontWeight: 600 }}>
+                    {aiResult.controlledSchedule && aiResult.controlledSchedule !== 'null' ? aiResult.controlledSchedule : 'Non-controlled'}
+                  </span>
+                )}
+                <span style={{ marginLeft:'auto', color:'#64748b', fontSize: 11, fontStyle:'italic' }}>AI-generated — verify before use</span>
+              </div>
+
+              {/* Two-column body */}
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: 14 }}>
+                {/* Left column */}
+                <div style={{ display:'flex', flexDirection:'column', gap: 10 }}>
+                  {/* Dosage forms */}
+                  {aiResult.standardDosageForms?.length > 0 && (
+                    <div>
+                      <div style={{ color:'#1d4ed8', fontSize: 11, fontWeight: 700, textTransform:'uppercase', letterSpacing: 0.8, marginBottom: 5 }}>Dosage Forms</div>
+                      <div style={{ display:'flex', flexWrap:'wrap', gap: 5 }}>
+                        {aiResult.standardDosageForms.map((f, i) => (
+                          <span key={i} style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius: 4, padding:'2px 8px', fontSize: 12 }}>{f}</span>
+                        ))}
+                      </div>
+                      {!form.dosageForm && aiResult.standardDosageForms.length > 0 && (
+                        <div style={{ marginTop: 5, display:'flex', alignItems:'center', gap: 6 }}>
+                          <span style={{ color:'#64748b', fontSize: 11 }}>Suggested: <strong>{aiResult.standardDosageForms[0]}</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => set('dosageForm', aiResult.standardDosageForms[0])}
+                            style={{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 4, padding:'1px 8px', fontSize: 11, fontWeight: 600, cursor:'pointer' }}
+                          >Apply</button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Storage */}
+                  {aiResult.storageRequirements && (
+                    <div>
+                      <div style={{ color:'#1d4ed8', fontSize: 11, fontWeight: 700, textTransform:'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>Storage</div>
+                      <div style={{ color:'#1e293b', fontSize: 12 }}>{aiResult.storageRequirements}</div>
+                    </div>
+                  )}
+
+                  {/* Side effects */}
+                  {aiResult.commonSideEffects?.length > 0 && (
+                    <div>
+                      <div style={{ color:'#1d4ed8', fontSize: 11, fontWeight: 700, textTransform:'uppercase', letterSpacing: 0.8, marginBottom: 5 }}>Common Side Effects</div>
+                      <ul style={{ margin: 0, paddingLeft: 16, color:'#374151', fontSize: 12 }}>
+                        {aiResult.commonSideEffects.map((e, i) => <li key={i}>{e}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right column */}
+                <div style={{ display:'flex', flexDirection:'column', gap: 10 }}>
+                  {/* Drug interactions */}
+                  {aiResult.commonInteractions?.length > 0 && (
+                    <div>
+                      <div style={{ color:'#1d4ed8', fontSize: 11, fontWeight: 700, textTransform:'uppercase', letterSpacing: 0.8, marginBottom: 5 }}>Drug Interactions</div>
+                      <ul style={{ margin: 0, paddingLeft: 16, color:'#374151', fontSize: 12 }}>
+                        {aiResult.commonInteractions.map((i, idx) => <li key={idx}>{i}</li>)}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Clinical notes */}
+                  {aiResult.clinicalNotes && (
+                    <div>
+                      <div style={{ color:'#1d4ed8', fontSize: 11, fontWeight: 700, textTransform:'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>Clinical Notes</div>
+                      <div style={{ color:'#374151', fontSize: 12 }}>{aiResult.clinicalNotes}</div>
+                    </div>
+                  )}
+
+                  {/* Suggested reorder level */}
+                  {aiResult.suggestedReorderLevel != null && (
+                    <div style={{ marginTop:'auto' }}>
+                      <div style={{ color:'#1d4ed8', fontSize: 11, fontWeight: 700, textTransform:'uppercase', letterSpacing: 0.8, marginBottom: 5 }}>Suggested Reorder Level</div>
+                      <div style={{ display:'flex', alignItems:'center', gap: 8 }}>
+                        <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius: 20, padding:'3px 14px', fontSize: 13, fontWeight: 700 }}>
+                          {aiResult.suggestedReorderLevel} units
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => set('reorderLevel', String(aiResult.suggestedReorderLevel))}
+                          style={{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 6, padding:'4px 12px', fontSize: 12, fontWeight: 600, cursor:'pointer' }}
+                        >Apply</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {error && <div style={s.error}>{error}</div>}
           <div style={s.actions}>

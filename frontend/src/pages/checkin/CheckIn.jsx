@@ -208,89 +208,81 @@ export default function CheckIn() {
 
 
 
-      {/* Queue */}
-      <div style={s.card}>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-          <div style={s.cardTitle}>
-            {queueFilter === 'ALL' ? `Queue (${sorted.length})` : `${STATUS_CFG[queueFilter]?.label || queueFilter} (${sorted.length})`}
-          </div>
-          {noShow > 0 && (
-            <span style={{ color:'#f87171', fontSize:12 }}>{noShow} No Show{noShow>1?'s':''}</span>
-          )}
-        </div>
+      {/* Queue Table */}
+      <div style={s.tableWrap}>
+        <table style={s.table}>
+          <thead>
+            <tr>
+              {['Token','Patient','MRN','Doctor','Time','Visit Type','Reason','Status','Actions'].map(h => (
+                <th key={h} style={s.th}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.length === 0 ? (
+              <tr><td colSpan={9} style={s.empty}>
+                {queueFilter === 'ALL' ? 'No appointments found' : `No ${STATUS_CFG[queueFilter]?.label} patients`}
+              </td></tr>
+            ) : sorted.map((a, idx) => {
+              const sc = STATUS_CFG[a.status] || {};
+              return (
+                <tr key={a.id} style={s.tr}>
+                  {/* Token */}
+                  <td style={{ ...s.td, fontWeight:700, color:'#ca8a04', fontSize:18 }}>
+                    {a.tokenNumber || '—'}
+                  </td>
 
-        {sorted.length === 0 ? (
-          <div style={{ textAlign:'center', padding:40, color:'#94a3b8' }}>
-            {queueFilter === 'ALL' ? 'No appointments found' : `No ${STATUS_CFG[queueFilter]?.label} patients`}
-          </div>
-        ) : (
-          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-            {sorted.map((a, idx) => {
-                  const sc   = STATUS_CFG[a.status] || {};
-                  const isWaiting = a.status === 'BOOKED';
-                  const isActive  = a.status === 'CHECKED_IN';
-                  return (
-                    <div key={a.id} style={{
-                      background: isActive ? '#f0fdf4' : isWaiting ? '#eff6ff' : '#ffffff',
-                      border: `1px solid ${isActive ? '#bbf7d0' : isWaiting ? '#bfdbfe' : '#e2e8f0'}`,
-                      borderRadius:10, padding:'14px 16px',
-                      display:'flex', alignItems:'center', gap:14,
-                    }}>
-                      {/* Token */}
-                      <div style={{
-                        width:44, height:44, borderRadius:10, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center',
-                        background: a.tokenNumber ? sc.bg : '#f1f5f9',
-                        border: `2px solid ${a.tokenNumber ? sc.color : '#e2e8f0'}`,
-                        fontWeight:900, fontSize:16, color: a.tokenNumber ? sc.color : '#94a3b8',
-                        fontFamily:'monospace',
-                      }}>
-                        {a.tokenNumber ? `#${a.tokenNumber}` : String(idx+1).padStart(2,'0')}
-                      </div>
-
-                      {/* Patient info */}
-                      <div style={{ flex:1, minWidth:0 }}>
-                        <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:2 }}>
-                          <span style={{ color:'#0f172a', fontWeight:700, fontSize:14 }}>
-                            {a.patient?.firstName} {a.patient?.lastName}
-                          </span>
-                          {a.priority !== 'NORMAL' && (
-                            <span style={{ background:`${PRIORITY_COLOR[a.priority]}22`, color:PRIORITY_COLOR[a.priority], fontSize:10, fontWeight:700, padding:'1px 6px', borderRadius:20 }}>
-                              {a.priority}
-                            </span>
-                          )}
-                        </div>
-                        <div style={{ color:'#64748b', fontSize:11 }}>
-                          <span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</span>
-                          {' · '}Dr. {a.doctor?.firstName} {a.doctor?.lastName}
-                          {' · '}{a.appointmentTime}
-                        </div>
-                        {a.reasonForVisit && (
-                          <div style={{ color:'#94a3b8', fontSize:11, marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-                            {a.reasonForVisit}
-                          </div>
-                        )}
-                        {a.arrivalTime && (
-                          <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>
-                            Arrived: {a.arrivalTime}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Status + Actions */}
-                      <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6, flexShrink:0 }}>
-                        <StatusBadge status={a.status} />
-                        {canEdit && a.status === 'BOOKED' && (
-                          <div style={{ display:'flex', gap:4 }}>
-                            <QueueBtn color="#10b981" onClick={() => updateStatus(a.id,'CHECKED_IN')}>Check In</QueueBtn>
-                            <QueueBtn color="#6b7280" onClick={() => markNoShow(a.id)}>No Show</QueueBtn>
-                          </div>
-                        )}
-                      </div>
+                  {/* Patient */}
+                  <td style={s.td}>
+                    <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                      <span style={{ fontWeight:600, color:'#0f172a' }}>
+                        {a.patient?.firstName} {a.patient?.lastName}
+                      </span>
+                      {a.priority !== 'NORMAL' && (
+                        <span style={{ background:`${PRIORITY_COLOR[a.priority]}22`, color:PRIORITY_COLOR[a.priority], fontSize:10, fontWeight:700, padding:'1px 6px', borderRadius:20 }}>
+                          {a.priority}
+                        </span>
+                      )}
                     </div>
-                  );
+                    {a.arrivalTime && (
+                      <div style={{ fontSize:12, color:'#16a34a' }}>Arrived: {a.arrivalTime}</div>
+                    )}
+                  </td>
+
+                  {/* MRN */}
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
+
+                  {/* Doctor */}
+                  <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
+
+                  {/* Time */}
+                  <td style={{ ...s.td, fontFamily:'monospace' }}>{a.appointmentTime}</td>
+
+                  {/* Visit Type */}
+                  <td style={s.td}>{a.visitType || '—'}</td>
+
+                  {/* Reason */}
+                  <td style={{ ...s.td, maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color:'#64748b' }}>
+                    {a.reasonForVisit || '—'}
+                  </td>
+
+                  {/* Status */}
+                  <td style={s.td}><StatusBadge status={a.status} /></td>
+
+                  {/* Actions */}
+                  <td style={s.td}>
+                    {canEdit && a.status === 'BOOKED' && (
+                      <div style={{ display:'flex', gap:6 }}>
+                        <button onClick={() => updateStatus(a.id,'CHECKED_IN')} style={s.btnPrimary}>Check In</button>
+                        <button onClick={() => markNoShow(a.id)} style={s.btnView}>No Show</button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
             })}
-          </div>
-        )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -307,43 +299,20 @@ function StatusBadge({ status }) {
   );
 }
 
-function InfoRow({ icon, value, color }) {
-  return (
-    <div style={{ display:'flex', gap:8, alignItems:'flex-start', marginBottom:6 }}>
-      <span style={{ fontSize:13 }}>{icon}</span>
-      <span style={{ color: color || '#64748b', fontSize:12 }}>{value}</span>
-    </div>
-  );
-}
 
-function DetailBox({ label, value, mono }) {
-  return (
-    <div style={{ background:'#f8fafc', borderRadius:6, padding:'8px 12px', border:'1px solid #e2e8f0' }}>
-      <div style={{ color:'#64748b', fontSize:10, fontWeight:600, textTransform:'uppercase', letterSpacing:.5, marginBottom:3 }}>{label}</div>
-      <div style={{ color:'#0f172a', fontSize:13, fontWeight:600, fontFamily: mono?'monospace':'inherit' }}>{value || '—'}</div>
-    </div>
-  );
-}
-
-function QueueBtn({ children, color, onClick }) {
-  return (
-    <button onClick={onClick} style={{
-      background:'transparent', border:`1px solid ${color}44`, color, borderRadius:6,
-      padding:'3px 10px', fontSize:11, cursor:'pointer', fontWeight:600,
-    }}>{children}</button>
-  );
-}
 
 const s = {
-  page: { padding:24 },
-  header: { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:20 },
-  title: { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
-  sub: { color:'#64748b', fontSize:13, margin:0 },
-  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },
-  btnSec: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 16px', fontSize:13, cursor:'pointer' },
-  btnDanger: { background:'#fee2e2', color:'#dc2626', border:'1px solid #fca5a5', borderRadius:8, fontSize:13, fontWeight:600, cursor:'pointer' },
-  btnRefresh: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 16px', fontSize:13, cursor:'pointer' },
-  card: { background:'#ffffff', borderRadius:12, padding:20, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
-  cardTitle: { color:'#0f172a', fontSize:14, fontWeight:600, marginBottom:14 },
-  input: { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
+  page:       { padding:24 },
+  header:     { display:'flex', alignItems:'center', gap:16, marginBottom:20 },
+  title:      { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
+  sub:        { color:'#64748b', fontSize:13, margin:0 },
+  btnRefresh: { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:14 },
+  tableWrap:  { background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
+  table:      { width:'100%', borderCollapse:'collapse' },
+  th:         { padding:'12px 16px', textAlign:'left', background:'#f8fafc', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', borderBottom:'1px solid #e2e8f0' },
+  tr:         { borderBottom:'1px solid #f1f5f9' },
+  td:         { padding:'12px 16px', color:'#1e293b', fontSize:14, verticalAlign:'middle' },
+  empty:      { textAlign:'center', color:'#64748b', padding:40, fontSize:15 },
+  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'7px 14px', fontSize:13, fontWeight:600, cursor:'pointer' },
+  btnView:    { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'7px 14px', fontSize:13, cursor:'pointer' },
 };

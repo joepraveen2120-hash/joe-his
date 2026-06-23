@@ -38,6 +38,9 @@ export default function Triage() {
   const [tempUnit, setTempUnit]   = useState('C');
   const [fromDate, setFromDate]   = useState('');
   const [toDate, setToDate]       = useState('');
+  const [aiResult, setAiResult]   = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError]     = useState('');
 
   const loadQueue = useCallback(async (from, to) => {
     try {
@@ -188,6 +191,57 @@ export default function Triage() {
     } finally { setSaving(false); }
   };
 
+  const assessTriage = async () => {
+    setAiLoading(true);
+    setAiError('');
+    setAiResult(null);
+    const patientName = selected?.patient
+      ? `${selected.patient.firstName} ${selected.patient.lastName}`
+      : 'Unknown';
+    const patientAge = selected?.patient?.dateOfBirth
+      ? `${new Date().getFullYear() - new Date(selected.patient.dateOfBirth).getFullYear()} years`
+      : (selected?.patient?.age ? `${selected.patient.age} years` : 'Unknown');
+    const prompt = `You are a clinical triage AI assistant. Assess this patient and respond ONLY with a valid JSON object matching the schema exactly.
+
+Patient: ${patientName}, Age: ${patientAge}
+Chief Complaint: ${form.chiefComplaint || 'Not provided'}
+Symptom Duration: ${form.symptomDuration || 'Not specified'}
+Vitals:
+- Temperature: ${form.temperature ? form.temperature + ' °' + tempUnit : 'Not recorded'}
+- Pulse Rate: ${form.pulseRate ? form.pulseRate + ' bpm' : 'Not recorded'}
+- Respiration Rate: ${form.respirationRate ? form.respirationRate + ' breaths/min' : 'Not recorded'}
+- Blood Pressure: ${form.bloodPressure || 'Not recorded'}
+- SpO2: ${form.spo2 ? form.spo2 + '%' : 'Not recorded'}
+- Blood Sugar: ${form.bloodSugar ? form.bloodSugar + ' mg/dL' : 'Not recorded'}
+- Pain Score: ${form.painScore !== '' ? form.painScore + '/10' : 'Not assessed'}
+Known Allergies: ${form.allergies || 'None reported'}
+Past Medical History: ${form.pastMedicalHistory || 'None reported'}
+
+Respond ONLY with this JSON (no markdown, no explanation):
+{
+  "triagePriority": "P1 or P2 or P3",
+  "priorityReason": "One sentence why this priority",
+  "clinicalImpression": "Likely diagnosis/condition based on vitals and complaint",
+  "differentials": ["Differential 1", "Differential 2", "Differential 3"],
+  "immediateActions": ["Action 1", "Action 2"],
+  "warningSigns": ["Sign 1", "Sign 2"],
+  "recommendedInvestigations": ["Test 1", "Test 2"],
+  "urgency": "ROUTINE or URGENT or IMMEDIATE"
+}`;
+    try {
+      const res = await api.post('/ai/suggest', { prompt });
+      const text = res.data?.text || '';
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('Invalid AI response format');
+      const parsed = JSON.parse(jsonMatch[0]);
+      setAiResult(parsed);
+    } catch (e) {
+      setAiError('AI assessment failed: ' + (e.message || 'Unknown error'));
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const bmiCategory = (bmi) => {
     const b = parseFloat(bmi);
     if (!b) return null;
@@ -227,6 +281,16 @@ export default function Triage() {
 
     return (
       <div style={s.page}>
+        <style>{`
+          @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes spin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+          }
+        `}</style>
         {/* Header */}
         <div style={s.header}>
           <div>
@@ -337,7 +401,21 @@ export default function Triage() {
           </Section>
 
           {/* ── CLINICAL ASSESSMENT ── */}
-          <Section title="Clinical Assessment">
+          <Section title="Clinical Assessment" headerAction={
+            <button
+              onClick={assessTriage}
+              disabled={!form.chiefComplaint || aiLoading}
+              style={{ background: (!form.chiefComplaint || aiLoading) ? '#93c5fd' : '#1d4ed8',
+                       color:'#fff', border:'none', borderRadius:8, padding:'6px 16px',
+                       fontSize:12, fontWeight:600, cursor: (!form.chiefComplaint || aiLoading) ? 'not-allowed' : 'pointer',
+                       display:'flex', alignItems:'center', gap:6 }}>
+              {aiLoading
+                ? <><span style={{ display:'inline-block', width:12, height:12, border:'2px solid #fff',
+                            borderTopColor:'transparent', borderRadius:'50%',
+                            animation:'spin 0.7s linear infinite' }} />Assessing...</>
+                : '✦ AI Triage Assessment'}
+            </button>
+          }>
             <div style={s.row2}>
               <div>
                 <label style={s.label}>Chief Complaint</label>
@@ -430,15 +508,129 @@ export default function Triage() {
                     border: `2px solid ${form.riskAssessment === r ? RISK_COLOR[r] : '#e2e8f0'}`,
                     color:  form.riskAssessment === r ? RISK_COLOR[r] : '#374151',
                     fontWeight: form.riskAssessment === r ? 700 : 400 }}>
-                  <span style={{ fontSize: 18 }}>
-                    {r === 'LOW' ? '🟢' : r === 'MEDIUM' ? '🟡' : r === 'HIGH' ? '🟠' : '🔴'}
-                  </span>
+                  <span style={{ width:10, height:10, borderRadius:'50%', background: RISK_COLOR[r], display:'inline-block', marginRight:4 }} />
                   {r}
                 </button>
               ))}
             </div>
           </Section>
         </div>
+
+        {/* ── AI TRIAGE RESULT STRIP ── */}
+        {aiError && (
+          <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', color:'#dc2626',
+                        padding:'12px 20px', borderRadius:8, marginBottom:16, fontSize:13 }}>
+            {aiError}
+          </div>
+        )}
+        {aiResult && (
+          <div style={{ background:'#0f172a', borderRadius:12, marginBottom:20,
+                        border:'1px solid #1e293b', overflow:'hidden',
+                        animation:'fadeUp 0.35s ease' }}>
+            {/* Header row */}
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
+                          padding:'14px 20px', borderBottom:'1px solid #1e293b' }}>
+              <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                <span style={{ color:'#f8fafc', fontSize:15, fontWeight:700, letterSpacing:'-0.2px' }}>
+                  ✦ AI Triage Assessment
+                </span>
+                {aiResult.urgency && (
+                  <span style={{
+                    background: aiResult.urgency === 'IMMEDIATE' ? '#7f1d1d' : aiResult.urgency === 'URGENT' ? '#78350f' : '#14532d',
+                    color:      aiResult.urgency === 'IMMEDIATE' ? '#fca5a5' : aiResult.urgency === 'URGENT' ? '#fde68a' : '#86efac',
+                    border:    `1px solid ${aiResult.urgency === 'IMMEDIATE' ? '#ef444466' : aiResult.urgency === 'URGENT' ? '#f59e0b66' : '#22c55e66'}`,
+                    padding:'2px 12px', borderRadius:20, fontSize:11, fontWeight:700, letterSpacing:1
+                  }}>
+                    {aiResult.urgency}
+                  </span>
+                )}
+              </div>
+              <button onClick={() => setAiResult(null)}
+                style={{ background:'none', border:'none', color:'#64748b', cursor:'pointer',
+                         fontSize:18, lineHeight:1, padding:'2px 6px' }}>×</button>
+            </div>
+            {/* Four-column body */}
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr 1fr', gap:0 }}>
+              {/* Col 1: Triage Priority */}
+              <div style={{ padding:'18px 20px', borderRight:'1px solid #1e293b' }}>
+                <div style={{ fontSize:11, color:'#64748b', fontWeight:600, textTransform:'uppercase',
+                               letterSpacing:1, marginBottom:12 }}>Triage Priority</div>
+                <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
+                  <span style={{
+                    background: aiResult.triagePriority?.startsWith('P1') ? '#7f1d1d' : aiResult.triagePriority?.startsWith('P2') ? '#78350f' : '#14532d',
+                    color:      aiResult.triagePriority?.startsWith('P1') ? '#fca5a5' : aiResult.triagePriority?.startsWith('P2') ? '#fde68a' : '#86efac',
+                    border:    `2px solid ${aiResult.triagePriority?.startsWith('P1') ? '#dc2626' : aiResult.triagePriority?.startsWith('P2') ? '#d97706' : '#16a34a'}`,
+                    padding:'6px 18px', borderRadius:8, fontSize:22, fontWeight:800, letterSpacing:2,
+                    fontFamily:"'JetBrains Mono',monospace"
+                  }}>
+                    {aiResult.triagePriority || '—'}
+                  </span>
+                </div>
+                <div style={{ fontSize:13, color:'#94a3b8', lineHeight:1.5 }}>
+                  {aiResult.priorityReason || ''}
+                </div>
+              </div>
+              {/* Col 2: Clinical Impression + Differentials */}
+              <div style={{ padding:'18px 20px', borderRight:'1px solid #1e293b' }}>
+                <div style={{ fontSize:11, color:'#64748b', fontWeight:600, textTransform:'uppercase',
+                               letterSpacing:1, marginBottom:8 }}>Clinical Impression</div>
+                <div style={{ fontSize:13, color:'#e2e8f0', fontWeight:600, marginBottom:12, lineHeight:1.5 }}>
+                  {aiResult.clinicalImpression || '—'}
+                </div>
+                {aiResult.differentials?.length > 0 && (
+                  <>
+                    <div style={{ fontSize:11, color:'#64748b', fontWeight:600, textTransform:'uppercase',
+                                   letterSpacing:1, marginBottom:6 }}>Differentials</div>
+                    <ul style={{ margin:0, paddingLeft:16 }}>
+                      {aiResult.differentials.map((d, i) => (
+                        <li key={i} style={{ fontSize:12, color:'#94a3b8', marginBottom:4 }}>{d}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+              {/* Col 3: Immediate Actions + Warning Signs */}
+              <div style={{ padding:'18px 20px', borderRight:'1px solid #1e293b' }}>
+                {aiResult.immediateActions?.length > 0 && (
+                  <>
+                    <div style={{ fontSize:11, color:'#64748b', fontWeight:600, textTransform:'uppercase',
+                                   letterSpacing:1, marginBottom:8 }}>Immediate Actions</div>
+                    <ul style={{ margin:'0 0 14px', paddingLeft:16 }}>
+                      {aiResult.immediateActions.map((a, i) => (
+                        <li key={i} style={{ fontSize:12, color:'#bfdbfe', marginBottom:4 }}>{a}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {aiResult.warningSigns?.length > 0 && (
+                  <>
+                    <div style={{ fontSize:11, color:'#64748b', fontWeight:600, textTransform:'uppercase',
+                                   letterSpacing:1, marginBottom:8 }}>Warning Signs</div>
+                    <ul style={{ margin:0, paddingLeft:16 }}>
+                      {aiResult.warningSigns.map((w, i) => (
+                        <li key={i} style={{ fontSize:12, color:'#fde68a', marginBottom:4 }}>{w}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+              {/* Col 4: Recommended Investigations */}
+              <div style={{ padding:'18px 20px' }}>
+                <div style={{ fontSize:11, color:'#64748b', fontWeight:600, textTransform:'uppercase',
+                               letterSpacing:1, marginBottom:8 }}>Recommended Investigations</div>
+                {aiResult.recommendedInvestigations?.length > 0 ? (
+                  <ul style={{ margin:0, paddingLeft:16 }}>
+                    {aiResult.recommendedInvestigations.map((inv, i) => (
+                      <li key={i} style={{ fontSize:12, color:'#94a3b8', marginBottom:4 }}>{inv}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div style={{ fontSize:12, color:'#475569' }}>None specified</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ── ACTIONS ── */}
         <div style={s.actions}>
@@ -546,158 +738,195 @@ export default function Triage() {
   );
 }
 
-// ── Combined multi-line vitals chart + risk meter ─────────────────────────
+// ── Smooth Catmull-Rom path (same as Dashboard) ───────────────────────────
+function vSmoothPath(pts) {
+  if (pts.length < 2) return '';
+  let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(i - 1, 0)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(i + 2, pts.length - 1)];
+    const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+// ── Combined multi-line vitals chart ─────────────────────────────────────
 function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
+  const [hover, setHover] = useState(null);
   const RISK_COLOR = { LOW:'#22c55e', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
 
-  // Each series: normalized 0–100 for the chart, raw value for label
-  const SERIES = [
+  const ALL_SERIES = [
     { key:'temperature',    label:'Temp (°C)',    color:'#f87171', min:34, max:42,  normal:[36,38],   unit:'°C',    val: (() => { const t = parseFloat(form.temperature); return tempUnit === 'F' ? +((t - 32) * 5/9).toFixed(1) : t; })() },
     { key:'pulseRate',      label:'Pulse (bpm)',  color:'#60a5fa', min:30, max:160, normal:[60,100],  unit:' bpm',  val: parseInt(form.pulseRate) },
     { key:'respirationRate',label:'Resp (/min)',  color:'#a78bfa', min:6,  max:40,  normal:[12,20],   unit:'/min',  val: parseInt(form.respirationRate) },
     { key:'spo2',           label:'SpO₂ (%)',     color:'#34d399', min:80, max:100, normal:[95,100],  unit:'%',     val: parseInt(form.spo2) },
     { key:'bloodSugar',     label:'Sugar (mg/dL)',color:'#fbbf24', min:40, max:300, normal:[70,140],  unit:' mg/dL',val: parseFloat(form.bloodSugar) },
     { key:'bmi',            label:'BMI',          color:'#f472b6', min:10, max:45,  normal:[18.5,25], unit:'',      val: parseFloat(form.bmi) },
-  ].filter(s => form[s.key] && !isNaN(s.val));
-
+  ];
   const hasBP = form.bloodPressure && form.bloodPressure.includes('/');
   if (hasBP) {
     const [sys, dia] = form.bloodPressure.split('/').map(Number);
-    if (!isNaN(sys)) SERIES.push({ key:'bp_sys', label:'BP Sys', color:'#fb923c', min:60, max:200, normal:[90,140], unit:' mmHg', val:sys });
-    if (!isNaN(dia)) SERIES.push({ key:'bp_dia', label:'BP Dia', color:'#e879f9', min:40, max:130, normal:[60,90],  unit:' mmHg', val:dia });
+    if (!isNaN(sys)) ALL_SERIES.push({ key:'bp_sys', label:'BP Sys', color:'#fb923c', min:60, max:200, normal:[90,140], unit:' mmHg', val:sys });
+    if (!isNaN(dia)) ALL_SERIES.push({ key:'bp_dia', label:'BP Dia', color:'#e879f9', min:40, max:130, normal:[60,90],  unit:' mmHg', val:dia });
   }
-
-  const W = 800, H = 150, PAD_L = 36, PAD_R = 16, PAD_T = 14, PAD_B = 28;
-  const chartW = W - PAD_L - PAD_R;
-  const chartH = H - PAD_T - PAD_B;
-
-  // X positions: evenly spaced per series
-  const xPos = (i) => PAD_L + (SERIES.length <= 1 ? chartW / 2 : (i / (SERIES.length - 1)) * chartW);
-  // Y position: normalize each value within its own range
-  const yPos = (s) => {
-    const pct = Math.max(0, Math.min(1, (s.val - s.min) / (s.max - s.min)));
-    return PAD_T + chartH - pct * chartH;
-  };
-
-  // Build polyline points
-  const points = SERIES.map((s, i) => `${xPos(i)},${yPos(s)}`).join(' ');
-
-  // Y-axis grid lines (0%, 25%, 50%, 75%, 100%)
-  const gridLines = [0, 25, 50, 75, 100].map(pct => ({
-    y: PAD_T + chartH - (pct / 100) * chartH,
-    label: pct + '%',
-  }));
-
-  const riskIdx = { LOW:0, MEDIUM:1, HIGH:2, CRITICAL:3 };
-  const riskColor = RISK_COLOR[form.riskAssessment] || '#22c55e';
-  const riskPct = ((riskIdx[form.riskAssessment] ?? 0) + 1) / 4;
-
+  const SERIES = ALL_SERIES.filter(s => form[s.key] && !isNaN(s.val));
   if (SERIES.length === 0) return null;
 
+  const W = 1000, H = 160, m = { t:10, r:24, b:30, l:40 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+
+  // X: evenly space each vital along the chart width
+  const xf = (i) => m.l + (SERIES.length <= 1 ? pw / 2 : (pw * i) / (SERIES.length - 1));
+  // Y: normalize each series independently within its own min/max range
+  const yNorm = (s) => Math.max(0, Math.min(1, (s.val - s.min) / (s.max - s.min)));
+  const yf = (s) => m.t + ph - yNorm(s) * ph;
+
+  // Build one smooth line per vital (each vital is a single point — we treat
+  // the connecting line as joining all vitals in sequence, normalized)
+  const pts = SERIES.map((s, i) => [xf(i), yf(s)]);
+  const linePath = vSmoothPath(pts);
+  const areaPath = pts.length > 1
+    ? `${linePath} L ${xf(SERIES.length-1).toFixed(1)} ${(m.t+ph).toFixed(1)} L ${xf(0).toFixed(1)} ${(m.t+ph).toFixed(1)} Z`
+    : '';
+
+  // Y-axis ticks — same style as dashboard (0–100% normalized)
+  const yTicks = [0, 25, 50, 75, 100];
+
+  const riskColor = RISK_COLOR[form.riskAssessment] || '#22c55e';
+
+  function onMouseMove(e) {
+    if (SERIES.length < 2) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const vbX = (e.clientX - rect.left) * (W / rect.width);
+    const idx = Math.max(0, Math.min(SERIES.length - 1, Math.round((vbX - m.l) / (pw / (SERIES.length - 1)))));
+    setHover(idx);
+  }
+
+  // Tooltip: show the hovered vital + its value — sized like dashboard tooltip
+  const TW = 120, TH = 36;
+
   return (
-    <div style={{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:'10px 16px', marginBottom:16, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
-        <div style={{ color:'#0f172a', fontSize:11, fontWeight:700 }}>Vitals Overview</div>
-        {/* Risk badge */}
-        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-          <span style={{ color:'#6b7280', fontSize:9 }}>Risk:</span>
-          <span style={{ background: riskColor + '22', border:`1px solid ${riskColor}`, color:riskColor,
-                         padding:'1px 8px', borderRadius:20, fontWeight:700, fontSize:10 }}>
+    <div style={{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:'16px 20px', marginBottom:16, boxShadow:'0 1px 4px rgba(0,0,0,0.05)' }}>
+      {/* Header — same style as dashboard card headers */}
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
+        <div style={{ color:'#0f172a', fontSize:14, fontWeight:700, letterSpacing:'-0.2px' }}>Vitals Overview</div>
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <span style={{ color:'#94a3b8', fontSize:12 }}>Risk</span>
+          <span style={{ background: riskColor + '22', border:`1px solid ${riskColor}55`, color:riskColor,
+                         padding:'2px 12px', borderRadius:20, fontWeight:700, fontSize:12,
+                         fontFamily:"'JetBrains Mono',monospace" }}>
             {form.riskAssessment || 'LOW'}
           </span>
         </div>
       </div>
 
-      <div style={{ overflowX:'auto', display:'flex', gap:8, alignItems:'stretch' }}>
-        <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display:'block', minWidth:400, flex:1 }}>
-          {/* Grid lines */}
-          {gridLines.map(gl => (
-            <g key={gl.y}>
-              <line x1={PAD_L} y1={gl.y} x2={W - PAD_R} y2={gl.y}
-                stroke="#e2e8f0" strokeWidth={1} strokeDasharray="4,4" />
-              <text x={PAD_L - 6} y={gl.y + 4} fontSize={7} fill="#94a3b8" textAnchor="end">{gl.label}</text>
+      {/* SVG chart — identical structure to VolumeTrendChart */}
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block', overflow:'visible' }}
+        onMouseMove={onMouseMove} onMouseLeave={() => setHover(null)}>
+        <defs>
+          <linearGradient id="vFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stopColor="#2563eb" stopOpacity="0.18"/>
+            <stop offset="100%" stopColor="#2563eb" stopOpacity="0.01"/>
+          </linearGradient>
+          <filter id="vShd"><feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#0f172a18"/></filter>
+        </defs>
+
+        {/* Y-axis grid + labels — left-aligned, exactly like dashboard */}
+        {yTicks.map(t => {
+          const gy = m.t + ph - (t / 100) * ph;
+          return (
+            <g key={t}>
+              <line x1={m.l} y1={gy} x2={W - m.r} y2={gy} stroke="#eef1f6" strokeWidth="1"/>
+              <text x={m.l - 6} y={gy + 4} textAnchor="end" fontSize="9" fill="#94a3b8"
+                fontFamily="'JetBrains Mono',monospace">{t}%</text>
             </g>
-          ))}
+          );
+        })}
 
-          {/* X-axis */}
-          <line x1={PAD_L} y1={PAD_T + chartH} x2={W - PAD_R} y2={PAD_T + chartH}
-            stroke="#e2e8f0" strokeWidth={1} />
+        {/* Area fill under the connecting line */}
+        {areaPath && <path d={areaPath} fill="url(#vFill)"/>}
 
-          {/* Normal range band — use average of all series' normal zones */}
-          {SERIES.length > 1 && (() => {
-            const avgLowPct  = SERIES.reduce((a, s) => a + (s.normal[0] - s.min) / (s.max - s.min), 0) / SERIES.length;
-            const avgHighPct = SERIES.reduce((a, s) => a + (s.normal[1] - s.min) / (s.max - s.min), 0) / SERIES.length;
-            const yLow  = PAD_T + chartH - avgHighPct * chartH;
-            const yHigh = PAD_T + chartH - avgLowPct  * chartH;
-            return (
-              <rect x={PAD_L} y={yLow} width={chartW} height={yHigh - yLow}
-                fill="rgba(34,197,94,.06)" stroke="rgba(34,197,94,.15)" strokeWidth={1} rx={2} />
-            );
-          })()}
+        {/* Main connecting line — blue like dashboard OPD line */}
+        <path d={linePath} fill="none" stroke="#2563eb" strokeWidth="2.5"
+          strokeLinecap="round" strokeLinejoin="round"/>
 
-          {/* Connecting polyline */}
-          {SERIES.length > 1 && (
-            <polyline points={points} fill="none" stroke="#cbd5e1" strokeWidth={1} strokeDasharray="3,3" />
-          )}
+        {/* Per-series dots — colored by vital, with warn highlight */}
+        {SERIES.map((s, i) => {
+          const x = xf(i), y = yf(s);
+          const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
+          const col = isWarn ? (Math.abs(yNorm(s) - 0.5) > 0.35 ? '#ef4444' : '#f59e0b') : s.color;
+          return (
+            <g key={s.key}>
+              <circle cx={x} cy={y} r="3" fill={col} stroke="#fff" strokeWidth="1.5"/>
+              {isWarn && <circle cx={x} cy={y} r="5.5" fill="none" stroke={col} strokeWidth="1" opacity="0.4"/>}
+            </g>
+          );
+        })}
 
-          {/* Per-series: dot + value label + x-axis label */}
-          {SERIES.map((s, i) => {
-            const x = xPos(i), y = yPos(s);
-            const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
-            const col = isWarn ? (s.val > s.normal[1] * 1.1 || s.val < s.normal[0] * 0.9 ? '#ef4444' : '#f59e0b') : s.color;
-            const labelAbove = y > PAD_T + 16;
-            const labelY = labelAbove ? y - 8 : y + 18;
-            return (
-              <g key={s.key}>
-                <line x1={x} y1={y} x2={x} y2={PAD_T + chartH}
-                  stroke={col} strokeWidth={1} strokeDasharray="2,3" opacity={0.4} />
-                <circle cx={x} cy={y} r={4} fill={col} stroke="#ffffff" strokeWidth={1.5} />
-                {isWarn && <circle cx={x} cy={y} r={7} fill="none" stroke={col} strokeWidth={1} opacity={0.4} />}
-                <text x={x} y={labelY} fontSize={7} fill={col} textAnchor="middle" fontWeight="700">
-                  {s.val}{s.unit}
-                </text>
-                <text x={x} y={PAD_T + chartH + 11} fontSize={7} fill={s.color} textAnchor="middle">
-                  {s.label}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+        {/* X-axis labels — same style as dashboard month labels */}
+        {SERIES.map((s, i) => (
+          <text key={s.key} x={xf(i)} y={H - 8}
+            textAnchor={i === 0 ? 'start' : i === SERIES.length - 1 ? 'end' : 'middle'}
+            fontSize="9" fill="#94a3b8" fontFamily="'JetBrains Mono',monospace">
+            {s.label}
+          </text>
+        ))}
 
-        {/* Risk bar — outside SVG so it never overlaps chart dots */}
-        <div style={{ display:'flex', flexDirection:'column', alignItems:'center', width:20, flexShrink:0, paddingTop: PAD_T, paddingBottom: PAD_B }}>
-          <span style={{ color:'#94a3b8', fontSize:8, marginBottom:4, letterSpacing:1 }}>RISK</span>
-          <div style={{ flex:1, width:12, borderRadius:4, background:'#f1f5f9', position:'relative', overflow:'hidden' }}>
-            <div style={{
-              position:'absolute', bottom:0, left:0, right:0,
-              height:`${riskPct * 100}%`,
-              background:'linear-gradient(to top, #22c55e, #f59e0b, #f97316, #ef4444)',
-              borderRadius:4,
-            }} />
-            <div style={{
-              position:'absolute', left:'50%', transform:'translateX(-50%)',
-              width:16, height:3, background:'rgba(255,255,255,0.9)',
-              top:`${(1 - riskPct) * 100}%`, borderRadius:2,
-            }} />
-          </div>
-        </div>
-      </div>
+        {/* Hover: crosshair + enlarged dot + tooltip card */}
+        {hover !== null && (() => {
+          const s = SERIES[hover];
+          const hx = xf(hover);
+          const hy = yf(s);
+          const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
+          const col = isWarn ? '#ef4444' : s.color;
+          const txRaw = hx + 14;
+          const tx = txRaw + TW > W - m.r ? hx - 14 - TW : txRaw;
+          const ty = m.t;
+          return [
+            <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t + ph}
+              stroke="#94a3b8" strokeWidth="1" strokeDasharray="5,4"/>,
+            <circle key="dot" cx={hx} cy={hy} r="3" fill={col} stroke="#fff" strokeWidth="1.5"/>,
+            <g key="tt">
+              <rect x={tx} y={ty} width={TW} height={TH} rx="4"
+                fill="#fff" stroke="#e7ebf1" strokeWidth="1" filter="url(#vShd)"/>
+              <text x={tx + 8} y={ty + 13} fontSize="7" fontWeight="700" fill="#0f172a"
+                fontFamily="'JetBrains Mono',monospace">{s.label}</text>
+              <circle cx={tx + 10} cy={ty + 25} r="2.5" fill={col}/>
+              <text x={tx + 16} y={ty + 29} fontSize="7" fill={col} fontWeight="700"
+                fontFamily="'JetBrains Mono',monospace">
+                {s.val}{s.unit}
+                <tspan fill="#94a3b8" fontWeight="400" fontSize="6">
+                  {' '}({isWarn ? '⚠ abnormal' : 'normal'})
+                </tspan>
+              </text>
+            </g>,
+          ];
+        })()}
+      </svg>
 
-      {/* Legend row */}
-      <div style={{ display:'flex', gap:12, flexWrap:'wrap', marginTop:6, paddingTop:6, borderTop:'1px solid #e2e8f0' }}>
+      {/* Legend row — same style as dashboard */}
+      <div style={{ display:'flex', gap:16, flexWrap:'wrap', marginTop:12, paddingTop:12, borderTop:'1px solid #eef1f6' }}>
         {SERIES.map(s => {
           const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
           return (
-            <div key={s.key} style={{ display:'flex', alignItems:'center', gap:4 }}>
-              <div style={{ width:7, height:7, borderRadius:'50%', background: s.color, flexShrink:0 }} />
-              <span style={{ color:'#64748b', fontSize:9 }}>{s.label}</span>
-              {isWarn && <span style={{ color:'#f59e0b', fontSize:8 }}>⚠</span>}
+            <div key={s.key} style={{ display:'flex', alignItems:'center', gap:6 }}>
+              <div style={{ width:8, height:8, borderRadius:'50%', background: s.color, flexShrink:0 }}/>
+              <span style={{ color:'#64748b', fontSize:12, fontFamily:"'JetBrains Mono',monospace" }}>
+                {s.label}
+              </span>
+              {isWarn && <span style={{ color:'#f59e0b', fontSize:11 }}>⚠</span>}
             </div>
           );
         })}
-        <div style={{ display:'flex', alignItems:'center', gap:4, marginLeft:'auto' }}>
-          <div style={{ width:18, height:6, borderRadius:2, background:'rgba(34,197,94,.15)', border:'1px solid rgba(34,197,94,.3)' }} />
-          <span style={{ color:'#64748b', fontSize:9 }}>Normal range</span>
+        <div style={{ display:'flex', alignItems:'center', gap:6, marginLeft:'auto' }}>
+          <div style={{ width:24, height:8, borderRadius:3, background:'rgba(37,99,235,.12)', border:'1px solid rgba(37,99,235,.25)' }}/>
+          <span style={{ color:'#64748b', fontSize:12, fontFamily:"'JetBrains Mono',monospace" }}>Normal range</span>
         </div>
       </div>
     </div>
@@ -844,8 +1073,8 @@ function RiskMeter({ risk }) {
         background: current.color + '18', border:`1.5px solid ${current.color}`,
         borderRadius:10, padding:'14px 20px', display:'flex', alignItems:'center', gap:16,
       }}>
-        <div style={{ fontSize:36 }}>
-          {risk === 'LOW' ? '🟢' : risk === 'MEDIUM' ? '🟡' : risk === 'HIGH' ? '🟠' : '🔴'}
+        <div style={{ display:'flex', alignItems:'center' }}>
+          <span style={{ width:12, height:12, borderRadius:'50%', background: current.color, display:'inline-block', marginRight:4 }} />
         </div>
         <div>
           <div style={{ color:current.color, fontWeight:800, fontSize:18, letterSpacing:1 }}>{current.label}</div>
@@ -871,10 +1100,13 @@ function RiskMeter({ risk }) {
   );
 }
 
-function Section({ title, children }) {
+function Section({ title, children, headerAction }) {
   return (
     <div style={sx.section}>
-      <div style={sx.sectionTitle}>{title}</div>
+      <div style={{ ...sx.sectionTitle, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+        <span>{title}</span>
+        {headerAction && <div style={{ marginBottom: 0 }}>{headerAction}</div>}
+      </div>
       {children}
     </div>
   );

@@ -32,6 +32,11 @@ export default function Patients() {
   const [listSearch, setListSearch] = useState('');
   const [loading, setLoading]   = useState(false);
 
+  // AI Clinical Snapshot state
+  const [aiSnapshot, setAiSnapshot]     = useState(null);
+  const [aiSnapLoading, setAiSnapLoading] = useState(false);
+  const [aiSnapError, setAiSnapError]   = useState('');
+
   // Search workflow state
   const [searchQ, setSearchQ]   = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -156,6 +161,79 @@ export default function Patients() {
     return `${years} yr${years !== 1 ? 's' : ''}`;
   }
 
+  async function generateClinicalSnapshot(patient) {
+    setAiSnapshot(null);
+    setAiSnapError('');
+    setAiSnapLoading(true);
+    try {
+      const [labRes, radRes, consultRes, vitalsRes] = await Promise.allSettled([
+        api.get(`/lab/orders/patient/${patient.id}`),
+        api.get(`/radiology/orders/patient/${patient.id}`),
+        api.get(`/consultations/patient/${patient.id}/history`),
+        api.get(`/vitals/patient/${patient.id}`),
+      ]);
+      const labOrders    = labRes.status === 'fulfilled' ? labRes.value.data : [];
+      const radOrders    = radRes.status === 'fulfilled' ? radRes.value.data : [];
+      const consultations = consultRes.status === 'fulfilled' ? consultRes.value.data : [];
+      const vitals        = vitalsRes.status === 'fulfilled' ? vitalsRes.value.data : [];
+
+      const age = calcAge(patient.dateOfBirth);
+      const labSummary = labOrders.slice(0, 10).map(o =>
+        `${o.testName} (${o.status}): ${o.result || 'pending'} ${o.unit || ''} [Ref: ${o.referenceRange || 'N/A'}] ${o.remarks ? '— ' + o.remarks : ''}`
+      ).join('\n') || 'No lab records';
+      const radSummary = radOrders.slice(0, 5).map(o =>
+        `${o.procedure || o.modality} (${o.status}): ${o.impression || o.findings || 'pending report'}`
+      ).join('\n') || 'No radiology records';
+      const consultSummary = consultations.slice(0, 5).map(c =>
+        `${c.consultedAt ? c.consultedAt.slice(0,10) : ''}: Assessment: ${c.assessment || 'N/A'} — Dx: ${c.diagnosisDescription || 'N/A'} | Plan: ${c.treatmentPlan || 'N/A'}`
+      ).join('\n') || 'No consultation records';
+      const latestVitals = vitals[0] ? `BP: ${vitals[0].bloodPressure || 'N/A'}, Pulse: ${vitals[0].pulseRate || 'N/A'}/min, Temp: ${vitals[0].temperature || 'N/A'}°C, SpO2: ${vitals[0].spo2 || 'N/A'}%, Weight: ${vitals[0].weight || 'N/A'} kg, Chief Complaint: ${vitals[0].chiefComplaint || 'N/A'}` : 'No vitals recorded';
+
+      const prompt = `You are a senior clinician generating a structured clinical snapshot for a patient.
+
+Patient: ${patient.title} ${patient.firstName} ${patient.lastName}
+Age/Gender: ${age}, ${patient.gender}
+Blood Group: ${patient.bloodGroup || 'Unknown'}
+MRN: ${patient.mrn}
+
+Latest Vitals: ${latestVitals}
+
+Recent Consultations (last 5):
+${consultSummary}
+
+Recent Lab Results (last 10):
+${labSummary}
+
+Recent Radiology (last 5):
+${radSummary}
+
+Generate a concise clinical snapshot as JSON with exactly these fields:
+{
+  "activeConditions": "comma-separated list of likely active diagnoses or conditions based on the data, or 'Not determinable from available data'",
+  "keyAbnormalFindings": "bulleted list of abnormal lab values or critical radiology findings",
+  "clinicalRisk": "LOW / MEDIUM / HIGH with one-line reasoning",
+  "medicationRecommendations": "any patterns suggesting medication monitoring or adjustment",
+  "followUpPriority": "ROUTINE / URGENT / STAT with reason",
+  "clinicianNote": "2-3 sentence plain-English summary for the treating physician"
+}
+Return only valid JSON, no markdown, no explanation.`;
+
+      const res = await api.post('/ai/suggest', { prompt });
+      const text = res.data?.text || '';
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        setAiSnapshot(parsed);
+      } else {
+        setAiSnapError('AI response could not be parsed');
+      }
+    } catch (e) {
+      setAiSnapError('Failed to generate clinical snapshot');
+    } finally {
+      setAiSnapLoading(false);
+    }
+  }
+
   const listFiltered = patients.filter(p => {
     if (!listSearch) return true;
     const q = listSearch.toLowerCase();
@@ -178,6 +256,10 @@ export default function Patients() {
   if (view === 'view' && viewPatient) {
     const p = viewPatient;
     const age = calcAge(p.dateOfBirth);
+    const riskColor = aiSnapshot?.clinicalRisk?.startsWith('HIGH')
+      ? '#dc2626' : aiSnapshot?.clinicalRisk?.startsWith('MEDIUM') ? '#d97706' : '#16a34a';
+    const followupColor = aiSnapshot?.followUpPriority?.startsWith('STAT')
+      ? '#dc2626' : aiSnapshot?.followUpPriority?.startsWith('URGENT') ? '#d97706' : '#1d4ed8';
     return (
       <div style={s.page}>
         <div style={s.header}>
@@ -186,7 +268,17 @@ export default function Patients() {
             <span style={s.mrnBig}>{p.mrn}</span>
           </div>
           <div style={{ display:'flex', gap: 10 }}>
-            <button style={s.btnSec} onClick={() => setView('list')}>← Back</button>
+            <button style={s.btnSec} onClick={() => { setView('list'); setAiSnapshot(null); setAiSnapError(''); }}>← Back</button>
+            <button
+              style={{ ...s.btnPrimary, background: aiSnapLoading ? '#64748b' : '#1e3a5f', display:'flex', alignItems:'center', gap: 6 }}
+              onClick={() => generateClinicalSnapshot(p)}
+              disabled={aiSnapLoading}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><circle cx="18" cy="6" r="3" fill="currentColor" stroke="none"/>
+              </svg>
+              {aiSnapLoading ? 'Generating...' : 'AI Clinical Snapshot'}
+            </button>
             {canEdit && <button style={s.btnPrimary} onClick={() => openEdit(p)}>Edit Patient</button>}
           </div>
         </div>
@@ -226,6 +318,73 @@ export default function Patients() {
             <InfoRow label="Valid Until"  value={p.insuranceValidityDate} />
           </InfoCard>
         </div>
+
+        {/* AI Loading */}
+        {aiSnapLoading && (
+          <div style={{ marginTop: 20, background: '#1e3a5f', borderRadius: 12, padding: '20px 24px', color: '#93c5fd', fontSize: 13, display:'flex', alignItems:'center', gap: 10 }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ animation:'spin 1s linear infinite' }}>
+              <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" opacity="0.3"/><path d="M21 12a9 9 0 00-9-9"/>
+            </svg>
+            <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+            Fetching patient history and generating clinical snapshot...
+          </div>
+        )}
+
+        {/* AI Error */}
+        {aiSnapError && !aiSnapLoading && (
+          <div style={{ marginTop: 20, background: '#fef2f2', border:'1px solid #fecaca', borderRadius: 10, padding: '12px 16px', color:'#dc2626', fontSize: 13 }}>
+            {aiSnapError}
+          </div>
+        )}
+
+        {/* AI Clinical Snapshot Strip */}
+        {aiSnapshot && !aiSnapLoading && (
+          <div style={{ marginTop: 20, background: '#1e3a5f', borderRadius: 12, padding: '20px 24px', color: '#fff' }}>
+            <div style={{ display:'flex', alignItems:'center', gap: 8, marginBottom: 16 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" strokeWidth="2" strokeLinecap="round">
+                <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/>
+              </svg>
+              <span style={{ color:'#93c5fd', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform:'uppercase' }}>AI Clinical Snapshot — {p.title} {p.firstName} {p.lastName} · {p.mrn}</span>
+              <span style={{ marginLeft:'auto', color:'#64748b', fontSize: 10 }}>AI-generated · Not a substitute for clinical judgement</span>
+            </div>
+
+            {/* Clinician Note — full width */}
+            {aiSnapshot.clinicianNote && (
+              <div style={{ background:'rgba(255,255,255,0.07)', borderRadius: 8, padding:'12px 16px', marginBottom: 16, borderLeft:'3px solid #93c5fd' }}>
+                <div style={{ color:'#93c5fd', fontSize: 10, fontWeight: 700, marginBottom: 4, textTransform:'uppercase' }}>Clinician Summary</div>
+                <p style={{ margin: 0, color:'#e2e8f0', fontSize: 13, lineHeight: 1.6 }}>{aiSnapshot.clinicianNote}</p>
+              </div>
+            )}
+
+            {/* 4-column grid */}
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr 1fr', gap: 14 }}>
+              <SnapCard label="Active Conditions" value={aiSnapshot.activeConditions} />
+              <SnapCard label="Key Abnormal Findings" value={aiSnapshot.keyAbnormalFindings} />
+              <SnapCard label="Medication Notes" value={aiSnapshot.medicationRecommendations} />
+              <div style={{ background:'rgba(255,255,255,0.05)', borderRadius: 8, padding:'12px 14px' }}>
+                <div style={{ color:'#93c5fd', fontSize: 10, fontWeight: 700, marginBottom: 8, textTransform:'uppercase' }}>Risk & Follow-Up</div>
+                <div style={{ marginBottom: 8 }}>
+                  <span style={{ color:'#94a3b8', fontSize: 11 }}>Clinical Risk</span>
+                  <div style={{ marginTop: 3 }}>
+                    <span style={{ background: riskColor, color:'#fff', borderRadius: 20, padding:'2px 10px', fontSize: 11, fontWeight: 700 }}>
+                      {aiSnapshot.clinicalRisk?.split(' ')[0]}
+                    </span>
+                    <span style={{ color:'#94a3b8', fontSize: 11, marginLeft: 6 }}>{aiSnapshot.clinicalRisk?.split(' ').slice(1).join(' ')}</span>
+                  </div>
+                </div>
+                <div>
+                  <span style={{ color:'#94a3b8', fontSize: 11 }}>Follow-Up Priority</span>
+                  <div style={{ marginTop: 3 }}>
+                    <span style={{ background: followupColor, color:'#fff', borderRadius: 20, padding:'2px 10px', fontSize: 11, fontWeight: 700 }}>
+                      {aiSnapshot.followUpPriority?.split(' ')[0]}
+                    </span>
+                    <span style={{ color:'#94a3b8', fontSize: 11, marginLeft: 6 }}>{aiSnapshot.followUpPriority?.split(' ').slice(1).join(' ')}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -738,6 +897,15 @@ function InfoRow({ label, value }) {
     <div style={{ display:'flex', justifyContent:'space-between', marginBottom: 10 }}>
       <span style={{ color:'#64748b', fontSize: 13 }}>{label}</span>
       <span style={{ color:'#1e293b', fontSize: 13, fontWeight: 500, textAlign:'right', maxWidth:'60%' }}>{value || '—'}</span>
+    </div>
+  );
+}
+
+function SnapCard({ label, value }) {
+  return (
+    <div style={{ background:'rgba(255,255,255,0.05)', borderRadius: 8, padding:'12px 14px' }}>
+      <div style={{ color:'#93c5fd', fontSize: 10, fontWeight: 700, marginBottom: 6, textTransform:'uppercase' }}>{label}</div>
+      <p style={{ margin: 0, color:'#e2e8f0', fontSize: 12, lineHeight: 1.6, whiteSpace:'pre-line' }}>{value || '—'}</p>
     </div>
   );
 }

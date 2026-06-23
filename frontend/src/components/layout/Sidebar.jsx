@@ -67,8 +67,8 @@ export default function Sidebar() {
       <div style={s.brand}>
         <div style={s.logoBox}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L3 7v10l9 5 9-5V7L12 2z" fill="#60a5fa" opacity="0.25"/>
-            <path d="M12 5v14M5 8.5l7 4 7-4" stroke="#60a5fa" strokeWidth="2.2" strokeLinecap="round"/>
+            <path d="M12 2L3 7v10l9 5 9-5V7L12 2z" fill="#1d4ed8" opacity="0.15"/>
+            <path d="M12 5v14M5 8.5l7 4 7-4" stroke="#1d4ed8" strokeWidth="2.2" strokeLinecap="round"/>
           </svg>
         </div>
         <div>
@@ -162,39 +162,39 @@ function SignOutIcon({ size }){ return <Ic size={size}><path d="M9 21H5a2 2 0 01
 
 const s = {
   sidebar: {
-    width: 220, height: '100vh', background: '#0f172a',
+    width: 220, height: '100vh', background: '#ffffff',
     display: 'flex', flexDirection: 'column',
-    borderRight: '1px solid #1e293b', flexShrink: 0, overflow: 'hidden',
+    borderRight: '1px solid #e2e8f0', flexShrink: 0, overflow: 'hidden',
   },
   brand: {
-    padding: '16px 16px 14px', borderBottom: '1px solid #1e293b', flexShrink: 0,
+    padding: '16px 16px 14px', borderBottom: '1px solid #e2e8f0', flexShrink: 0,
     display: 'flex', alignItems: 'center', gap: 10,
   },
   logoBox: {
-    width: 32, height: 32, background: 'rgba(96,165,250,0.12)',
+    width: 32, height: 32, background: '#eff6ff',
     borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
-  brandName: { color: '#f8fafc', fontSize: 15, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.2px' },
-  brandSub:  { color: '#475569', fontSize: 10, fontWeight: 500, lineHeight: 1, marginTop: 2 },
+  brandName: { color: '#0f172a', fontSize: 15, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.2px' },
+  brandSub:  { color: '#94a3b8', fontSize: 10, fontWeight: 500, lineHeight: 1, marginTop: 2 },
   nav: {
     flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 0 8px',
-    scrollbarWidth: 'thin', scrollbarColor: '#1e293b transparent',
+    scrollbarWidth: 'thin', scrollbarColor: '#e2e8f0 transparent',
   },
   group: { marginBottom: 2 },
   section: {
-    color: '#334155', fontSize: 9.5, fontWeight: 600, letterSpacing: '0.07em',
+    color: '#94a3b8', fontSize: 9.5, fontWeight: 600, letterSpacing: '0.07em',
     padding: '10px 16px 3px', margin: 0, textTransform: 'uppercase',
   },
   link: {
     display: 'flex', alignItems: 'center', gap: 9, padding: '7px 10px 7px 12px',
-    color: '#64748b', textDecoration: 'none', fontSize: 12.5, fontWeight: 500,
+    color: '#475569', textDecoration: 'none', fontSize: 12.5, fontWeight: 500,
     borderRadius: 7, margin: '1px 8px',
   },
-  active:     { background: '#1d4ed8', color: '#ffffff' },
-  iconWrap:   { display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: 0.65 },
+  active:     { background: '#eff6ff', color: '#1d4ed8' },
+  iconWrap:   { display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: 0.6 },
   iconActive: { opacity: 1 },
   linkLabel:  { flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-  footer: { padding: '11px 12px 13px', borderTop: '1px solid #1e293b', flexShrink: 0 },
+  footer: { padding: '11px 12px 13px', borderTop: '1px solid #e2e8f0', flexShrink: 0 },
   userRow: { display: 'flex', alignItems: 'center', gap: 9, marginBottom: 10 },
   avatar: {
     width: 30, height: 30, borderRadius: '50%', background: '#1d4ed8', color: '#fff',
@@ -203,13 +203,13 @@ const s = {
   },
   userMeta: { flex: 1, minWidth: 0 },
   userName: {
-    color: '#e2e8f0', fontSize: 12, fontWeight: 600,
+    color: '#0f172a', fontSize: 12, fontWeight: 600,
     whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
   },
-  userRole:  { color: '#475569', fontSize: 10, marginTop: 1, textTransform: 'capitalize' },
+  userRole:  { color: '#94a3b8', fontSize: 10, marginTop: 1, textTransform: 'capitalize' },
   logoutBtn: {
-    width: '100%', background: 'transparent', border: '1px solid #1e293b',
-    color: '#475569', borderRadius: 6, padding: '6px 10px', cursor: 'pointer',
+    width: '100%', background: 'transparent', border: '1px solid #e2e8f0',
+    color: '#64748b', borderRadius: 6, padding: '6px 10px', cursor: 'pointer',
     fontSize: 11.5, fontWeight: 500, display: 'flex', alignItems: 'center',
     justifyContent: 'center', gap: 6,
   },
