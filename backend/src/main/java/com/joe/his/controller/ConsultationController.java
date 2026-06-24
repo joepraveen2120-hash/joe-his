@@ -1,8 +1,12 @@
 package com.joe.his.controller;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.joe.his.entity.appointment.Appointment;
 import com.joe.his.entity.clinical.Consultation;
 import com.joe.his.entity.master.Doctor;
+import com.joe.his.entity.pharmacy.PharmacyOrder;
+import com.joe.his.entity.pharmacy.PharmacyOrderItem;
 import com.joe.his.entity.user.AppUser;
 import com.joe.his.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -20,12 +25,15 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ConsultationController {
 
-    private final ConsultationRepository consultationRepo;
-    private final AppUserRepository      userRepo;
-    private final DoctorRepository       doctorRepo;
-    private final PatientRepository      patientRepo;
-    private final AppointmentRepository  appointmentRepo;
-    private final VitalsRepository       vitalsRepo;
+    private final ConsultationRepository   consultationRepo;
+    private final AppUserRepository        userRepo;
+    private final DoctorRepository         doctorRepo;
+    private final PatientRepository        patientRepo;
+    private final AppointmentRepository    appointmentRepo;
+    private final VitalsRepository         vitalsRepo;
+    private final PharmacyOrderRepository  pharmacyOrderRepo;
+    private final MedicineRepository       medicineRepo;
+    private final ObjectMapper             objectMapper;
 
     // ── Queue: today's patients this doctor can see ───────────────────────────
     @GetMapping("/queue")
@@ -127,7 +135,97 @@ public class ConsultationController {
             appointmentRepo.save(appt);
         }
 
-        return ResponseEntity.ok(consultationRepo.save(c));
+        Consultation saved = consultationRepo.save(c);
+
+        // Sync prescription → Pharmacy queue
+        syncPharmacyOrder(saved);
+
+        return ResponseEntity.ok(saved);
+    }
+
+    // ── Sync OPD prescription to Pharmacy queue ───────────────────────────────
+    private void syncPharmacyOrder(Consultation c) {
+        if (c.getPrescription() == null || c.getPrescription().isBlank()) return;
+
+        List<Map<String, Object>> rxRows;
+        try {
+            rxRows = objectMapper.readValue(c.getPrescription(), new TypeReference<>() {});
+        } catch (Exception e) { return; }
+
+        if (rxRows == null || rxRows.isEmpty()) return;
+
+        String consultationKey = "CONSULT-" + c.getId();
+
+        // Find or create PharmacyOrder for this consultation
+        PharmacyOrder order = pharmacyOrderRepo.findByConsultationId(consultationKey)
+                .orElse(null);
+
+        boolean isNew = order == null;
+
+        if (isNew) {
+            if (c.getStatus() != Consultation.Status.COMPLETED &&
+                c.getStatus() != Consultation.Status.DRAFT) return; // only DRAFT or COMPLETED
+            order = new PharmacyOrder();
+            String date  = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+            long   count = pharmacyOrderRepo.count() + 1;
+            order.setOrderNumber(String.format("RX-%s-%04d", date, count));
+            order.setStatus(PharmacyOrder.Status.PENDING);
+            order.setConsultationId(consultationKey);
+            if (c.getPatient() != null) order.setPatient(c.getPatient());
+            if (c.getDoctor()  != null) order.setDoctor(c.getDoctor());
+            order.setNotes("OPD Prescription — " + (c.getDiagnosisDescription() != null ? c.getDiagnosisDescription() : ""));
+        }
+
+        // Only update items if order is still PENDING (not yet verified/dispensed)
+        if (order.getStatus() != PharmacyOrder.Status.PENDING) return;
+
+        order.getItems().clear();
+
+        for (Map<String, Object> row : rxRows) {
+            String drugName = str(row, "drugName");
+            if (drugName == null || drugName.isBlank()) continue;
+
+            PharmacyOrderItem item = new PharmacyOrderItem();
+            item.setOrder(order);
+            item.setMedicineName(drugName);
+            item.setDose(str(row, "strength"));
+            item.setInstructions(str(row, "indication"));
+
+            // directions format: "frequency | duration" (e.g. "Once daily (OD) | 5 days")
+            String directions = str(row, "directions");
+            if (directions != null && directions.contains("|")) {
+                String[] parts = directions.split("\\|", 2);
+                item.setFrequency(parts[0].trim());
+                item.setDuration(parts[1].trim());
+            } else {
+                item.setFrequency(directions);
+            }
+
+            // quantity field → quantityPrescribed (parse leading integer)
+            String qty = str(row, "quantity");
+            if (qty != null) {
+                try {
+                    item.setQuantityPrescribed(Integer.parseInt(qty.trim().split("\\s+")[0]));
+                } catch (NumberFormatException ignored) {
+                    item.setQuantityPrescribed(1);
+                }
+            } else {
+                item.setQuantityPrescribed(1);
+            }
+
+            // Try to auto-link medicine from master by name
+            medicineRepo.findAll().stream()
+                .filter(m -> m.getMedicineName().equalsIgnoreCase(drugName))
+                .findFirst()
+                .ifPresent(med -> {
+                    item.setMedicine(med);
+                    item.setUnitPrice(med.getSellingPrice() != null ? med.getSellingPrice() : med.getUnitPrice());
+                });
+
+            order.getItems().add(item);
+        }
+
+        pharmacyOrderRepo.save(order);
     }
 
     // ── All appointments history (for history view, not queue) ───────────────

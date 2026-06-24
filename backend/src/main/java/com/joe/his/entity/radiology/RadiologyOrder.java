@@ -67,10 +67,24 @@ public class RadiologyOrder extends BaseEntity {
     @Column(length = 100)
     private String studyInstanceUid;
 
+    // Verification trail (matches Lab workflow)
+    @Column(length = 100)
+    private String verifiedBy;
+
+    private LocalDateTime verifiedAt;
+
+    @Column(length = 500)
+    private String verificationNotes;
+
+    @Column(length = 100)
+    private String approvedBy;
+
+    private LocalDateTime approvedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.ORDERED;
 
-    public enum Status { ORDERED, SCHEDULED, IN_PROGRESS, REPORTED, APPROVED, DELIVERED }
+    public enum Status { ORDERED, SCHEDULED, IN_PROGRESS, REPORTED, VERIFIED, APPROVED, DELIVERED }
 }
 

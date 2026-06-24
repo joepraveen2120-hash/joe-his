@@ -59,6 +59,7 @@ export default function OPD() {
   const [saved, setSaved]       = useState(false);
   const [isDraft, setIsDraft]   = useState(true);
   const [labResults, setLabResults]   = useState([]);
+  const [radOrders, setRadOrders]     = useState([]);
   const [encounters, setEncounters]   = useState([]);
   const [filter, setFilter]           = useState('ALL');
   const [queueSearch, setQueueSearch] = useState('');
@@ -116,6 +117,23 @@ export default function OPD() {
     api.get('/medicines/active').then(r => setMedicines(Array.isArray(r.data) ? r.data : [])).catch(() => {});
   }, []);
 
+  // Poll lab + radiology results every 30s while in consult view with pending orders
+  useEffect(() => {
+    if (view !== 'consult' || !selected?.patient?.id) return;
+    if (labSent.length === 0 && radSent.length === 0) return;
+    const id = setInterval(async () => {
+      try {
+        const [labRes, radRes] = await Promise.allSettled([
+          api.get(`/lab/orders/patient/${selected.patient.id}`),
+          api.get(`/radiology/orders/patient/${selected.patient.id}`),
+        ]);
+        if (labRes.status === 'fulfilled') setLabResults(labRes.value.data || []);
+        if (radRes.status === 'fulfilled') setRadOrders(radRes.value.data || []);
+      } catch {}
+    }, 30000);
+    return () => clearInterval(id);
+  }, [view, selected?.patient?.id, labSent.length, radSent.length]);
+
   useEffect(() => {
     api.get('/radiology/procedures').then(r => setRadProcs(Array.isArray(r.data) ? r.data : [])).catch(() => {});
   }, []);
@@ -153,12 +171,13 @@ export default function OPD() {
       setRadSent([]);
     }
 
-    // Load in parallel: existing consultation, latest vitals, patient history, lab results
-    const [consultRes, vitalsRes, historyRes, labRes] = await Promise.allSettled([
+    // Load in parallel: existing consultation, latest vitals, patient history, lab results, radiology orders
+    const [consultRes, vitalsRes, historyRes, labRes, radRes] = await Promise.allSettled([
       api.get(`/consultations/appointment/${appt.id}`),
       api.get(`/consultations/patient/${appt.patient.id}/vitals`),
       api.get(`/consultations/patient/${appt.patient.id}/history`),
       api.get(`/lab/orders/patient/${appt.patient.id}`),
+      api.get(`/radiology/orders/patient/${appt.patient.id}`),
     ]);
 
     if (consultRes.status === 'fulfilled') {
@@ -204,6 +223,7 @@ export default function OPD() {
       setEncounters(h);
     }
     if (labRes.status === 'fulfilled') setLabResults(labRes.value.data || []);
+    if (radRes.status === 'fulfilled') setRadOrders(radRes.value.data || []);
 
     setView('consult');
   };
@@ -212,6 +232,12 @@ export default function OPD() {
 
   const saveConsult = async (status) => {
     if (!selected) return;
+    // Block save if any prescription row has a drug not selected from master
+    const unlinked = rxRows.filter(r => r.drugName && !r.medicineId);
+    if (unlinked.length > 0) {
+      alert(`These drugs are not in the Medicine Master:\n${unlinked.map(r => r.drugName).join(', ')}\n\nPlease search and select from the master list.`);
+      return;
+    }
     setSaving(true);
     try {
       await api.post('/consultations', {
@@ -488,10 +514,58 @@ IMPORTANT INSTRUCTIONS:
               style={{ background:'#f1f5f9', border:'none', color:'#0f172a', padding:'8px 16px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               {saving ? 'Saving…' : 'Save Draft'}
             </button>
-            <button onClick={() => saveConsult('COMPLETED')} disabled={saving}
-              style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? '…' : 'Complete & Close'}
-            </button>
+            {(() => {
+              // Lab: done when APPROVED or RELEASED
+              const LAB_DONE = new Set(['APPROVED','RELEASED']);
+              // Radiology: done when REPORTED, VERIFIED, APPROVED, or DELIVERED
+              const RAD_DONE = new Set(['REPORTED','VERIFIED','APPROVED','DELIVERED']);
+
+              const today = new Date().toISOString().slice(0,10);
+
+              // Filter to orders placed today for this patient (from labSent / radSent this visit)
+              const pendingLab = labSent.length > 0
+                ? labResults.filter(o =>
+                    labSent.includes(o.testName) &&
+                    !LAB_DONE.has(o.status)
+                  )
+                : [];
+
+              const pendingRad = radSent.length > 0
+                ? radOrders.filter(o =>
+                    radSent.includes(o.procedure) &&
+                    !RAD_DONE.has(o.status)
+                  )
+                : [];
+
+              const pendingCount = pendingLab.length + pendingRad.length;
+              const blocked = pendingCount > 0;
+
+              const tooltip = blocked
+                ? `Waiting for results: ${[
+                    ...pendingLab.map(o => o.testName),
+                    ...pendingRad.map(o => o.procedure),
+                  ].join(', ')}`
+                : '';
+
+              return (
+                <div style={{ position:'relative' }} title={tooltip}>
+                  <button
+                    onClick={() => !blocked && saveConsult('COMPLETED')}
+                    disabled={saving || blocked}
+                    style={{
+                      background: blocked ? '#94a3b8' : '#1d4ed8',
+                      border:'none', color:'#fff', padding:'8px 18px', borderRadius:7,
+                      cursor: blocked ? 'not-allowed' : 'pointer',
+                      fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6,
+                      opacity: blocked ? 0.75 : 1,
+                    }}>
+                    {saving ? '…' : blocked
+                      ? <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Waiting ({pendingCount})</>
+                      : 'Complete & Close'}
+                  </button>
+                </div>
+              );
+            })()}
           </div>
         </div>
 
@@ -584,135 +658,234 @@ IMPORTANT INSTRUCTIONS:
           <div style={{ flex:1, overflowY:'auto', padding:24 }}>
 
             {/* ══ PATIENT SUMMARY ══ */}
-            {section === 'summary' && (
+            {section === 'summary' && (() => {
+              const rxHistory = encounters.flatMap(e => { try { return JSON.parse(e.prescription || '[]'); } catch { return []; } });
+              const activeDx  = encounters.filter(e => e.diagnosisDescription || e.icd10Code);
+              const CRIT_LOW  = { 'Serum Potassium':2.5,'Haemoglobin':5,'Blood Glucose (Fasting)':40,'Serum Sodium':120,'Platelet Count':20 };
+              const CRIT_HIGH = { 'Serum Potassium':6,'Blood Glucose (Fasting)':500,'Serum Sodium':160,'Serum Creatinine':10,'TSH':100 };
+              const isCrit = r => { if (!r.result) return false; const n=parseFloat(r.result?.match(/[\d.]+/)?.[0]); if (!isNaN(n)){ if(CRIT_LOW[r.testName]&&n<CRIT_LOW[r.testName])return true; if(CRIT_HIGH[r.testName]&&n>CRIT_HIGH[r.testName])return true; } return r.testName==='Troponin I'&&/positive|elevated/i.test(r.result); };
+              const labStatusC = { ORDERED:{bg:'#f1f5f9',c:'#475569'}, PROCESSING:{bg:'#fef3c7',c:'#92400e'}, COMPLETED:{bg:'#f0fdf4',c:'#166534'}, APPROVED:{bg:'#eff6ff',c:'#1e40af'}, RELEASED:{bg:'#dbeafe',c:'#1d4ed8'} };
+              const radStatusC = { SCHEDULED:{bg:'#f3f4f6',c:'#6b7280'}, IN_PROGRESS:{bg:'#fef3c7',c:'#92400e'}, REPORTED:{bg:'#f0fdf4',c:'#166534'}, VERIFIED:{bg:'#eff6ff',c:'#1e40af'}, APPROVED:{bg:'#dbeafe',c:'#1d4ed8'}, DELIVERED:{bg:'#dcfce7',c:'#15803d'} };
+              const hasCritical = labResults.some(isCrit);
+              const hasAllergy  = !!vitals?.allergies;
+              const pendingLabCount = labResults.filter(r => !['APPROVED','RELEASED'].includes(r.status)).length;
+              const pendingRadCount = radOrders.filter(r => !['REPORTED','VERIFIED','APPROVED','DELIVERED'].includes(r.status)).length;
+              return (
               <div style={{ maxWidth:'100%' }}>
-                <SectionHeader icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>} title="Patient Summary" subtitle="Complete clinical overview" />
 
-                {/* Demographics + Allergies row */}
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
-                  {/* Demographics */}
-                  <div style={sumCard}>
-                    <SumHead>Demographics</SumHead>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
-                      {[
-                        ['Full Name', `${p.title || ''} ${p.firstName} ${p.middleName || ''} ${p.lastName}`.trim()],
-                        ['MRN', p.mrn],
-                        ['Date of Birth', p.dateOfBirth || '—'],
-                        ['Age', `${age} years`],
-                        ['Gender', p.gender || '—'],
-                        ['Blood Group', p.bloodGroup || '—'],
-                        ['Phone', p.phone || '—'],
-                        ['Address', p.address || '—'],
-                      ].map(([k, v]) => (
-                        <div key={k}>
-                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', letterSpacing:0.5, marginBottom:2 }}>{k}</div>
-                          <div style={{ color:'#1e293b', fontSize:13, fontWeight: k==='MRN'?700:400, fontFamily: k==='MRN'?'monospace':'inherit' }}>{v}</div>
-                        </div>
+                {/* ── 3. Alerts & Clinical Flags ── */}
+                {(hasAllergy || hasCritical || vitals?.pain >= 7) && (
+                  <div style={{ ...sumCard, marginBottom:16, border:'1px solid #fca5a5', background:'#fff5f5' }}>
+                    <SumHead style={{ color:'#dc2626' }}>⚠ Alerts &amp; Clinical Flags</SumHead>
+                    <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+                      {hasAllergy && <div style={{ display:'flex', gap:8, alignItems:'center' }}><span style={{ background:'#fee2e2', color:'#dc2626', borderRadius:4, padding:'2px 8px', fontSize:11, fontWeight:700, flexShrink:0 }}>ALLERGY</span><span style={{ color:'#374151', fontSize:12 }}>{vitals.allergies}</span></div>}
+                      {hasCritical && labResults.filter(isCrit).map((r,i)=>(
+                        <div key={i} style={{ display:'flex', gap:8, alignItems:'center' }}><span style={{ background:'#fee2e2', color:'#dc2626', borderRadius:4, padding:'2px 8px', fontSize:11, fontWeight:700, flexShrink:0 }}>CRITICAL</span><span style={{ color:'#374151', fontSize:12 }}>{r.testName}: {r.result}</span></div>
                       ))}
-                    </div>
-                  </div>
-
-                  {/* Allergies + Active Problems */}
-                  <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-                    <div style={{ ...sumCard, flex:1 }}>
-                      <SumHead>Allergies</SumHead>
-                      {vitals?.allergies
-                        ? <div style={{ color:'#dc2626', fontSize:13, lineHeight:1.7, fontWeight:600 }}>{vitals.allergies}</div>
-                        : <div style={{ color:'#94a3b8', fontSize:12 }}>No Known Drug Allergies (NKDA).</div>}
-                    </div>
-                    <div style={{ ...sumCard, flex:1 }}>
-                      <SumHead>Active Problems / Diagnoses</SumHead>
-                      {encounters.filter(e => e.diagnosisDescription || e.icd10Code).length === 0
-                        ? <div style={{ color:'#94a3b8', fontSize:12 }}>No active problems recorded</div>
-                        : encounters.filter(e => e.diagnosisDescription || e.icd10Code).slice(0,5).map((e, i) => (
-                          <div key={i} style={{ display:'flex', gap:8, alignItems:'flex-start', marginBottom:6 }}>
-                            {e.icd10Code && <span style={{ background:'#f1f5f9', color:'#475569', fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:4, fontFamily:'monospace', flexShrink:0 }}>{e.icd10Code}</span>}
-                            <span style={{ color:'#374151', fontSize:12 }}>{e.diagnosisDescription || '—'}</span>
-                          </div>
-                        ))
-                      }
-                    </div>
-                  </div>
-                </div>
-
-                {/* Vitals chart */}
-                {vitals && (
-                  <div style={{ ...sumCard, marginBottom:16 }}>
-                    <SumHead>Latest Vitals</SumHead>
-                    <div style={{ paddingBottom:4, overflow:'visible' }}>
-                      <VitalsChart vitals={vitals} />
+                      {vitals?.pain >= 7 && <div style={{ display:'flex', gap:8, alignItems:'center' }}><span style={{ background:'#fef3c7', color:'#92400e', borderRadius:4, padding:'2px 8px', fontSize:11, fontWeight:700, flexShrink:0 }}>HIGH PAIN</span><span style={{ color:'#374151', fontSize:12 }}>Pain score {vitals.pain}/10</span></div>}
                     </div>
                   </div>
                 )}
 
-                {/* Encounters + Lab Results */}
+                {/* ── 4 & 5. Demographics + Contact ── */}
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
-                  {/* Encounters */}
                   <div style={sumCard}>
-                    <SumHead>Encounters</SumHead>
-                    {encounters.length === 0
-                      ? <div style={{ color:'#94a3b8', fontSize:12 }}>No past encounters</div>
-                      : encounters.slice(0, 6).map((e, i) => (
-                        <div key={i} style={{ borderBottom:'1px solid #f1f5f9', paddingBottom:10, marginBottom:10 }}>
-                          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
-                            <span style={{ color:'#64748b', fontSize:11 }}>
-                              {e.consultedAt ? new Date(e.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}
-                            </span>
-                            <span style={{ fontSize:10, fontWeight:600,
-                              color: e.status==='COMPLETED' ? '#475569' : '#92400e',
-                              background: e.status==='COMPLETED' ? '#f1f5f9' : '#fef3c7',
-                              padding:'2px 7px', borderRadius:10 }}>{e.status}</span>
+                    <SumHead>Demographics</SumHead>
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                      {[
+                        ['Full Name', `${p.title||''} ${p.firstName} ${p.middleName||''} ${p.lastName}`.trim()],
+                        ['MRN',       p.mrn],
+                        ['Date of Birth', p.dateOfBirth ? new Date(p.dateOfBirth).toLocaleDateString('en-GB') : '—'],
+                        ['Age',       `${age} years`],
+                        ['Gender',    p.gender || '—'],
+                        ['Blood Group', p.bloodGroup || '—'],
+                        ['Nationality', p.nationality || '—'],
+                        ['Religion',  p.religion || '—'],
+                      ].map(([k,v])=>(
+                        <div key={k}>
+                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', letterSpacing:0.4, marginBottom:1 }}>{k}</div>
+                          <div style={{ color:'#1e293b', fontSize:12, fontWeight: k==='MRN'?700:400, fontFamily: k==='MRN'?'monospace':'inherit' }}>{v}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={sumCard}>
+                    <SumHead>Contact &amp; Emergency Contact</SumHead>
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                      {[
+                        ['Phone',    p.phone || '—'],
+                        ['Email',    p.email || '—'],
+                        ['Address',  p.address || '—'],
+                        ['City',     p.city || '—'],
+                        ['Emergency Contact', p.emergencyContactName || '—'],
+                        ['Emergency Phone',   p.emergencyContactPhone || '—'],
+                        ['Relationship',      p.emergencyContactRelation || '—'],
+                        ['Occupation',        p.occupation || '—'],
+                      ].map(([k,v])=>(
+                        <div key={k}>
+                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', letterSpacing:0.4, marginBottom:1 }}>{k}</div>
+                          <div style={{ color:'#1e293b', fontSize:12 }}>{v}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── 6. Insurance ── */}
+                <div style={{ ...sumCard, marginBottom:16 }}>
+                  <SumHead>Insurance / Payer Summary</SumHead>
+                  {p.insurancePolicyNumber || p.insuranceProvider ? (
+                    <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:10 }}>
+                      {[
+                        ['Provider',    p.insuranceProvider || '—'],
+                        ['Policy #',    p.insurancePolicyNumber || '—'],
+                        ['Valid Until', p.insuranceValidUntil ? new Date(p.insuranceValidUntil).toLocaleDateString('en-GB') : '—'],
+                        ['Type',        p.payerType || 'Private'],
+                      ].map(([k,v])=>(
+                        <div key={k}>
+                          <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', letterSpacing:0.4, marginBottom:1 }}>{k}</div>
+                          <div style={{ color:'#1e293b', fontSize:12, fontWeight:500 }}>{v}</div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <div style={{ color:'#94a3b8', fontSize:12 }}>No insurance on file — Self-pay</div>}
+                </div>
+
+                {/* ── 7 & 8. Clinical Snapshot + Vitals ── */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
+                  <div style={sumCard}>
+                    <SumHead>Clinical Snapshot</SumHead>
+                    <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+                      {[
+                        ['Chief Complaint', form.subjective || vitals?.chiefComplaint || '—'],
+                        ['Diagnosis', form.diagnosisDescription || (activeDx[0]?.diagnosisDescription) || '—'],
+                        ['ICD-10', form.icd10Code || (activeDx[0]?.icd10Code) || '—'],
+                        ['Assessment', form.assessment ? form.assessment.slice(0,100)+(form.assessment.length>100?'…':'') : '—'],
+                        ['Plan', form.plan ? form.plan.slice(0,100)+(form.plan.length>100?'…':'') : '—'],
+                        ['Advice', form.advice || '—'],
+                      ].map(([k,v])=>(
+                        <div key={k} style={{ display:'grid', gridTemplateColumns:'110px 1fr', gap:6, borderBottom:'1px solid #f1f5f9', paddingBottom:5 }}>
+                          <span style={{ color:'#94a3b8', fontSize:11 }}>{k}</span>
+                          <span style={{ color:'#1e293b', fontSize:12 }}>{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={sumCard}>
+                    <SumHead>Current Vitals</SumHead>
+                    {vitals ? (
+                      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                        {[
+                          ['Temperature', vitals.temperature ? `${vitals.temperature} °C` : '—'],
+                          ['Pulse', vitals.pulseRate ? `${vitals.pulseRate} bpm` : '—'],
+                          ['Blood Pressure', vitals.bloodPressure || '—'],
+                          ['SpO₂', vitals.spo2 ? `${vitals.spo2}%` : '—'],
+                          ['Resp Rate', vitals.respiratoryRate ? `${vitals.respiratoryRate}/min` : '—'],
+                          ['Blood Sugar', vitals.bloodSugar ? `${vitals.bloodSugar} mg/dL` : '—'],
+                          ['BMI', vitals.bmi ? `${vitals.bmi}` : '—'],
+                          ['Pain Score', vitals.pain != null ? `${vitals.pain}/10` : '—'],
+                          ['Weight', vitals.weight ? `${vitals.weight} kg` : '—'],
+                          ['Height', vitals.height ? `${vitals.height} cm` : '—'],
+                        ].map(([k,v])=>(
+                          <div key={k}>
+                            <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', letterSpacing:0.4, marginBottom:1 }}>{k}</div>
+                            <div style={{ color:'#1e293b', fontSize:13, fontWeight:600 }}>{v}</div>
                           </div>
-                          {e.diagnosisDescription && <div style={{ color:'#0f172a', fontSize:12, fontWeight:600, marginBottom:2 }}>{e.diagnosisDescription}</div>}
-                          {e.icd10Code && <div style={{ color:'#64748b', fontSize:10, fontFamily:'monospace' }}>{e.icd10Code}</div>}
-                          {e.assessment && <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{e.assessment.slice(0,80)}{e.assessment.length>80?'…':''}</div>}
+                        ))}
+                      </div>
+                    ) : <div style={{ color:'#94a3b8', fontSize:12 }}>No vitals recorded</div>}
+                    {vitals && <div style={{ paddingTop:10, overflow:'visible' }}><VitalsChart vitals={vitals} /></div>}
+                  </div>
+                </div>
+
+                {/* ── 9 & 10. Allergies + Problem List ── */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
+                  <div style={sumCard}>
+                    <SumHead>Allergies / Alerts</SumHead>
+                    {hasAllergy
+                      ? <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:8, padding:'10px 12px', color:'#dc2626', fontSize:13, fontWeight:600, lineHeight:1.6 }}>{vitals.allergies}</div>
+                      : <div style={{ color:'#16a34a', fontSize:12, fontWeight:600 }}>✓ No Known Drug Allergies (NKDA)</div>}
+                    {vitals?.adverseReactions && <div style={{ marginTop:8, color:'#92400e', fontSize:12 }}>Adverse Reactions: {vitals.adverseReactions}</div>}
+                  </div>
+                  <div style={sumCard}>
+                    <SumHead>Problem List / Diagnoses</SumHead>
+                    {activeDx.length === 0
+                      ? <div style={{ color:'#94a3b8', fontSize:12 }}>No active problems recorded</div>
+                      : activeDx.slice(0,6).map((e,i)=>(
+                        <div key={i} style={{ display:'flex', gap:8, alignItems:'flex-start', borderBottom:'1px solid #f1f5f9', paddingBottom:6, marginBottom:6 }}>
+                          {e.icd10Code && <span style={{ background:'#f1f5f9', color:'#475569', fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:4, fontFamily:'monospace', flexShrink:0 }}>{e.icd10Code}</span>}
+                          <div>
+                            <div style={{ color:'#0f172a', fontSize:12, fontWeight:600 }}>{e.diagnosisDescription || '—'}</div>
+                            {e.consultedAt && <div style={{ color:'#94a3b8', fontSize:10 }}>{new Date(e.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</div>}
+                          </div>
                         </div>
                       ))
                     }
                   </div>
+                </div>
 
-                  {/* Lab Orders & Results */}
+                {/* ── 11. Medication Summary ── */}
+                <div style={{ ...sumCard, marginBottom:16 }}>
+                  <SumHead>Medication Summary</SumHead>
+                  {vitals?.currentMedications
+                    ? <div style={{ color:'#374151', fontSize:13, lineHeight:1.8, whiteSpace:'pre-wrap', marginBottom:8 }}>{vitals.currentMedications}</div>
+                    : null}
+                  {rxHistory.length > 0 ? (
+                    <div>
+                      {vitals?.currentMedications && <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:6, marginTop:4 }}>From Prescription History</div>}
+                      <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+                        {rxHistory.slice(0,12).map((rx,i)=>(
+                          <span key={i} style={{ background:'#eff6ff', color:'#1d4ed8', fontSize:12, padding:'3px 10px', borderRadius:16, border:'1px solid #bfdbfe' }}>
+                            {rx.drugName}{rx.strength ? ` ${rx.strength}` : ''}{rx.directions ? ` · ${rx.directions.split('|')[0].trim()}` : ''}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : !vitals?.currentMedications && <div style={{ color:'#94a3b8', fontSize:12 }}>No medication history</div>}
+                </div>
+
+                {/* ── 12 & 13. Lab + Radiology ── */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
                   <div style={sumCard}>
-                    <SumHead>Lab Orders &amp; Results</SumHead>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
+                      <SumHead style={{ marginBottom:0 }}>Lab Summary</SumHead>
+                      {pendingLabCount > 0 && <span style={{ background:'#fef3c7', color:'#92400e', borderRadius:20, padding:'2px 8px', fontSize:10, fontWeight:700 }}>{pendingLabCount} pending</span>}
+                    </div>
                     {labResults.length === 0
                       ? <div style={{ color:'#94a3b8', fontSize:12 }}>No lab orders on record</div>
-                      : labResults.slice(0, 10).map((r, i) => {
-                          const isCritical = r.result && (() => {
-                            const CRIT_LOW  = { 'Serum Potassium':2.5,'Haemoglobin':5,'Blood Glucose (Fasting)':40,'Serum Sodium':120,'Platelet Count':20 };
-                            const CRIT_HIGH = { 'Serum Potassium':6,'Blood Glucose (Fasting)':500,'Serum Sodium':160,'Serum Creatinine':10,'TSH':100 };
-                            const num = parseFloat(r.result?.match(/[\d.]+/)?.[0]);
-                            if (!isNaN(num)) {
-                              if (CRIT_LOW[r.testName] && num < CRIT_LOW[r.testName]) return true;
-                              if (CRIT_HIGH[r.testName] && num > CRIT_HIGH[r.testName]) return true;
-                            }
-                            if (r.testName === 'Troponin I' && /positive|elevated/i.test(r.result)) return true;
-                            return false;
-                          })();
-                          const statusColors = {
-                            ORDERED:    { bg:'#f1f5f9', color:'#475569' },
-                            PROCESSING: { bg:'#fef9c3', color:'#92400e' },
-                            COMPLETED:  { bg:'#f0fdf4', color:'#166534' },
-                            APPROVED:   { bg:'#eff6ff', color:'#1e40af' },
-                          };
-                          const sc = isCritical ? { bg:'#fee2e2', color:'#991b1b' } : (statusColors[r.status] || { bg:'#f8fafc', color:'#64748b' });
+                      : labResults.slice(0,8).map((r,i)=>{
+                          const crit = isCrit(r);
+                          const sc = crit ? {bg:'#fee2e2',c:'#991b1b'} : (labStatusC[r.status]||{bg:'#f8fafc',c:'#64748b'});
                           return (
-                            <div key={i} style={{ borderBottom:'1px solid #f1f5f9', paddingBottom:10, marginBottom:10,
-                              display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
-                              <div style={{ flex:1, minWidth:0 }}>
-                                <div style={{ display:'flex', gap:6, alignItems:'center', marginBottom:2, flexWrap:'wrap' }}>
-                                  <span style={{ color:'#0f172a', fontSize:12, fontWeight:600 }}>{r.testName}</span>
-                                  {isCritical && <span style={{ background:'#fee2e2', color:'#dc2626', fontSize:9, fontWeight:700, padding:'1px 6px', borderRadius:8 }}>CRITICAL</span>}
-                                </div>
-                                <span style={{ color:'#94a3b8', fontSize:10 }}>{r.testCategory}</span>
-                                {r.collectionDate && <span style={{ color:'#94a3b8', fontSize:10 }}> · {new Date(r.collectionDate).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</span>}
+                            <div key={i} style={{ borderBottom:'1px solid #f1f5f9', paddingBottom:7, marginBottom:7 }}>
+                              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                                <span style={{ color:'#0f172a', fontSize:12, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', flex:1 }}>{r.testName}</span>
+                                <span style={{ background:sc.bg, color:sc.c, fontSize:9, fontWeight:700, padding:'2px 7px', borderRadius:10, textTransform:'uppercase', flexShrink:0, marginLeft:8 }}>{r.status}</span>
                               </div>
-                              <div style={{ textAlign:'right', flexShrink:0, marginLeft:12 }}>
-                                {r.result
-                                  ? <div style={{ color:'#0f172a', fontSize:13, fontWeight:700, marginBottom:3 }}>{r.result}</div>
-                                  : null}
-                                <span style={{ background: sc.bg, color: sc.color, fontSize:9, fontWeight:700,
-                                  padding:'2px 7px', borderRadius:10, textTransform:'uppercase' }}>{r.status}</span>
+                              <div style={{ color:'#94a3b8', fontSize:10 }}>{r.testCategory}{r.collectionDate ? ` · ${new Date(r.collectionDate).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}` : ''}</div>
+                              {r.result && <div style={{ color: crit ? '#dc2626' : '#374151', fontSize:11, marginTop:2, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' }}>{r.result}</div>}
+                            </div>
+                          );
+                        })
+                    }
+                  </div>
+                  <div style={sumCard}>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
+                      <SumHead style={{ marginBottom:0 }}>Radiology Summary</SumHead>
+                      {pendingRadCount > 0 && <span style={{ background:'#fef3c7', color:'#92400e', borderRadius:20, padding:'2px 8px', fontSize:10, fontWeight:700 }}>{pendingRadCount} pending</span>}
+                    </div>
+                    {radOrders.length === 0
+                      ? <div style={{ color:'#94a3b8', fontSize:12 }}>No radiology orders on record</div>
+                      : radOrders.slice(0,8).map((r,i)=>{
+                          const sc = radStatusC[r.status]||{bg:'#f8fafc',c:'#64748b'};
+                          return (
+                            <div key={i} style={{ borderBottom:'1px solid #f1f5f9', paddingBottom:7, marginBottom:7 }}>
+                              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                                <span style={{ color:'#0f172a', fontSize:12, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', flex:1 }}>{r.procedure}</span>
+                                <span style={{ background:sc.bg, color:sc.c, fontSize:9, fontWeight:700, padding:'2px 7px', borderRadius:10, textTransform:'uppercase', flexShrink:0, marginLeft:8 }}>{r.status}</span>
                               </div>
+                              <div style={{ color:'#94a3b8', fontSize:10 }}>{r.modality}{r.scheduledDate ? ` · ${new Date(r.scheduledDate).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}` : ''}</div>
+                              {r.findings && <div style={{ color:'#374151', fontSize:11, marginTop:2, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' }}>{r.findings}</div>}
                             </div>
                           );
                         })
@@ -720,27 +893,151 @@ IMPORTANT INSTRUCTIONS:
                   </div>
                 </div>
 
-                {/* Medications row */}
+                {/* ── 14–18. Procedure / Admission / Nursing / Billing / Documents ── */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:16, marginBottom:16 }}>
+                  <div style={sumCard}>
+                    <SumHead>Procedure / Surgery Summary</SumHead>
+                    {encounters.filter(e=>e.plan&&/surgery|procedure|operation/i.test(e.plan)).length > 0
+                      ? encounters.filter(e=>e.plan&&/surgery|procedure|operation/i.test(e.plan)).slice(0,3).map((e,i)=>(
+                          <div key={i} style={{ borderBottom:'1px solid #f1f5f9', paddingBottom:6, marginBottom:6 }}>
+                            <div style={{ color:'#0f172a', fontSize:12, fontWeight:600 }}>{e.diagnosisDescription || '—'}</div>
+                            <div style={{ color:'#94a3b8', fontSize:10 }}>{e.consultedAt ? new Date(e.consultedAt).toLocaleDateString('en-GB') : ''}</div>
+                            <div style={{ color:'#374151', fontSize:11, marginTop:2 }}>{e.plan?.slice(0,80)}</div>
+                          </div>
+                        ))
+                      : <div style={{ color:'#94a3b8', fontSize:12 }}>No procedures on record</div>}
+                  </div>
+                  <div style={sumCard}>
+                    <SumHead>Admission / Bed Summary</SumHead>
+                    <div style={{ color:'#94a3b8', fontSize:12 }}>No active admission</div>
+                    <div style={{ marginTop:8, color:'#64748b', fontSize:12 }}>Visit Type: {selected?.visitType || 'OPD'}</div>
+                  </div>
+                  <div style={sumCard}>
+                    <SumHead>Nursing Summary</SumHead>
+                    {vitals ? (
+                      <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+                        {vitals.chiefComplaint && <div style={{ color:'#374151', fontSize:12 }}>CC: {vitals.chiefComplaint.slice(0,80)}</div>}
+                        {vitals.allergies && <div style={{ color:'#dc2626', fontSize:12, fontWeight:600 }}>Allergy: {vitals.allergies}</div>}
+                        {vitals.currentMedications && <div style={{ color:'#374151', fontSize:12 }}>Meds: {vitals.currentMedications.slice(0,60)}</div>}
+                        {vitals.notes && <div style={{ color:'#64748b', fontSize:11 }}>{vitals.notes.slice(0,80)}</div>}
+                        {!vitals.chiefComplaint && !vitals.allergies && !vitals.currentMedications && <div style={{ color:'#94a3b8', fontSize:12 }}>No nursing notes</div>}
+                      </div>
+                    ) : <div style={{ color:'#94a3b8', fontSize:12 }}>No nursing data</div>}
+                  </div>
+                </div>
+
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
+                  <div style={sumCard}>
+                    <SumHead>Billing / Outstanding Summary</SumHead>
+                    <div style={{ color:'#94a3b8', fontSize:12 }}>No outstanding bills</div>
+                    <div style={{ marginTop:8, display:'flex', gap:8 }}>
+                      <span style={{ background:'#f0fdf4', color:'#15803d', borderRadius:16, padding:'2px 10px', fontSize:11, fontWeight:600, border:'1px solid #86efac' }}>Self-pay</span>
+                    </div>
+                  </div>
+                  <div style={sumCard}>
+                    <SumHead>Documents / Reports</SumHead>
+                    {encounters.filter(e=>e.status==='COMPLETED').length > 0
+                      ? encounters.filter(e=>e.status==='COMPLETED').slice(0,4).map((e,i)=>(
+                          <div key={i} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', borderBottom:'1px solid #f1f5f9', paddingBottom:5, marginBottom:5 }}>
+                            <span style={{ color:'#1d4ed8', fontSize:12 }}>Consultation Note — {e.consultedAt ? new Date(e.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}</span>
+                            <span style={{ background:'#f1f5f9', color:'#475569', fontSize:10, padding:'2px 6px', borderRadius:4 }}>PDF</span>
+                          </div>
+                        ))
+                      : <div style={{ color:'#94a3b8', fontSize:12 }}>No documents on file</div>}
+                  </div>
+                </div>
+
+                {/* ── 19. Visit History / Encounter Timeline ── */}
                 <div style={{ ...sumCard, marginBottom:16 }}>
-                  <SumHead>Current Medications</SumHead>
-                  {vitals?.currentMedications
-                    ? <div style={{ color:'#374151', fontSize:13, lineHeight:1.8, whiteSpace:'pre-wrap' }}>{vitals.currentMedications}</div>
-                    : (() => {
-                        const rxList = encounters.flatMap(e => { try { return JSON.parse(e.prescription || '[]'); } catch { return []; } }).slice(0,8);
-                        return rxList.length > 0
-                          ? <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-                              {rxList.map((rx, i) => (
-                                <span key={i} style={{ background:'#f1f5f9', color:'#374151', fontSize:12, padding:'3px 10px', borderRadius:16, border:'1px solid #e2e8f0' }}>
-                                  {rx.drugName || rx.medicine || rx}
-                                </span>
-                              ))}
+                  <SumHead>Visit History / Encounter Timeline</SumHead>
+                  {encounters.length === 0
+                    ? <div style={{ color:'#94a3b8', fontSize:12 }}>No past encounters</div>
+                    : <div style={{ position:'relative' }}>
+                        <div style={{ position:'absolute', left:10, top:0, bottom:0, width:2, background:'#e2e8f0' }} />
+                        {encounters.slice(0,8).map((e,i)=>(
+                          <div key={i} style={{ display:'flex', gap:14, marginBottom:12, position:'relative' }}>
+                            <div style={{ width:20, height:20, borderRadius:'50%', background: e.status==='COMPLETED'?'#1d4ed8':'#d97706', flexShrink:0, marginTop:1, border:'2px solid #fff', boxShadow:'0 0 0 2px '+(e.status==='COMPLETED'?'#bfdbfe':'#fde68a'), zIndex:1 }} />
+                            <div style={{ flex:1 }}>
+                              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                                <span style={{ color:'#0f172a', fontSize:12, fontWeight:600 }}>{e.diagnosisDescription || 'Consultation'}</span>
+                                <span style={{ color:'#64748b', fontSize:11 }}>{e.consultedAt ? new Date(e.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}</span>
+                              </div>
+                              {e.icd10Code && <span style={{ color:'#94a3b8', fontSize:10, fontFamily:'monospace' }}>{e.icd10Code}</span>}
+                              {e.assessment && <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{e.assessment.slice(0,100)}{e.assessment.length>100?'…':''}</div>}
                             </div>
-                          : <div style={{ color:'#94a3b8', fontSize:12 }}>No medication history available</div>;
-                      })()
+                          </div>
+                        ))}
+                      </div>
                   }
                 </div>
 
-                {/* Quick nav to sections */}
+                {/* ── 20. Pending Orders ── */}
+                {(pendingLabCount > 0 || pendingRadCount > 0 || rxRows.length > 0) && (
+                  <div style={{ ...sumCard, marginBottom:16, border:'1px solid #fde68a', background:'#fffbeb' }}>
+                    <SumHead>Pending Orders / Tasks</SumHead>
+                    <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+                      {labResults.filter(r=>!['APPROVED','RELEASED'].includes(r.status)).map((r,i)=>(
+                        <div key={i} style={{ display:'flex', gap:8, alignItems:'center' }}>
+                          <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:4, padding:'2px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>LAB</span>
+                          <span style={{ color:'#374151', fontSize:12 }}>{r.testName}</span>
+                          <span style={{ marginLeft:'auto', background:'#fef3c7', color:'#92400e', fontSize:10, padding:'1px 6px', borderRadius:8 }}>{r.status}</span>
+                        </div>
+                      ))}
+                      {radOrders.filter(r=>!['REPORTED','VERIFIED','APPROVED','DELIVERED'].includes(r.status)).map((r,i)=>(
+                        <div key={i} style={{ display:'flex', gap:8, alignItems:'center' }}>
+                          <span style={{ background:'#ede9fe', color:'#7c3aed', borderRadius:4, padding:'2px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>RAD</span>
+                          <span style={{ color:'#374151', fontSize:12 }}>{r.procedure}</span>
+                          <span style={{ marginLeft:'auto', background:'#fef3c7', color:'#92400e', fontSize:10, padding:'1px 6px', borderRadius:8 }}>{r.status}</span>
+                        </div>
+                      ))}
+                      {rxRows.length > 0 && (
+                        <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                          <span style={{ background:'#dcfce7', color:'#15803d', borderRadius:4, padding:'2px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>RX</span>
+                          <span style={{ color:'#374151', fontSize:12 }}>{rxRows.length} medicine{rxRows.length>1?'s':''} prescribed — pending pharmacy sync</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* ── 21 & 22. Follow-Up + Audit ── */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
+                  <div style={sumCard}>
+                    <SumHead>Discharge / Follow-Up Summary</SumHead>
+                    <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+                      {[
+                        ['Follow-Up Date', form.followUpDate || '—'],
+                        ['Advice', form.advice || '—'],
+                        ['Treatment Plan', form.treatmentPlan ? form.treatmentPlan.slice(0,100)+(form.treatmentPlan.length>100?'…':'') : '—'],
+                      ].map(([k,v])=>(
+                        <div key={k} style={{ display:'grid', gridTemplateColumns:'110px 1fr', gap:6, borderBottom:'1px solid #f1f5f9', paddingBottom:4 }}>
+                          <span style={{ color:'#94a3b8', fontSize:11 }}>{k}</span>
+                          <span style={{ color:'#1e293b', fontSize:12 }}>{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={sumCard}>
+                    <SumHead>Audit / System Info</SumHead>
+                    <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+                      {[
+                        ['Consultation ID', form.id || '—'],
+                        ['Appointment #',   selected?.appointmentNumber || '—'],
+                        ['Created At',      selected?.createdAt ? new Date(selected.createdAt).toLocaleString('en-GB') : '—'],
+                        ['Last Updated',    selected?.updatedAt ? new Date(selected.updatedAt).toLocaleString('en-GB') : '—'],
+                        ['Status',          isDraft ? 'DRAFT' : 'COMPLETED'],
+                        ['Recorded By',     selected?.doctor ? `Dr. ${selected.doctor.firstName} ${selected.doctor.lastName}` : '—'],
+                      ].map(([k,v])=>(
+                        <div key={k} style={{ display:'grid', gridTemplateColumns:'110px 1fr', gap:6, borderBottom:'1px solid #f1f5f9', paddingBottom:4 }}>
+                          <span style={{ color:'#94a3b8', fontSize:11 }}>{k}</span>
+                          <span style={{ color:'#1e293b', fontSize:12, fontFamily: k==='Consultation ID'||k==='Appointment #'?'monospace':'inherit' }}>{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick nav */}
                 <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
                   {[
                     { key:'subjective',   label:'Open SOAP Notes' },
@@ -748,14 +1045,16 @@ IMPORTANT INSTRUCTIONS:
                     { key:'prescription', label:'Prescribe'       },
                   ].map(({ key, label }) => (
                     <button key={key} onClick={() => setSection(key)}
-                      style={{ background:'#f8fafc', border:'1px solid #e2e8f0', color:'#374151',
-                        borderRadius:8, padding:'8px 16px', fontSize:13, cursor:'pointer', fontWeight:600 }}>
+                      style={{ background:'#1d4ed8', border:'none', color:'#fff',
+                        borderRadius:8, padding:'8px 18px', fontSize:13, cursor:'pointer', fontWeight:600 }}>
                       {label} →
                     </button>
                   ))}
                 </div>
+
               </div>
-            )}
+              );
+            })()}
 
             {/* ══ SUBJECTIVE ══ */}
             {section === 'subjective' && (
@@ -1349,22 +1648,36 @@ IMPORTANT INSTRUCTIONS:
                   const sent = [];
                   for (const item of labModal.items) {
                     try {
-                      await api.post('/lab/orders', {
-                        patientId:    selected.patient.id,
-                        doctorId:     selected.doctor?.id || undefined,
-                        testName:     item.testName,
-                        testCategory: item.testCategory,
-                        priority:     item.priority,
-                        clinicalNotes: item.clinicalNotes,
-                      });
-                      sent.push(item.testName);
-                    } catch (e) { console.error('Lab order failed', item.testName, e.message); }
+                      const isRad = item.testCategory === 'Radiology';
+                      if (isRad) {
+                        await api.post('/radiology/orders', {
+                          patientId:         selected.patient.id,
+                          referringDoctorId: selected.doctor?.id || undefined,
+                          procedure:         item.testName,
+                          modality:          item.modality || 'X-Ray',
+                          priority:          item.priority,
+                          clinicalHistory:   item.clinicalNotes,
+                        });
+                        setRadSent(prev => [...prev, item.testName]);
+                      } else {
+                        await api.post('/lab/orders', {
+                          patientId:    selected.patient.id,
+                          doctorId:     selected.doctor?.id || undefined,
+                          testName:     item.testName,
+                          testCategory: item.testCategory,
+                          priority:     item.priority,
+                          clinicalNotes: item.clinicalNotes,
+                        });
+                        sent.push(item.testName);
+                      }
+                    } catch (e) { console.error('Order failed', item.testName, e.message); }
                   }
                   setLabSent(prev => [...prev, ...sent]);
-                  setOrderedTests(prev => { const n = { ...prev }; sent.forEach(t => delete n[t]); return n; });
+                  setOrderedTests(prev => { const n = { ...prev }; [...sent, ...labModal.items.filter(i => i.testCategory === 'Radiology').map(i => i.testName)].forEach(t => delete n[t]); return n; });
                   setLabSending(false);
                   setLabModal(null);
-                  if (sent.length > 0) alert(`✓ ${sent.length} lab order(s) sent to Laboratory.`);
+                  if (sent.length > 0 || labModal.items.some(i => i.testCategory === 'Radiology'))
+                    alert(`✓ Orders sent: ${labModal.items.length} order(s).`);
                 }}
                 style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
                 {labSending ? 'Sending…' : `✓ Confirm & Send ${labModal.items.length} Lab Order${labModal.items.length > 1 ? 's' : ''}`}
@@ -1890,6 +2203,27 @@ const FREQ_OPTIONS = ['Once daily (OD)','Twice daily (BD)','Three times daily (T
 
 const DUR_OPTIONS = ['1 day','2 days','3 days','5 days','7 days','10 days','14 days','1 month','2 months','3 months','Ongoing','Till review'];
 
+// Doses per day for each frequency
+const FREQ_DOSES = {
+  'Once daily (OD)': 1, 'Twice daily (BD)': 2, 'Three times daily (TID)': 3,
+  'Four times daily (QID)': 4, 'Every 6 hours (Q6H)': 4, 'Every 8 hours (Q8H)': 3,
+  'Every 12 hours (Q12H)': 2, 'At bedtime (HS)': 1, 'Before meals (AC)': 3,
+  'After meals (PC)': 3, 'Stat (immediately)': 1, 'As needed (SOS/PRN)': null,
+};
+
+// Duration to days
+const DUR_DAYS = {
+  '1 day': 1, '2 days': 2, '3 days': 3, '5 days': 5, '7 days': 7,
+  '10 days': 10, '14 days': 14, '1 month': 30, '2 months': 60, '3 months': 90,
+};
+
+function calcQty(freq, dur) {
+  const doses = FREQ_DOSES[freq];
+  const days  = DUR_DAYS[dur];
+  if (!doses || !days) return null;
+  return doses * days;
+}
+
 function PrescriptionTable({ rows, onChange, medicines }) {
   const [drugSearch, setDrugSearch] = useState({});
   const [drugOpen, setDrugOpen]   = useState(null);
@@ -1905,7 +2239,7 @@ function PrescriptionTable({ rows, onChange, medicines }) {
 
   const pickDrug = (i, med) => {
     const next = rows.map((r, idx) => idx === i
-      ? { ...r, drugName: med.medicineName, strength: med.strength || '' }
+      ? { ...r, drugName: med.medicineName, strength: med.strength || '', medicineId: med.id }
       : r);
     onChange(next);
     setDrugSearch(d => ({ ...d, [i]: '' }));
@@ -1919,6 +2253,19 @@ function PrescriptionTable({ rows, onChange, medicines }) {
     }
     setDrugOpen(i);
     setDrugSearch(d => ({ ...d, [i]: '' }));
+  };
+
+  const handleDrugBlur = (i) => {
+    setTimeout(() => {
+      setDrugOpen(null);
+      // If typed text doesn't match a picked medicine, clear it
+      const row = rows[i];
+      if (row && !row.medicineId && row.drugName) {
+        const next = rows.map((r, idx) => idx === i ? { ...r, drugName: '', strength: '' } : r);
+        onChange(next);
+        setDrugSearch(d => ({ ...d, [i]: '' }));
+      }
+    }, 150);
   };
 
   const filteredMeds = (i) => {
@@ -1972,14 +2319,29 @@ function PrescriptionTable({ rows, onChange, medicines }) {
 
                   {/* Drug Name with inventory search */}
                   <td style={td}>
-                    <input style={{ ...inp, color: row.drugName ? '#374151' : '#94a3b8' }}
-                      ref={el => { inputRefs[i] = el; }}
-                      value={drugOpen === i ? (drugSearch[i] ?? row.drugName) : row.drugName}
-                      placeholder="Search medicine..."
-                      onFocus={e => openDrop(i, e.currentTarget)}
-                      onChange={e => { setDrugSearch(d => ({ ...d, [i]: e.target.value })); setDrugOpen(i); }}
-                      onBlur={() => setTimeout(() => setDrugOpen(null), 150)}
-                    />
+                    <div style={{ position:'relative' }}>
+                      <input style={{ ...inp,
+                          color: row.drugName ? '#374151' : '#94a3b8',
+                          borderColor: row.medicineId ? '#86efac' : undefined,
+                          paddingRight: row.medicineId ? 22 : undefined,
+                        }}
+                        ref={el => { inputRefs[i] = el; }}
+                        value={drugOpen === i ? (drugSearch[i] ?? row.drugName) : row.drugName}
+                        placeholder="Search medicine from master…"
+                        onFocus={e => openDrop(i, e.currentTarget)}
+                        onChange={e => {
+                          // Clear medicineId when user types manually (forces re-pick)
+                          const next = rows.map((r, idx) => idx === i ? { ...r, medicineId: '' } : r);
+                          onChange(next);
+                          setDrugSearch(d => ({ ...d, [i]: e.target.value }));
+                          setDrugOpen(i);
+                        }}
+                        onBlur={() => handleDrugBlur(i)}
+                      />
+                      {row.medicineId && (
+                        <span style={{ position:'absolute', right:5, top:'50%', transform:'translateY(-50%)', color:'#16a34a', fontSize:11 }}>✓</span>
+                      )}
+                    </div>
                   </td>
 
                   {/* Strength */}
@@ -1989,17 +2351,60 @@ function PrescriptionTable({ rows, onChange, medicines }) {
                   </td>
 
                   {/* Quantity */}
-                  <td style={td}>
-                    <input style={inp} value={row.quantity} placeholder="e.g. 1 tab"
-                      onChange={e => setCell(i, 'quantity', e.target.value)} />
-                  </td>
+                  {(() => {
+                    const freq = row.directions?.split(' | ')[0] || '';
+                    const dur  = row.directions?.split(' | ')[1] || '';
+                    const suggested = calcQty(freq, dur);
+                    const entered   = parseInt(row.quantity, 10);
+                    const mismatch  = suggested && row.quantity && !isNaN(entered) && entered !== suggested;
+                    return (
+                      <td style={td}>
+                        <div style={{ position:'relative' }}>
+                          <input
+                            style={{ ...inp,
+                              borderColor: mismatch ? '#f97316' : undefined,
+                              background:  mismatch ? '#fff7ed' : undefined,
+                              paddingRight: suggested ? 28 : undefined,
+                            }}
+                            value={row.quantity}
+                            placeholder={suggested ? `${suggested}` : 'qty'}
+                            onChange={e => setCell(i, 'quantity', e.target.value)}
+                          />
+                          {/* Auto-fill button shown when suggested differs from entered */}
+                          {suggested && (!row.quantity || mismatch) && (
+                            <button
+                              title={`Auto-fill: ${suggested} (${FREQ_DOSES[freq]}×/day × ${DUR_DAYS[dur]} days)`}
+                              onClick={() => setCell(i, 'quantity', String(suggested))}
+                              style={{ position:'absolute', right:3, top:'50%', transform:'translateY(-50%)',
+                                background: mismatch ? '#f97316' : '#1d4ed8', border:'none', color:'#fff',
+                                borderRadius:4, padding:'2px 5px', fontSize:10, fontWeight:700, cursor:'pointer',
+                                lineHeight:1.4, whiteSpace:'nowrap' }}>
+                              ={suggested}
+                            </button>
+                          )}
+                        </div>
+                        {mismatch && (
+                          <div style={{ color:'#f97316', fontSize:10, marginTop:3, fontWeight:600 }}>
+                            ⚠ Should be {suggested}
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })()}
 
                   {/* Frequency */}
                   <td style={td}>
                     <select style={sel} value={row.directions?.split(' | ')[0] || ''}
                       onChange={e => {
-                        const dur = row.directions?.split(' | ')[1] || '';
-                        setCell(i, 'directions', e.target.value + (dur ? ' | ' + dur : ''));
+                        const freq = e.target.value;
+                        const dur  = row.directions?.split(' | ')[1] || '';
+                        const newDir = freq + (dur ? ' | ' + dur : '');
+                        // Auto-calculate quantity
+                        const suggested = calcQty(freq, dur);
+                        const next = rows.map((r, idx) => idx === i
+                          ? { ...r, directions: newDir, quantity: suggested ? String(suggested) : r.quantity }
+                          : r);
+                        onChange(next);
                       }}>
                       <option value="">-- Frequency --</option>
                       {FREQ_OPTIONS.map(f => <option key={f} value={f}>{f}</option>)}
@@ -2010,8 +2415,15 @@ function PrescriptionTable({ rows, onChange, medicines }) {
                   <td style={td}>
                     <select style={sel} value={row.directions?.split(' | ')[1] || ''}
                       onChange={e => {
+                        const dur  = e.target.value;
                         const freq = row.directions?.split(' | ')[0] || '';
-                        setCell(i, 'directions', (freq ? freq + ' | ' : '') + e.target.value);
+                        const newDir = (freq ? freq + ' | ' : '') + dur;
+                        // Auto-calculate quantity
+                        const suggested = calcQty(freq, dur);
+                        const next = rows.map((r, idx) => idx === i
+                          ? { ...r, directions: newDir, quantity: suggested ? String(suggested) : r.quantity }
+                          : r);
+                        onChange(next);
                       }}>
                       <option value="">-- Duration --</option>
                       {DUR_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}

@@ -108,6 +108,7 @@ export default function Lab() {
   const [orders, setOrders]       = useState([]);
   const [loading, setLoading]     = useState(false);
   const [view, setView]           = useState('list');
+  const [patientView, setPatientView] = useState(null); // grouped patient orders panel
   const [selected, setSelected]   = useState(null);
   const [form, setForm]           = useState(emptyForm());
   const [saving, setSaving]       = useState(false);
@@ -423,6 +424,8 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
   };
 
   const filtered = orders.filter(o => {
+    // Exclude orders that were incorrectly routed to lab with Radiology category
+    if (o.testCategory === 'Radiology') return false;
     if (filterStatus !== 'ALL' && o.status !== filterStatus) return false;
     if (search) {
       const q = search.toLowerCase();
@@ -511,70 +514,185 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
         </div>
       </div>
 
-      <div style={{ background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
-        <table style={{ width:'100%', borderCollapse:'collapse', minWidth:800 }}>
-          <thead>
-            <tr>
-              {['Order #','Patient','Doctor','Test','Priority','Status','Action'].map(h => (
-                <th key={h} style={s.th}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0
-              ? <tr><td colSpan={7} style={{ textAlign:'center', color:'#64748b', padding:48 }}>
-                  {loading ? 'Loading…' : 'No orders found.'}
-                </td></tr>
-              : filtered.map(o => {
-                const si = statusInfo(o.status);
-                const crit = o.result ? detectCritical(o.testName, o.result) : null;
-                return (
-                  <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
-                    onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
-                    onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                    <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{o.orderNumber}</span></td>
-                    <td style={s.td}>
-                      <div style={{ fontWeight:600, color:'#0f172a' }}>{o.patient?.firstName} {o.patient?.lastName}</div>
-                      <div style={{ color:'#64748b', fontSize:11 }}>{o.patient?.mrn}</div>
-                    </td>
-                    <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{o.doctor ? `Dr. ${o.doctor.firstName} ${o.doctor.lastName}` : '—'}</td>
-                    <td style={{ ...s.td, fontWeight:600, color:'#1e293b' }}>{o.testName}</td>
-                    <td style={s.td}>
-                      <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
-                        background: o.priority==='STAT'?'#fee2e2':o.priority==='URGENT'?'#fef3c7':'#f1f5f9',
-                        color: o.priority==='STAT'?'#dc2626':o.priority==='URGENT'?'#d97706':'#64748b' }}>
-                        {o.priority}
-                      </span>
-                    </td>
-                    <td style={s.td}>
-                      <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
-                        <span style={{ padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600,
-                          background:si.bg, color:si.color, whiteSpace:'nowrap' }}>
-                          {si.label}
-                        </span>
-                        {(crit || o.isCritical) && !criticalAck[o.id] && (
-                          <span onClick={e => { e.stopPropagation();
-                            setCriticalAlert({ critical: crit || { type:'HIGH', message: o.criticalMessage }, order: o }); }}
-                            style={{ background:'#fee2e2', border:'1px solid #fca5a5', color:'#dc2626',
-                              fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:10, cursor:'pointer' }}>
-                            CRITICAL
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td style={s.td}>
-                      <button onClick={() => openDetail(o)}
-                        style={{ background:'#dbeafe', border:'none', color:'#1d4ed8', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                        Open
-                      </button>
-                    </td>
+      {/* ── Patient-grouped list ── */}
+      {(() => {
+        // Group filtered orders by patient id
+        const groups = [];
+        const seen = {};
+        filtered.forEach(o => {
+          const pid = o.patient?.id ?? 'unknown';
+          if (!seen[pid]) {
+            seen[pid] = { patient: o.patient, doctor: o.doctor, orders: [] };
+            groups.push(seen[pid]);
+          }
+          seen[pid].orders.push(o);
+        });
+
+        const PRIO_RANK = { STAT: 0, URGENT: 1, ROUTINE: 2 };
+        const STATUS_RANK = {
+          ORDERED:0, COLLECTION_PENDING:1, COLLECTED:2, RECEIVED:3,
+          RESULT_ENTERED:4, PROCESSING:5, VERIFIED:6, VALIDATED:7, APPROVED:8, RELEASED:9,
+        };
+
+        return (
+          <>
+            <div style={{ background:'#fff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+              <table style={{ width:'100%', borderCollapse:'collapse', minWidth:700 }}>
+                <thead>
+                  <tr>
+                    {['Patient','Doctor','Orders','Priority','Status','Action'].map(h => (
+                      <th key={h} style={s.th}>{h}</th>
+                    ))}
                   </tr>
-                );
-              })
-            }
-          </tbody>
-        </table>
-      </div>
+                </thead>
+                <tbody>
+                  {groups.length === 0
+                    ? <tr><td colSpan={6} style={{ textAlign:'center', color:'#64748b', padding:48 }}>
+                        {loading ? 'Loading…' : 'No orders found.'}
+                      </td></tr>
+                    : groups.map(g => {
+                      // Worst (lowest rank) status and priority across group
+                      const worstStatus   = g.orders.reduce((w, o) =>
+                        (STATUS_RANK[o.status] ?? 99) < (STATUS_RANK[w] ?? 99) ? o.status : w,
+                        g.orders[0].status);
+                      const worstPriority = g.orders.reduce((w, o) =>
+                        (PRIO_RANK[o.priority] ?? 99) < (PRIO_RANK[w] ?? 99) ? o.priority : w,
+                        g.orders[0].priority);
+                      const si = statusInfo(worstStatus);
+                      const hasCritical = g.orders.some(o =>
+                        (o.result && detectCritical(o.testName, o.result)) || o.isCritical);
+                      const isOpen = patientView?.patient?.id === g.patient?.id;
+
+                      return (
+                        <tr key={g.patient?.id ?? g.patient?.mrn}
+                          style={{ borderBottom:'1px solid #f1f5f9', background: isOpen ? '#eff6ff' : 'transparent' }}
+                          onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background='#f8fafc'; }}
+                          onMouseLeave={e => { if (!isOpen) e.currentTarget.style.background='transparent'; }}>
+                          <td style={s.td}>
+                            <div style={{ fontWeight:700, color:'#0f172a' }}>{g.patient?.firstName} {g.patient?.lastName}</div>
+                            <div style={{ color:'#64748b', fontSize:11, fontFamily:'monospace' }}>{g.patient?.mrn}</div>
+                          </td>
+                          <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{g.doctor ? `Dr. ${g.doctor.firstName} ${g.doctor.lastName}` : '—'}</td>
+                          <td style={s.td}>
+                            <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:12, padding:'2px 9px', fontSize:12, fontWeight:700 }}>
+                              {g.orders.length} test{g.orders.length !== 1 ? 's' : ''}
+                            </span>
+                            {hasCritical && (
+                              <span style={{ marginLeft:6, background:'#fee2e2', color:'#dc2626', borderRadius:12, padding:'2px 7px', fontSize:10, fontWeight:700 }}>
+                                CRITICAL
+                              </span>
+                            )}
+                          </td>
+                          <td style={s.td}>
+                            <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
+                              background: worstPriority==='STAT'?'#fee2e2':worstPriority==='URGENT'?'#fef3c7':'#f1f5f9',
+                              color: worstPriority==='STAT'?'#dc2626':worstPriority==='URGENT'?'#d97706':'#64748b' }}>
+                              {worstPriority}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <span style={{ padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600,
+                              background:si.bg, color:si.color, whiteSpace:'nowrap' }}>
+                              {si.label}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <button
+                              onClick={() => setPatientView(isOpen ? null : g)}
+                              style={{ background: isOpen ? '#1d4ed8' : '#dbeafe', border:'none',
+                                color: isOpen ? '#fff' : '#1d4ed8',
+                                borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                              {isOpen ? 'Close' : 'Open'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            {/* ── Patient orders panel (inline, below the row) ── */}
+            {patientView && (
+              <div style={{ background:'#fff', borderRadius:12, border:'1px solid #bfdbfe',
+                boxShadow:'0 4px 12px rgba(29,78,216,0.08)', marginTop:2, overflow:'hidden' }}>
+                <div style={{ background:'#1d4ed8', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                  <div>
+                    <div style={{ color:'#fff', fontWeight:700, fontSize:14 }}>
+                      {patientView.patient?.firstName} {patientView.patient?.lastName}
+                      <span style={{ marginLeft:10, fontFamily:'monospace', fontSize:12, color:'#bfdbfe' }}>{patientView.patient?.mrn}</span>
+                    </div>
+                    <div style={{ color:'#93c5fd', fontSize:12, marginTop:2 }}>
+                      {patientView.orders.length} lab order{patientView.orders.length !== 1 ? 's' : ''} ·
+                      {patientView.doctor ? ` Dr. ${patientView.doctor.firstName} ${patientView.doctor.lastName}` : ''}
+                    </div>
+                  </div>
+                  <button onClick={() => setPatientView(null)}
+                    style={{ background:'rgba(255,255,255,0.15)', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer' }}>
+                    ✕ Close
+                  </button>
+                </div>
+                <table style={{ width:'100%', borderCollapse:'collapse' }}>
+                  <thead>
+                    <tr>
+                      {['Order #','Test','Category','Priority','Status','Action'].map(h => (
+                        <th key={h} style={{ ...s.th, background:'#f0f7ff' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {patientView.orders.map(o => {
+                      const si2 = statusInfo(o.status);
+                      const crit = o.result ? detectCritical(o.testName, o.result) : null;
+                      return (
+                        <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
+                          onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
+                          onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+                          <td style={s.td}>
+                            <span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{o.orderNumber}</span>
+                          </td>
+                          <td style={{ ...s.td, fontWeight:600, color:'#1e293b' }}>{o.testName}</td>
+                          <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{o.testCategory || '—'}</td>
+                          <td style={s.td}>
+                            <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
+                              background: o.priority==='STAT'?'#fee2e2':o.priority==='URGENT'?'#fef3c7':'#f1f5f9',
+                              color: o.priority==='STAT'?'#dc2626':o.priority==='URGENT'?'#d97706':'#64748b' }}>
+                              {o.priority}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
+                              <span style={{ padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600,
+                                background:si2.bg, color:si2.color, whiteSpace:'nowrap' }}>
+                                {si2.label}
+                              </span>
+                              {(crit || o.isCritical) && !criticalAck[o.id] && (
+                                <span onClick={e => { e.stopPropagation();
+                                  setCriticalAlert({ critical: crit || { type:'HIGH', message: o.criticalMessage }, order: o }); }}
+                                  style={{ background:'#fee2e2', border:'1px solid #fca5a5', color:'#dc2626',
+                                    fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:10, cursor:'pointer' }}>
+                                  CRITICAL
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td style={s.td}>
+                            <button onClick={() => { setPatientView(null); openDetail(o); }}
+                              style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                              Open
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        );
+      })()}
 
       {criticalAlert && <CriticalModal alert={criticalAlert}
         onAck={(by) => {
@@ -598,7 +716,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
         padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-          <button onClick={() => { setView('list'); setSelected(null); }}
+          <button onClick={() => { setView('list'); setSelected(null); setPatientView(null); }}
             style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>
             ← Orders
           </button>

@@ -156,10 +156,23 @@ public class RadiologyController {
         }).orElse(ResponseEntity.notFound().build());
     }
 
+    @PostMapping("/orders/{id}/verify")
+    public ResponseEntity<?> verify(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return radRepo.findById(id).map(o -> {
+            o.setStatus(RadiologyOrder.Status.VERIFIED);
+            o.setVerifiedBy(str(body, "verifiedBy"));
+            o.setVerifiedAt(java.time.LocalDateTime.now());
+            o.setVerificationNotes(str(body, "verificationNotes"));
+            return ResponseEntity.ok(radRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
     @PostMapping("/orders/{id}/approve")
-    public ResponseEntity<?> approve(@PathVariable Long id) {
+    public ResponseEntity<?> approve(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
         return radRepo.findById(id).map(o -> {
             o.setStatus(RadiologyOrder.Status.APPROVED);
+            o.setApprovedBy(body != null ? str(body, "approvedBy") : null);
+            o.setApprovedAt(java.time.LocalDateTime.now());
             return ResponseEntity.ok(radRepo.save(o));
         }).orElse(ResponseEntity.notFound().build());
     }

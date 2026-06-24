@@ -7,6 +7,7 @@ const STATUS_FLOW = [
   { key: 'SCHEDULED',   label: 'Scheduled',        color: '#7c3aed', bg: '#ede9fe',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
   { key: 'IN_PROGRESS', label: 'Scan In Progress', color: '#d97706', bg: '#fef3c7',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> },
   { key: 'REPORTED',    label: 'Reported',         color: '#16a34a', bg: '#dcfce7',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
+  { key: 'VERIFIED',    label: 'Verified',         color: '#0891b2', bg: '#e0f2fe',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> },
   { key: 'APPROVED',    label: 'Approved',         color: '#15803d', bg: '#f0fdf4',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="20,6 9,17 4,12"/></svg> },
   { key: 'DELIVERED',   label: 'Delivered',        color: '#475569', bg: '#f1f5f9',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 2L11 13"/><polygon points="22,2 15,22 11,13 2,9"/></svg> },
 ];
@@ -58,14 +59,28 @@ const SECTION_FOR_STATUS = {
   SCHEDULED:   'schedule',
   IN_PROGRESS: 'report',
   REPORTED:    'report',
+  VERIFIED:    'report',
   APPROVED:    'report',
   DELIVERED:   'report',
 };
+
+const LOCKED_STATUSES = ['VERIFIED', 'APPROVED', 'DELIVERED'];
+
+const CRITICAL_KEYWORDS = ['pneumothorax','tension pneumothorax','aortic dissection','pulmonary embolism','intracranial hemorrhage','subarachnoid hemorrhage','subdural hematoma','acute stroke','spinal cord compression','bowel perforation','ruptured','massive effusion','cardiac tamponade','ruptured aneurysm'];
+
+function detectCriticalFinding(findings, impression) {
+  const text = ((findings || '') + ' ' + (impression || '')).toLowerCase();
+  for (const kw of CRITICAL_KEYWORDS) {
+    if (text.includes(kw)) return { keyword: kw, text: `Critical finding detected: "${kw}" — Immediate radiologist review required.` };
+  }
+  return null;
+}
 
 export default function Radiology() {
   const [orders, setOrders]     = useState([]);
   const [loading, setLoading]   = useState(false);
   const [view, setView]         = useState('list');
+  const [patientView, setPatientView] = useState(null);
   const [selected, setSelected] = useState(null);
   const [form, setForm]         = useState(emptyForm());
   const [saving, setSaving]     = useState(false);
@@ -84,6 +99,23 @@ export default function Radiology() {
   const [aiResult, setAiResult]   = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError]     = useState('');
+
+  // Verify Report modal (mirrors Lab's Verify Result modal)
+  const [verifyModal, setVerifyModal]   = useState(false);
+  const [verifyName, setVerifyName]     = useState('');
+  const [verifyNotes, setVerifyNotes]   = useState('');
+  const [verifying, setVerifying]       = useState(false);
+
+  // Critical finding modal
+  const [criticalModal, setCriticalModal]   = useState(false);
+  const [criticalInfo, setCriticalInfo]     = useState(null);
+  const [criticalStep, setCriticalStep]     = useState(1);
+  const [criticalAckName, setCriticalAckName] = useState('');
+
+  // User from auth context (for role checks) — read from localStorage token
+  const userRole = (() => { try { const t = localStorage.getItem('token'); if (!t) return ''; const p = JSON.parse(atob(t.split('.')[1])); return p.role || ''; } catch { return ''; } })();
+  const canVerify  = ['ADMIN','RADIOLOGIST','LAB_TECHNICIAN','DOCTOR'].includes(userRole);
+  const canApprove = ['ADMIN','DOCTOR','RADIOLOGIST'].includes(userRole);
 
   const [search, setSearch] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -241,14 +273,32 @@ If there are critical/urgent findings that require immediate action, set critica
       setSelected(res.data);
       await load();
       flash('Report submitted');
+      // Check for critical findings
+      const crit = detectCriticalFinding(form.findings, form.impression);
+      if (crit) { setCriticalInfo(crit); setCriticalStep(1); setCriticalAckName(''); setCriticalModal(true); }
     } catch (e) { alert('Failed: ' + e.message); }
     finally { setSaving(false); }
+  };
+
+  const openVerifyModal = () => { setVerifyName(''); setVerifyNotes(''); setVerifyModal(true); };
+
+  const confirmVerify = async () => {
+    if (!verifyName.trim()) { alert('Radiologist / Technician name is required.'); return; }
+    setVerifying(true);
+    try {
+      const res = await api.post(`/radiology/orders/${selected.id}/verify`, {
+        verifiedBy: verifyName.trim(), verificationNotes: verifyNotes.trim(),
+      });
+      setSelected(res.data); await load();
+      setVerifyModal(false); flash('Report verified');
+    } catch (e) { alert('Failed: ' + e.message); }
+    finally { setVerifying(false); }
   };
 
   const approveReport = async () => {
     setSaving(true);
     try {
-      const res = await api.post(`/radiology/orders/${selected.id}/approve`);
+      const res = await api.post(`/radiology/orders/${selected.id}/approve`, {});
       setSelected(res.data);
       await load();
       flash('Report approved');
@@ -451,70 +501,183 @@ If there are critical/urgent findings that require immediate action, set critica
         </div>
       </div>
 
-      <div style={{ background:'#ffffff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
-        <table style={{ width:'100%', borderCollapse:'collapse', minWidth:900 }}>
-          <thead>
-            <tr>
-              {['Order #','Patient','Referring Doctor','Modality','Procedure','Priority','Status','Action'].map(h => (
-                <th key={h} style={s.th}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0
-              ? <tr><td colSpan={8} style={{ textAlign:'center', color:'#64748b', padding:48 }}>
-                  {loading ? 'Loading…' : 'No radiology orders found.'}
-                </td></tr>
-              : filtered.map(o => {
-                const si = statusInfo(o.status);
-                const mc = MODALITY_COLOR[o.modality] || { color:'#64748b', bg:'#f1f5f9', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> };
-                return (
-                  <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
-                    onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
-                    onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                    <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{o.orderNumber}</span></td>
-                    <td style={s.td}>
-                      <div style={{ fontWeight:600, color:'#0f172a' }}>{o.patient?.firstName} {o.patient?.lastName}</div>
-                      <div style={{ color:'#64748b', fontSize:11 }}>{o.patient?.mrn}</div>
-                    </td>
-                    <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>
-                      {o.referringDoctor ? `Dr. ${o.referringDoctor.firstName} ${o.referringDoctor.lastName}` : '—'}
-                    </td>
-                    <td style={s.td}>
-                      <span style={{ padding:'3px 8px', borderRadius:6, fontSize:11, fontWeight:700, background:mc.bg, color:mc.color }}>
-                        {mc.icon} {o.modality || '—'}
-                      </span>
-                    </td>
-                    <td style={{ ...s.td, color:'#1e293b', fontWeight:600, maxWidth:200 }}>
-                      <div style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.procedure}</div>
-                    </td>
-                    <td style={s.td}>
-                      <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
-                        background: o.priority==='STAT'?'#fee2e2':o.priority==='URGENT'?'#fef3c7':'#f1f5f9',
-                        color: o.priority==='STAT'?'#dc2626':o.priority==='URGENT'?'#d97706':'#64748b' }}>
-                        {o.priority}
-                      </span>
-                    </td>
-                    <td style={s.td}>
-                      <span style={{ padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600,
-                        background:si.bg, color:si.color, whiteSpace:'nowrap' }}>
-                        {si.icon} {si.label}
-                      </span>
-                    </td>
-                    <td style={s.td}>
-                      <button onClick={() => openDetail(o)}
-                        style={{ background:'#dbeafe', border:'none', color:'#1d4ed8', borderRadius:6,
-                          padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                        Open
-                      </button>
-                    </td>
+      {(() => {
+        // Group filtered orders by patient id
+        const groups = [];
+        const seen = {};
+        filtered.forEach(o => {
+          const pid = o.patient?.id ?? 'unknown';
+          if (!seen[pid]) {
+            seen[pid] = { patient: o.patient, doctor: o.referringDoctor, orders: [] };
+            groups.push(seen[pid]);
+          }
+          seen[pid].orders.push(o);
+        });
+
+        const PRIO_RANK   = { STAT: 0, URGENT: 1, ROUTINE: 2 };
+        const STATUS_RANK = { ORDERED:0, SCHEDULED:1, IN_PROGRESS:2, REPORTED:3, VERIFIED:4, APPROVED:5, DELIVERED:6 };
+
+        return (
+          <>
+            {/* Patient-grouped list */}
+            <div style={{ background:'#fff', borderRadius:12, overflow:'auto', border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+              <table style={{ width:'100%', borderCollapse:'collapse', minWidth:700 }}>
+                <thead>
+                  <tr>
+                    {['Patient','Referring Doctor','Orders','Modalities','Priority','Status','Action'].map(h => (
+                      <th key={h} style={s.th}>{h}</th>
+                    ))}
                   </tr>
-                );
-              })
-            }
-          </tbody>
-        </table>
-      </div>
+                </thead>
+                <tbody>
+                  {groups.length === 0
+                    ? <tr><td colSpan={7} style={{ textAlign:'center', color:'#64748b', padding:48 }}>
+                        {loading ? 'Loading…' : 'No radiology orders found.'}
+                      </td></tr>
+                    : groups.map(g => {
+                      const worstStatus   = g.orders.reduce((w, o) =>
+                        (STATUS_RANK[o.status] ?? 99) < (STATUS_RANK[w] ?? 99) ? o.status : w,
+                        g.orders[0].status);
+                      const worstPriority = g.orders.reduce((w, o) =>
+                        (PRIO_RANK[o.priority] ?? 99) < (PRIO_RANK[w] ?? 99) ? o.priority : w,
+                        g.orders[0].priority);
+                      const si2 = statusInfo(worstStatus);
+                      const isOpen = patientView?.patient?.id === g.patient?.id;
+                      // Unique modalities in this group
+                      const modalities = [...new Set(g.orders.map(o => o.modality).filter(Boolean))];
+
+                      return (
+                        <tr key={g.patient?.id ?? g.patient?.mrn}
+                          style={{ borderBottom:'1px solid #f1f5f9', background: isOpen ? '#eff6ff' : 'transparent' }}
+                          onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background='#f8fafc'; }}
+                          onMouseLeave={e => { if (!isOpen) e.currentTarget.style.background='transparent'; }}>
+                          <td style={s.td}>
+                            <div style={{ fontWeight:700, color:'#0f172a' }}>{g.patient?.firstName} {g.patient?.lastName}</div>
+                            <div style={{ color:'#64748b', fontSize:11, fontFamily:'monospace' }}>{g.patient?.mrn}</div>
+                          </td>
+                          <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>
+                            {g.doctor ? `Dr. ${g.doctor.firstName} ${g.doctor.lastName}` : '—'}
+                          </td>
+                          <td style={s.td}>
+                            <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:12, padding:'2px 9px', fontSize:12, fontWeight:700 }}>
+                              {g.orders.length} scan{g.orders.length !== 1 ? 's' : ''}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
+                              {modalities.map(m => {
+                                const mc = MODALITY_COLOR[m] || { color:'#64748b', bg:'#f1f5f9' };
+                                return (
+                                  <span key={m} style={{ padding:'2px 7px', borderRadius:6, fontSize:10, fontWeight:700, background:mc.bg, color:mc.color, whiteSpace:'nowrap' }}>
+                                    {m}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </td>
+                          <td style={s.td}>
+                            <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
+                              background: worstPriority==='STAT'?'#fee2e2':worstPriority==='URGENT'?'#fef3c7':'#f1f5f9',
+                              color: worstPriority==='STAT'?'#dc2626':worstPriority==='URGENT'?'#d97706':'#64748b' }}>
+                              {worstPriority}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, background:si2.bg, color:si2.color, whiteSpace:'nowrap' }}>
+                              {si2.icon} {si2.label}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <button onClick={() => setPatientView(isOpen ? null : g)}
+                              style={{ background: isOpen ? '#1d4ed8' : '#dbeafe', border:'none',
+                                color: isOpen ? '#fff' : '#1d4ed8',
+                                borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                              {isOpen ? 'Close' : 'Open'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            {/* Patient orders panel */}
+            {patientView && (
+              <div style={{ background:'#fff', borderRadius:12, border:'1px solid #bfdbfe',
+                boxShadow:'0 4px 12px rgba(29,78,216,0.08)', marginTop:2, overflow:'hidden' }}>
+                <div style={{ background:'#1d4ed8', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                  <div>
+                    <div style={{ color:'#fff', fontWeight:700, fontSize:14 }}>
+                      {patientView.patient?.firstName} {patientView.patient?.lastName}
+                      <span style={{ marginLeft:10, fontFamily:'monospace', fontSize:12, color:'#bfdbfe' }}>{patientView.patient?.mrn}</span>
+                    </div>
+                    <div style={{ color:'#93c5fd', fontSize:12, marginTop:2 }}>
+                      {patientView.orders.length} radiology order{patientView.orders.length !== 1 ? 's' : ''}
+                      {patientView.doctor ? ` · Dr. ${patientView.doctor.firstName} ${patientView.doctor.lastName}` : ''}
+                    </div>
+                  </div>
+                  <button onClick={() => setPatientView(null)}
+                    style={{ background:'rgba(255,255,255,0.15)', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer' }}>
+                    ✕ Close
+                  </button>
+                </div>
+                <table style={{ width:'100%', borderCollapse:'collapse' }}>
+                  <thead>
+                    <tr>
+                      {['Order #','Procedure','Modality','Priority','Status','Action'].map(h => (
+                        <th key={h} style={{ ...s.th, background:'#f0f7ff' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {patientView.orders.map(o => {
+                      const si3 = statusInfo(o.status);
+                      const mc = MODALITY_COLOR[o.modality] || { color:'#64748b', bg:'#f1f5f9' };
+                      return (
+                        <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
+                          onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
+                          onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+                          <td style={s.td}>
+                            <span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{o.orderNumber}</span>
+                          </td>
+                          <td style={{ ...s.td, fontWeight:600, color:'#1e293b' }}>
+                            <div style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:220 }}>{o.procedure}</div>
+                          </td>
+                          <td style={s.td}>
+                            <span style={{ padding:'2px 8px', borderRadius:6, fontSize:11, fontWeight:700, background:mc.bg, color:mc.color }}>
+                              {o.modality || '—'}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
+                              background: o.priority==='STAT'?'#fee2e2':o.priority==='URGENT'?'#fef3c7':'#f1f5f9',
+                              color: o.priority==='STAT'?'#dc2626':o.priority==='URGENT'?'#d97706':'#64748b' }}>
+                              {o.priority}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, background:si3.bg, color:si3.color, whiteSpace:'nowrap' }}>
+                              {si3.icon} {si3.label}
+                            </span>
+                          </td>
+                          <td style={s.td}>
+                            <button onClick={() => { setPatientView(null); openDetail(o); }}
+                              style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                              Open
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        );
+      })()}
     </div>
   );
 
@@ -524,14 +687,15 @@ If there are critical/urgent findings that require immediate action, set critica
   const wfIdx = selected ? STATUS_FLOW.findIndex(sf => sf.key === selected.status) : -1;
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden', background:'#f1f5f9' }}>
+    <>
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' }}>
       <style>{`::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#f1f5f9}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px} @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}} @keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
       {/* Top bar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
         padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-          <button onClick={() => { setView('list'); setSelected(null); }}
+          <button onClick={() => { setView('list'); setSelected(null); setPatientView(null); }}
             style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>
             ← Orders
           </button>
@@ -568,7 +732,13 @@ If there are critical/urgent findings that require immediate action, set critica
               {saving ? '…' : 'Submit Report'}
             </button>
           )}
-          {isEdit && selected?.status === 'REPORTED' && (
+          {isEdit && selected?.status === 'REPORTED' && canVerify && (
+            <button onClick={openVerifyModal} disabled={saving}
+              style={{ background:'#e0f2fe', border:'1px solid #7dd3fc', color:'#0369a1', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              Verify Report
+            </button>
+          )}
+          {isEdit && selected?.status === 'VERIFIED' && canApprove && (
             <button onClick={approveReport} disabled={saving}
               style={{ background:'#f0fdf4', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Approve Report'}
@@ -686,7 +856,7 @@ If there are critical/urgent findings that require immediate action, set critica
 
           {/* ── ORDER DETAILS ── */}
           {activeSection === 'order' && (
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 280px', gap:20, maxWidth:1050 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 280px', gap:20 }}>
               <div>
                 <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Order Details" sub="Patient, referring doctor, modality & procedure" />
 
@@ -797,124 +967,307 @@ If there are critical/urgent findings that require immediate action, set critica
                 </div>
               </div>
 
-              {/* Procedure catalog */}
-              {form.modality && PROCEDURES[form.modality] && (
-                <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, maxHeight:'65vh', overflowY:'auto' }}>
-                  {(() => {
-                    const mc = MODALITY_COLOR[form.modality] || { color:'#1d4ed8', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> };
-                    return (
-                      <div style={{ color:mc.color, fontSize:11, fontWeight:700, textTransform:'uppercase', marginBottom:10 }}>
-                        {mc.icon} {form.modality} Procedures
+              {/* Right panel — procedure catalog for new orders, info cards for edit */}
+              {isEdit
+                ? <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+                    {/* Order summary card */}
+                    <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                      <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order Summary</div>
+                      <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber}</span>} />
+                      <InfoRow label="Procedure" value={<span style={{ fontWeight:700, color:'#0f172a' }}>{selected?.procedure}</span>} />
+                      {selected?.modality && (() => {
+                        const mc = MODALITY_COLOR[selected.modality] || { color:'#64748b', bg:'#f1f5f9' };
+                        return <InfoRow label="Modality" value={
+                          <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'2px 9px', borderRadius:6,
+                            fontSize:11, fontWeight:700, background:mc.bg, color:mc.color }}>
+                            {mc.icon} {selected.modality}
+                          </span>
+                        } />;
+                      })()}
+                      <InfoRow label="Priority" value={
+                        <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
+                          background: selected?.priority==='STAT'?'#fee2e2':selected?.priority==='URGENT'?'#fef3c7':'#dbeafe',
+                          color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1d4ed8' }}>
+                          {selected?.priority}
+                        </span>
+                      } />
+                    </div>
+
+                    {/* Patient card */}
+                    {selected?.patient && (
+                      <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                        <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Patient</div>
+                        <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
+                          <div style={{ width:36, height:36, borderRadius:'50%', background:'#dbeafe',
+                            display:'flex', alignItems:'center', justifyContent:'center',
+                            color:'#1d4ed8', fontWeight:700, fontSize:14, flexShrink:0 }}>
+                            {(selected.patient.firstName?.[0] || '') + (selected.patient.lastName?.[0] || '')}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight:600, color:'#0f172a', fontSize:13 }}>{selected.patient.firstName} {selected.patient.lastName}</div>
+                            <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace' }}>{selected.patient.mrn}</div>
+                          </div>
+                        </div>
+                        <InfoRow label="Gender" value={selected.patient.gender} />
+                        <InfoRow label="DOB" value={selected.patient.dateOfBirth ? new Date(selected.patient.dateOfBirth).toLocaleDateString('en-GB') : '—'} />
+                        {selected.patient.phone && <InfoRow label="Phone" value={selected.patient.phone} />}
                       </div>
-                    );
-                  })()}
-                  {PROCEDURES[form.modality].map(proc => (
-                    <button key={proc} disabled={isEdit}
-                      onClick={() => set('procedure', proc)}
-                      style={{ display:'block', width:'100%',
-                        background: form.procedure===proc ? '#dbeafe' : 'transparent',
-                        border: form.procedure===proc ? '1px solid #93c5fd' : '1px solid transparent',
-                        color: form.procedure===proc ? '#1d4ed8' : '#64748b',
-                        padding:'6px 8px', borderRadius:5, cursor: isEdit?'default':'pointer',
-                        textAlign:'left', fontSize:12, marginBottom:2 }}>
-                      {proc}
-                    </button>
-                  ))}
-                </div>
-              )}
+                    )}
+
+                    {/* Referring doctor card */}
+                    {selected?.referringDoctor && (
+                      <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                        <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Referring Doctor</div>
+                        <InfoRow label="Name" value={<span style={{ fontWeight:600 }}>Dr. {selected.referringDoctor.firstName} {selected.referringDoctor.lastName}</span>} />
+                        {selected.referringDoctor.specialization && <InfoRow label="Specialty" value={selected.referringDoctor.specialization} />}
+                      </div>
+                    )}
+
+                    {/* Clinical history card */}
+                    {selected?.clinicalHistory && (
+                      <div style={{ background:'#fffbeb', border:'1px solid #fde68a', borderRadius:10, padding:16 }}>
+                        <div style={{ color:'#92400e', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Clinical History</div>
+                        <div style={{ color:'#374151', fontSize:12, lineHeight:1.7 }}>{selected.clinicalHistory}</div>
+                      </div>
+                    )}
+
+                    {/* Radiologist card (if assigned) */}
+                    {selected?.radiologist && (
+                      <div style={{ background:'#f0fdf4', border:'1px solid #86efac', borderRadius:10, padding:16 }}>
+                        <div style={{ color:'#15803d', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Assigned Radiologist</div>
+                        <InfoRow label="Name" value={<span style={{ fontWeight:600 }}>Dr. {selected.radiologist.firstName} {selected.radiologist.lastName}</span>} />
+                        {selected.radiologist.specialization && <InfoRow label="Specialty" value={selected.radiologist.specialization} />}
+                      </div>
+                    )}
+                  </div>
+                : <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14, overflowY:'auto' }}>
+                    <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Procedure Catalog</div>
+                    {form.modality && PROCEDURES[form.modality]
+                      ? PROCEDURES[form.modality].map(proc => (
+                          <button key={proc} onClick={() => set('procedure', proc)}
+                            style={{ display:'block', width:'100%',
+                              background: form.procedure===proc ? '#dbeafe' : 'transparent',
+                              border: form.procedure===proc ? '1px solid #93c5fd' : '1px solid transparent',
+                              color: form.procedure===proc ? '#1d4ed8' : '#64748b',
+                              padding:'7px 10px', borderRadius:6, cursor:'pointer',
+                              textAlign:'left', fontSize:12, marginBottom:2 }}>
+                            {proc}
+                          </button>
+                        ))
+                      : <div style={{ color:'#94a3b8', fontSize:12, fontStyle:'italic' }}>Select a modality to see procedures</div>
+                    }
+                  </div>
+              }
             </div>
           )}
 
           {/* ── SCHEDULING ── */}
           {activeSection === 'schedule' && (
-            <div style={{ maxWidth:680 }}>
-              <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>} title="Scheduling" sub="Appointment slot, technician, room & radiologist" />
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 280px', gap:20 }}>
 
-              {isEdit && selected?.status === 'ORDERED' && (
-                <InfoBox color="#7c3aed">Assign appointment slot and click Confirm Schedule to advance the order.</InfoBox>
-              )}
-              {isEdit && selected?.status === 'SCHEDULED' && (
-                <InfoBox color="#d97706">Scan is scheduled. Click Start Scan when the patient is ready for imaging.</InfoBox>
-              )}
-              {isEdit && ['IN_PROGRESS','REPORTED','APPROVED','DELIVERED'].includes(selected?.status) && (
-                <InfoBox color="#64748b">Scan completed. View the report in the Report tab.</InfoBox>
-              )}
+              {/* Left — scheduling form */}
+              <div>
+                <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>} title="Scheduling" sub="Appointment slot, technician, room & radiologist" />
 
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 }}>
-                <div>
-                  <label style={s.label}>Appointment Date & Time *</label>
-                  <input style={s.input} type="datetime-local" value={form.scheduledAt}
-                    onChange={e => set('scheduledAt', e.target.value)}
+                {isEdit && selected?.status === 'ORDERED' && (
+                  <InfoBox color="#7c3aed">Assign appointment slot and click Confirm Schedule to advance the order.</InfoBox>
+                )}
+                {isEdit && selected?.status === 'SCHEDULED' && (
+                  <InfoBox color="#d97706">Scan is scheduled. Click Start Scan when the patient is ready for imaging.</InfoBox>
+                )}
+                {isEdit && ['IN_PROGRESS','REPORTED','APPROVED','DELIVERED','VERIFIED'].includes(selected?.status) && (
+                  <InfoBox color="#64748b">Scan completed. View the report in the Report tab.</InfoBox>
+                )}
+
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 }}>
+                  <div>
+                    <label style={s.label}>Appointment Date & Time *</label>
+                    <input style={s.input} type="datetime-local" value={form.scheduledAt}
+                      onChange={e => set('scheduledAt', e.target.value)}
+                      disabled={!['ORDERED','SCHEDULED'].includes(selected?.status) && isEdit} />
+                  </div>
+                  <div>
+                    <label style={s.label}>Room</label>
+                    <select style={s.input} value={form.room}
+                      onChange={e => set('room', e.target.value)}
+                      disabled={!['ORDERED','SCHEDULED'].includes(selected?.status) && isEdit}>
+                      <option value="">-- Select Room --</option>
+                      {ROOMS.map(r => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ marginBottom:14 }}>
+                  <label style={s.label}>Technician / Radiographer</label>
+                  <input style={s.input} placeholder="Technician name…"
+                    value={form.technician} onChange={e => set('technician', e.target.value)}
                     disabled={!['ORDERED','SCHEDULED'].includes(selected?.status) && isEdit} />
                 </div>
-                <div>
-                  <label style={s.label}>Room</label>
-                  <select style={s.input} value={form.room}
-                    onChange={e => set('room', e.target.value)}
-                    disabled={!['ORDERED','SCHEDULED'].includes(selected?.status) && isEdit}>
-                    <option value="">-- Select Room --</option>
-                    {ROOMS.map(r => <option key={r} value={r}>{r}</option>)}
-                  </select>
+
+                {/* Radiologist */}
+                <div style={{ marginBottom:14, position:'relative' }}>
+                  <label style={s.label}>Radiologist</label>
+                  <input style={s.input} placeholder="Search radiologist…"
+                    value={radDocSearch}
+                    disabled={!['ORDERED','SCHEDULED'].includes(selected?.status) && isEdit}
+                    onFocus={() => setRadOpen(true)}
+                    onChange={e => { setRadDocSearch(e.target.value); setRadOpen(true); set('radiologistId',''); }}
+                    onBlur={() => setTimeout(() => setRadOpen(false), 150)} />
+                  {form.radiologistId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {radDocSearch}</div>}
+                  {radOpen && filterDocs(radDocSearch).length > 0 && (
+                    <DropList>
+                      {filterDocs(radDocSearch).map(d => (
+                        <DropItem key={d.id} onMouseDown={() => {
+                          set('radiologistId', d.id);
+                          setRadDocSearch(`Dr. ${d.firstName} ${d.lastName}`); setRadOpen(false);
+                        }}>
+                          <div style={{ color:'#1e293b', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
+                          <div style={{ color:'#64748b', fontSize:11 }}>{d.specialization}</div>
+                        </DropItem>
+                      ))}
+                    </DropList>
+                  )}
                 </div>
-              </div>
 
-              <div style={{ marginBottom:14 }}>
-                <label style={s.label}>Technician / Radiographer</label>
-                <input style={s.input} placeholder="Technician name…"
-                  value={form.technician} onChange={e => set('technician', e.target.value)}
-                  disabled={!['ORDERED','SCHEDULED'].includes(selected?.status) && isEdit} />
-              </div>
-
-              {/* Radiologist */}
-              <div style={{ marginBottom:14, position:'relative' }}>
-                <label style={s.label}>Radiologist</label>
-                <input style={s.input} placeholder="Search radiologist…"
-                  value={radDocSearch}
-                  disabled={!['ORDERED','SCHEDULED'].includes(selected?.status) && isEdit}
-                  onFocus={() => setRadOpen(true)}
-                  onChange={e => { setRadDocSearch(e.target.value); setRadOpen(true); set('radiologistId',''); }}
-                  onBlur={() => setTimeout(() => setRadOpen(false), 150)} />
-                {form.radiologistId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {radDocSearch}</div>}
-                {radOpen && filterDocs(radDocSearch).length > 0 && (
-                  <DropList>
-                    {filterDocs(radDocSearch).map(d => (
-                      <DropItem key={d.id} onMouseDown={() => {
-                        set('radiologistId', d.id);
-                        setRadDocSearch(`Dr. ${d.firstName} ${d.lastName}`); setRadOpen(false);
-                      }}>
-                        <div style={{ color:'#1e293b', fontWeight:600 }}>Dr. {d.firstName} {d.lastName}</div>
-                        <div style={{ color:'#64748b', fontSize:11 }}>{d.specialization}</div>
-                      </DropItem>
-                    ))}
-                  </DropList>
+                {/* Slot summary strip */}
+                {(form.scheduledAt || form.room || form.technician) && (
+                  <div style={{ background:'#f0f9ff', border:'1px solid #bae6fd', borderRadius:10, padding:'12px 14px', marginTop:8 }}>
+                    <div style={{ color:'#0369a1', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:8 }}>Confirmed Slot</div>
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                      {form.scheduledAt && (
+                        <div>
+                          <div style={{ color:'#94a3b8', fontSize:10, marginBottom:1 }}>Date & Time</div>
+                          <div style={{ color:'#0369a1', fontSize:12, fontWeight:700 }}>{new Date(form.scheduledAt).toLocaleString('en-GB')}</div>
+                        </div>
+                      )}
+                      {form.room && (
+                        <div>
+                          <div style={{ color:'#94a3b8', fontSize:10, marginBottom:1 }}>Room</div>
+                          <div style={{ color:'#1e293b', fontSize:12, fontWeight:600 }}>{form.room}</div>
+                        </div>
+                      )}
+                      {form.technician && (
+                        <div>
+                          <div style={{ color:'#94a3b8', fontSize:10, marginBottom:1 }}>Technician</div>
+                          <div style={{ color:'#1e293b', fontSize:12, fontWeight:600 }}>{form.technician}</div>
+                        </div>
+                      )}
+                      {form.radiologistId && (
+                        <div>
+                          <div style={{ color:'#94a3b8', fontSize:10, marginBottom:1 }}>Radiologist</div>
+                          <div style={{ color:'#1e293b', fontSize:12, fontWeight:600 }}>{radDocSearch}</div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
 
-              {/* Appointment summary card */}
-              <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:'14px 16px', marginTop:20 }}>
-                <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:12 }}>Appointment Summary</div>
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-                  {[
-                    { label:'Patient',    value: selected?.patient ? `${selected.patient.firstName} ${selected.patient.lastName}` : '—' },
-                    { label:'Procedure',  value: selected?.procedure || '—' },
-                    { label:'Modality',   value: selected?.modality || '—' },
-                    { label:'Date & Time',value: form.scheduledAt ? new Date(form.scheduledAt).toLocaleString('en-GB') : '—' },
-                    { label:'Room',       value: form.room || '—' },
-                    { label:'Technician', value: form.technician || '—' },
-                  ].map(({ label, value }) => (
-                    <div key={label}>
-                      <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:2 }}>{label}</div>
-                      <div style={{ color:'#1e293b', fontSize:12, fontWeight:600 }}>{value}</div>
-                    </div>
-                  ))}
+              {/* Right — info cards */}
+              <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+
+                {/* Order summary */}
+                <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                  <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order Summary</div>
+                  <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber || '—'}</span>} />
+                  <InfoRow label="Procedure" value={<span style={{ fontWeight:700, color:'#0f172a' }}>{selected?.procedure || '—'}</span>} />
+                  {selected?.modality && (() => {
+                    const mc = MODALITY_COLOR[selected.modality] || { color:'#64748b', bg:'#f1f5f9' };
+                    return <InfoRow label="Modality" value={
+                      <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'2px 9px', borderRadius:6,
+                        fontSize:11, fontWeight:700, background:mc.bg, color:mc.color }}>
+                        {mc.icon} {selected.modality}
+                      </span>
+                    } />;
+                  })()}
+                  <InfoRow label="Priority" value={
+                    <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
+                      background: selected?.priority==='STAT'?'#fee2e2':selected?.priority==='URGENT'?'#fef3c7':'#dbeafe',
+                      color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1d4ed8' }}>
+                      {selected?.priority || 'ROUTINE'}
+                    </span>
+                  } />
                 </div>
+
+                {/* Patient info */}
+                {selected?.patient && (
+                  <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                    <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Patient</div>
+                    <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
+                      <div style={{ width:36, height:36, borderRadius:'50%', background:'#dbeafe',
+                        display:'flex', alignItems:'center', justifyContent:'center',
+                        color:'#1d4ed8', fontWeight:700, fontSize:14, flexShrink:0 }}>
+                        {(selected.patient.firstName?.[0] || '') + (selected.patient.lastName?.[0] || '')}
+                      </div>
+                      <div>
+                        <div style={{ fontWeight:600, color:'#0f172a', fontSize:13 }}>{selected.patient.firstName} {selected.patient.lastName}</div>
+                        <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace' }}>{selected.patient.mrn}</div>
+                      </div>
+                    </div>
+                    <InfoRow label="Gender" value={selected.patient.gender} />
+                    <InfoRow label="DOB" value={selected.patient.dateOfBirth ? new Date(selected.patient.dateOfBirth).toLocaleDateString('en-GB') : '—'} />
+                    {selected.patient.phone && <InfoRow label="Phone" value={selected.patient.phone} />}
+                  </div>
+                )}
+
+                {/* Referring doctor */}
+                {selected?.referringDoctor && (
+                  <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
+                    <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Referring Doctor</div>
+                    <InfoRow label="Name" value={<span style={{ fontWeight:600 }}>Dr. {selected.referringDoctor.firstName} {selected.referringDoctor.lastName}</span>} />
+                    {selected.referringDoctor.specialization && <InfoRow label="Specialty" value={selected.referringDoctor.specialization} />}
+                  </div>
+                )}
+
+                {/* Scheduled slot (shown once scheduled) */}
+                {selected?.scheduledAt && (
+                  <div style={{ background:'#f0f9ff', border:'1px solid #bae6fd', borderRadius:10, padding:16 }}>
+                    <div style={{ color:'#0369a1', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Scheduled Slot</div>
+                    <InfoRow label="Date & Time" value={<span style={{ color:'#0369a1', fontWeight:700 }}>{new Date(selected.scheduledAt).toLocaleString('en-GB')}</span>} />
+                    {selected.room && <InfoRow label="Room" value={selected.room} />}
+                    {selected.technician && <InfoRow label="Technician" value={selected.technician} />}
+                  </div>
+                )}
+
+                {/* Modality prep guide */}
+                {(selected?.modality || form.modality) && (() => {
+                  const mod = selected?.modality || form.modality;
+                  const guides = {
+                    'CT Scan':         { color:'#7c3aed', bg:'#ede9fe', tips:['Contrast allergy screening required','Patient should be NPO 4 hrs if contrast used','Remove all metal objects & jewelry','Inform radiologist of kidney function (eGFR)','Pregnancy screening for women of childbearing age'] },
+                    'MRI':             { color:'#15803d', bg:'#dcfce7', tips:['Absolute contraindication: pacemakers, cochlear implants','Screen for metal implants, clips, foreign bodies','Patient must remove all metallic items','Claustrophobic patients may need sedation','Contrast: check for renal function before Gadolinium'] },
+                    'Ultrasound':      { color:'#d97706', bg:'#fef3c7', tips:['Abdomen: NPO for 6–8 hours','Pelvis (non-obstetric): full bladder required','Obstetric: no special prep for 1st trimester','No special prep for neck, thyroid, or superficial scans','Doppler: avoid caffeine for 4 hrs before vascular study'] },
+                    'X-Ray':           { color:'#1d4ed8', bg:'#dbeafe', tips:['Remove metal objects, jewelry & clothing with clasps','Lead shielding for non-target areas (especially gonads)','Pregnancy: confirm status, minimize radiation','Patient positioning instructions are critical for diagnostic quality','Ensure patient can comply with breath-hold instructions'] },
+                    'Mammography':     { color:'#be185d', bg:'#fce7f3', tips:['Avoid deodorant, powder or lotions on day of scan','Schedule 1 week after menstrual period (reduces discomfort)','Inform technologist of prior surgeries or implants','Bring prior mammography films for comparison','No special fasting required'] },
+                    'PET Scan':        { color:'#c2410c', bg:'#ffedd5', tips:['NPO for 6 hours (water is allowed)','Avoid strenuous exercise 24 hrs before scan','Blood glucose must be <150 mg/dL before FDG injection','Diabetic patients: special insulin management protocol','Rest quietly for 60 min after FDG injection'] },
+                    'Fluoroscopy':     { color:'#0369a1', bg:'#e0f2fe', tips:['Barium studies: NPO after midnight','Bowel prep required for Barium Enema','IVP: adequate hydration, check creatinine','Inform radiologist of prior abdominal surgeries','Pregnancy contraindicated — confirm status'] },
+                    'Nuclear Medicine':{ color:'#16a34a', bg:'#dcfce7', tips:['Bone scan: no special prep; encourage fluid intake','Thyroid scan: stop thyroid meds 4–6 weeks prior','Avoid contact with pregnant women / children for 24 hrs post-injection','Renal scan: hydrate well before procedure','Results typically read within 24–48 hrs'] },
+                    'DEXA Scan':       { color:'#7e22ce', bg:'#f3e8ff', tips:['No calcium supplements 24 hrs before scan','Inform if recent contrast study (CT/MRI) in past 7 days','No metallic objects in scan area','Patient weight limit typically 300 lbs — verify with equipment','Radiation exposure is minimal — safe for most patients'] },
+                    'Angiography':     { color:'#dc2626', bg:'#fee2e2', tips:['NPO for 4–6 hours before procedure','Contrast allergy and renal function screening mandatory','IV access (18G or larger) must be established','Anticoagulation management per interventional protocol','Post-procedure: bed rest, groin/wrist site monitoring for 2–4 hrs'] },
+                  };
+                  const guide = guides[mod];
+                  if (!guide) return null;
+                  return (
+                    <div style={{ background:guide.bg, border:`1px solid ${guide.color}44`, borderRadius:10, padding:'12px 14px' }}>
+                      <div style={{ color:guide.color, fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8 }}>
+                        {mod} — Prep Guide
+                      </div>
+                      {guide.tips.map((tip, i) => (
+                        <div key={i} style={{ display:'flex', gap:6, marginBottom:5, alignItems:'flex-start' }}>
+                          <span style={{ color:guide.color, fontSize:11, flexShrink:0, marginTop:1 }}>▸</span>
+                          <span style={{ color:'#374151', fontSize:11, lineHeight:1.5 }}>{tip}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+
               </div>
             </div>
           )}
 
           {/* ── RADIOLOGIST REPORT ── */}
           {activeSection === 'report' && (
-            <div style={{ display:'flex', flexDirection:'column', gap:20, maxWidth:1100 }}>
+            <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24 }}>
               <div>
                 <SectionHead icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} title="Radiologist Report" sub="Findings, impression & recommendation" />
@@ -923,7 +1276,16 @@ If there are critical/urgent findings that require immediate action, set critica
                   <InfoBox color="#16a34a">Scan in progress. Enter findings and impression, then Submit Report.</InfoBox>
                 )}
                 {isEdit && selected?.status === 'REPORTED' && (
-                  <InfoBox color="#15803d">Report submitted. Senior radiologist approval required before delivery.</InfoBox>
+                  <InfoBox color="#15803d">Report submitted. Click <strong>Verify Report</strong> to confirm findings before senior approval.</InfoBox>
+                )}
+                {isEdit && selected?.status === 'VERIFIED' && (
+                  <div style={{ background:'#e0f2fe', border:'1px solid #7dd3fc', borderRadius:8, padding:'10px 14px', marginBottom:16 }}>
+                    <div style={{ color:'#0369a1', fontWeight:700, fontSize:13, marginBottom:4 }}>
+                      ✓ Verified by {selected.verifiedBy}
+                    </div>
+                    {selected.verificationNotes && <div style={{ color:'#0369a1', fontSize:12 }}>{selected.verificationNotes}</div>}
+                    <div style={{ color:'#0891b2', fontSize:11, marginTop:4 }}>Awaiting senior radiologist approval.</div>
+                  </div>
                 )}
                 {isEdit && selected?.status === 'APPROVED' && (
                   <InfoBox color="#1d4ed8">Report approved. Click Deliver &amp; Print to send to referring doctor.</InfoBox>
@@ -937,19 +1299,19 @@ If there are critical/urgent findings that require immediate action, set critica
                   <input style={s.input} placeholder="1.2.840.10008…"
                     value={form.studyInstanceUid}
                     onChange={e => set('studyInstanceUid', e.target.value)}
-                    disabled={['APPROVED','DELIVERED'].includes(selected?.status)} />
+                    disabled={LOCKED_STATUSES.includes(selected?.status)} />
                 </div>
 
                 <div style={{ marginBottom:14 }}>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
                     <label style={{ ...s.label, marginBottom:0 }}>Findings *</label>
-                    <button onClick={generateReport} disabled={aiLoading || !form.findings || ['APPROVED','DELIVERED'].includes(selected?.status)}
+                    <button onClick={generateReport} disabled={aiLoading || !form.findings || LOCKED_STATUSES.includes(selected?.status)}
                       style={{ display:'flex', alignItems:'center', gap:6, padding:'5px 14px',
                         background: aiLoading ? '#e2e8f0' : 'linear-gradient(135deg,#1d4ed8,#1e3a5f)',
                         border:'none', borderRadius:6,
-                        cursor:(aiLoading || !form.findings || ['APPROVED','DELIVERED'].includes(selected?.status)) ? 'not-allowed' : 'pointer',
+                        cursor:(aiLoading || !form.findings || LOCKED_STATUSES.includes(selected?.status)) ? 'not-allowed' : 'pointer',
                         color: aiLoading ? '#94a3b8' : '#fff', fontSize:12, fontWeight:600,
-                        opacity: (!form.findings || ['APPROVED','DELIVERED'].includes(selected?.status)) ? 0.45 : 1,
+                        opacity: (!form.findings || LOCKED_STATUSES.includes(selected?.status)) ? 0.45 : 1,
                         boxShadow: form.findings && !aiLoading ? '0 2px 10px rgba(29,78,216,0.35)' : 'none',
                         transition:'all 0.2s' }}>
                       {aiLoading
@@ -962,7 +1324,7 @@ If there are critical/urgent findings that require immediate action, set critica
                     rows={7} value={form.findings}
                     placeholder={'Describe imaging findings in detail…\n\ne.g.\nThe lungs are clear bilaterally. No consolidation, effusion or pneumothorax seen. Heart size within normal limits. Mediastinum is not widened.'}
                     onChange={e => { set('findings', e.target.value); setAiResult(null); setAiError(''); }}
-                    disabled={['APPROVED','DELIVERED'].includes(selected?.status)} />
+                    disabled={LOCKED_STATUSES.includes(selected?.status)} />
                 </div>
 
                 <div style={{ marginBottom:14 }}>
@@ -971,7 +1333,7 @@ If there are critical/urgent findings that require immediate action, set critica
                     rows={4} value={form.impression}
                     placeholder={'Radiological interpretation / diagnosis…\n\ne.g.\nNo acute cardiopulmonary abnormality.'}
                     onChange={e => set('impression', e.target.value)}
-                    disabled={['APPROVED','DELIVERED'].includes(selected?.status)} />
+                    disabled={LOCKED_STATUSES.includes(selected?.status)} />
                 </div>
 
                 <div style={{ marginBottom:14 }}>
@@ -980,7 +1342,7 @@ If there are critical/urgent findings that require immediate action, set critica
                     rows={3} value={form.recommendation}
                     placeholder="Follow-up imaging, clinical correlation, biopsy recommendation…"
                     onChange={e => set('recommendation', e.target.value)}
-                    disabled={['APPROVED','DELIVERED'].includes(selected?.status)} />
+                    disabled={LOCKED_STATUSES.includes(selected?.status)} />
                 </div>
               </div>
 
@@ -1155,10 +1517,180 @@ If there are critical/urgent findings that require immediate action, set critica
         </div>
       </div>
     </div>
+    {/* Verify Report Modal */}
+    {verifyModal && (
+      <VerifyReportModal
+        order={selected}
+        verifyName={verifyName} setVerifyName={setVerifyName}
+        verifyNotes={verifyNotes} setVerifyNotes={setVerifyNotes}
+        onConfirm={confirmVerify} onClose={() => setVerifyModal(false)}
+        verifying={verifying}
+      />
+    )}
+
+    {/* Critical Finding Modal */}
+    {criticalModal && (
+      <CriticalModal
+        info={criticalInfo} step={criticalStep} setStep={setCriticalStep}
+        ackName={criticalAckName} setAckName={setCriticalAckName}
+        onClose={() => setCriticalModal(false)}
+      />
+    )}
+    </>
+  );
+}
+
+// ── Verify Report Modal ────────────────────────────────────────────────────────
+function VerifyReportModal({ order, verifyName, setVerifyName, verifyNotes, setVerifyNotes, onConfirm, onClose, verifying }) {
+  return (
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center' }}>
+      <div style={{ background:'#fff', borderRadius:14, width:480, boxShadow:'0 20px 60px rgba(0,0,0,0.2)', overflow:'hidden' }}>
+        {/* Header */}
+        <div style={{ background:'#0e7490', padding:'18px 22px', display:'flex', alignItems:'center', gap:12 }}>
+          <div style={{ width:36, height:36, borderRadius:'50%', background:'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div>
+            <div style={{ color:'#fff', fontWeight:700, fontSize:15 }}>Verify Radiology Report</div>
+            <div style={{ color:'#a5f3fc', fontSize:12 }}>Confirm findings are accurate before senior approval</div>
+          </div>
+        </div>
+        {/* Summary */}
+        <div style={{ margin:'16px 22px 0', background:'#f0f9ff', border:'1px solid #bae6fd', borderRadius:8, padding:'12px 14px' }}>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+            {[
+              { label:'Order #',    value: order?.orderNumber },
+              { label:'Procedure',  value: order?.procedure },
+              { label:'Modality',   value: order?.modality },
+              { label:'Patient',    value: order?.patient ? `${order.patient.firstName} ${order.patient.lastName}` : '—' },
+            ].map(({ label, value }) => (
+              <div key={label}>
+                <div style={{ color:'#64748b', fontSize:10, textTransform:'uppercase', marginBottom:2 }}>{label}</div>
+                <div style={{ color:'#0f172a', fontSize:12, fontWeight:600 }}>{value || '—'}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Form */}
+        <div style={{ padding:'16px 22px 20px' }}>
+          <div style={{ marginBottom:14 }}>
+            <label style={{ display:'block', color:'#374151', fontSize:12, fontWeight:600, marginBottom:5 }}>
+              Verified by (Radiologist / Technician) *
+            </label>
+            <input autoFocus value={verifyName} onChange={e => setVerifyName(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && verifyName.trim() && onConfirm()}
+              placeholder="Enter your name…"
+              style={{ width:'100%', border:'1px solid #e2e8f0', borderRadius:8, padding:'10px 12px', fontSize:13, outline:'none', boxSizing:'border-box', background:'#f8fafc' }} />
+          </div>
+          <div style={{ marginBottom:18 }}>
+            <label style={{ display:'block', color:'#374151', fontSize:12, fontWeight:600, marginBottom:5 }}>
+              Verification Notes <span style={{ color:'#94a3b8', fontWeight:400 }}>(optional)</span>
+            </label>
+            <textarea value={verifyNotes} onChange={e => setVerifyNotes(e.target.value)} rows={3}
+              placeholder="Any notes about the findings or report quality…"
+              style={{ width:'100%', border:'1px solid #e2e8f0', borderRadius:8, padding:'10px 12px', fontSize:13, outline:'none', resize:'vertical', fontFamily:'inherit', boxSizing:'border-box', background:'#f8fafc' }} />
+          </div>
+          <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+            <button onClick={onClose} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
+              Cancel
+            </button>
+            <button onClick={onConfirm} disabled={verifying || !verifyName.trim()}
+              style={{ background: verifying || !verifyName.trim() ? '#e2e8f0' : '#0e7490', border:'none',
+                color: verifying || !verifyName.trim() ? '#94a3b8' : '#fff',
+                padding:'9px 22px', borderRadius:8, cursor: verifying || !verifyName.trim() ? 'not-allowed' : 'pointer',
+                fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:8 }}>
+              {verifying
+                ? <><span style={{ width:13,height:13,border:'2px solid #cbd5e1',borderTopColor:'#64748b',borderRadius:'50%',display:'inline-block',animation:'spin 0.8s linear infinite'}}/>Verifying…</>
+                : '✓ Confirm Verify'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Critical Finding Modal ─────────────────────────────────────────────────────
+function CriticalModal({ info, step, setStep, ackName, setAckName, onClose }) {
+  const steps = ['Report Generated', 'Critical Detected', 'Radiologist Review', 'Doctor Notified', 'Acknowledged'];
+  return (
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center' }}>
+      <div style={{ background:'#fff', borderRadius:14, width:520, boxShadow:'0 20px 60px rgba(0,0,0,0.3)', overflow:'hidden' }}>
+        <div style={{ background:'#b91c1c', padding:'16px 22px', display:'flex', alignItems:'center', gap:12 }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div style={{ color:'#fff', fontWeight:800, fontSize:14 }}>CRITICAL FINDING ALERT — Immediate action required</div>
+        </div>
+        <div style={{ padding:'18px 22px' }}>
+          <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'12px 14px', marginBottom:16, color:'#991b1b', fontSize:13 }}>
+            {info?.text}
+          </div>
+          {/* Progress steps */}
+          <div style={{ display:'flex', gap:0, marginBottom:20 }}>
+            {steps.map((label, i) => {
+              const done = i + 1 < step, current = i + 1 === step;
+              return (
+                <div key={i} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center' }}>
+                  <div style={{ display:'flex', alignItems:'center', width:'100%' }}>
+                    {i > 0 && <div style={{ flex:1, height:2, background: done ? '#dc2626' : '#e2e8f0' }} />}
+                    <div style={{ width:26, height:26, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0,
+                      background: done ? '#dc2626' : current ? '#b91c1c' : '#f1f5f9',
+                      border:`2px solid ${done||current ? '#dc2626' : '#e2e8f0'}`,
+                      color: done||current ? '#fff' : '#94a3b8', fontSize:11, fontWeight:700 }}>
+                      {done ? '✓' : i + 1}
+                    </div>
+                    {i < steps.length - 1 && <div style={{ flex:1, height:2, background: done ? '#dc2626' : '#e2e8f0' }} />}
+                  </div>
+                  <div style={{ fontSize:9, color: done||current ? '#b91c1c' : '#94a3b8', marginTop:4, textAlign:'center', fontWeight: current?700:400 }}>{label}</div>
+                </div>
+              );
+            })}
+          </div>
+          {step === 3 && (
+            <button onClick={() => setStep(4)} style={{ width:'100%', background:'#b91c1c', border:'none', color:'#fff', padding:'10px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              ✓ Radiologist Reviews &amp; Notifies Doctor
+            </button>
+          )}
+          {step === 4 && (
+            <div>
+              <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#374151', marginBottom:6 }}>Enter acknowledging staff name</label>
+              <input autoFocus value={ackName} onChange={e => setAckName(e.target.value)}
+                placeholder="Staff name…" style={{ width:'100%', border:'1px solid #fca5a5', borderRadius:8, padding:'9px 12px', fontSize:13, outline:'none', boxSizing:'border-box', marginBottom:10 }} />
+              <button onClick={() => setStep(5)} disabled={!ackName.trim()} style={{ width:'100%', background: ackName.trim() ? '#b91c1c' : '#e2e8f0', border:'none', color: ackName.trim() ? '#fff' : '#94a3b8', padding:'10px', borderRadius:8, cursor: ackName.trim() ? 'pointer' : 'not-allowed', fontSize:13, fontWeight:700 }}>
+                Confirm Acknowledgment
+              </button>
+            </div>
+          )}
+          {step === 5 && (
+            <div style={{ textAlign:'center' }}>
+              <div style={{ color:'#15803d', fontWeight:700, fontSize:14, marginBottom:8 }}>✓ Critical finding acknowledged by {ackName}</div>
+              <button onClick={onClose} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
+                Close
+              </button>
+            </div>
+          )}
+          {step < 3 && (
+            <div style={{ display:'flex', justifyContent:'flex-end', marginTop:10 }}>
+              <button onClick={() => setStep(s => s + 1)} style={{ background:'#b91c1c', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+                Next →
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
 // ── Shared components ─────────────────────────────────────────────────────────
+
+function InfoRow({ label, value }) {
+  return (
+    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6, gap:8 }}>
+      <span style={{ color:'#94a3b8', fontSize:11, flexShrink:0 }}>{label}</span>
+      <span style={{ color:'#1e293b', fontSize:12, fontWeight:500, textAlign:'right' }}>{value || '—'}</span>
+    </div>
+  );
+}
 
 function DropList({ children }) {
   return (

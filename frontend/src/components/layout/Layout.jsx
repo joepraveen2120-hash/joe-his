@@ -1001,7 +1001,7 @@ export default function Layout({ children }) {
   const loc = useLocation();
   if (!user) return <Navigate to="/login" />;
   // OPD manages its own scroll internally; all other pages get a standard scroll wrapper
-  const isFullScreen = ['/opd', '/lab'].includes(loc.pathname);
+  const isFullScreen = ['/opd', '/lab', '/radiology', '/pharmacy'].includes(loc.pathname);
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100vw', background: '#f1f5f9', overflow: 'hidden' }}>
       <Sidebar />
