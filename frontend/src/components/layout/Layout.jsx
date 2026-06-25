@@ -774,11 +774,11 @@ function ChatBot({ user }) {
               )}
               <div style={{ color: '#93c5fd', fontSize: 10, marginTop: 1 }}>
                 {commandMode
-                  ? '🎤 Listening for your command…'
+                  ? 'Listening for your command…'
                   : wakeActive
-                    ? `👂 Say "Hey ${assistantName}" to activate`
+                    ? `Say "Hey ${assistantName}" to activate`
                     : voiceSupported
-                      ? '🎤 Voice · Ask about patients, labs…'
+                      ? 'Voice · Ask about patients, labs…'
                       : 'Ask about patients, labs, appointments…'
                 }
               </div>
@@ -832,7 +832,7 @@ function ChatBot({ user }) {
           <div style={{ flex: 1, overflowY: 'auto', padding: '14px 14px 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             {messages.length === 0 && !sending && (
               <div style={{ textAlign: 'center', marginTop: 40 }}>
-                <div style={{ fontSize: 32, marginBottom: 10 }}>👋</div>
+                <div style={{ fontSize: 32, marginBottom: 10, color:'#1e3a5f', fontWeight:700 }}>HIS</div>
                 <div style={{ color: '#1e293b', fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Hi, I'm your HIS Assistant</div>
                 <div style={{ color: '#64748b', fontSize: 12, lineHeight: 1.6 }}>
                   Ask me anything about patients, lab results,<br/>appointments, or radiology orders.
@@ -1001,7 +1001,13 @@ export default function Layout({ children }) {
   const loc = useLocation();
   if (!user) return <Navigate to="/login" />;
   // OPD manages its own scroll internally; all other pages get a standard scroll wrapper
-  const isFullScreen = ['/opd', '/lab', '/radiology', '/pharmacy'].includes(loc.pathname);
+  const isFullScreen = [
+    '/opd', '/lab', '/radiology', '/pharmacy', '/adt', '/ipd', '/nursing', '/inventory',
+    '/billing', '/insurance', '/discharge', '/mrd', '/followup', '/ot', '/icu',
+    '/patients', '/appointments', '/checkin', '/triage', '/emr',
+    '/master/departments', '/master/services', '/master/wards', '/master/payers',
+    '/master/insurance-plans', '/master/radiology-procedures', '/master/staff',
+  ].includes(loc.pathname);
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100vw', background: '#f1f5f9', overflow: 'hidden' }}>
       <Sidebar />

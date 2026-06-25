@@ -15,4 +15,6 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, Lo
 
     @Query("SELECT i FROM InventoryItem i WHERE LOWER(i.itemName) LIKE LOWER(CONCAT('%',:q,'%')) OR LOWER(i.genericName) LIKE LOWER(CONCAT('%',:q,'%'))")
     List<InventoryItem> search(@Param("q") String query);
+
+    java.util.Optional<InventoryItem> findByItemCode(String itemCode);
 }

@@ -1,7 +1,9 @@
 package com.joe.his.controller;
 
+import com.joe.his.entity.inventory.InventoryItem;
 import com.joe.his.entity.pharmacy.Medicine;
 import com.joe.his.repository.MedicineRepository;
+import com.joe.his.repository.inventory.InventoryItemRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +20,7 @@ import java.util.Map;
 public class MedicineController {
 
     private final MedicineRepository medicineRepo;
+    private final InventoryItemRepository inventoryItemRepo;
 
     @GetMapping
     public List<Medicine> getAll() { return medicineRepo.findAll(); }
@@ -58,6 +61,48 @@ public class MedicineController {
         if (!medicineRepo.existsById(id)) return ResponseEntity.notFound().build();
         medicineRepo.deleteById(id);
         return ResponseEntity.ok(Map.of("deleted", id));
+    }
+
+    private void applyMedicineToItem(Medicine m, InventoryItem item) {
+        item.setItemName(m.getMedicineName());
+        item.setGenericName(m.getGenericName());
+        item.setCategory("Medicine");
+        item.setSubCategory(m.getCategory());
+        item.setUnitOfMeasure(m.getDosageForm() != null ? m.getDosageForm() : "Unit");
+        item.setManufacturer(m.getManufacturer());
+        item.setStorageLocation(m.getLocation());
+        item.setReorderLevel(m.getReorderLevel() != null ? m.getReorderLevel() : 10);
+        item.setMinimumStock(5);
+    }
+
+    /**
+     * Sync all Pharmacy medicines → Inventory Item Master.
+     * Creates a new InventoryItem for each Medicine whose code doesn't exist yet.
+     * Updates currentStock on existing items to match Medicine.stock.
+     */
+    @PostMapping("/sync-to-inventory")
+    public ResponseEntity<?> syncToInventory() {
+        List<Medicine> medicines = medicineRepo.findAll();
+        int created = 0, updated = 0;
+        for (Medicine m : medicines) {
+            var existing = inventoryItemRepo.findByItemCode(m.getMedicineCode());
+            if (existing.isEmpty()) {
+                InventoryItem item = new InventoryItem();
+                applyMedicineToItem(m, item);
+                item.setItemCode(m.getMedicineCode());
+                item.setCurrentStock(m.getStock() != null ? m.getStock() : 0);
+                item.setStatus("ACTIVE");
+                inventoryItemRepo.save(item);
+                created++;
+            } else {
+                InventoryItem item = existing.get();
+                applyMedicineToItem(m, item);
+                item.setCurrentStock(m.getStock() != null ? m.getStock() : 0);
+                inventoryItemRepo.save(item);
+                updated++;
+            }
+        }
+        return ResponseEntity.ok(Map.of("created", created, "updated", updated, "total", medicines.size()));
     }
 
     /** Seed common drugs — skips any code that already exists. */
@@ -301,6 +346,233 @@ public class MedicineController {
             idx++;
         }
         return ResponseEntity.ok(Map.of("added", added, "skipped", skipped.size()));
+    }
+
+    /** Patch manufacturer, unitPrice, sellingPrice, reorderLevel on seeded medicines missing them. */
+    @PostMapping("/patch-details")
+    public ResponseEntity<?> patchDetails() {
+        // code → { manufacturer, unitPrice, sellingPrice }
+        Map<String, Object[]> details = Map.ofEntries(
+            // Analgesics
+            Map.entry("PCM500",  new Object[]{"Cipla Ltd", 5.00, 8.00}),
+            Map.entry("PCM1G",   new Object[]{"Sun Pharma", 8.00, 12.00}),
+            Map.entry("PCM125S", new Object[]{"Piramal Healthcare", 18.00, 25.00}),
+            Map.entry("IBU200",  new Object[]{"Abbott India", 6.00, 10.00}),
+            Map.entry("IBU400",  new Object[]{"Abbott India", 8.00, 13.00}),
+            Map.entry("IBU600",  new Object[]{"Abbott India", 10.00, 16.00}),
+            Map.entry("DICLO50", new Object[]{"Novartis India", 5.00, 8.00}),
+            Map.entry("DICLO75I",new Object[]{"Novartis India", 25.00, 40.00}),
+            Map.entry("NAPROX",  new Object[]{"Dr. Reddy's", 9.00, 14.00}),
+            Map.entry("ASPIRIN", new Object[]{"Bayer Zydus", 2.00, 4.00}),
+            Map.entry("ASP300",  new Object[]{"Bayer Zydus", 3.00, 5.00}),
+            Map.entry("TRAMADOL",new Object[]{"Mankind Pharma", 12.00, 18.00}),
+            Map.entry("MORPH10", new Object[]{"Neon Laboratories", 15.00, 22.00}),
+            Map.entry("CODEIN",  new Object[]{"Sanofi India", 18.00, 28.00}),
+            Map.entry("MEFENAMIC",new Object[]{"Pfizer India", 10.00, 16.00}),
+            Map.entry("KETOROLAC",new Object[]{"Sun Pharma", 30.00, 45.00}),
+            Map.entry("ETORICOXIB",new Object[]{"MSD India", 35.00, 52.00}),
+            // Antibiotics
+            Map.entry("AMOX250", new Object[]{"Cipla Ltd", 7.00, 12.00}),
+            Map.entry("AMOX500", new Object[]{"Cipla Ltd", 10.00, 16.00}),
+            Map.entry("AMOXCLAV",new Object[]{"GlaxoSmithKline", 28.00, 42.00}),
+            Map.entry("AZITHRO", new Object[]{"Pfizer India", 40.00, 60.00}),
+            Map.entry("AZITHRO250",new Object[]{"Pfizer India", 25.00, 38.00}),
+            Map.entry("CIPROFLOX",new Object[]{"Bayer Zydus", 12.00, 18.00}),
+            Map.entry("CIPRO250",new Object[]{"Bayer Zydus", 8.00, 13.00}),
+            Map.entry("DOXY100", new Object[]{"Abbott India", 9.00, 14.00}),
+            Map.entry("METRO400",new Object[]{"Sanofi India", 5.00, 8.00}),
+            Map.entry("METRO500I",new Object[]{"Sanofi India", 55.00, 80.00}),
+            Map.entry("CEFIXIME",new Object[]{"Lupin Ltd", 18.00, 28.00}),
+            Map.entry("CEFTRIAXONE",new Object[]{"Roche India", 80.00, 120.00}),
+            Map.entry("CEFPODOXIME",new Object[]{"Torrent Pharma", 22.00, 33.00}),
+            Map.entry("CEFALEXIN",new Object[]{"Cipla Ltd", 12.00, 18.00}),
+            Map.entry("CLINDAMYCIN",new Object[]{"Pfizer India", 20.00, 30.00}),
+            Map.entry("CLARITHRO",new Object[]{"Abbott India", 45.00, 68.00}),
+            Map.entry("ERYTHRO", new Object[]{"Abbott India", 12.00, 18.00}),
+            Map.entry("LEVOFLOX",new Object[]{"Dr. Reddy's", 22.00, 33.00}),
+            Map.entry("MOXIFLOX",new Object[]{"Bayer Zydus", 38.00, 57.00}),
+            Map.entry("LINEZOLID",new Object[]{"Pfizer India", 120.00, 180.00}),
+            Map.entry("COTRIMOX",new Object[]{"Roche India", 4.00, 7.00}),
+            Map.entry("NITROFURANT",new Object[]{"Cipla Ltd", 15.00, 22.00}),
+            // Antihypertensives
+            Map.entry("AMLODIP5",new Object[]{"Pfizer India", 5.00, 8.00}),
+            Map.entry("AMLODIP10",new Object[]{"Pfizer India", 8.00, 13.00}),
+            Map.entry("ATENOLOL",new Object[]{"AstraZeneca India", 3.00, 5.00}),
+            Map.entry("METOPROLOL",new Object[]{"AstraZeneca India", 12.00, 18.00}),
+            Map.entry("ENALAPRIL",new Object[]{"Merck India", 4.00, 7.00}),
+            Map.entry("LISINOPRIL",new Object[]{"Merck India", 6.00, 10.00}),
+            Map.entry("RAMIPRIL",new Object[]{"Sanofi India", 8.00, 13.00}),
+            Map.entry("LOSARTAN",new Object[]{"MSD India", 10.00, 16.00}),
+            Map.entry("VALSARTAN",new Object[]{"Novartis India", 18.00, 27.00}),
+            Map.entry("TELMISARTAN",new Object[]{"Boehringer Ingelheim", 12.00, 18.00}),
+            Map.entry("HYDROCHLOR",new Object[]{"Merck India", 3.00, 5.00}),
+            Map.entry("FUROSEMIDE",new Object[]{"Sanofi India", 4.00, 7.00}),
+            Map.entry("SPIRONOL",new Object[]{"Pfizer India", 8.00, 13.00}),
+            Map.entry("NIFEDIPINE",new Object[]{"Bayer Zydus", 5.00, 8.00}),
+            Map.entry("CARVEDILOL",new Object[]{"GlaxoSmithKline", 10.00, 16.00}),
+            Map.entry("BISOPROLOL",new Object[]{"Merck India", 8.00, 13.00}),
+            Map.entry("PRAZOSIN",new Object[]{"Pfizer India", 6.00, 10.00})
+        );
+
+        // Extended details for remaining codes
+        Map<String, Object[]> details2 = new java.util.HashMap<>();
+        details2.put("METFORMIN",   new Object[]{"Sun Pharma", 4.00, 7.00});
+        details2.put("METFORM1G",   new Object[]{"Sun Pharma", 7.00, 11.00});
+        details2.put("GLIBENCL",    new Object[]{"Sanofi India", 3.00, 5.00});
+        details2.put("GLIMEPIRIDE", new Object[]{"Sanofi India", 8.00, 13.00});
+        details2.put("GLICLAZIDE",  new Object[]{"Servier India", 9.00, 14.00});
+        details2.put("SITAGLIPTIN", new Object[]{"MSD India", 45.00, 68.00});
+        details2.put("EMPAGLIFLOZ", new Object[]{"Boehringer Ingelheim", 55.00, 83.00});
+        details2.put("DAPAGLIFLOZ", new Object[]{"AstraZeneca India", 52.00, 78.00});
+        details2.put("INSULINR",    new Object[]{"Novo Nordisk India", 180.00, 250.00});
+        details2.put("INSULINNPH",  new Object[]{"Novo Nordisk India", 190.00, 270.00});
+        details2.put("INSULINGLAR", new Object[]{"Sanofi India", 350.00, 490.00});
+        details2.put("PIOGLITAZ",   new Object[]{"Takeda India", 10.00, 16.00});
+        details2.put("OMEPRAZOLE",  new Object[]{"AstraZeneca India", 6.00, 10.00});
+        details2.put("OMEPRAZ40",   new Object[]{"AstraZeneca India", 10.00, 16.00});
+        details2.put("PANTOPRAZ",   new Object[]{"Pfizer India", 8.00, 13.00});
+        details2.put("RABEPRAZOLE", new Object[]{"Eisai India", 12.00, 18.00});
+        details2.put("ESOMEPRAZOLE",new Object[]{"AstraZeneca India", 18.00, 27.00});
+        details2.put("RANITIDINE",  new Object[]{"GlaxoSmithKline", 5.00, 8.00});
+        details2.put("DOMPERIDONE", new Object[]{"Sanofi India", 5.00, 8.00});
+        details2.put("METOCLOPRAM", new Object[]{"Sanofi India", 4.00, 7.00});
+        details2.put("ONDANSETRON", new Object[]{"GlaxoSmithKline", 12.00, 18.00});
+        details2.put("ONDANS8I",    new Object[]{"GlaxoSmithKline", 35.00, 52.00});
+        details2.put("LOPERAMIDE",  new Object[]{"Janssen India", 5.00, 8.00});
+        details2.put("LACTULOSE",   new Object[]{"Abbott India", 80.00, 120.00});
+        details2.put("BISACODYL",   new Object[]{"Boehringer Ingelheim", 3.00, 5.00});
+        details2.put("MESALAZINE",  new Object[]{"Ferring India", 28.00, 42.00});
+        details2.put("SUCRALFATE",  new Object[]{"Abbott India", 8.00, 13.00});
+        details2.put("MAALOX",      new Object[]{"Sanofi India", 55.00, 80.00});
+        details2.put("ATORVASTATIN",new Object[]{"Pfizer India", 10.00, 16.00});
+        details2.put("ATORVAST40",  new Object[]{"Pfizer India", 18.00, 27.00});
+        details2.put("ROSUVASTATIN",new Object[]{"AstraZeneca India", 22.00, 33.00});
+        details2.put("SIMVASTATIN", new Object[]{"MSD India", 8.00, 13.00});
+        details2.put("DIGOXIN",     new Object[]{"GlaxoSmithKline", 4.00, 7.00});
+        details2.put("WARFARIN",    new Object[]{"Bristol Myers Squibb", 6.00, 10.00});
+        details2.put("CLOPIDOGREL", new Object[]{"Sanofi India", 18.00, 27.00});
+        details2.put("RIVAROXABAN", new Object[]{"Bayer Zydus", 80.00, 120.00});
+        details2.put("APIXABAN",    new Object[]{"Bristol Myers Squibb", 75.00, 112.00});
+        details2.put("ENOXAPARIN",  new Object[]{"Sanofi India", 180.00, 270.00});
+        details2.put("HEPARIN",     new Object[]{"Pfizer India", 45.00, 68.00});
+        details2.put("ISOSORBIDE",  new Object[]{"Sun Pharma", 4.00, 7.00});
+        details2.put("GTN",         new Object[]{"Nitroglycerin India", 120.00, 180.00});
+        details2.put("IVABRADINE",  new Object[]{"Servier India", 35.00, 52.00});
+        details2.put("AMIODARONE",  new Object[]{"Sanofi India", 18.00, 27.00});
+        details2.put("SALBUTAMOL",  new Object[]{"GlaxoSmithKline", 95.00, 140.00});
+        details2.put("SALB2T",      new Object[]{"GlaxoSmithKline", 4.00, 7.00});
+        details2.put("SALB4T",      new Object[]{"GlaxoSmithKline", 6.00, 10.00});
+        details2.put("BUDESONIDE",  new Object[]{"AstraZeneca India", 180.00, 270.00});
+        details2.put("FLUTICASONE", new Object[]{"GlaxoSmithKline", 220.00, 330.00});
+        details2.put("FORMOTEROL",  new Object[]{"AstraZeneca India", 150.00, 225.00});
+        details2.put("IPRATROPIUM", new Object[]{"Boehringer Ingelheim", 130.00, 195.00});
+        details2.put("TIOTROPIUM",  new Object[]{"Boehringer Ingelheim", 280.00, 420.00});
+        details2.put("MONTELUKAST", new Object[]{"MSD India", 20.00, 30.00});
+        details2.put("THEOPHYLLINE",new Object[]{"Abbott India", 8.00, 13.00});
+        details2.put("DEXTROMETH",  new Object[]{"Pfizer India", 45.00, 68.00});
+        details2.put("BROMHEXINE",  new Object[]{"Boehringer Ingelheim", 5.00, 8.00});
+        details2.put("AMBROXOL",    new Object[]{"Boehringer Ingelheim", 6.00, 10.00});
+        details2.put("LEVOCETRIZINE",new Object[]{"UCB India", 5.00, 8.00});
+        details2.put("CETIRIZINE",  new Object[]{"UCB India", 4.00, 7.00});
+        details2.put("LORATADINE",  new Object[]{"Bayer Zydus", 5.00, 8.00});
+        details2.put("FEXOFENADINE",new Object[]{"Sanofi India", 12.00, 18.00});
+        details2.put("CHLORPHENAMINE",new Object[]{"Pfizer India", 2.00, 4.00});
+        details2.put("PROMETHAZINE",new Object[]{"Sanofi India", 4.00, 7.00});
+        details2.put("DIAZEPAM",    new Object[]{"Roche India", 2.00, 4.00});
+        details2.put("CLONAZEPAM",  new Object[]{"Roche India", 6.00, 10.00});
+        details2.put("ALPRAZOLAM",  new Object[]{"Pfizer India", 4.00, 7.00});
+        details2.put("SERTRALINE",  new Object[]{"Pfizer India", 15.00, 22.00});
+        details2.put("FLUOXETINE",  new Object[]{"Eli Lilly India", 8.00, 13.00});
+        details2.put("ESCITALOPRAM",new Object[]{"Lundbeck India", 12.00, 18.00});
+        details2.put("AMITRIPTYLINE",new Object[]{"Merck India", 3.00, 5.00});
+        details2.put("RISPERIDONE", new Object[]{"Janssen India", 10.00, 16.00});
+        details2.put("QUETIAPINE",  new Object[]{"AstraZeneca India", 28.00, 42.00});
+        details2.put("HALOPERIDOL", new Object[]{"Janssen India", 4.00, 7.00});
+        details2.put("PHENOBARB",   new Object[]{"Sanofi India", 2.00, 4.00});
+        details2.put("VALPROATE",   new Object[]{"Abbott India", 8.00, 13.00});
+        details2.put("CARBAMAZEPINE",new Object[]{"Novartis India", 5.00, 8.00});
+        details2.put("LEVETIRACETAM",new Object[]{"UCB India", 25.00, 38.00});
+        details2.put("PREGABALIN",  new Object[]{"Pfizer India", 18.00, 27.00});
+        details2.put("GABAPENTIN",  new Object[]{"Pfizer India", 12.00, 18.00});
+        details2.put("METHYLDOPA",  new Object[]{"Merck India", 6.00, 10.00});
+        details2.put("VITB1",       new Object[]{"Abbott India", 3.00, 5.00});
+        details2.put("VITB6",       new Object[]{"Abbott India", 2.00, 4.00});
+        details2.put("VITB12",      new Object[]{"Merck India", 8.00, 13.00});
+        details2.put("VITBCOMPLEX", new Object[]{"Pfizer India", 4.00, 7.00});
+        details2.put("VITC",        new Object[]{"Roche India", 5.00, 8.00});
+        details2.put("VITD3",       new Object[]{"Abbott India", 25.00, 38.00});
+        details2.put("VITD3400",    new Object[]{"Abbott India", 5.00, 8.00});
+        details2.put("FOLICACID",   new Object[]{"Sun Pharma", 1.00, 2.00});
+        details2.put("FERROUSSULPH",new Object[]{"Cipla Ltd", 3.00, 5.00});
+        details2.put("FERROUSGLUC", new Object[]{"Cipla Ltd", 4.00, 7.00});
+        details2.put("CALCIUM500",  new Object[]{"Pfizer India", 6.00, 10.00});
+        details2.put("CALCIUMMAG",  new Object[]{"Pfizer India", 10.00, 16.00});
+        details2.put("ZINC",        new Object[]{"Sun Pharma", 3.00, 5.00});
+        details2.put("OMEGAFISH",   new Object[]{"Reckitt Benckiser", 15.00, 22.00});
+        details2.put("FLUCONAZOLE", new Object[]{"Pfizer India", 30.00, 45.00});
+        details2.put("ITRACONAZOLE",new Object[]{"Janssen India", 45.00, 68.00});
+        details2.put("CLOTRIMAZOLE",new Object[]{"Bayer Zydus", 25.00, 38.00});
+        details2.put("KETOCONAZOLE",new Object[]{"Janssen India", 12.00, 18.00});
+        details2.put("NYSTATIN",    new Object[]{"Bristol Myers Squibb", 8.00, 13.00});
+        details2.put("TERBINAFINE", new Object[]{"Novartis India", 35.00, 52.00});
+        details2.put("MICONAZOLE",  new Object[]{"Janssen India", 28.00, 42.00});
+        details2.put("ACYCLOVIR",   new Object[]{"GlaxoSmithKline", 12.00, 18.00});
+        details2.put("ACYCLOV400",  new Object[]{"GlaxoSmithKline", 18.00, 27.00});
+        details2.put("OSELTAMIVIR", new Object[]{"Roche India", 65.00, 98.00});
+        details2.put("VALACYCLOVIR",new Object[]{"GlaxoSmithKline", 55.00, 83.00});
+        details2.put("PREDNISOLONE",new Object[]{"Pfizer India", 3.00, 5.00});
+        details2.put("PRED20",      new Object[]{"Pfizer India", 6.00, 10.00});
+        details2.put("DEXAMETHASONE",new Object[]{"MSD India", 2.00, 4.00});
+        details2.put("DEXA4I",      new Object[]{"MSD India", 18.00, 27.00});
+        details2.put("HYDROCORTISONE",new Object[]{"Pfizer India", 45.00, 68.00});
+        details2.put("METHYLPRED",  new Object[]{"Pfizer India", 12.00, 18.00});
+        details2.put("BETAMETHASONE",new Object[]{"GlaxoSmithKline", 30.00, 45.00});
+        details2.put("CIPROEYEDROPS",new Object[]{"Alcon India", 55.00, 82.00});
+        details2.put("TOBRAMYCIN",  new Object[]{"Alcon India", 65.00, 98.00});
+        details2.put("PREDEYEDROPS",new Object[]{"Alcon India", 45.00, 68.00});
+        details2.put("TIMOLOL",     new Object[]{"Merck India", 40.00, 60.00});
+        details2.put("XYLOMETA",    new Object[]{"Bayer Zydus", 55.00, 82.00});
+        details2.put("NASAL SALINE",new Object[]{"Cipla Ltd", 65.00, 98.00});
+        details2.put("CALAMINE",    new Object[]{"GlaxoSmithKline", 45.00, 68.00});
+        details2.put("PERMETHRIN",  new Object[]{"GlaxoSmithKline", 55.00, 82.00});
+        details2.put("CLOBETASOL",  new Object[]{"GlaxoSmithKline", 35.00, 52.00});
+        details2.put("BENZOYLPEROX",new Object[]{"Galderma India", 55.00, 82.00});
+        details2.put("MUPIROCIN",   new Object[]{"GlaxoSmithKline", 45.00, 68.00});
+        details2.put("FUSIDIC",     new Object[]{"Leo Pharma India", 55.00, 82.00});
+        details2.put("NORMALSALINE",new Object[]{"Baxter India", 35.00, 52.00});
+        details2.put("DNS",         new Object[]{"Baxter India", 45.00, 68.00});
+        details2.put("D5W",         new Object[]{"Baxter India", 40.00, 60.00});
+        details2.put("RINGER",      new Object[]{"Baxter India", 38.00, 57.00});
+        details2.put("POTASSIUMCL", new Object[]{"Baxter India", 28.00, 42.00});
+        details2.put("MGSO4",       new Object[]{"Pfizer India", 22.00, 33.00});
+        details2.put("ATROPINE",    new Object[]{"Sun Pharma", 12.00, 18.00});
+        details2.put("EPINEPHRINE", new Object[]{"Sun Pharma", 18.00, 27.00});
+        details2.put("MIDAZOLAM",   new Object[]{"Roche India", 35.00, 52.00});
+        details2.put("KETAMINE",    new Object[]{"Pfizer India", 80.00, 120.00});
+        details2.put("FENTANYL",    new Object[]{"Janssen India", 45.00, 68.00});
+        details2.put("PROPOFOL",    new Object[]{"AstraZeneca India", 180.00, 270.00});
+        details2.put("LIGNOCAINE",  new Object[]{"AstraZeneca India", 22.00, 33.00});
+        details2.put("OXYTOCIN",    new Object[]{"Novartis India", 25.00, 38.00});
+        details2.put("ERGOMETRINE", new Object[]{"Sun Pharma", 18.00, 27.00});
+
+        List<Medicine> all = medicineRepo.findAll();
+        int patched = 0;
+        for (Medicine m : all) {
+            Object[] d = details.containsKey(m.getMedicineCode()) ? details.get(m.getMedicineCode()) : details2.get(m.getMedicineCode());
+            if (d == null) continue;
+            boolean changed = false;
+            if (m.getManufacturer() == null || m.getManufacturer().isBlank()) {
+                m.setManufacturer((String) d[0]); changed = true;
+            }
+            if (m.getUnitPrice() == null) {
+                m.setUnitPrice(new BigDecimal(d[1].toString())); changed = true;
+            }
+            if (m.getSellingPrice() == null || m.getSellingPrice().compareTo(new BigDecimal("15.00")) == 0) {
+                m.setSellingPrice(new BigDecimal(d[2].toString())); changed = true;
+            }
+            if (changed) { medicineRepo.save(m); patched++; }
+        }
+        return ResponseEntity.ok(Map.of("patched", patched, "total", all.size()));
     }
 
     /** Patch batch + expiry on all medicines that are missing them. */

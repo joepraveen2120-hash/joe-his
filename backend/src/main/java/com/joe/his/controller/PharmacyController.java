@@ -7,6 +7,7 @@ import com.joe.his.repository.DoctorRepository;
 import com.joe.his.repository.MedicineRepository;
 import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.PharmacyOrderRepository;
+import com.joe.his.repository.inventory.InventoryItemRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,7 @@ public class PharmacyController {
     private final MedicineRepository      medicineRepo;
     private final PatientRepository       patientRepo;
     private final DoctorRepository        doctorRepo;
+    private final InventoryItemRepository inventoryItemRepo;
 
     // ── Orders ────────────────────────────────────────────────────────────────
 
@@ -204,12 +206,20 @@ public class PharmacyController {
                 item.setQuantityDispensed(qtyToDispense);
                 item.setBatchNumber(batch);
 
-                // Deduct stock from medicine
+                // Deduct stock from medicine and mirror to Inventory
                 if (item.getMedicine() != null) {
                     Medicine med = item.getMedicine();
-                    int newStock = Math.max(0, (med.getStock() != null ? med.getStock() : 0) - qtyToDispense);
+                    final int finalQty = qtyToDispense;
+                    int newStock = Math.max(0, (med.getStock() != null ? med.getStock() : 0) - finalQty);
                     med.setStock(newStock);
                     medicineRepo.save(med);
+
+                    // Mirror stock deduction to Inventory Item Master
+                    inventoryItemRepo.findByItemCode(med.getMedicineCode()).ifPresent(invItem -> {
+                        int invStock = Math.max(0, (invItem.getCurrentStock() != null ? invItem.getCurrentStock() : 0) - finalQty);
+                        invItem.setCurrentStock(invStock);
+                        inventoryItemRepo.save(invItem);
+                    });
 
                     // Calculate line total
                     BigDecimal price = med.getSellingPrice() != null ? med.getSellingPrice()

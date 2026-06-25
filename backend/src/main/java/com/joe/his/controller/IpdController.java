@@ -1,0 +1,261 @@
+package com.joe.his.controller;
+
+import com.joe.his.entity.ipd.*;
+import com.joe.his.repository.AdmissionRepository;
+import com.joe.his.repository.DoctorRepository;
+import com.joe.his.repository.ipd.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/ipd")
+@RequiredArgsConstructor
+@CrossOrigin(origins = "*")
+public class IpdController {
+
+    private final AdmissionRepository admissionRepo;
+    private final DoctorRepository doctorRepo;
+    private final IpdVitalsRepository vitalsRepo;
+    private final NursingAssessmentRepository nursingRepo;
+    private final DoctorRoundRepository roundRepo;
+    private final ProgressNoteRepository noteRepo;
+    private final MedicationAdministrationRepository marRepo;
+
+    // ── Vitals ────────────────────────────────────────────────────────────────
+
+    @GetMapping("/{admissionId}/vitals")
+    public ResponseEntity<?> getVitals(@PathVariable Long admissionId) {
+        List<IpdVitals> list = vitalsRepo.findByAdmissionIdOrderByRecordedAtDesc(admissionId);
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/{admissionId}/vitals")
+    public ResponseEntity<?> createVitals(@PathVariable Long admissionId,
+                                          @RequestBody Map<String, Object> body) {
+        return admissionRepo.findById(admissionId).map(admission -> {
+            IpdVitals v = new IpdVitals();
+            v.setAdmission(admission);
+            v.setRecordedAt(LocalDateTime.now());
+            v.setRecordedBy(str(body, "recordedBy"));
+            v.setTemperature(dbl(body, "temperature"));
+            v.setPulse(num(body, "pulse"));
+            v.setRespiratoryRate(num(body, "respiratoryRate"));
+            v.setBloodPressureSystolic(num(body, "bloodPressureSystolic"));
+            v.setBloodPressureDiastolic(num(body, "bloodPressureDiastolic"));
+            v.setSpo2(dbl(body, "spo2"));
+            v.setPainScore(num(body, "painScore"));
+            v.setBloodSugar(dbl(body, "bloodSugar"));
+            v.setWeight(dbl(body, "weight"));
+            v.setRemarks(str(body, "remarks"));
+            return ResponseEntity.ok(vitalsRepo.save(v));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Nursing Assessment ────────────────────────────────────────────────────
+
+    @GetMapping("/{admissionId}/nursing-assessment")
+    public ResponseEntity<?> getNursingAssessments(@PathVariable Long admissionId) {
+        return ResponseEntity.ok(nursingRepo.findByAdmissionId(admissionId));
+    }
+
+    @PostMapping("/{admissionId}/nursing-assessment")
+    public ResponseEntity<?> createNursingAssessment(@PathVariable Long admissionId,
+                                                     @RequestBody Map<String, Object> body) {
+        return admissionRepo.findById(admissionId).map(admission -> {
+            NursingAssessment na = new NursingAssessment();
+            na.setAdmission(admission);
+            na.setAssessedAt(LocalDateTime.now());
+            na.setNurseName(str(body, "nurseName"));
+            na.setTemperature(dbl(body, "temperature"));
+            na.setPulse(num(body, "pulse"));
+            na.setRespiratoryRate(num(body, "respiratoryRate"));
+            na.setBloodPressure(str(body, "bloodPressure"));
+            na.setSpo2(dbl(body, "spo2"));
+            na.setPainScore(num(body, "painScore"));
+            na.setHeight(dbl(body, "height"));
+            na.setWeight(dbl(body, "weight"));
+            na.setBmi(dbl(body, "bmi"));
+            na.setAllergyConfirmed(bool(body, "allergyConfirmed"));
+            na.setAllergyDetails(str(body, "allergyDetails"));
+            na.setFallRiskScore(num(body, "fallRiskScore"));
+            na.setBradenScore(num(body, "bradenScore"));
+            na.setDietType(str(body, "dietType"));
+            na.setMobilityStatus(str(body, "mobilityStatus"));
+            na.setIsolationStatus(str(body, "isolationStatus"));
+            na.setIvLinePresent(bool(body, "ivLinePresent"));
+            na.setCatheterPresent(bool(body, "catheterPresent"));
+            na.setDrainPresent(bool(body, "drainPresent"));
+            na.setPatientCondition(str(body, "patientCondition"));
+            na.setSourceLocation(str(body, "sourceLocation"));
+            na.setAttendantName(str(body, "attendantName"));
+            na.setAttendantRelation(str(body, "attendantRelation"));
+            na.setAttendantPhone(str(body, "attendantPhone"));
+            na.setHandoverNotes(str(body, "handoverNotes"));
+            na.setNursingNotes(str(body, "nursingNotes"));
+            String status = str(body, "status");
+            na.setStatus(status != null ? status : "COMPLETED");
+            return ResponseEntity.ok(nursingRepo.save(na));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Doctor Rounds ─────────────────────────────────────────────────────────
+
+    @GetMapping("/{admissionId}/rounds")
+    public ResponseEntity<?> getRounds(@PathVariable Long admissionId) {
+        return ResponseEntity.ok(roundRepo.findByAdmissionIdOrderByRoundAtDesc(admissionId));
+    }
+
+    @PostMapping("/{admissionId}/rounds")
+    public ResponseEntity<?> createRound(@PathVariable Long admissionId,
+                                         @RequestBody Map<String, Object> body) {
+        return admissionRepo.findById(admissionId).map(admission -> {
+            DoctorRound r = new DoctorRound();
+            r.setAdmission(admission);
+            r.setRoundAt(LocalDateTime.now());
+            r.setRoundType(str(body, "roundType"));
+            r.setChiefComplaint(str(body, "chiefComplaint"));
+            r.setClinicalFindings(str(body, "clinicalFindings"));
+            r.setAssessment(str(body, "assessment"));
+            r.setPlan(str(body, "plan"));
+            r.setMedicationChanges(str(body, "medicationChanges"));
+            r.setNewOrders(str(body, "newOrders"));
+            r.setDischargePlan(str(body, "dischargePlan"));
+            r.setTransferPlan(str(body, "transferPlan"));
+            if (body.get("doctorId") != null) {
+                doctorRepo.findById(Long.valueOf(body.get("doctorId").toString()))
+                        .ifPresent(r::setDoctor);
+            }
+            return ResponseEntity.ok(roundRepo.save(r));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Progress Notes ────────────────────────────────────────────────────────
+
+    @GetMapping("/{admissionId}/notes")
+    public ResponseEntity<?> getNotes(@PathVariable Long admissionId,
+                                      @RequestParam(required = false) String type) {
+        List<ProgressNote> list = (type != null && !type.isBlank())
+                ? noteRepo.findByAdmissionIdAndNoteType(admissionId, type)
+                : noteRepo.findByAdmissionIdOrderByNoteAtDesc(admissionId);
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/{admissionId}/notes")
+    public ResponseEntity<?> createNote(@PathVariable Long admissionId,
+                                        @RequestBody Map<String, Object> body) {
+        return admissionRepo.findById(admissionId).map(admission -> {
+            ProgressNote n = new ProgressNote();
+            n.setAdmission(admission);
+            n.setNoteAt(LocalDateTime.now());
+            n.setNoteType(str(body, "noteType"));
+            n.setEnteredBy(str(body, "enteredBy"));
+            n.setSubjective(str(body, "subjective"));
+            n.setObjective(str(body, "objective"));
+            n.setAssessment(str(body, "assessment"));
+            n.setPlan(str(body, "plan"));
+            return ResponseEntity.ok(noteRepo.save(n));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Medication Administration Record (MAR) ────────────────────────────────
+
+    @GetMapping("/{admissionId}/mar")
+    public ResponseEntity<?> getMAR(@PathVariable Long admissionId,
+                                    @RequestParam(required = false) String status) {
+        List<MedicationAdministration> list = (status != null && !status.isBlank())
+                ? marRepo.findByAdmissionIdAndStatus(admissionId, status)
+                : marRepo.findByAdmissionId(admissionId);
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/{admissionId}/mar")
+    public ResponseEntity<?> createMAR(@PathVariable Long admissionId,
+                                       @RequestBody Map<String, Object> body) {
+        return admissionRepo.findById(admissionId).map(admission -> {
+            MedicationAdministration m = new MedicationAdministration();
+            m.setAdmission(admission);
+            m.setMedicationName(str(body, "medicationName"));
+            m.setDose(str(body, "dose"));
+            m.setRoute(str(body, "route"));
+            m.setScheduledTime(body.get("scheduledTime") != null
+                    ? LocalDateTime.parse(body.get("scheduledTime").toString()) : LocalDateTime.now());
+            m.setAdministeredTime(body.get("administeredTime") != null
+                    ? LocalDateTime.parse(body.get("administeredTime").toString()) : null);
+            m.setAdministeredBy(str(body, "administeredBy"));
+            m.setStatus(str(body, "status") != null ? str(body, "status") : "DUE");
+            m.setReasonIfMissed(str(body, "reasonIfMissed"));
+            m.setRemarks(str(body, "remarks"));
+            return ResponseEntity.ok(marRepo.save(m));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/mar/{id}")
+    public ResponseEntity<?> updateMAR(@PathVariable Long id,
+                                       @RequestBody Map<String, Object> body) {
+        return marRepo.findById(id).map(m -> {
+            if (body.get("status") != null) m.setStatus(body.get("status").toString());
+            if (body.get("administeredBy") != null) m.setAdministeredBy(body.get("administeredBy").toString());
+            if (body.get("administeredTime") != null)
+                m.setAdministeredTime(LocalDateTime.parse(body.get("administeredTime").toString()));
+            else if ("ADMINISTERED".equals(m.getStatus()) && m.getAdministeredTime() == null)
+                m.setAdministeredTime(LocalDateTime.now());
+            if (body.get("reasonIfMissed") != null) m.setReasonIfMissed(body.get("reasonIfMissed").toString());
+            if (body.get("remarks") != null) m.setRemarks(body.get("remarks").toString());
+            return ResponseEntity.ok(marRepo.save(m));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Summary ───────────────────────────────────────────────────────────────
+
+    @GetMapping("/{admissionId}/summary")
+    public ResponseEntity<?> getSummary(@PathVariable Long admissionId) {
+        return admissionRepo.findById(admissionId).map(admission -> {
+            List<IpdVitals> vitalsList = vitalsRepo.findByAdmissionIdOrderByRecordedAtDesc(admissionId);
+            List<NursingAssessment> nursingList = nursingRepo.findByAdmissionId(admissionId);
+            List<DoctorRound> roundsList = roundRepo.findByAdmissionIdOrderByRoundAtDesc(admissionId);
+            List<ProgressNote> notesList = noteRepo.findByAdmissionIdOrderByNoteAtDesc(admissionId);
+            List<MedicationAdministration> pendingMAR = marRepo.findByAdmissionIdAndStatus(admissionId, "DUE");
+
+            Map<String, Object> summary = new HashMap<>();
+            summary.put("admission", admission);
+            summary.put("latestVitals", vitalsList.isEmpty() ? null : vitalsList.get(0));
+            summary.put("vitalsCount", vitalsList.size());
+            summary.put("nursingAssessmentCount", nursingList.size());
+            summary.put("roundsCount", roundsList.size());
+            summary.put("notesCount", notesList.size());
+            summary.put("marPendingCount", pendingMAR.size());
+            return ResponseEntity.ok(summary);
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private String str(Map<String, Object> m, String k) {
+        return m.get(k) != null ? m.get(k).toString() : null;
+    }
+
+    private Integer num(Map<String, Object> m, String k) {
+        Object v = m.get(k);
+        if (v == null || v.toString().isBlank()) return null;
+        try { return Integer.valueOf(v.toString()); } catch (NumberFormatException e) { return null; }
+    }
+
+    private Double dbl(Map<String, Object> m, String k) {
+        Object v = m.get(k);
+        if (v == null || v.toString().isBlank()) return null;
+        try { return Double.valueOf(v.toString()); } catch (NumberFormatException e) { return null; }
+    }
+
+    private Boolean bool(Map<String, Object> m, String k) {
+        Object v = m.get(k);
+        if (v == null) return null;
+        if (v instanceof Boolean) return (Boolean) v;
+        return Boolean.valueOf(v.toString());
+    }
+}

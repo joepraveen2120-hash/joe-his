@@ -1,6 +1,7 @@
 package com.joe.his.controller.inventory;
 
 import com.joe.his.entity.inventory.GoodsReceiptNote;
+import com.joe.his.repository.MedicineRepository;
 import com.joe.his.repository.inventory.GoodsReceiptNoteRepository;
 import com.joe.his.repository.inventory.InventoryItemRepository;
 import com.joe.his.repository.inventory.PurchaseOrderRepository;
@@ -21,6 +22,7 @@ public class GoodsReceiptNoteController {
     private final VendorRepository vendorRepo;
     private final PurchaseOrderRepository poRepo;
     private final InventoryItemRepository itemRepo;
+    private final MedicineRepository medicineRepo;
 
     @GetMapping
     public List<GoodsReceiptNote> getAll() { return repo.findAllByOrderByReceivedDateDesc(); }
@@ -52,6 +54,16 @@ public class GoodsReceiptNoteController {
                 (saved.getItem().getCurrentStock() == null ? 0 : saved.getItem().getCurrentStock())
                 + saved.getAcceptedQuantity());
             itemRepo.save(saved.getItem());
+            // Mirror to Medicine master if this is a medicine item
+            if ("Medicine".equalsIgnoreCase(saved.getItem().getCategory())) {
+                final int accepted = saved.getAcceptedQuantity();
+                medicineRepo.findByMedicineCode(saved.getItem().getItemCode()).ifPresent(med -> {
+                    med.setStock((med.getStock() == null ? 0 : med.getStock()) + accepted);
+                    if (saved.getBatchNumber() != null) med.setBatchNumber(saved.getBatchNumber());
+                    if (saved.getExpiryDate() != null) med.setExpiryDate(saved.getExpiryDate());
+                    medicineRepo.save(med);
+                });
+            }
         }
         return ResponseEntity.ok(saved);
     }

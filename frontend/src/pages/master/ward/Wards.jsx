@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../../utils/api';
 
 const emptyWard = { wardCode:'', wardName:'', wardType:'GENERAL', floor:'', capacity:'', status:'ACTIVE' };
@@ -65,69 +65,97 @@ export default function Wards() {
   const filteredW = wards.filter(w => `${w.wardCode} ${w.wardName} ${w.wardType}`.toLowerCase().includes(search.toLowerCase()));
   const filteredB = beds.filter(b  => `${b.bedNumber} ${b.ward?.wardName} ${b.roomNumber}`.toLowerCase().includes(search.toLowerCase()));
 
+  const availBeds = beds.filter(b => b.status === 'AVAILABLE').length;
+  const occupBeds = beds.filter(b => b.status === 'OCCUPIED').length;
+
   return (
-    <div>
-      <div style={s.header}>
-        <div><h2 style={s.title}>Ward & Bed Master</h2><p style={s.sub}>Manage wards and beds</p></div>
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' }}>
+      {/* Top bar */}
+      <div style={{ display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
+        <div style={{ flex:1 }}>
+          <h2 style={{ color:'#0f172a', fontSize:18, fontWeight:700, margin:'0 0 2px' }}>Ward & Bed Master</h2>
+          <p style={{ color:'#64748b', fontSize:12, margin:0 }}>Manage wards and beds · {tab==='ward' ? wards.length + ' wards' : beds.length + ' beds'}</p>
+        </div>
+        <div style={{ display:'flex', gap:0, background:'#f1f5f9', borderRadius:8, border:'1px solid #e2e8f0' }}>
+          {['ward','bed'].map(t => (
+            <button key={t} style={{ ...s.tabBtn, ...(tab===t ? s.tabActive : {}) }} onClick={() => { setTab(t); setSearch(''); }}>
+              {t==='ward' ? `Wards (${wards.length})` : `Beds (${beds.length})`}
+            </button>
+          ))}
+        </div>
+        <input
+          style={{ flex:1, maxWidth:280, background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 14px', color:'#0f172a', fontSize:13, outline:'none' }}
+          placeholder={`Search ${tab==='ward'?'wards':'beds'}...`}
+          value={search} onChange={e => setSearch(e.target.value)}
+        />
         <button style={s.btnPrimary} onClick={openAdd}>+ Add {tab==='ward'?'Ward':'Bed'}</button>
       </div>
 
-      <div style={{display:'flex',gap:0,marginBottom:16,background:'#f1f5f9',borderRadius:8,border:'1px solid #e2e8f0',width:'fit-content'}}>
-        {['ward','bed'].map(t=>(
-          <button key={t} style={{...s.tabBtn,...(tab===t?s.tabActive:{})}} onClick={()=>{setTab(t);setSearch('');}}>
-            {t==='ward'
-              ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg> Wards ({wards.length})</>
-              : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 012 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg> Beds ({beds.length})</>
-            }
-          </button>
+      {/* Stats strip */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, padding:'12px 20px', flexShrink:0 }}>
+        {[
+          { label:'Total Wards', value:wards.length, color:'#3b82f6', bg:'rgba(59,130,246,0.1)' },
+          { label:'Total Beds', value:beds.length, color:'#8b5cf6', bg:'rgba(139,92,246,0.1)' },
+          { label:'Available Beds', value:availBeds, color:'#10b981', bg:'rgba(16,185,129,0.1)' },
+          { label:'Occupied Beds', value:occupBeds, color:'#ef4444', bg:'rgba(239,68,68,0.1)' },
+        ].map(stat => (
+          <div key={stat.label} style={{ background:'#fff', borderRadius:10, padding:'12px 16px', border:'1px solid #e2e8f0', display:'flex', alignItems:'center', gap:12, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ width:40, height:40, borderRadius:8, background:stat.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <span style={{ color:stat.color, fontSize:14, fontWeight:700 }}>W</span>
+            </div>
+            <div>
+              <div style={{ color:stat.color, fontSize:22, fontWeight:700, lineHeight:1 }}>{stat.value}</div>
+              <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{stat.label}</div>
+            </div>
+          </div>
         ))}
       </div>
 
-      <input style={s.search} placeholder={`Search ${tab==='ward'?'wards':'beds'}...`}
-        value={search} onChange={e=>setSearch(e.target.value)} />
-
-      {tab==='ward' ? (
-        <div style={s.card}>
-          <table style={s.table}>
-            <thead><tr>{['Ward Code','Ward Name','Type','Floor','Capacity','Status','Actions'].map(h=><th key={h} style={s.th}>{h}</th>)}</tr></thead>
-            <tbody>
-              {loading ? <tr><td colSpan={7} style={s.empty}>Loading...</td></tr>
-              : filteredW.length===0 ? <tr><td colSpan={7} style={s.empty}>No wards found</td></tr>
-              : filteredW.map(w=>(
-                <tr key={w.id} style={s.tr}>
-                  <td style={s.td}><span style={s.code}>{w.wardCode}</span></td>
-                  <td style={s.td}><strong style={{color:'#0f172a'}}>{w.wardName}</strong></td>
-                  <td style={s.td}>{w.wardType}</td>
-                  <td style={s.td}>{w.floor||'—'}</td>
-                  <td style={s.td}>{w.capacity||'—'}</td>
-                  <td style={s.td}><span style={{...s.badge,...(w.status==='ACTIVE'?s.green:s.red)}}>{w.status}</span></td>
-                  <td style={s.td}><button style={s.act} onClick={()=>openEditWard(w)}>Edit</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div style={s.card}>
-          <table style={s.table}>
-            <thead><tr>{['Bed Number','Ward','Room Number','Bed Type','Charge/Day','Status','Actions'].map(h=><th key={h} style={s.th}>{h}</th>)}</tr></thead>
-            <tbody>
-              {filteredB.length===0 ? <tr><td colSpan={7} style={s.empty}>No beds found</td></tr>
-              : filteredB.map(b=>(
-                <tr key={b.id} style={s.tr}>
-                  <td style={s.td}><span style={s.code}>{b.bedNumber}</span></td>
-                  <td style={s.td}>{b.ward?.wardName||'—'}</td>
-                  <td style={s.td}>{b.roomNumber||'—'}</td>
-                  <td style={s.td}>{b.bedType}</td>
-                  <td style={s.td}>{b.chargePerDay?`₹${b.chargePerDay}`:'—'}</td>
-                  <td style={s.td}><span style={{...s.badge,...(b.status==='AVAILABLE'?s.green:b.status==='OCCUPIED'?s.red:s.yellow)}}>{b.status}</span></td>
-                  <td style={s.td}><button style={s.act} onClick={()=>openEditBed(b)}>Edit</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/* Scrollable content */}
+      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
+        {tab==='ward' ? (
+          <div style={s.card}>
+            <table style={s.table}>
+              <thead><tr>{['Ward Code','Ward Name','Type','Floor','Capacity','Status','Actions'].map(h=><th key={h} style={s.th}>{h}</th>)}</tr></thead>
+              <tbody>
+                {loading ? <tr><td colSpan={7} style={s.empty}>Loading...</td></tr>
+                : filteredW.length===0 ? <tr><td colSpan={7} style={s.empty}>No wards found</td></tr>
+                : filteredW.map(w=>(
+                  <tr key={w.id} style={s.tr}>
+                    <td style={s.td}><span style={s.code}>{w.wardCode}</span></td>
+                    <td style={s.td}><strong style={{color:'#0f172a'}}>{w.wardName}</strong></td>
+                    <td style={s.td}>{w.wardType}</td>
+                    <td style={s.td}>{w.floor||'—'}</td>
+                    <td style={s.td}>{w.capacity||'—'}</td>
+                    <td style={s.td}><span style={{...s.badge,...(w.status==='ACTIVE'?s.green:s.red)}}>{w.status}</span></td>
+                    <td style={s.td}><button style={s.act} onClick={()=>openEditWard(w)}>Edit</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div style={s.card}>
+            <table style={s.table}>
+              <thead><tr>{['Bed Number','Ward','Room Number','Bed Type','Charge/Day','Status','Actions'].map(h=><th key={h} style={s.th}>{h}</th>)}</tr></thead>
+              <tbody>
+                {filteredB.length===0 ? <tr><td colSpan={7} style={s.empty}>No beds found</td></tr>
+                : filteredB.map(b=>(
+                  <tr key={b.id} style={s.tr}>
+                    <td style={s.td}><span style={s.code}>{b.bedNumber}</span></td>
+                    <td style={s.td}>{b.ward?.wardName||'—'}</td>
+                    <td style={s.td}>{b.roomNumber||'—'}</td>
+                    <td style={s.td}>{b.bedType}</td>
+                    <td style={s.td}>{b.chargePerDay?`₹${b.chargePerDay}`:'—'}</td>
+                    <td style={s.td}><span style={{...s.badge,...(b.status==='AVAILABLE'?s.green:b.status==='OCCUPIED'?s.red:s.yellow)}}>{b.status}</span></td>
+                    <td style={s.td}><button style={s.act} onClick={()=>openEditBed(b)}>Edit</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {modal && (
         <div style={s.overlay} onClick={e=>e.target===e.currentTarget&&close()}>
@@ -197,13 +225,10 @@ function F({ label, value, onChange, placeholder, disabled, type, options, optOb
 }
 
 const s = {
-  header:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
-  title:{color:'#0f172a',fontSize:22,fontWeight:700,margin:'0 0 4px'},sub:{color:'#64748b',fontSize:13,margin:0},
   btnPrimary:{background:'#1d4ed8',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},
   btnSec:{background:'#f1f5f9',color:'#374151',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 20px',fontSize:14,cursor:'pointer'},
   tabBtn:{background:'transparent',border:'none',color:'#64748b',padding:'10px 20px',fontSize:13,cursor:'pointer',borderRadius:8},
   tabActive:{background:'#eff6ff',color:'#1d4ed8',fontWeight:600},
-  search:{width:'100%',background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 16px',color:'#0f172a',fontSize:14,marginBottom:16,boxSizing:'border-box',outline:'none'},
   card:{background:'#ffffff',borderRadius:12,border:'1px solid #e2e8f0',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,0.04)'},
   table:{width:'100%',borderCollapse:'collapse'},
   th:{background:'#f8fafc',color:'#374151',padding:'12px 16px',textAlign:'left',fontSize:11,fontWeight:600,letterSpacing:.5,textTransform:'uppercase',borderBottom:'1px solid #e2e8f0'},

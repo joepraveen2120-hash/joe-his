@@ -1,5 +1,33 @@
-import { NavLink } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+
+const ADT_CHILDREN = [
+  { tab: 'active',    label: 'Active Patients' },
+  { tab: 'admit',     label: 'New Admission'   },
+  { tab: 'discharge', label: 'Discharge'       },
+  { tab: 'transfer',  label: 'Transfer'        },
+  { tab: 'beds',      label: 'Bed Status'      },
+  { tab: 'history',   label: 'History'         },
+];
+
+const INVENTORY_CHILDREN = [
+  { tab: 'items',       label: 'Item Master'          },
+  { tab: 'categories',  label: 'Categories'           },
+  { tab: 'vendors',     label: 'Vendors'              },
+  { tab: 'pr',          label: 'Purchase Requisition' },
+  { tab: 'po',          label: 'Purchase Orders'      },
+  { tab: 'grn',         label: 'GRN'                  },
+  { tab: 'batches',     label: 'Batch / Stock'        },
+  { tab: 'issues',      label: 'Stock Issue'          },
+  { tab: 'transfers',   label: 'Stock Transfer'       },
+  { tab: 'returns',     label: 'Stock Return'         },
+  { tab: 'consumption', label: 'Consumption'          },
+  { tab: 'expiry',      label: 'Expiry Alerts'        },
+  { tab: 'audit',       label: 'Stock Audit'          },
+  { tab: 'reorder',     label: 'Reorder'              },
+  { tab: 'reports',     label: 'Reports'              },
+];
 
 const menu = [
   { section: 'Overview', items: [
@@ -19,7 +47,7 @@ const menu = [
     { path: '/pharmacy',  label: 'Pharmacy',   Icon: RxIcon,  perm: 'PHARMACY_VIEW' },
   ]},
   { section: 'Inpatient', items: [
-    { path: '/adt',     label: 'Admission',         Icon: AdmIcon, perm: 'ADT_VIEW' },
+    { path: '/adt',     label: 'Admission',         Icon: AdmIcon, perm: 'ADT_VIEW',     children: ADT_CHILDREN },
     { path: '/ipd',     label: 'IPD',               Icon: IPDIcon, perm: 'IPD_VIEW' },
     { path: '/nursing', label: 'Nursing',           Icon: NrsIcon, perm: 'NURSING_VIEW' },
     { path: '/ot',      label: 'Operation Theatre', Icon: OTIcon,  perm: 'OT_VIEW' },
@@ -28,7 +56,7 @@ const menu = [
   { section: 'Finance', items: [
     { path: '/billing',   label: 'Billing',    Icon: BillIcon, perm: 'BILLING_VIEW' },
     { path: '/insurance', label: 'Insurance',  Icon: InsIcon,  perm: 'INSURANCE_VIEW' },
-    { path: '/inventory', label: 'Inventory',  Icon: InvIcon,  perm: 'MASTERS_VIEW' },
+    { path: '/inventory', label: 'Inventory',  Icon: InvIcon,  perm: 'MASTERS_VIEW',  children: INVENTORY_CHILDREN },
   ]},
   { section: 'Records', items: [
     { path: '/discharge', label: 'Discharge',  Icon: DisIcon, perm: 'DISCHARGE_VIEW' },
@@ -49,6 +77,26 @@ const menu = [
 
 export default function Sidebar() {
   const { user, logout, hasPermission } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Track which parent items are expanded
+  const [expanded, setExpanded] = useState(() => {
+    // Auto-expand if current path is /adt or /inventory
+    const set = new Set();
+    if (location.pathname === '/adt') set.add('/adt');
+    if (location.pathname === '/inventory') set.add('/inventory');
+    return set;
+  });
+
+  const toggleExpand = (path) => {
+    setExpanded(prev => {
+      const next = new Set(prev);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  };
 
   const initials = user?.fullName
     ? user.fullName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
@@ -60,6 +108,10 @@ export default function Sidebar() {
       items: group.items.filter(item => item.path === '/' || hasPermission(item.perm)),
     }))
     .filter(group => group.items.length > 0);
+
+  // Current search param tab (for sub-menu active highlight)
+  const searchParams = new URLSearchParams(location.search);
+  const currentTab = searchParams.get('tab');
 
   return (
     <aside style={s.sidebar}>
@@ -82,19 +134,94 @@ export default function Sidebar() {
         {visibleMenu.map(group => (
           <div key={group.section} style={s.group}>
             <p style={s.section}>{group.section}</p>
-            {group.items.map(item => (
-              <NavLink key={item.path} to={item.path} end={item.path === '/'}
-                style={({ isActive }) => ({ ...s.link, ...(isActive ? s.active : {}) })}>
-                {({ isActive }) => (
-                  <>
-                    <span style={{ ...s.iconWrap, ...(isActive ? s.iconActive : {}) }}>
-                      <item.Icon size={14} />
-                    </span>
-                    <span style={s.linkLabel}>{item.label}</span>
-                  </>
-                )}
-              </NavLink>
-            ))}
+            {group.items.map(item => {
+              const hasChildren = item.children && item.children.length > 0;
+              const isParentActive = location.pathname === item.path;
+              const isOpen = expanded.has(item.path);
+
+              if (hasChildren) {
+                // Determine active child
+                const activeChild = isParentActive && currentTab
+                  ? item.children.find(c => c.tab === currentTab)
+                  : null;
+
+                return (
+                  <div key={item.path}>
+                    {/* Parent button (toggles sub-menu) */}
+                    <button
+                      onClick={() => {
+                        toggleExpand(item.path);
+                        // If not already on this path, navigate to default first tab
+                        if (location.pathname !== item.path) {
+                          navigate(`${item.path}?tab=${item.children[0].tab}`);
+                        }
+                      }}
+                      style={{
+                        ...s.link,
+                        ...(isParentActive ? s.active : {}),
+                        width: '100%', border: 'none', cursor: 'pointer',
+                        background: isParentActive ? '#eff6ff' : 'transparent',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span style={{ ...s.iconWrap, ...(isParentActive ? s.iconActive : {}) }}>
+                        <item.Icon size={14} />
+                      </span>
+                      <span style={s.linkLabel}>{item.label}</span>
+                      <span style={{
+                        fontSize: 10, color: isParentActive ? '#1d4ed8' : '#94a3b8',
+                        transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.15s', flexShrink: 0,
+                      }}>▶</span>
+                    </button>
+
+                    {/* Sub-menu items */}
+                    {isOpen && (
+                      <div style={{ paddingLeft: 8, borderLeft: '1px solid #e2e8f0', marginLeft: 19, marginBottom: 2 }}>
+                        {item.children.map(child => {
+                          const isChildActive = isParentActive && currentTab === child.tab;
+                          return (
+                            <button
+                              key={child.tab}
+                              onClick={() => navigate(`${item.path}?tab=${child.tab}`)}
+                              style={{
+                                display: 'flex', alignItems: 'center', width: '100%', border: 'none',
+                                padding: '6px 10px', cursor: 'pointer', textAlign: 'left',
+                                borderRadius: 6, margin: '1px 4px 1px 0',
+                                background: isChildActive ? '#eff6ff' : 'transparent',
+                                color: isChildActive ? '#1d4ed8' : '#64748b',
+                                fontSize: 12, fontWeight: isChildActive ? 700 : 400,
+                              }}
+                            >
+                              <span style={{
+                                width: 5, height: 5, borderRadius: '50%', flexShrink: 0, marginRight: 8,
+                                background: isChildActive ? '#1d4ed8' : '#cbd5e1',
+                              }} />
+                              {child.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              // Normal nav link (no children)
+              return (
+                <NavLink key={item.path} to={item.path} end={item.path === '/'}
+                  style={({ isActive }) => ({ ...s.link, ...(isActive ? s.active : {}) })}>
+                  {({ isActive }) => (
+                    <>
+                      <span style={{ ...s.iconWrap, ...(isActive ? s.iconActive : {}) }}>
+                        <item.Icon size={14} />
+                      </span>
+                      <span style={s.linkLabel}>{item.label}</span>
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
           </div>
         ))}
       </nav>

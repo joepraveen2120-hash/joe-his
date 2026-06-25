@@ -440,9 +440,12 @@ If there are critical/urgent findings that require immediate action, set critica
 
   // ── LIST VIEW ──────────────────────────────────────────────────────────────
   if (view === 'list') return (
-    <div style={s.page}>
-      <div style={s.topBar}>
-        <div style={{ flexShrink: 0 }}>
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' }}>
+
+      {/* Top bar */}
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
+        padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0, gap:12 }}>
+        <div style={{ flexShrink:0 }}>
           <h2 style={s.title}>Radiology</h2>
           <p style={s.sub}>Imaging order management</p>
         </div>
@@ -501,6 +504,30 @@ If there are critical/urgent findings that require immediate action, set critica
         </div>
       </div>
 
+      {/* Stats strip */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, padding:'12px 20px', flexShrink:0 }}>
+        {[
+          { label:'Total Orders',    value: orders.length,                                                              color:'#3b82f6', bg:'#eff6ff',
+            icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg> },
+          { label:'Pending / In Progress', value: orders.filter(o => ['ORDERED','SCHEDULED','IN_PROGRESS'].includes(o.status)).length, color:'#d97706', bg:'#fffbeb',
+            icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg> },
+          { label:'Reported / Verified', value: orders.filter(o => ['REPORTED','VERIFIED','APPROVED'].includes(o.status)).length, color:'#15803d', bg:'#f0fdf4',
+            icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="20,6 9,17 4,12"/></svg> },
+          { label:'Delivered Today', value: orders.filter(o => o.status === 'DELIVERED' && o.updatedDate?.startsWith(new Date().toISOString().slice(0,10))).length, color:'#475569', bg:'#f1f5f9',
+            icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 2L11 13"/><polygon points="22,2 15,22 11,13 2,9"/></svg> },
+        ].map(st => (
+          <div key={st.label} style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:'14px 16px', display:'flex', alignItems:'center', gap:12 }}>
+            <div style={{ width:36, height:36, borderRadius:10, background:st.bg, display:'flex', alignItems:'center', justifyContent:'center', color:st.color, flexShrink:0 }}>{st.icon}</div>
+            <div>
+              <div style={{ color:'#64748b', fontSize:11 }}>{st.label}</div>
+              <div style={{ color:st.color, fontSize:22, fontWeight:700, lineHeight:1.2 }}>{st.value}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Scrollable content */}
+      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
       {(() => {
         // Group filtered orders by patient id
         const groups = [];
@@ -678,6 +705,7 @@ If there are critical/urgent findings that require immediate action, set critica
           </>
         );
       })()}
+      </div>{/* end scrollable content */}
     </div>
   );
 
@@ -1736,7 +1764,7 @@ function InfoBox({ children, color = '#1d4ed8' }) {
 
 const s = {
   page:       { padding:24, color:'#1e293b' },
-  topBar:     { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:20 },
+  topBar:     { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16 },
   title:      { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
   sub:        { color:'#64748b', fontSize:14, margin:0 },
   btnPrimary: { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },

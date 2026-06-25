@@ -324,6 +324,9 @@ Respond ONLY with this JSON (no markdown, no explanation):
           </div>
         )}
 
+        {/* Scrollable body */}
+        <div style={{ flex:1, overflowY:'auto', padding:'16px 20px 24px' }}>
+
         {/* ── COMBINED VITALS + RISK GRAPH — top of page ── */}
         <VitalsOverviewChart form={form} bmi={bmiCategory(form.bmi)} tempUnit={tempUnit} />
 
@@ -639,33 +642,32 @@ Respond ONLY with this JSON (no markdown, no explanation):
             {saving ? 'Saving...' : saved ? 'Saved ✓' : 'Save & Send to Doctor'}
           </button>
         </div>
+
+        </div>{/* end scrollable body */}
       </div>
     );
   }
 
   // ── QUEUE VIEW ──
+  const triageWaiting   = queue.filter(a => a.status === 'CHECKED_IN').length;
+  const triageProgress  = queue.filter(a => a.status === 'IN_PROGRESS').length;
+  const triageDone      = queue.filter(a => a.status === 'COMPLETED').length;
+
   return (
     <div style={s.page}>
       <div style={s.header}>
-        <div style={{ flexShrink: 0 }}>
+        <div style={{ flex:1 }}>
           <h2 style={s.title}>Triage / Vitals</h2>
           <p style={s.sub}>Capture patient vitals and assessment before doctor consultation</p>
         </div>
-        <div style={{ position:'relative', flex:'1 1 0', maxWidth:340, minWidth:180 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
-            style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
-            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-          </svg>
-          <input
-            placeholder="Search patients, MRN, doctor…"
-            value={searchQ}
-            onChange={e => setSearchQ(e.target.value)}
-            style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0',
-                     borderRadius:8, padding:'8px 12px 8px 32px',
-                     color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
-          />
-        </div>
-        <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
+        <input
+          placeholder="Search patients, MRN, doctor…"
+          value={searchQ}
+          onChange={e => setSearchQ(e.target.value)}
+          style={{ flex:1, maxWidth:320, background:'#f8fafc', border:'1px solid #e2e8f0',
+                   borderRadius:8, padding:'8px 14px', color:'#0f172a', fontSize:13, outline:'none' }}
+        />
+        <div style={{ display:'flex', gap:10, alignItems:'center' }}>
           <button onClick={() => loadQueue(fromDate, toDate)} style={s.btnRefresh}>↻ Refresh</button>
           <FilterPanel
             filters={{ search: searchQ, fromDate, toDate, status: statusFilter }}
@@ -689,6 +691,28 @@ Respond ONLY with this JSON (no markdown, no explanation):
         </div>
       </div>
 
+      {/* Stats strip */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, padding:'12px 20px', flexShrink:0 }}>
+        {[
+          { label:'Total Queue', value:queue.length, color:'#3b82f6', bg:'rgba(59,130,246,0.1)' },
+          { label:'Waiting (Checked In)', value:triageWaiting, color:'#f59e0b', bg:'rgba(245,158,11,0.1)' },
+          { label:'In Progress', value:triageProgress, color:'#10b981', bg:'rgba(16,185,129,0.1)' },
+          { label:'Completed', value:triageDone, color:'#8b5cf6', bg:'rgba(139,92,246,0.1)' },
+        ].map(st => (
+          <div key={st.label} style={{ background:'#fff', borderRadius:10, padding:'12px 16px', border:'1px solid #e2e8f0', display:'flex', alignItems:'center', gap:12, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ width:40, height:40, borderRadius:8, background:st.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <span style={{ color:st.color, fontSize:12, fontWeight:700 }}>Tri</span>
+            </div>
+            <div>
+              <div style={{ color:st.color, fontSize:22, fontWeight:700, lineHeight:1 }}>{st.value}</div>
+              <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{st.label}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Scrollable content */}
+      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
       {/* Queue Table */}
       <div style={s.tableWrap}>
         <table style={s.table}>
@@ -734,6 +758,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
           </tbody>
         </table>
       </div>
+      </div>{/* end scrollable */}
     </div>
   );
 }
@@ -778,7 +803,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
   const SERIES = ALL_SERIES.filter(s => form[s.key] && !isNaN(s.val));
   if (SERIES.length === 0) return null;
 
-  const W = 1000, H = 220, m = { t:10, r:24, b:55, l:50 };
+  const W = 1000, H = 160, m = { t:10, r:24, b:55, l:50 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
 
   // X: evenly space each vital along the chart width
@@ -1147,10 +1172,10 @@ function StatusBadge({ status }) {
 }
 
 const s = {
-  page:         { padding: 24 },
-  header:       { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom: 24 },
-  title:        { color:'#0f172a', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
-  sub:          { color:'#64748b', fontSize: 14, margin: 0 },
+  page:         { display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' },
+  header:       { display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 },
+  title:        { color:'#0f172a', fontSize: 18, fontWeight: 700, margin:'0 0 2px' },
+  sub:          { color:'#64748b', fontSize: 12, margin: 0 },
   back:         { background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize: 14, padding:'0 0 6px', display:'block' },
   mrnBadge:     { background:'#dbeafe', color:'#1d4ed8', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:10, fontFamily:'monospace' },
   tokenBadge:   { background:'#dcfce7', color:'#16a34a', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:6, fontWeight:700 },

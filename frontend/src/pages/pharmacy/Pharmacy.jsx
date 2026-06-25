@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
+import FilterPanel from '../../components/common/FilterPanel';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 const DOSAGE_FORMS  = ['Tablet','Capsule','Syrup','Injection','Cream','Ointment','Drops','Inhaler','Patch','Suppository','Powder','Gel','Lotion','Suspension'];
@@ -415,17 +416,19 @@ export default function Pharmacy() {
                 <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
               </svg>
               <input placeholder="Search patient, MRN, RX#…" value={search} onChange={e => setSearch(e.target.value)}
-                style={{ padding:'7px 10px 7px 28px', border:'1px solid #e2e8f0', borderRadius:7, fontSize:13, outline:'none', background:'#f8fafc', width:220 }} />
+                style={{ padding:'7px 10px 7px 28px', border:'1px solid #e2e8f0', borderRadius:7, fontSize:13, outline:'none', background:'#f8fafc', width:240 }} />
             </div>
-            <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-              style={{ padding:'7px 10px', border:'1px solid #e2e8f0', borderRadius:7, fontSize:13, outline:'none', background:'#f8fafc' }}>
-              <option value="ALL">All Status</option>
-              {STATUS_FLOW.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-            </select>
-            <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)}
-              style={{ padding:'7px 10px', border:'1px solid #e2e8f0', borderRadius:7, fontSize:13, outline:'none', background:'#f8fafc' }} />
-            <input type="date" value={toDate} onChange={e => setToDate(e.target.value)}
-              style={{ padding:'7px 10px', border:'1px solid #e2e8f0', borderRadius:7, fontSize:13, outline:'none', background:'#f8fafc' }} />
+            <FilterPanel
+              filters={{ search, fromDate, toDate, status: filterStatus }}
+              statusOptions={STATUS_FLOW.map(s => ({ value: s.key, label: s.label }))}
+              onApply={f => {
+                setSearch(f.search || '');
+                setFromDate(f.fromDate || '');
+                setToDate(f.toDate || '');
+                setFilterStatus(f.status || 'ALL');
+              }}
+              onReset={() => { setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL'); }}
+            />
             <button onClick={() => openNew()}
               style={{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
               + New RX

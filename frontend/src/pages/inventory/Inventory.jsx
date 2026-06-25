@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../utils/api';
+import { Package, CalendarClock, RefreshCw, PackageCheck, PackageOpen, BarChart2, Undo2, ClipboardCheck } from 'lucide-react';
 
 const TABS = [
   { key: 'items',       label: 'Item Master' },
@@ -21,12 +23,13 @@ const TABS = [
 
 const ITEM_CATEGORIES = ['Medicine','Consumables','Laboratory Reagents','Radiology Supplies',
   'Surgical Items','Equipment','Stationery','Housekeeping'];
-const UOM_OPTIONS = ['Tablet','Capsule','Vial','Ampoule','Bottle','Strip','Box','Bag','Roll','Pair','Unit','ml','Litre','Kg','Gram','Each'];
+const UOM_OPTIONS = ['Tablet','Capsule','Syrup','Injection','Vial','Ampoule','Bottle','Strip','Box','Bag','Roll','Pair','Unit','ml','Litre','Kg','Gram','Each','Cream','Ointment','Gel','Drops','Inhaler','Patch','Powder','Suspension','Solution','Lotion','Spray','Suppository'];
 const DEPARTMENTS = ['Pharmacy','Laboratory','Radiology','OT','ICU','IPD','OPD','Nursing','Emergency','Administration'];
 const PRIORITY_OPTIONS = ['LOW','NORMAL','HIGH','URGENT'];
 
 export default function Inventory() {
-  const [tab, setTab] = useState('items');
+  const [searchParams] = useSearchParams();
+  const tab = searchParams.get('tab') || 'items';
   const [items, setItems]           = useState([]);
   const [categories, setCategories] = useState([]);
   const [vendors, setVendors]       = useState([]);
@@ -48,8 +51,23 @@ export default function Inventory() {
   const [saving, setSaving]     = useState(false);
   const [search, setSearch]     = useState('');
   const [msg, setMsg]           = useState('');
+  const [syncing, setSyncing]   = useState(false);
 
   const flash = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3000); };
+
+  const syncFromPharmacy = async () => {
+    setSyncing(true);
+    try {
+      const res = await api.post('/medicines/sync-to-inventory');
+      const { created, updated, total } = res.data;
+      flash(`Sync complete: ${created} created, ${updated} updated (${total} medicines total)`);
+      load();
+    } catch {
+      flash('Sync failed — check backend');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -163,42 +181,40 @@ export default function Inventory() {
                      color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
           />
         </div>
-        <div style={{ marginLeft:'auto' }}>
-          <button onClick={load} style={s.btnRefresh}>↻ Refresh</button>
-        </div>
+        <button onClick={load} style={s.btnRefresh}>↻ Refresh</button>
       </div>
 
       {/* Flash message */}
       {msg && <div style={{ background: msg.startsWith('Error') ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
         border:`1px solid ${msg.startsWith('Error') ? '#fca5a5' : '#6ee7b7'}`,
         color: msg.startsWith('Error') ? '#dc2626' : '#059669',
-        borderRadius:8, padding:'8px 16px', marginBottom:12, fontSize:13 }}>{msg}</div>}
+        padding:'8px 20px', fontSize:13, flexShrink:0 }}>{msg}</div>}
 
       {/* Stats strip */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(8,1fr)', gap:8, marginBottom:16 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(8,1fr)', gap:8, padding:'10px 20px', background:'#f1f5f9', flexShrink:0 }}>
         {stats.map(st => (
-          <div key={st.label} style={{ background:'#ffffff', borderRadius:8, padding:'10px 12px',
-            borderLeft:`3px solid ${st.color}`, border:`1px solid #e2e8f0`, borderLeftWidth:3, borderLeftColor:st.color }}>
+          <div key={st.label} style={{ background:'#fff', borderRadius:8, padding:'10px 12px',
+            border:`1px solid #e2e8f0`, borderLeft:`3px solid ${st.color}` }}>
             <div style={{ color: st.color, fontSize:20, fontWeight:800 }}>{st.value}</div>
             <div style={{ color:'#64748b', fontSize:10, marginTop:2 }}>{st.label}</div>
           </div>
         ))}
       </div>
 
-      {/* Tab bar */}
-      <div style={s.tabBar}>
-        {TABS.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            style={{ ...s.tabBtn, borderBottom: tab === t.key ? '2px solid #1d4ed8' : '2px solid transparent',
-                     color: tab === t.key ? '#1d4ed8' : '#64748b' }}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Scrollable content */}
+      <div style={{ flex:1, overflowY:'auto', padding:'16px 20px' }}>
 
       {/* ── ITEM MASTER ─────────────────────────────────────────────────────── */}
       {tab === 'items' && (
-        <Section title="Item Master" onAdd={() => openForm({ status:'ACTIVE' })}>
+        <Section title="Item Master" onAdd={() => openForm({ status:'ACTIVE' })}
+          extra={
+            <button onClick={syncFromPharmacy} disabled={syncing}
+              style={{ padding:'6px 14px', borderRadius:8, border:'1px solid #1d4ed8',
+                background: syncing ? '#eff6ff' : '#fff', color:'#1d4ed8',
+                fontWeight:600, fontSize:13, cursor: syncing ? 'default' : 'pointer' }}>
+              {syncing ? 'Syncing…' : '⟳ Sync from Pharmacy'}
+            </button>
+          }>
           <SearchBar value={search} onChange={setSearch} placeholder="Search items..." />
           <Table cols={['Code','Name','Category','Sub-Cat','UOM','Stock','Reorder','Location','Status','']}>
             {items.filter(i => !search || i.itemName?.toLowerCase().includes(search.toLowerCase()) ||
@@ -239,7 +255,11 @@ export default function Inventory() {
               <Grid3>
                 <LabelSelect label="Category" value={formData.category || ''} onChange={v => setF('category', v)} options={ITEM_CATEGORIES} />
                 <LabelInput label="Sub Category" value={formData.subCategory || ''} onChange={v => setF('subCategory', v)} />
-                <LabelSelect label="Unit of Measure" value={formData.unitOfMeasure || ''} onChange={v => setF('unitOfMeasure', v)} options={UOM_OPTIONS} />
+                <div>
+                  <label style={s.label}>Unit of Measure</label>
+                  <input list="uom-list" value={formData.unitOfMeasure || ''} onChange={e => setF('unitOfMeasure', e.target.value)} style={s.input} placeholder="e.g. Tablet, Syrup…" />
+                  <datalist id="uom-list">{UOM_OPTIONS.map(o => <option key={o} value={o} />)}</datalist>
+                </div>
               </Grid3>
               <Grid3>
                 <LabelInput label="Manufacturer" value={formData.manufacturer || ''} onChange={v => setF('manufacturer', v)} />
@@ -857,33 +877,33 @@ export default function Inventory() {
         <Section title="Inventory Reports">
           <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16 }}>
             {[
-              { title:'Stock Availability', icon:'📦', desc:`${items.length} items · ${items.filter(i=>i.currentStock>0).length} in stock`, color:'#3b82f6',
+              { title:'Stock Availability', Icon: Package,       desc:`${items.length} items · ${items.filter(i=>i.currentStock>0).length} in stock`, color:'#3b82f6',
                 data: items, cols:['Item Code','Item Name','Category','UOM','Current Stock','Min','Max','Reorder Lvl','Status'],
                 row: i => [i.itemCode, i.itemName, i.category||'—', i.unitOfMeasure||'—', i.currentStock??0, i.minimumStock??'—', i.maximumStock??'—', i.reorderLevel??'—', i.status] },
-              { title:'Expiry Report', icon:'⏰', desc:`${expiryItems.length} batches expiring ≤90d`, color:'#f97316',
+              { title:'Expiry Report',      Icon: CalendarClock, desc:`${expiryItems.length} batches expiring ≤90d`, color:'#f97316',
                 data: expiryItems, cols:['Item','Batch','Expiry Date','Days Left','Qty'],
                 row: b => [b.item?.itemName||'—', b.batchNumber, b.expiryDate, Math.ceil((new Date(b.expiryDate)-new Date())/86400000)+' days', b.quantityAvailable??0] },
-              { title:'Reorder Report', icon:'🔁', desc:`${reorderItems.length} items need reorder`, color:'#ef4444',
+              { title:'Reorder Report',     Icon: RefreshCw,     desc:`${reorderItems.length} items need reorder`, color:'#ef4444',
                 data: reorderItems, cols:['Item Code','Item Name','Current Stock','Reorder Level'],
                 row: i => [i.itemCode, i.itemName, i.currentStock??0, i.reorderLevel??'—'] },
-              { title:'GRN Report', icon:'📥', desc:`${grns.length} GRNs recorded`, color:'#22c55e',
+              { title:'GRN Report',         Icon: PackageCheck,  desc:`${grns.length} GRNs recorded`, color:'#22c55e',
                 data: grns, cols:['GRN#','Date','Vendor','Item','Received','Accepted','Rejected'],
                 row: g => [g.grnNumber, g.receivedDate, g.vendor?.vendorName||'—', g.item?.itemName||'—', g.receivedQuantity??0, g.acceptedQuantity??0, g.rejectedQuantity??0] },
-              { title:'Issue Report', icon:'📤', desc:`${issues.length} issues`, color:'#a78bfa',
+              { title:'Issue Report',       Icon: PackageOpen,   desc:`${issues.length} issues`, color:'#a78bfa',
                 data: issues, cols:['Issue#','Date','Department','Item','Qty','Issued By'],
                 row: i => [i.issueNumber, i.issueDate, i.department||'—', i.item?.itemName||'—', i.quantity??0, i.issuedBy||'—'] },
-              { title:'Consumption Report', icon:'chart', desc:`${consumption.length} records`, color:'#f59e0b',
+              { title:'Consumption Report', Icon: BarChart2,     desc:`${consumption.length} records`, color:'#f59e0b',
                 data: consumption, cols:['Date','Department','Item','Qty Used','Type','Patient'],
                 row: c => [c.consumptionDate, c.department||'—', c.item?.itemName||'—', c.quantityUsed??0, c.consumptionType||'—', c.patientReference||'—'] },
-              { title:'Return Report', icon:'↩', desc:`${returns.length} returns`, color:'#34d399',
+              { title:'Return Report',      Icon: Undo2,         desc:`${returns.length} returns`, color:'#34d399',
                 data: returns, cols:['Return#','Date','Item','Batch','Qty','Reason'],
                 row: r => [r.returnNumber, r.returnDate, r.item?.itemName||'—', r.batchNumber||'—', r.quantity??0, r.reason||'—'] },
-              { title:'Audit Report', icon:'search', desc:`${audits.length} audits · ${audits.filter(a=>a.status==='ADJUSTED').length} adjusted`, color:'#60a5fa',
+              { title:'Audit Report',       Icon: ClipboardCheck,desc:`${audits.length} audits · ${audits.filter(a=>a.status==='ADJUSTED').length} adjusted`, color:'#60a5fa',
                 data: audits, cols:['Date','Item','System Qty','Physical Qty','Difference','Status'],
                 row: a => [a.auditDate, a.item?.itemName||'—', a.systemQuantity??0, a.physicalQuantity??0, a.difference??0, a.status] },
-            ].map(rpt => (
+            ].map(({ Icon: ReportIcon, ...rpt }) => (
               <div key={rpt.title} style={{ background:'#ffffff', borderRadius:10, padding:16, border:`1px solid #e2e8f0`, borderTop:`3px solid ${rpt.color}`, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
-                <div style={{ fontSize:28, marginBottom:8 }}>{rpt.icon}</div>
+                <div style={{ marginBottom:10, color:rpt.color }}><ReportIcon size={22} strokeWidth={1.8} /></div>
                 <div style={{ color:'#0f172a', fontWeight:700, fontSize:14, marginBottom:4 }}>{rpt.title}</div>
                 <div style={{ color:'#64748b', fontSize:12, marginBottom:12 }}>{rpt.desc}</div>
                 <button onClick={() => {
@@ -902,18 +922,23 @@ export default function Inventory() {
           </div>
         </Section>
       )}
+
+      </div>{/* end scrollable content */}
     </div>
   );
 }
 
 // ── Sub-components ───────────────────────────────────────────────────────────
 
-function Section({ title, onAdd, children }) {
+function Section({ title, onAdd, extra, children }) {
   return (
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
         <h3 style={{ color:'#0f172a', fontSize:16, fontWeight:700, margin:0 }}>{title}</h3>
-        {onAdd && <button onClick={onAdd} style={s.btnAdd}>+ Add New</button>}
+        <div style={{ display:'flex', gap:8 }}>
+          {extra}
+          {onAdd && <button onClick={onAdd} style={s.btnAdd}>+ Add New</button>}
+        </div>
       </div>
       {children}
     </div>
@@ -1027,8 +1052,8 @@ function PriorityBadge({ p }) {
 }
 
 const s = {
-  page:       { padding:24 },
-  header:     { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:20 },
+  page:       { display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' },
+  header:     { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 },
   title:      { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
   sub:        { color:'#64748b', fontSize:14, margin:0 },
   btnRefresh: { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../../utils/api';
 
 const empty = { serviceCode:'', serviceName:'', departmentId:'', serviceCategory:'', costPrice:'', sellingPrice:'', taxPercent:'', status:'ACTIVE' };
@@ -52,35 +52,69 @@ export default function Services() {
     `${d.serviceName} ${d.serviceCode} ${d.serviceCategory}`.toLowerCase().includes(search.toLowerCase())
   );
 
+  const active    = rows.filter(r => r.status === 'ACTIVE').length;
+  const withPrice = rows.filter(r => r.sellingPrice).length;
+
   return (
-    <div>
-      <div style={s.header}>
-        <div><h2 style={s.title}>Service Master</h2><p style={s.sub}>Manage hospital services & pricing · {rows.length} total</p></div>
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' }}>
+      {/* Top bar */}
+      <div style={{ display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
+        <div style={{ flex:1 }}>
+          <h2 style={{ color:'#0f172a', fontSize:18, fontWeight:700, margin:'0 0 2px' }}>Service Master</h2>
+          <p style={{ color:'#64748b', fontSize:12, margin:0 }}>Manage hospital services & pricing · {rows.length} total</p>
+        </div>
+        <input
+          style={{ flex:1, maxWidth:320, background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 14px', color:'#0f172a', fontSize:13, outline:'none' }}
+          placeholder="Search by name, code, category..."
+          value={search} onChange={e => setSearch(e.target.value)}
+        />
         <button style={s.btnPrimary} onClick={openAdd}>+ Add Service</button>
       </div>
-      <input style={s.search} placeholder="Search by name, code, category..."
-        value={search} onChange={e=>setSearch(e.target.value)} />
-      <div style={s.card}>
-        <table style={s.table}>
-          <thead><tr>{['Code','Service Name','Category','Department','Cost Price','Selling Price','Tax %','Status','Actions'].map(h=><th key={h} style={s.th}>{h}</th>)}</tr></thead>
-          <tbody>
-            {loading ? <tr><td colSpan={9} style={s.empty}>Loading...</td></tr>
-            : filtered.length===0 ? <tr><td colSpan={9} style={s.empty}>No services found</td></tr>
-            : filtered.map(d=>(
-              <tr key={d.id} style={s.tr}>
-                <td style={s.td}><span style={s.code}>{d.serviceCode}</span></td>
-                <td style={s.td}><strong style={{color:'#0f172a'}}>{d.serviceName}</strong></td>
-                <td style={s.td}>{d.serviceCategory||'—'}</td>
-                <td style={s.td}>{d.department?.name||'—'}</td>
-                <td style={s.td}>{d.costPrice?`₹${d.costPrice}`:'—'}</td>
-                <td style={s.td}>{d.sellingPrice?`₹${d.sellingPrice}`:'—'}</td>
-                <td style={s.td}>{d.taxPercent?`${d.taxPercent}%`:'—'}</td>
-                <td style={s.td}><span style={{...s.badge,...(d.status==='ACTIVE'?s.green:s.red)}}>{d.status}</span></td>
-                <td style={s.td}><button style={s.act} onClick={()=>openEdit(d)}>Edit</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+      {/* Stats strip */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, padding:'12px 20px', flexShrink:0 }}>
+        {[
+          { label:'Total Services', value:rows.length, color:'#3b82f6', bg:'rgba(59,130,246,0.1)' },
+          { label:'Active', value:active, color:'#10b981', bg:'rgba(16,185,129,0.1)' },
+          { label:'Inactive', value:rows.length - active, color:'#ef4444', bg:'rgba(239,68,68,0.1)' },
+          { label:'With Pricing', value:withPrice, color:'#f59e0b', bg:'rgba(245,158,11,0.1)' },
+        ].map(stat => (
+          <div key={stat.label} style={{ background:'#fff', borderRadius:10, padding:'12px 16px', border:'1px solid #e2e8f0', display:'flex', alignItems:'center', gap:12, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ width:40, height:40, borderRadius:8, background:stat.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <span style={{ color:stat.color, fontSize:14, fontWeight:700 }}>Sv</span>
+            </div>
+            <div>
+              <div style={{ color:stat.color, fontSize:22, fontWeight:700, lineHeight:1 }}>{stat.value}</div>
+              <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{stat.label}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Scrollable content */}
+      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
+        <div style={s.card}>
+          <table style={s.table}>
+            <thead><tr>{['Code','Service Name','Category','Department','Cost Price','Selling Price','Tax %','Status','Actions'].map(h=><th key={h} style={s.th}>{h}</th>)}</tr></thead>
+            <tbody>
+              {loading ? <tr><td colSpan={9} style={s.empty}>Loading...</td></tr>
+              : filtered.length===0 ? <tr><td colSpan={9} style={s.empty}>No services found</td></tr>
+              : filtered.map(d=>(
+                <tr key={d.id} style={s.tr}>
+                  <td style={s.td}><span style={s.code}>{d.serviceCode}</span></td>
+                  <td style={s.td}><strong style={{color:'#0f172a'}}>{d.serviceName}</strong></td>
+                  <td style={s.td}>{d.serviceCategory||'—'}</td>
+                  <td style={s.td}>{d.department?.name||'—'}</td>
+                  <td style={s.td}>{d.costPrice?`₹${d.costPrice}`:'—'}</td>
+                  <td style={s.td}>{d.sellingPrice?`₹${d.sellingPrice}`:'—'}</td>
+                  <td style={s.td}>{d.taxPercent?`${d.taxPercent}%`:'—'}</td>
+                  <td style={s.td}><span style={{...s.badge,...(d.status==='ACTIVE'?s.green:s.red)}}>{d.status}</span></td>
+                  <td style={s.td}><button style={s.act} onClick={()=>openEdit(d)}>Edit</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {modal && (
@@ -134,11 +168,8 @@ function F({ label, value, onChange, placeholder, disabled, type, options, optOb
 }
 
 const s = {
-  header:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
-  title:{color:'#0f172a',fontSize:22,fontWeight:700,margin:'0 0 4px'},sub:{color:'#64748b',fontSize:13,margin:0},
   btnPrimary:{background:'#1d4ed8',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},
   btnSec:{background:'#f1f5f9',color:'#374151',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 20px',fontSize:14,cursor:'pointer'},
-  search:{width:'100%',background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 16px',color:'#0f172a',fontSize:14,marginBottom:16,boxSizing:'border-box',outline:'none'},
   card:{background:'#ffffff',borderRadius:12,border:'1px solid #e2e8f0',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,0.04)'},
   table:{width:'100%',borderCollapse:'collapse'},
   th:{background:'#f8fafc',color:'#374151',padding:'12px 16px',textAlign:'left',fontSize:11,fontWeight:600,letterSpacing:.5,textTransform:'uppercase',borderBottom:'1px solid #e2e8f0'},

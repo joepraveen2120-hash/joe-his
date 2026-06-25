@@ -7,4 +7,5 @@ import java.util.List;
 public interface MedicineRepository extends JpaRepository<Medicine, Long> {
     List<Medicine> findByStatus(String status);
     boolean existsByMedicineCode(String medicineCode);
+    java.util.Optional<Medicine> findByMedicineCode(String medicineCode);
 }

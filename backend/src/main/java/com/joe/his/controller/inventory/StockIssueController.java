@@ -1,6 +1,7 @@
 package com.joe.his.controller.inventory;
 
 import com.joe.his.entity.inventory.StockIssue;
+import com.joe.his.repository.MedicineRepository;
 import com.joe.his.repository.inventory.InventoryItemRepository;
 import com.joe.his.repository.inventory.StockIssueRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class StockIssueController {
 
     private final StockIssueRepository repo;
     private final InventoryItemRepository itemRepo;
+    private final MedicineRepository medicineRepo;
 
     @GetMapping
     public List<StockIssue> getAll() { return repo.findAllByOrderByIssueDateDesc(); }
@@ -39,6 +41,13 @@ public class StockIssueController {
                 int qty = issue.getQuantity() == null ? 0 : issue.getQuantity();
                 item.setCurrentStock(Math.max(0, (item.getCurrentStock() == null ? 0 : item.getCurrentStock()) - qty));
                 itemRepo.save(item);
+                // Mirror to Medicine master
+                if ("Medicine".equalsIgnoreCase(item.getCategory())) {
+                    medicineRepo.findByMedicineCode(item.getItemCode()).ifPresent(med -> {
+                        med.setStock(Math.max(0, (med.getStock() == null ? 0 : med.getStock()) - qty));
+                        medicineRepo.save(med);
+                    });
+                }
             });
         issue.setStatus("ISSUED");
         return ResponseEntity.ok(repo.save(issue));

@@ -283,6 +283,7 @@ Return only valid JSON, no markdown, no explanation.`;
           </div>
         </div>
 
+        <div style={{ flex:1, overflowY:'auto', padding:'16px 20px 24px' }}>
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: 16 }}>
           {/* Demographics */}
           <InfoCard title="Demographics">
@@ -385,6 +386,7 @@ Return only valid JSON, no markdown, no explanation.`;
             </div>
           </div>
         )}
+        </div>{/* end scrollable */}
       </div>
     );
   }
@@ -408,6 +410,9 @@ Return only valid JSON, no markdown, no explanation.`;
           </div>
           <button style={s.btnSec} onClick={() => setView('list')}>← Back to List</button>
         </div>
+
+        {/* Scrollable body */}
+        <div style={{ flex:1, overflowY:'auto', padding:'16px 20px 24px' }}>
 
         {/* MRN Banner (after save) */}
         {savedMrn && (
@@ -624,6 +629,7 @@ Return only valid JSON, no markdown, no explanation.`;
             {saving ? 'Saving...' : editId ? 'Update Patient' : 'Register Patient & Generate MRN'}
           </button>
         </div>
+        </div>{/* end scrollable body */}
       </div>
     );
   }
@@ -646,6 +652,7 @@ Return only valid JSON, no markdown, no explanation.`;
 
 
 
+        <div style={{ flex:1, overflowY:'auto', padding:'16px 20px 24px' }}>
         <div style={{ ...s.card, padding: 24, marginBottom: 20 }}>
           <div style={{ color:'#374151', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>SEARCH BY NAME, MRN OR PHONE</div>
           <div style={{ display:'flex', gap: 10 }}>
@@ -724,6 +731,7 @@ Return only valid JSON, no markdown, no explanation.`;
             )}
           </div>
         )}
+        </div>{/* end scrollable */}
       </div>
     );
   }
@@ -742,25 +750,18 @@ Return only valid JSON, no markdown, no explanation.`;
   return (
     <div style={s.page}>
       <div style={s.header}>
-        <div style={{ flexShrink: 0 }}>
+        <div style={{ flex:1 }}>
           <h2 style={s.title}>Patient Registration</h2>
           <p style={s.sub}>Search or register patients · {patients.length} records</p>
         </div>
-        <div style={{ position:'relative', flex:'1 1 0', maxWidth:340, minWidth:180 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
-            style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
-            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-          </svg>
-          <input
-            placeholder="Search patients, MRN, phone…"
-            value={listSearch}
-            onChange={e => setListSearch(e.target.value)}
-            style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0',
-                     borderRadius:8, padding:'8px 12px 8px 32px',
-                     color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
-          />
-        </div>
-        <div style={{ display:'flex', gap: 10, marginLeft:'auto' }}>
+        <input
+          placeholder="Search patients, MRN, phone…"
+          value={listSearch}
+          onChange={e => setListSearch(e.target.value)}
+          style={{ flex:1, maxWidth:320, background:'#f8fafc', border:'1px solid #e2e8f0',
+                   borderRadius:8, padding:'8px 14px', color:'#0f172a', fontSize:13, outline:'none' }}
+        />
+        <div style={{ display:'flex', gap:10 }}>
           <button style={s.btnSec} onClick={() => { setSearchQ(''); setSearchResults([]); setSearchDone(false); setView('search'); }}>
             Search Patient
           </button>
@@ -772,22 +773,28 @@ Return only valid JSON, no markdown, no explanation.`;
         </div>
       </div>
 
-      {/* Stats */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap: 14, marginBottom: 20 }}>
+      {/* Stats strip */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, padding:'12px 20px', flexShrink:0 }}>
         {[
-          { label:'Total Patients', value: stats.total,   color:'#1d4ed8' },
-          { label:'Registered Today', value: stats.today, color:'#16a34a' },
-          { label:'With Insurance',  value: stats.insured, color:'#7c3aed' },
-          { label:'Active',          value: stats.active,  color:'#d97706' },
+          { label:'Total Patients', value: stats.total,   color:'#3b82f6', bg:'rgba(59,130,246,0.1)' },
+          { label:'Registered Today', value: stats.today, color:'#10b981', bg:'rgba(16,185,129,0.1)' },
+          { label:'With Insurance',  value: stats.insured, color:'#8b5cf6', bg:'rgba(139,92,246,0.1)' },
+          { label:'Active',          value: stats.active,  color:'#f59e0b', bg:'rgba(245,158,11,0.1)' },
         ].map(st => (
-          <div key={st.label} style={{ background:'#ffffff', borderRadius: 10, padding: 16, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
-            <div style={{ color:'#64748b', fontSize: 12, marginBottom: 4 }}>{st.label}</div>
-            <div style={{ color: st.color, fontSize: 26, fontWeight: 700 }}>{st.value}</div>
+          <div key={st.label} style={{ background:'#fff', borderRadius:10, padding:'12px 16px', border:'1px solid #e2e8f0', display:'flex', alignItems:'center', gap:12, boxShadow:'0 1px 3px rgba(0,0,0,0.04)', flexShrink:0 }}>
+            <div style={{ width:40, height:40, borderRadius:8, background:st.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <span style={{ color:st.color, fontSize:14, fontWeight:700 }}>Pt</span>
+            </div>
+            <div>
+              <div style={{ color:st.color, fontSize:22, fontWeight:700, lineHeight:1 }}>{st.value}</div>
+              <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{st.label}</div>
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Table */}
+      {/* Scrollable content */}
+      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
       <div style={s.card}>
         <table style={s.table}>
           <thead>
@@ -857,6 +864,7 @@ Return only valid JSON, no markdown, no explanation.`;
           </tbody>
         </table>
       </div>
+      </div>{/* end scrollable */}
     </div>
   );
 }
@@ -911,9 +919,9 @@ function SnapCard({ label, value }) {
 }
 
 const s = {
-  page: { padding: 24, color:'#1e293b' },
-  header: { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom: 20 },
-  title: { color:'#0f172a', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
+  page: { display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9', color:'#1e293b' },
+  header: { display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 },
+  title: { color:'#0f172a', fontSize: 18, fontWeight: 700, margin:'0 0 2px' },
   sub: { color:'#64748b', fontSize: 13, margin: 0 },
   mrnBig: { background:'#dbeafe', color:'#1d4ed8', padding:'4px 14px', borderRadius: 6, fontFamily:'monospace', fontSize: 16, fontWeight: 700 },
   btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 8, padding:'8px 18px', fontSize: 13, fontWeight: 600, cursor:'pointer' },

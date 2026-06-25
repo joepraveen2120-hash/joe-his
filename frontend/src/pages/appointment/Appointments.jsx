@@ -1184,21 +1184,15 @@ export default function Appointments() {
           <h2 style={s.title}>Appointment Management</h2>
           <p style={s.sub}>Schedule and manage patient appointments</p>
         </div>
-        <div style={{ position:'relative', flex:'1 1 0', maxWidth:340, minWidth:180 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"
-            style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
-            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-          </svg>
-          <input
-            placeholder="Search appointments, patients, doctors…"
-            value={apptSearch}
-            onChange={e => setApptSearch(e.target.value)}
-            style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0',
-                     borderRadius:8, padding:'8px 12px 8px 32px',
-                     color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
-          />
-        </div>
-        <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
+        <input
+          placeholder="Search appointments, patients, doctors…"
+          value={apptSearch}
+          onChange={e => setApptSearch(e.target.value)}
+          style={{ flex:1, maxWidth:320, background:'#f8fafc', border:'1px solid #e2e8f0',
+                   borderRadius:8, padding:'8px 12px',
+                   color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' }}
+        />
+        <div style={{ display:'flex', gap:10, alignItems:'center' }}>
           <FilterPanel
             filters={{ search: apptSearch, fromDate, toDate, status: statusFilter, doctor: doctorFilter }}
             onApply={f => {
@@ -1236,6 +1230,29 @@ export default function Appointments() {
         </div>
       </div>
 
+      {/* Stats strip */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:12, padding:'12px 20px', flexShrink:0 }}>
+        {[
+          { label:'Booked',      value: stats['BOOKED']      || 0, color:'#3b82f6', bg:'rgba(59,130,246,0.1)' },
+          { label:'Checked In',  value: stats['CHECKED_IN']  || 0, color:'#10b981', bg:'rgba(16,185,129,0.1)' },
+          { label:'In Progress', value: stats['IN_PROGRESS'] || 0, color:'#f59e0b', bg:'rgba(245,158,11,0.1)' },
+          { label:'Completed',   value: stats['COMPLETED']   || 0, color:'#8b5cf6', bg:'rgba(139,92,246,0.1)' },
+          { label:'No Show',     value: stats['NO_SHOW']     || 0, color:'#ef4444', bg:'rgba(239,68,68,0.1)'  },
+        ].map(st => (
+          <div key={st.label} style={{ background:'#fff', borderRadius:10, padding:'12px 16px', border:'1px solid #e2e8f0', display:'flex', alignItems:'center', gap:12, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ width:40, height:40, borderRadius:8, background:st.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <span style={{ color:st.color, fontSize:13, fontWeight:700 }}>Apt</span>
+            </div>
+            <div>
+              <div style={{ color:st.color, fontSize:22, fontWeight:700, lineHeight:1 }}>{st.value}</div>
+              <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{st.label}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Scrollable content */}
+      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
       {/* Table */}
       <div style={s.card}>
         <table style={s.table}>
@@ -1306,6 +1323,7 @@ export default function Appointments() {
           </tbody>
         </table>
       </div>
+      </div>{/* end scrollable */}
     </div>
   );
 }
@@ -1595,10 +1613,10 @@ const calNavBtn = {
 };
 
 const s = {
-  page: { padding:24 },
-  header: { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom:20 },
-  title: { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
-  sub: { color:'#64748b', fontSize:13, margin:0 },
+  page: { display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' },
+  header: { display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 },
+  title: { color:'#0f172a', fontSize:18, fontWeight:700, margin:'0 0 2px' },
+  sub: { color:'#64748b', fontSize:12, margin:0 },
   btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'8px 18px', fontSize:13, fontWeight:600, cursor:'pointer' },
   btnSec: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 18px', fontSize:13, cursor:'pointer' },
   card: { background:'#ffffff', borderRadius:12, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },

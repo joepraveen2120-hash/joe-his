@@ -1,6 +1,7 @@
 package com.joe.his.controller.inventory;
 
 import com.joe.his.entity.inventory.StockReturn;
+import com.joe.his.repository.MedicineRepository;
 import com.joe.his.repository.inventory.InventoryItemRepository;
 import com.joe.his.repository.inventory.StockReturnRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class StockReturnController {
 
     private final StockReturnRepository repo;
     private final InventoryItemRepository itemRepo;
+    private final MedicineRepository medicineRepo;
 
     @GetMapping
     public List<StockReturn> getAll() { return repo.findAllByOrderByReturnDateDesc(); }
@@ -38,6 +40,13 @@ public class StockReturnController {
                 int qty = ret.getQuantity() == null ? 0 : ret.getQuantity();
                 item.setCurrentStock((item.getCurrentStock() == null ? 0 : item.getCurrentStock()) + qty);
                 itemRepo.save(item);
+                // Mirror to Medicine master
+                if ("Medicine".equalsIgnoreCase(item.getCategory())) {
+                    medicineRepo.findByMedicineCode(item.getItemCode()).ifPresent(med -> {
+                        med.setStock((med.getStock() == null ? 0 : med.getStock()) + qty);
+                        medicineRepo.save(med);
+                    });
+                }
             });
         ret.setStatus("RETURNED");
         return ResponseEntity.ok(repo.save(ret));
