@@ -11,14 +11,14 @@ async function callAI(prompt) {
 }
 
 const STATUS_FLOW = [
-  { key: 'ORDERED',            label: 'Ordered',           color: '#1d4ed8', bg: '#dbeafe' },
+  { key: 'ORDERED',            label: 'Ordered',           color: '#1e3a5f', bg: '#dbeafe' },
   { key: 'COLLECTION_PENDING', label: 'Collection Pending',color: '#0369a1', bg: '#e0f2fe' },
   { key: 'COLLECTED',          label: 'Collected',         color: '#0891b2', bg: '#cffafe' },
   { key: 'RECEIVED',           label: 'Received',          color: '#ca8a04', bg: '#fef9c3' },
   { key: 'RESULT_ENTERED',     label: 'Result Entered',    color: '#16a34a', bg: '#dcfce7' },
   { key: 'VERIFIED',           label: 'Verified',          color: '#15803d', bg: '#f0fdf4' },
   { key: 'VALIDATED',          label: 'Validated',         color: '#0f766e', bg: '#ccfbf1' },
-  { key: 'APPROVED',           label: 'Approved',          color: '#1d4ed8', bg: '#dbeafe' },
+  { key: 'APPROVED',           label: 'Approved',          color: '#1e3a5f', bg: '#dbeafe' },
   { key: 'RELEASED',           label: 'Released',          color: '#475569', bg: '#f1f5f9' },
 ];
 
@@ -601,7 +601,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                           </td>
                           <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{g.doctor ? `Dr. ${g.doctor.firstName} ${g.doctor.lastName}` : '—'}</td>
                           <td style={s.td}>
-                            <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:12, padding:'2px 9px', fontSize:12, fontWeight:700 }}>
+                            <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:12, padding:'2px 9px', fontSize:12, fontWeight:700 }}>
                               {g.orders.length} test{g.orders.length !== 1 ? 's' : ''}
                             </span>
                             {hasCritical && (
@@ -626,8 +626,8 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                           <td style={s.td}>
                             <button
                               onClick={() => setPatientView(isOpen ? null : g)}
-                              style={{ background: isOpen ? '#1d4ed8' : '#dbeafe', border:'none',
-                                color: isOpen ? '#fff' : '#1d4ed8',
+                              style={{ background: isOpen ? '#1e3a5f' : '#dbeafe', border:'none',
+                                color: isOpen ? '#fff' : '#1e3a5f',
                                 borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                               {isOpen ? 'Close' : 'Open'}
                             </button>
@@ -644,7 +644,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
             {patientView && (
               <div style={{ background:'#fff', borderRadius:12, border:'1px solid #bfdbfe',
                 boxShadow:'0 4px 12px rgba(29,78,216,0.08)', marginTop:2, overflow:'hidden' }}>
-                <div style={{ background:'#1d4ed8', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                <div style={{ background:'#1e3a5f', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                   <div>
                     <div style={{ color:'#fff', fontWeight:700, fontSize:14 }}>
                       {patientView.patient?.firstName} {patientView.patient?.lastName}
@@ -677,7 +677,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                           onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                           onMouseLeave={e => e.currentTarget.style.background='transparent'}>
                           <td style={s.td}>
-                            <span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{o.orderNumber}</span>
+                            <span style={{ fontFamily:'monospace', color:'#1e3a5f', fontSize:12 }}>{o.orderNumber}</span>
                           </td>
                           <td style={{ ...s.td, fontWeight:600, color:'#1e293b' }}>{o.testName}</td>
                           <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{o.testCategory || '—'}</td>
@@ -706,7 +706,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                           </td>
                           <td style={s.td}>
                             <button onClick={() => { setPatientView(null); openDetail(o); }}
-                              style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                              style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                               Open
                             </button>
                           </td>
@@ -745,7 +745,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
         padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
           <button onClick={() => { setView('list'); setSelected(null); setPatientView(null); }}
-            style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>
+            style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>
             ← Orders
           </button>
           <div style={{ width:1, height:20, background:'#e2e8f0' }} />
@@ -761,7 +761,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
           {isEdit && selected?.status === 'RESULT_ENTERED' && (
             canVerify
               ? <button onClick={() => { const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || ''; setVerifyForm({ technician: name, techNotes: '' }); setVerifyModal(true); }} disabled={saving}
-                  style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1d4ed8', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                  style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1e3a5f', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
                   Verify Result
                 </button>
@@ -774,7 +774,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
           {isEdit && selected?.status === 'VERIFIED' && (
             canValidate
               ? <button onClick={validateResult} disabled={saving}
-                  style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1d4ed8', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                  style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1e3a5f', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   {saving ? '…' : 'Validate'}
                 </button>
@@ -787,7 +787,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
           {isEdit && selected?.status === 'VALIDATED' && (
             canApprove
               ? <button onClick={approveResult} disabled={saving}
-                  style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                  style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   {saving ? '…' : 'Approve'}
                 </button>
@@ -799,7 +799,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
           {/* Print & Release — shown when APPROVED */}
           {isEdit && selected?.status === 'APPROVED' && (
             <button onClick={printAndDeliver} disabled={saving}
-              style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Print & Release'}
             </button>
           )}
@@ -813,7 +813,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
           {/* Main save — hidden when status is locked (verified or beyond) */}
           {(!isEdit || !LOCKED_STATUSES.includes(selected?.status)) && (
             <button onClick={() => saveOrder()} disabled={saving}
-              style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 20px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 20px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saveLabel()}
             </button>
           )}
@@ -864,16 +864,16 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
             <button key={sec.key} onClick={() => setActiveSection(sec.key)}
               style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none', border:'none',
                 padding:'10px 14px', cursor:'pointer', textAlign:'left',
-                borderLeft: activeSection===sec.key ? '3px solid #1d4ed8' : '3px solid transparent',
+                borderLeft: activeSection===sec.key ? '3px solid #1e3a5f' : '3px solid transparent',
                 backgroundColor: activeSection===sec.key ? '#dbeafe44' : 'transparent' }}>
-              <span style={{ display:'flex', alignItems:'center', color: activeSection===sec.key ? '#1d4ed8' : '#64748b' }}>
+              <span style={{ display:'flex', alignItems:'center', color: activeSection===sec.key ? '#1e3a5f' : '#64748b' }}>
                 {sec.icon === 'droplet'
-                  ? <span style={{ width:8, height:8, borderRadius:'50%', background: activeSection===sec.key ? '#1d4ed8' : '#ef4444', display:'inline-block' }}/>
+                  ? <span style={{ width:8, height:8, borderRadius:'50%', background: activeSection===sec.key ? '#1e3a5f' : '#ef4444', display:'inline-block' }}/>
                   : sec.icon === 'chart'
                   ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                   : sec.icon}
               </span>
-              <span style={{ color: activeSection===sec.key ? '#1d4ed8' : '#64748b', fontSize:12,
+              <span style={{ color: activeSection===sec.key ? '#1e3a5f' : '#64748b', fontSize:12,
                 fontWeight: activeSection===sec.key ? 600 : 400 }}>{sec.label}</span>
             </button>
           ))}
@@ -884,7 +884,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
               <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:2 }}>
                 {selected.patient?.firstName} {selected.patient?.lastName}
               </div>
-              <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
+              <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
               <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Test</div>
               <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:2 }}>{selected.testName}</div>
               {selected.testCategory && <div style={{ color:'#64748b', fontSize:11, marginBottom:8 }}>{selected.testCategory}</div>}
@@ -1016,9 +1016,9 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                     ? <div style={{ display:'flex', gap:10 }}>
                         {['ROUTINE','URGENT','STAT'].map(p => (
                           <div key={p} style={{ flex:1, padding:'8px', borderRadius:8, border:'2px solid', textAlign:'center',
-                            borderColor: selected?.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#e2e8f0',
+                            borderColor: selected?.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1e3a5f') : '#e2e8f0',
                             background: selected?.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef3c7':'#dbeafe') : '#f8fafc',
-                            color: selected?.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#94a3b8',
+                            color: selected?.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1e3a5f') : '#94a3b8',
                             fontWeight:700, fontSize:13 }}>{p}</div>
                         ))}
                       </div>
@@ -1026,9 +1026,9 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                         {['ROUTINE','URGENT','STAT'].map(p => (
                           <button key={p} onClick={() => set('priority', p)}
                             style={{ flex:1, padding:'8px', borderRadius:8, border:'2px solid',
-                              borderColor: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#e2e8f0',
+                              borderColor: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1e3a5f') : '#e2e8f0',
                               background: form.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef3c7':'#dbeafe') : '#f8fafc',
-                              color: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#64748b',
+                              color: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1e3a5f') : '#64748b',
                               cursor:'pointer', fontWeight:700, fontSize:13 }}>{p}</button>
                         ))}
                       </div>
@@ -1053,13 +1053,13 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                     {/* Order summary card */}
                     <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
                       <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order Summary</div>
-                      <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber}</span>} />
+                      <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1e3a5f' }}>{selected?.orderNumber}</span>} />
                       <InfoRow label="Test" value={<span style={{ fontWeight:700, color:'#0f172a' }}>{selected?.testName}</span>} />
                       <InfoRow label="Category" value={selected?.testCategory || '—'} />
                       <InfoRow label="Priority" value={
                         <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
                           background: selected?.priority==='STAT'?'#fee2e2':selected?.priority==='URGENT'?'#fef3c7':'#dbeafe',
-                          color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1d4ed8' }}>
+                          color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1e3a5f' }}>
                           {selected?.priority}
                         </span>
                       } />
@@ -1068,7 +1068,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                     <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
                       <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Patient</div>
                       <InfoRow label="Name" value={<span style={{ fontWeight:600 }}>{selected?.patient?.firstName} {selected?.patient?.lastName}</span>} />
-                      <InfoRow label="MRN" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:11 }}>{selected?.patient?.mrn}</span>} />
+                      <InfoRow label="MRN" value={<span style={{ fontFamily:'monospace', color:'#1e3a5f', fontSize:11 }}>{selected?.patient?.mrn}</span>} />
                       <InfoRow label="Gender" value={selected?.patient?.gender} />
                       <InfoRow label="DOB" value={selected?.patient?.dateOfBirth} />
                     </div>
@@ -1092,14 +1092,14 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                     <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Test Catalog</div>
                     {Object.entries(TEST_CATALOG).map(([cat, tests]) => (
                       <div key={cat} style={{ marginBottom:10 }}>
-                        <div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>{cat}</div>
+                        <div style={{ color:'#1e3a5f', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>{cat}</div>
                         {tests.map(test => (
                           <button key={test}
                             onClick={() => { set('testCategory', cat); set('testName', test); set('referenceRange', REF_RANGES[test]||''); }}
                             style={{ display:'block', width:'100%',
                               background: form.testName===test ? '#dbeafe' : 'transparent',
                               border: form.testName===test ? '1px solid #93c5fd' : '1px solid transparent',
-                              color: form.testName===test ? '#1d4ed8' : '#64748b',
+                              color: form.testName===test ? '#1e3a5f' : '#64748b',
                               padding:'4px 8px', borderRadius:5, cursor:'pointer',
                               textAlign:'left', fontSize:11, marginBottom:1 }}>
                             {test}
@@ -1118,7 +1118,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
               <div>
                 <SectionHead icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 2L6.5 11a6 6 0 1011 0L12 2z"/></svg>} title="Sample Collection" sub="Record sample type and phlebotomist details" />
                 {isEdit && ['ORDERED','COLLECTION_PENDING'].includes(selected?.status) && (
-                  <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#1d4ed8', fontSize:13 }}>
+                  <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:16, color:'#1e3a5f', fontSize:13 }}>
                     Fill sample details below and click Confirm Collection — status auto-advances to Collected.
                   </div>
                 )}
@@ -1159,13 +1159,13 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
               <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
                 <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
                   <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order</div>
-                  <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber}</span>} />
+                  <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1e3a5f' }}>{selected?.orderNumber}</span>} />
                   <InfoRow label="Test" value={<span style={{ fontWeight:600 }}>{selected?.testName}</span>} />
                   <InfoRow label="Category" value={selected?.testCategory} />
                   <InfoRow label="Priority" value={
                     <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
                       background: selected?.priority==='STAT'?'#fee2e2':selected?.priority==='URGENT'?'#fef3c7':'#dbeafe',
-                      color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1d4ed8' }}>
+                      color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1e3a5f' }}>
                       {selected?.priority}
                     </span>
                   } />
@@ -1178,7 +1178,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                 <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
                   <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Patient</div>
                   <InfoRow label="Name" value={<span style={{ fontWeight:600 }}>{selected?.patient?.firstName} {selected?.patient?.lastName}</span>} />
-                  <InfoRow label="MRN" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:11 }}>{selected?.patient?.mrn}</span>} />
+                  <InfoRow label="MRN" value={<span style={{ fontFamily:'monospace', color:'#1e3a5f', fontSize:11 }}>{selected?.patient?.mrn}</span>} />
                   <InfoRow label="Gender" value={selected?.patient?.gender} />
                   <InfoRow label="DOB" value={selected?.patient?.dateOfBirth} />
                   <InfoRow label="Blood Group" value={selected?.patient?.bloodGroup} />
@@ -1226,14 +1226,14 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                   {/* Verification / approval trail */}
                   {isEdit && selected?.status === 'RESULT_ENTERED' && (
                     <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:14, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                      <div style={{ color:'#1d4ed8', fontSize:13 }}>Result entered. Click <strong>Verify Result</strong> to advance to the verification step.</div>
+                      <div style={{ color:'#1e3a5f', fontSize:13 }}>Result entered. Click <strong>Verify Result</strong> to advance to the verification step.</div>
                     </div>
                   )}
                   {isEdit && selected?.technician && (
                     <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:14 }}>
                       <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
-                        <span style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>Verified by {selected.technician}</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e3a5f" strokeWidth="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+                        <span style={{ color:'#1e3a5f', fontWeight:700, fontSize:13 }}>Verified by {selected.technician}</span>
                         {selected.techVerifiedAt && <span style={{ color:'#3b82f6', fontSize:11 }}>· {new Date(selected.techVerifiedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>}
                         {selected.techNotes && <span style={{ color:'#1e40af', fontSize:11, fontStyle:'italic' }}>· "{selected.techNotes}"</span>}
                       </div>
@@ -1242,8 +1242,8 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                   {isEdit && selected?.approvedBy && (
                     <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:14 }}>
                       <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>Approved by {selected.approvedBy}</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e3a5f" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span style={{ color:'#1e3a5f', fontWeight:700, fontSize:13 }}>Approved by {selected.approvedBy}</span>
                         {selected.approvedAt && <span style={{ color:'#93c5fd', fontSize:11 }}>· {new Date(selected.approvedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>}
                       </div>
                     </div>
@@ -1253,7 +1253,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                       <label style={s.label}>Test Result *</label>
                       <button onClick={interpretResult} disabled={aiLoading || !form.result}
                         style={{ display:'flex', alignItems:'center', gap:6, padding:'5px 14px',
-                          background: aiLoading ? '#e2e8f0' : '#1d4ed8',
+                          background: aiLoading ? '#e2e8f0' : '#1e3a5f',
                           border:'none', borderRadius:6, cursor:(aiLoading||!form.result)?'not-allowed':'pointer',
                           color: aiLoading ? '#94a3b8' : '#fff', fontSize:12, fontWeight:600,
                           opacity:!form.result?0.45:1,
@@ -1277,7 +1277,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                   <div>
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
                       <label style={s.label}>Unit</label>
-                      {aiResult?.unit && <span style={{ fontSize:10, color:'#1d4ed8', fontWeight:600 }}>✦ AI filled</span>}
+                      {aiResult?.unit && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600 }}>✦ AI filled</span>}
                     </div>
                     <input style={{ ...s.input, borderColor: aiResult?.unit ? '#93c5fd' : undefined }}
                       placeholder="e.g. mg/dL…" value={form.unit} onChange={e => set('unit', e.target.value)} />
@@ -1285,7 +1285,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                   <div>
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
                       <label style={s.label}>Reference Range</label>
-                      {aiResult?.referenceRange && <span style={{ fontSize:10, color:'#1d4ed8', fontWeight:600 }}>✦ AI filled</span>}
+                      {aiResult?.referenceRange && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600 }}>✦ AI filled</span>}
                     </div>
                     <input style={{ ...s.input, borderColor: aiResult?.referenceRange ? '#93c5fd' : undefined }}
                       placeholder="e.g. 70-100 mg/dL" value={form.referenceRange} onChange={e => set('referenceRange', e.target.value)} />
@@ -1293,7 +1293,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                   <div style={{ flex:1 }}>
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
                       <label style={s.label}>Remarks / Interpretation</label>
-                      {aiResult?.remarks && <span style={{ fontSize:10, color:'#1d4ed8', fontWeight:600 }}>✦ AI filled</span>}
+                      {aiResult?.remarks && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600 }}>✦ AI filled</span>}
                     </div>
                     <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit', lineHeight:1.6,
                       borderColor: aiResult?.remarks ? '#93c5fd' : undefined }}
@@ -1354,7 +1354,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                     </div>
                     <div>
                       <div style={{ color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:3 }}>Test</div>
-                      <div style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>{selected?.testName}</div>
+                      <div style={{ color:'#1e3a5f', fontWeight:700, fontSize:13 }}>{selected?.testName}</div>
                       <div style={{ color:'#64748b', fontSize:11 }}>{selected?.testCategory}</div>
                     </div>
                   </div>
@@ -1448,7 +1448,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                                 <span style={{ color:'#fcd34d', fontSize:11, lineHeight:1.5 }}>{v}</span>
                               </div>
                             ))
-                          : <span style={{ color:'#22c55e', fontSize:11 }}>All values within range</span>
+                          : <span style={{ color:'#0891b2', fontSize:11 }}>All values within range</span>
                         }
                       </div>
 
@@ -1469,7 +1469,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                         <div style={{ color:'#86efac', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Recommendations</div>
                         {aiResult.recommendations?.map((r,i) => (
                           <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
-                            <span style={{ color:'#22c55e', fontSize:12, flexShrink:0 }}>✓</span>
+                            <span style={{ color:'#0891b2', fontSize:12, flexShrink:0 }}>✓</span>
                             <span style={{ color:'#bbf7d0', fontSize:11, lineHeight:1.5 }}>{r}</span>
                           </div>
                         ))}
@@ -1525,7 +1525,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
 
             {/* Result summary */}
             <div style={{ background:'#f8fafc', borderBottom:'1px solid #e2e8f0', padding:'12px 20px' }}>
-              <div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>Result to verify</div>
+              <div style={{ color:'#1e3a5f', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>Result to verify</div>
               <div style={{ color:'#1e293b', fontSize:12, fontFamily:'monospace', whiteSpace:'pre-wrap', lineHeight:1.6 }}>
                 {selected?.result || '(no result entered)'}
               </div>
@@ -1572,7 +1572,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                 </button>
                 <button onClick={verifyResult} disabled={saving || !verifyForm.technician.trim()}
                   style={{ flex:2, padding:'9px 0', border:'none', borderRadius:8,
-                    background: !verifyForm.technician.trim() ? '#dbeafe' : '#1d4ed8',
+                    background: !verifyForm.technician.trim() ? '#dbeafe' : '#1e3a5f',
                     color: !verifyForm.technician.trim() ? '#93c5fd' : '#fff',
                     fontSize:13, fontWeight:700, cursor: !verifyForm.technician.trim() ? 'not-allowed' : 'pointer',
                     display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
@@ -1653,7 +1653,7 @@ function CriticalModal({ alert, onAck, onClose }) {
             <input style={{ ...s.input, marginBottom:10 }} placeholder="Doctor / Staff name…"
               value={ackBy} onChange={e => setAckBy(e.target.value)} />
             <button onClick={() => setStep(2)} disabled={!ackBy}
-              style={{ width:'100%', background:'#dbeafe', border:'1px solid #93c5fd', color:'#1d4ed8',
+              style={{ width:'100%', background:'#dbeafe', border:'1px solid #93c5fd', color:'#1e3a5f',
                 borderRadius:8, padding:'12px', fontSize:14, fontWeight:700,
                 cursor: ackBy ? 'pointer' : 'not-allowed', opacity: ackBy ? 1 : 0.5 }}>
               ✓ Doctor Acknowledged
@@ -1667,7 +1667,7 @@ function CriticalModal({ alert, onAck, onClose }) {
               ✓ Critical value acknowledged by {ackBy}.
             </div>
             <button onClick={() => onAck(ackBy)}
-              style={{ width:'100%', background:'#dcfce7', border:'1px solid #86efac', color:'#15803d',
+              style={{ width:'100%', background:'#0d9488', border:'none', color:'#fff',
                 borderRadius:8, padding:'12px', fontSize:14, fontWeight:700, cursor:'pointer' }}>
               Close & Document
             </button>
@@ -1691,7 +1691,7 @@ function SectionHead({ icon, title, sub }) {
   return (
     <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}>{icon}</span>
+        <span style={{ color:'#1e3a5f', display:'flex', alignItems:'center' }}>{icon}</span>
         <div>
           <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>{title}</div>
           {sub && <div style={{ color:'#64748b', fontSize:12, marginTop:1 }}>{sub}</div>}
@@ -1706,7 +1706,7 @@ const s = {
   topBar:     { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16 },
   title:      { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
   sub:        { color:'#64748b', fontSize:14, margin:0 },
-  btnPrimary: { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
+  btnPrimary: { background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
   btnRefresh: { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
   th:         { padding:'11px 14px', textAlign:'left', color:'#374151', fontSize:11, fontWeight:600,
                 textTransform:'uppercase', letterSpacing:'0.05em', background:'#f8fafc',

@@ -260,7 +260,7 @@ export default function Users() {
           {error && <div style={s.error}>{error}</div>}
           <div style={{ display:'flex', gap: 10, justifyContent:'flex-end', marginTop: 20 }}>
             <button style={s.btnSec} onClick={() => setView('list')}>Cancel</button>
-            <button style={s.btnPrimary} onClick={savePermissions} disabled={saving}>
+            <button style={s.btnSave} onClick={savePermissions} disabled={saving}>
               {saving ? 'Saving...' : 'Save Permissions'}
             </button>
           </div>
@@ -292,7 +292,7 @@ export default function Users() {
                 <div style={{
                   width: 32, height: 32, borderRadius: '50%', display:'flex', alignItems:'center', justifyContent:'center',
                   fontWeight: 700, fontSize: 14,
-                  background: i < step ? '#10b981' : i === step ? '#1d4ed8' : '#e2e8f0',
+                  background: i < step ? '#10b981' : i === step ? '#1e3a5f' : '#e2e8f0',
                   color: i <= step ? '#fff' : '#64748b',
                 }}>
                   {i < step ? '✓' : i + 1}
@@ -500,7 +500,7 @@ export default function Users() {
               <button style={s.btnSec} onClick={() => setView('list')}>Cancel</button>
               {step < 2
                 ? <button style={s.btnPrimary} onClick={nextStep}>Next →</button>
-                : <button style={s.btnPrimary} onClick={saveUser} disabled={saving}>
+                : <button style={s.btnSave} onClick={saveUser} disabled={saving}>
                     {saving ? 'Saving...' : isEdit ? 'Update User' : 'Create User'}
                   </button>
               }
@@ -587,7 +587,7 @@ export default function Users() {
               return (
                 <tr key={u.id}>
                   <td style={s.td}>
-                    <div style={{ background:'rgba(29,78,216,0.1)', color:'#1d4ed8', display:'inline-block', padding:'2px 8px', borderRadius: 4, fontFamily:'monospace', fontSize: 12, fontWeight: 600 }}>
+                    <div style={{ background:'rgba(29,78,216,0.1)', color:'#1e3a5f', display:'inline-block', padding:'2px 8px', borderRadius: 4, fontFamily:'monospace', fontSize: 12, fontWeight: 600 }}>
                       {u.username}
                     </div>
                   </td>
@@ -605,7 +605,7 @@ export default function Users() {
                     <div style={{ color:'#1e293b', fontSize: 12 }}>{u.phone || '—'}</div>
                   </td>
                   <td style={s.td}>
-                    <span style={{ color:'#1d4ed8', fontSize: 12, cursor:'pointer', textDecoration:'underline' }}
+                    <span style={{ color:'#1e3a5f', fontSize: 12, cursor:'pointer', textDecoration:'underline' }}
                       onClick={() => openPermissions(u)}>
                       {(u.permissions?.length || 0)} perms
                     </span>
@@ -651,7 +651,7 @@ export default function Users() {
             {error && <div style={s.error}>{error}</div>}
             <div style={{ display:'flex', gap: 10, justifyContent:'flex-end', marginTop: 16 }}>
               <button style={s.btnSec} onClick={() => { setResetPw(r=>({...r,show:false})); setError(''); }}>Cancel</button>
-              <button style={s.btnPrimary} onClick={doResetPw}>Reset Password</button>
+              <button style={s.btnSave} onClick={doResetPw}>Reset Password</button>
             </div>
           </div>
         </div>
@@ -689,8 +689,8 @@ function PermissionGrid({ modules, actions, permissions, togglePerm, toggleModul
                   return (
                     <td key={a} style={{ textAlign:'center', padding:'10px 12px' }}>
                       <button onClick={() => togglePerm(perm)} style={{
-                        width: 22, height: 22, borderRadius: 4, border: `2px solid ${on ? '#1d4ed8' : '#e2e8f0'}`,
-                        background: on ? '#1d4ed8' : 'transparent', cursor:'pointer',
+                        width: 22, height: 22, borderRadius: 4, border: `2px solid ${on ? '#1e3a5f' : '#e2e8f0'}`,
+                        background: on ? '#1e3a5f' : 'transparent', cursor:'pointer',
                         display:'inline-flex', alignItems:'center', justifyContent:'center',
                         color:'#fff', fontSize: 12,
                       }}>{on ? '✓' : ''}</button>
@@ -750,11 +750,12 @@ const s = {
   header: { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16, marginBottom: 20 },
   title: { color:'#0f172a', fontSize: 22, fontWeight: 700, margin:'0 0 4px' },
   sub: { color:'#64748b', fontSize: 13, margin: 0 },
-  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 8, padding:'10px 20px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
+  btnPrimary: { background:'#1e3a5f', color:'#fff', border:'none', borderRadius: 8, padding:'10px 20px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
+  btnSave: { background:'#0d9488', color:'#fff', border:'none', borderRadius: 8, padding:'10px 20px', fontSize: 14, fontWeight: 600, cursor:'pointer' },
   btnSec: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 8, padding:'10px 20px', fontSize: 14, cursor:'pointer' },
   btnMini: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 6, padding:'5px 12px', fontSize: 12, cursor:'pointer' },
   card: { background:'#ffffff', borderRadius: 12, padding: 24, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
-  sectionTitle: { color:'#1d4ed8', fontSize: 12, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 12 },
+  sectionTitle: { color:'#1e3a5f', fontSize: 12, fontWeight: 700, textTransform:'uppercase', letterSpacing: 1, marginBottom: 12 },
   grid2: { display:'grid', gridTemplateColumns:'1fr 1fr', gap: 14 },
   grid3: { display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: 14 },
   field: { display:'flex', flexDirection:'column', gap: 4 },
@@ -764,7 +765,7 @@ const s = {
   table: { width:'100%', borderCollapse:'collapse' },
   th: { textAlign:'left', color:'#374151', fontSize: 11, fontWeight: 600, padding:'12px 14px', borderBottom:'1px solid #e2e8f0', textTransform:'uppercase', letterSpacing:.5, background:'#f8fafc' },
   td: { color:'#1e293b', fontSize: 13, padding:'12px 14px', borderBottom:'1px solid #e2e8f0' },
-  actBtn: { background:'transparent', color:'#1d4ed8', border:'none', fontSize: 12, cursor:'pointer', padding:'2px 8px', marginRight: 4 },
+  actBtn: { background:'transparent', color:'#1e3a5f', border:'none', fontSize: 12, cursor:'pointer', padding:'2px 8px', marginRight: 4 },
   overlay: { position:'fixed', inset:0, background:'rgba(0,0,0,0.4)', display:'flex', alignItems:'center', justifyContent:'center', zIndex: 1000 },
   error: { color:'#dc2626', fontSize: 13, marginTop: 10 },
 };

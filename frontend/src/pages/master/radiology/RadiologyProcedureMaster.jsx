@@ -119,7 +119,7 @@ export default function RadiologyProcedureMaster() {
           <p style={{ color:'#64748b', fontSize:12, margin:0 }}>Radiology Procedure Master</p>
         </div>
         <button onClick={save} disabled={saving}
-          style={{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'10px 24px', fontSize:14, fontWeight:600, cursor:'pointer' }}>
+          style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:8, padding:'10px 24px', fontSize:14, fontWeight:600, cursor:'pointer' }}>
           {saving ? 'Saving…' : '✓ Save Procedure'}
         </button>
       </div>
@@ -128,7 +128,7 @@ export default function RadiologyProcedureMaster() {
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
           <div>
             <div style={s.card}>
-              <div style={{ color:'#1d4ed8', fontSize:13, fontWeight:700, marginBottom:16 }}>Basic Information</div>
+              <div style={{ color:'#1e3a5f', fontSize:13, fontWeight:700, marginBottom:16 }}>Basic Information</div>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 }}>
                 <div><label style={s.label}>Procedure Code *</label>
                   <input style={s.input} value={form.procedureCode} disabled={!!editing}
@@ -189,9 +189,9 @@ export default function RadiologyProcedureMaster() {
                 {MODALITIES.map(m => (
                   <button key={m} onClick={() => set('modality', m)}
                     style={{ padding:'7px 14px', borderRadius:8, fontSize:12, fontWeight:600, cursor:'pointer',
-                      background: form.modality===m ? (MODALITY_COLOR[m]||'#1d4ed8') + '15' : '#f1f5f9',
-                      border: `1px solid ${form.modality===m ? (MODALITY_COLOR[m]||'#1d4ed8') : '#e2e8f0'}`,
-                      color: form.modality===m ? (MODALITY_COLOR[m]||'#1d4ed8') : '#64748b' }}>
+                      background: form.modality===m ? (MODALITY_COLOR[m]||'#1e3a5f') + '15' : '#f1f5f9',
+                      border: `1px solid ${form.modality===m ? (MODALITY_COLOR[m]||'#1e3a5f') : '#e2e8f0'}`,
+                      color: form.modality===m ? (MODALITY_COLOR[m]||'#1e3a5f') : '#64748b' }}>
                     {m}
                   </button>
                 ))}
@@ -207,7 +207,7 @@ export default function RadiologyProcedureMaster() {
               ].map(({ key, label, desc }) => (
                 <label key={key} style={{ display:'flex', alignItems:'center', gap:12, marginBottom:14, cursor:'pointer' }}>
                   <div onClick={() => set(key, !form[key])}
-                    style={{ width:44, height:24, borderRadius:12, background: form[key] ? '#1d4ed8' : '#cbd5e1',
+                    style={{ width:44, height:24, borderRadius:12, background: form[key] ? '#1e3a5f' : '#cbd5e1',
                       position:'relative', transition:'background 0.2s', flexShrink:0, cursor:'pointer' }}>
                     <div style={{ position:'absolute', top:3, left: form[key] ? 22 : 3, width:18, height:18,
                       borderRadius:'50%', background:'#fff', transition:'left 0.2s' }} />
@@ -270,9 +270,9 @@ export default function RadiologyProcedureMaster() {
         {MODALITIES.filter(m => byMod[m]).map(m => (
           <button key={m} onClick={() => setFilterMod(m)}
             style={{ padding:'5px 14px', borderRadius:20, fontSize:12, fontWeight:700, cursor:'pointer',
-              background: filterMod===m ? (MODALITY_COLOR[m]||'#1d4ed8') + '15' : 'transparent',
+              background: filterMod===m ? (MODALITY_COLOR[m]||'#1e3a5f') + '15' : 'transparent',
               border: `1px solid ${filterMod===m ? (MODALITY_COLOR[m]||'#e2e8f0') : '#e2e8f0'}`,
-              color: filterMod===m ? (MODALITY_COLOR[m]||'#1d4ed8') : '#64748b' }}>
+              color: filterMod===m ? (MODALITY_COLOR[m]||'#1e3a5f') : '#64748b' }}>
             {m} ({byMod[m]})
           </button>
         ))}
@@ -344,7 +344,7 @@ export default function RadiologyProcedureMaster() {
 }
 
 const s = {
-  btnPrimary:{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },
+  btnPrimary:{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },
   card:{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:20, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   label:{ display:'block', color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:5 },
   input:{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13, boxSizing:'border-box', outline:'none' },

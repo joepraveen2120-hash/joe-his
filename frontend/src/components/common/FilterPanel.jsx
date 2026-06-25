@@ -165,11 +165,11 @@ const fp = {
     cursor: 'pointer', position: 'relative',
   },
   btnOpen: {
-    background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8',
+    background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e3a5f',
   },
   badge: {
     position: 'absolute', top: -6, right: -6,
-    background: '#1d4ed8', color: '#fff',
+    background: '#1e3a5f', color: '#fff',
     borderRadius: '50%', width: 16, height: 16,
     fontSize: 10, fontWeight: 700,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -234,7 +234,7 @@ const fp = {
     fontFamily: 'inherit',
   },
   clearLink: {
-    background: 'none', border: 'none', color: '#1d4ed8',
+    background: 'none', border: 'none', color: '#1e3a5f',
     fontSize: 11, fontWeight: 500, cursor: 'pointer',
     padding: '4px 0 0', display: 'block',
   },
@@ -250,7 +250,7 @@ const fp = {
     color: '#374151', fontSize: 13, fontWeight: 500, cursor: 'pointer',
   },
   applyBtn: {
-    background: '#1d4ed8', border: 'none',
+    background: '#1e3a5f', border: 'none',
     borderRadius: 8, padding: '8px 22px',
     color: '#ffffff', fontSize: 13, fontWeight: 600, cursor: 'pointer',
   },

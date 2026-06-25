@@ -15,10 +15,11 @@ const s = {
   label:  { display:'block', color:'#64748b', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 },
   input:  { width:'100%', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', fontSize:13, color:'#0f172a', outline:'none', boxSizing:'border-box', background:'#fff' },
   select: { width:'100%', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', fontSize:13, color:'#0f172a', outline:'none', boxSizing:'border-box', background:'#fff' },
-  btnPrimary:   { padding:'9px 20px', background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, fontWeight:700, fontSize:13, cursor:'pointer' },
+  btnPrimary:   { padding:'9px 20px', background:'#1e3a5f', color:'#fff', border:'none', borderRadius:8, fontWeight:700, fontSize:13, cursor:'pointer' },
+  btnSave:      { padding:'9px 20px', background:'#0d9488', color:'#fff', border:'none', borderRadius:8, fontWeight:700, fontSize:13, cursor:'pointer' },
   btnSecondary: { padding:'9px 20px', background:'#fff', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, fontWeight:600, fontSize:13, cursor:'pointer' },
   btnDanger:  { padding:'6px 12px', background:'rgba(239,68,68,0.1)', color:'#dc2626', border:'1px solid rgba(239,68,68,0.3)', borderRadius:6, fontSize:12, fontWeight:600, cursor:'pointer' },
-  btnBlue:    { padding:'6px 12px', background:'rgba(29,78,216,0.1)', color:'#1d4ed8', border:'1px solid rgba(29,78,216,0.3)', borderRadius:6, fontSize:12, fontWeight:600, cursor:'pointer' },
+  btnBlue:    { padding:'6px 12px', background:'rgba(29,78,216,0.1)', color:'#1e3a5f', border:'1px solid rgba(29,78,216,0.3)', borderRadius:6, fontSize:12, fontWeight:600, cursor:'pointer' },
   th: { padding:'10px 12px', textAlign:'left', color:'#374151', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, borderBottom:'2px solid #e2e8f0', whiteSpace:'nowrap', background:'#f8fafc' },
   td: { padding:'11px 12px', color:'#374151', fontSize:13, borderBottom:'1px solid #f1f5f9', verticalAlign:'middle' },
   grid2: { display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 },
@@ -217,7 +218,7 @@ export default function ADT() {
           {[
             { label:'Active Patients',  value: stats.activeAdmissions ?? active.length, color:'#059669', bg:'#f0fdf4',
               icon:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> },
-            { label:'Today Admitted',   value: stats.todayAdmissions  ?? 0, color:'#1d4ed8', bg:'#eff6ff',
+            { label:'Today Admitted',   value: stats.todayAdmissions  ?? 0, color:'#1e3a5f', bg:'#eff6ff',
               icon:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 3h18v4H3zM3 9h18v12H3z"/></svg> },
             { label:'Today Discharged', value: stats.todayDischarges  ?? 0, color:'#d97706', bg:'#fffbeb',
               icon:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg> },
@@ -270,7 +271,7 @@ export default function ADT() {
                       )}
                       {filteredActive.map(a => (
                         <tr key={a.id}>
-                          <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8', fontWeight:700 }}>{a.admissionNumber}</td>
+                          <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f', fontWeight:700 }}>{a.admissionNumber}</td>
                           <td style={s.td}>
                             <div style={{ fontWeight:700, color:'#0f172a' }}>{patientName(a.patient)}</div>
                             <div style={{ color:'#94a3b8', fontSize:11 }}>{a.patient?.mrn}</div>
@@ -283,11 +284,11 @@ export default function ADT() {
                           <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{a.department?.name || '—'}</td>
                           <td style={s.td}>
                             <div style={{ fontWeight:600, fontSize:12 }}>{a.ward?.wardName || '—'}</div>
-                            {a.bed && <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace' }}>Bed {a.bed.bedNumber}{a.bed.roomNumber ? ` · Rm ${a.bed.roomNumber}` : ''}</div>}
+                            {a.bed && <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace' }}>Bed {a.bed.bedNumber}{a.bed.roomNumber ? ` · Rm ${a.bed.roomNumber}` : ''}</div>}
                           </td>
                           <td style={{ ...s.td, color:'#64748b', fontSize:11 }}>{fmt(a.admissionDate)}</td>
                           <td style={s.td}>
-                            <span style={{ background:'rgba(29,78,216,0.1)', color:'#1d4ed8', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>
+                            <span style={{ background:'rgba(29,78,216,0.1)', color:'#1e3a5f', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>
                               {daysSince(a.admissionDate)}d
                             </span>
                           </td>
@@ -340,7 +341,7 @@ export default function ADT() {
                   <div style={{ marginTop:10, padding:'10px 14px', background:'#eff6ff', borderRadius:8,
                     border:'1px solid #bfdbfe', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                     <div>
-                      <div style={{ fontWeight:700, color:'#1d4ed8' }}>{patientName(selPatient)}</div>
+                      <div style={{ fontWeight:700, color:'#1e3a5f' }}>{patientName(selPatient)}</div>
                       <div style={{ color:'#64748b', fontSize:12 }}>{selPatient.mrn} · {selPatient.gender} · {selPatient.phone}</div>
                       {selPatient.dateOfBirth && <div style={{ color:'#94a3b8', fontSize:11 }}>DOB: {fmtDate(selPatient.dateOfBirth)}</div>}
                     </div>
@@ -428,14 +429,14 @@ export default function ADT() {
                     {active.length === 0 && <tr><td colSpan={6} style={{ ...s.td, textAlign:'center', color:'#94a3b8', padding:40 }}>No active admissions</td></tr>}
                     {active.map(a => (
                       <tr key={a.id}>
-                        <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8', fontWeight:700 }}>{a.admissionNumber}</td>
+                        <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f', fontWeight:700 }}>{a.admissionNumber}</td>
                         <td style={s.td}>
                           <div style={{ fontWeight:700 }}>{patientName(a.patient)}</div>
                           <div style={{ color:'#94a3b8', fontSize:11 }}>{a.patient?.mrn}</div>
                         </td>
                         <td style={s.td}>{a.ward?.wardName || '—'}{a.bed ? ` · Bed ${a.bed.bedNumber}` : ''}</td>
                         <td style={{ ...s.td, fontSize:12 }}>{doctorName(a.doctor)}</td>
-                        <td style={s.td}><span style={{ background:'rgba(29,78,216,0.1)', color:'#1d4ed8', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>{daysSince(a.admissionDate)}d</span></td>
+                        <td style={s.td}><span style={{ background:'rgba(29,78,216,0.1)', color:'#1e3a5f', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>{daysSince(a.admissionDate)}d</span></td>
                         <td style={s.td}><button style={s.btnDanger} onClick={() => { setDischargeModal(a); setDischargeForm({}); }}>Discharge</button></td>
                       </tr>
                     ))}
@@ -458,7 +459,7 @@ export default function ADT() {
                     {active.length === 0 && <tr><td colSpan={5} style={{ ...s.td, textAlign:'center', color:'#94a3b8', padding:40 }}>No active admissions</td></tr>}
                     {active.map(a => (
                       <tr key={a.id}>
-                        <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8', fontWeight:700 }}>{a.admissionNumber}</td>
+                        <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f', fontWeight:700 }}>{a.admissionNumber}</td>
                         <td style={s.td}>
                           <div style={{ fontWeight:700 }}>{patientName(a.patient)}</div>
                           <div style={{ color:'#94a3b8', fontSize:11 }}>{a.patient?.mrn}</div>
@@ -524,7 +525,7 @@ export default function ADT() {
                               </div>
                             ) : <span style={{ color:'#94a3b8' }}>—</span>}
                           </td>
-                          <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>
+                          <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f', fontSize:12 }}>
                             {occupant ? occupant.admissionNumber : '—'}
                           </td>
                           <td style={{ ...s.td, color:'#64748b', fontSize:11 }}>
@@ -532,7 +533,7 @@ export default function ADT() {
                           </td>
                           <td style={s.td}>
                             {occupant ? (
-                              <span style={{ background:'rgba(29,78,216,0.1)', color:'#1d4ed8', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>
+                              <span style={{ background:'rgba(29,78,216,0.1)', color:'#1e3a5f', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>
                                 {daysSince(occupant.admissionDate)}d
                               </span>
                             ) : '—'}
@@ -602,7 +603,7 @@ export default function ADT() {
               <button onClick={() => setDischargeModal(null)} style={{ background:'none', border:'none', color:'#94a3b8', cursor:'pointer', fontSize:20 }}>✕</button>
             </div>
             <div style={{ padding:'12px 16px', background:'#eff6ff', borderRadius:8, border:'1px solid #bfdbfe', marginBottom:20 }}>
-              <div style={{ fontWeight:700, color:'#1d4ed8' }}>{patientName(dischargeModal.patient)}</div>
+              <div style={{ fontWeight:700, color:'#1e3a5f' }}>{patientName(dischargeModal.patient)}</div>
               <div style={{ color:'#64748b', fontSize:12 }}>{dischargeModal.admissionNumber} · Admitted {fmt(dischargeModal.admissionDate)}</div>
               <div style={{ color:'#64748b', fontSize:12 }}>{dischargeModal.ward?.wardName}{dischargeModal.bed ? ` · Bed ${dischargeModal.bed.bedNumber}` : ''}</div>
             </div>
@@ -646,7 +647,7 @@ export default function ADT() {
               <button onClick={() => setTransferModal(null)} style={{ background:'none', border:'none', color:'#94a3b8', cursor:'pointer', fontSize:20 }}>✕</button>
             </div>
             <div style={{ padding:'12px 16px', background:'#eff6ff', borderRadius:8, border:'1px solid #bfdbfe', marginBottom:20 }}>
-              <div style={{ fontWeight:700, color:'#1d4ed8' }}>{patientName(transferModal.patient)}</div>
+              <div style={{ fontWeight:700, color:'#1e3a5f' }}>{patientName(transferModal.patient)}</div>
               <div style={{ color:'#64748b', fontSize:12 }}>Current: {transferModal.ward?.wardName || 'No ward'}{transferModal.bed ? ` · Bed ${transferModal.bed.bedNumber}` : ''}</div>
             </div>
             <div style={s.grid2}>
@@ -669,7 +670,7 @@ export default function ADT() {
             </div>
             <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
               <button style={s.btnSecondary} onClick={() => setTransferModal(null)}>Cancel</button>
-              <button style={s.btnPrimary} onClick={handleTransfer} disabled={saving}>{saving ? 'Transferring…' : 'Confirm Transfer'}</button>
+              <button style={s.btnSave} onClick={handleTransfer} disabled={saving}>{saving ? 'Transferring…' : 'Confirm Transfer'}</button>
             </div>
           </div>
         </div>

@@ -132,7 +132,7 @@ export default function Inventory() {
   const stockColor = (item) => {
     if (!item.currentStock || item.currentStock === 0) return '#ef4444';
     if (item.reorderLevel && item.currentStock <= item.reorderLevel) return '#f59e0b';
-    return '#22c55e';
+    return '#0891b2';
   };
 
   const expiryColor = (dateStr) => {
@@ -142,7 +142,7 @@ export default function Inventory() {
     if (days <= 30) return '#ef4444';
     if (days <= 60) return '#f97316';
     if (days <= 90) return '#f59e0b';
-    return '#22c55e';
+    return '#0891b2';
   };
 
   const fmt = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
@@ -150,7 +150,7 @@ export default function Inventory() {
   // ── Dashboard stats ──────────────────────────────────────────────────────
   const stats = [
     { label:'Total Items', value: items.length, color:'#3b82f6' },
-    { label:'Active Items', value: items.filter(i => i.status === 'ACTIVE').length, color:'#22c55e' },
+    { label:'Active Items', value: items.filter(i => i.status === 'ACTIVE').length, color:'#0891b2' },
     { label:'Low / No Stock', value: items.filter(i => !i.currentStock || i.currentStock === 0 || (i.reorderLevel && i.currentStock <= i.reorderLevel)).length, color:'#f59e0b' },
     { label:'Expiring ≤90d', value: expiryItems.length, color:'#f97316' },
     { label:'Reorder Needed', value: reorderItems.length, color:'#ef4444' },
@@ -209,8 +209,8 @@ export default function Inventory() {
         <Section title="Item Master" onAdd={() => openForm({ status:'ACTIVE' })}
           extra={
             <button onClick={syncFromPharmacy} disabled={syncing}
-              style={{ padding:'6px 14px', borderRadius:8, border:'1px solid #1d4ed8',
-                background: syncing ? '#eff6ff' : '#fff', color:'#1d4ed8',
+              style={{ padding:'6px 14px', borderRadius:8, border:'1px solid #1e3a5f',
+                background: syncing ? '#eff6ff' : '#fff', color:'#1e3a5f',
                 fontWeight:600, fontSize:13, cursor: syncing ? 'default' : 'pointer' }}>
               {syncing ? 'Syncing…' : '⟳ Sync from Pharmacy'}
             </button>
@@ -378,7 +378,7 @@ export default function Inventory() {
           <Table cols={['PR#','Date','Department','Requested By','Item','Qty','Priority','Status','Actions']}>
             {prs.map(pr => (
               <tr key={pr.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{pr.prNumber}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{pr.prNumber}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(pr.requestDate)}</td>
                 <td style={s.td}>{pr.department || '—'}</td>
                 <td style={s.td}>{pr.requestedBy || '—'}</td>
@@ -427,7 +427,7 @@ export default function Inventory() {
           <Table cols={['PO#','Date','Vendor','Item','Qty','Rate','Tax%','Disc%','Total','Status','Actions']}>
             {pos.map(po => (
               <tr key={po.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{po.poNumber}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{po.poNumber}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(po.poDate)}</td>
                 <td style={s.td}>{po.vendor?.vendorName || '—'}</td>
                 <td style={{ ...s.td, color:'#0f172a' }}>{po.item?.itemName || '—'}</td>
@@ -439,7 +439,7 @@ export default function Inventory() {
                 <td style={s.td}><StatusBadge status={po.status} /></td>
                 <td style={s.td}>
                   {po.status === 'PENDING' &&
-                    <button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1d4ed8', border:'1px solid rgba(29,78,216,0.3)' }}
+                    <button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1e3a5f', border:'1px solid rgba(29,78,216,0.3)' }}
                       onClick={() => patchStatus('/inventory/purchase-orders', po.id, 'SENT')}>Send to Vendor</button>}
                 </td>
               </tr>
@@ -484,7 +484,7 @@ export default function Inventory() {
           <Table cols={['GRN#','Received','Vendor','Item','Batch','Expiry','Received','Accepted','Rejected','Status']}>
             {grns.map(g => (
               <tr key={g.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{g.grnNumber}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{g.grnNumber}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(g.receivedDate)}</td>
                 <td style={s.td}>{g.vendor?.vendorName || '—'}</td>
                 <td style={{ ...s.td, color:'#0f172a' }}>{g.item?.itemName || '—'}</td>
@@ -584,7 +584,7 @@ export default function Inventory() {
           <Table cols={['Issue#','Date','Department','Item','Batch','Qty','Issued By','Status']}>
             {issues.map(iss => (
               <tr key={iss.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{iss.issueNumber}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{iss.issueNumber}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(iss.issueDate)}</td>
                 <td style={s.td}>{iss.department || '—'}</td>
                 <td style={{ ...s.td, color:'#0f172a' }}>{iss.item?.itemName || '—'}</td>
@@ -625,7 +625,7 @@ export default function Inventory() {
           <Table cols={['Transfer#','Date','From','To','Item','Batch','Qty','Transferred By']}>
             {transfers.map(t => (
               <tr key={t.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{t.transferNumber}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{t.transferNumber}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(t.transferDate)}</td>
                 <td style={s.td}>{t.sourceLocation || '—'}</td>
                 <td style={{ ...s.td, color:'#059669' }}>{t.destinationLocation || '—'}</td>
@@ -667,7 +667,7 @@ export default function Inventory() {
           <Table cols={['Return#','Date','Item','Batch','Qty','Reason','Returned By']}>
             {returns.map(r => (
               <tr key={r.id} style={s.tr}>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{r.returnNumber}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{r.returnNumber}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{fmt(r.returnDate)}</td>
                 <td style={{ ...s.td, color:'#0f172a' }}>{r.item?.itemName || '—'}</td>
                 <td style={{ ...s.td, fontFamily:'monospace' }}>{r.batchNumber || '—'}</td>
@@ -711,7 +711,7 @@ export default function Inventory() {
                 <td style={{ ...s.td, color:'#0f172a' }}>{c.item?.itemName || '—'}</td>
                 <td style={{ ...s.td, fontWeight:700, color:'#d97706' }}>{c.quantityUsed ?? 0}</td>
                 <td style={s.td}><span style={{ background:'rgba(124,58,237,0.1)', color:'#7c3aed', padding:'2px 7px', borderRadius:8, fontSize:11 }}>{c.consumptionType || '—'}</span></td>
-                <td style={{ ...s.td, color:'#1d4ed8', fontFamily:'monospace' }}>{c.patientReference || '—'}</td>
+                <td style={{ ...s.td, color:'#1e3a5f', fontFamily:'monospace' }}>{c.patientReference || '—'}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{c.remarks || '—'}</td>
               </tr>
             ))}
@@ -789,7 +789,7 @@ export default function Inventory() {
               <tr key={a.id} style={s.tr}>
                 <td style={{ ...s.td, color:'#9ca3af' }}>{fmt(a.auditDate)}</td>
                 <td style={{ ...s.td, color:'#f9fafb' }}>{a.item?.itemName || '—'}</td>
-                <td style={{ ...s.td, color:'#1d4ed8' }}>{a.systemQuantity ?? 0}</td>
+                <td style={{ ...s.td, color:'#1e3a5f' }}>{a.systemQuantity ?? 0}</td>
                 <td style={{ ...s.td, color:'#059669' }}>{a.physicalQuantity ?? 0}</td>
                 <td style={{ ...s.td, fontWeight:700,
                   color: (a.difference ?? 0) === 0 ? '#059669' : (a.difference ?? 0) > 0 ? '#059669' : '#dc2626' }}>
@@ -849,7 +849,7 @@ export default function Inventory() {
                   <td style={{ ...s.td, color:'#d97706' }}>{item.reorderLevel ?? '—'}</td>
                   <td style={{ ...s.td, color:'#059669', fontWeight:700 }}>{Math.max(0, suggested)}</td>
                   <td style={s.td}>
-                    <button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1d4ed8', border:'1px solid rgba(29,78,216,0.3)' }}
+                    <button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1e3a5f', border:'1px solid rgba(29,78,216,0.3)' }}
                       onClick={async () => {
                         try {
                           await api.post('/inventory/purchase-requisitions', {
@@ -886,7 +886,7 @@ export default function Inventory() {
               { title:'Reorder Report',     Icon: RefreshCw,     desc:`${reorderItems.length} items need reorder`, color:'#ef4444',
                 data: reorderItems, cols:['Item Code','Item Name','Current Stock','Reorder Level'],
                 row: i => [i.itemCode, i.itemName, i.currentStock??0, i.reorderLevel??'—'] },
-              { title:'GRN Report',         Icon: PackageCheck,  desc:`${grns.length} GRNs recorded`, color:'#22c55e',
+              { title:'GRN Report',         Icon: PackageCheck,  desc:`${grns.length} GRNs recorded`, color:'#0891b2',
                 data: grns, cols:['GRN#','Date','Vendor','Item','Received','Accepted','Rejected'],
                 row: g => [g.grnNumber, g.receivedDate, g.vendor?.vendorName||'—', g.item?.itemName||'—', g.receivedQuantity??0, g.acceptedQuantity??0, g.rejectedQuantity??0] },
               { title:'Issue Report',       Icon: PackageOpen,   desc:`${issues.length} issues`, color:'#a78bfa',
@@ -1031,8 +1031,8 @@ function StatusBadge({ status }) {
     PENDING:   { bg:'rgba(245,158,11,0.12)', color:'#d97706' },
     APPROVED:  { bg:'rgba(16,185,129,0.12)', color:'#059669' },
     REJECTED:  { bg:'rgba(239,68,68,0.12)', color:'#dc2626' },
-    ORDERED:   { bg:'rgba(59,130,246,0.12)', color:'#1d4ed8' },
-    SENT:      { bg:'rgba(59,130,246,0.12)', color:'#1d4ed8' },
+    ORDERED:   { bg:'rgba(59,130,246,0.12)', color:'#1e3a5f' },
+    SENT:      { bg:'rgba(59,130,246,0.12)', color:'#1e3a5f' },
     RECEIVED:  { bg:'rgba(16,185,129,0.12)', color:'#059669' },
     CANCELLED: { bg:'rgba(239,68,68,0.12)', color:'#dc2626' },
     ACCEPTED:  { bg:'rgba(16,185,129,0.12)', color:'#059669' },
@@ -1047,7 +1047,7 @@ function StatusBadge({ status }) {
 }
 
 function PriorityBadge({ p }) {
-  const c = { LOW:'#64748b', NORMAL:'#1d4ed8', HIGH:'#d97706', URGENT:'#dc2626' }[p] || '#64748b';
+  const c = { LOW:'#64748b', NORMAL:'#1e3a5f', HIGH:'#d97706', URGENT:'#dc2626' }[p] || '#64748b';
   return <span style={{ background: c + '22', color: c, padding:'2px 8px', borderRadius:8, fontSize:11, fontWeight:700 }}>{p}</span>;
 }
 
@@ -1062,10 +1062,10 @@ const s = {
   tr:         { borderBottom:'1px solid #e2e8f0' },
   td:         { padding:'10px 12px', color:'#1e293b', verticalAlign:'middle' },
   btnEdit:    { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'4px 12px', borderRadius:6, cursor:'pointer', fontSize:12 },
-  btnAdd:     { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
+  btnAdd:     { background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
   btnSmall:   { padding:'3px 10px', borderRadius:6, cursor:'pointer', fontSize:11, fontWeight:600 },
   btnCancel:  { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14 },
-  btnSave:    { background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
+  btnSave:    { background:'#0d9488', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
   label:      { display:'block', color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 },
   input:      { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:7, color:'#0f172a', fontSize:13, padding:'8px 10px', width:'100%', outline:'none', boxSizing:'border-box' },
 };

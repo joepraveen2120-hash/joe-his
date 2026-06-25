@@ -237,7 +237,7 @@ function BedOccupancy({ admittedCount }) {
 const STATUS_MAP = {
   BOOKED:      { label:'Confirmed',   bg:'#dcfce7', fg:'#16a34a' },
   CONFIRMED:   { label:'Confirmed',   bg:'#dcfce7', fg:'#16a34a' },
-  CHECKED_IN:  { label:'Checked In',  bg:'#dbeafe', fg:'#1d4ed8' },
+  CHECKED_IN:  { label:'Checked In',  bg:'#dbeafe', fg:'#1e3a5f' },
   IN_PROGRESS: { label:'In Progress', bg:'#2563eb', fg:'#fff'    },
   WAITING:     { label:'Waiting',     bg:'#fef3c7', fg:'#b45309' },
   COMPLETED:   { label:'Completed',   bg:'#f1f5f9', fg:'#475569' },

@@ -119,8 +119,8 @@ export default function Sidebar() {
       <div style={s.brand}>
         <div style={s.logoBox}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L3 7v10l9 5 9-5V7L12 2z" fill="#1d4ed8" opacity="0.15"/>
-            <path d="M12 5v14M5 8.5l7 4 7-4" stroke="#1d4ed8" strokeWidth="2.2" strokeLinecap="round"/>
+            <path d="M12 2L3 7v10l9 5 9-5V7L12 2z" fill="#1e3a5f" opacity="0.15"/>
+            <path d="M12 5v14M5 8.5l7 4 7-4" stroke="#1e3a5f" strokeWidth="2.2" strokeLinecap="round"/>
           </svg>
         </div>
         <div>
@@ -169,7 +169,7 @@ export default function Sidebar() {
                       </span>
                       <span style={s.linkLabel}>{item.label}</span>
                       <span style={{
-                        fontSize: 10, color: isParentActive ? '#1d4ed8' : '#94a3b8',
+                        fontSize: 10, color: isParentActive ? '#1e3a5f' : '#94a3b8',
                         transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
                         transition: 'transform 0.15s', flexShrink: 0,
                       }}>▶</span>
@@ -189,13 +189,13 @@ export default function Sidebar() {
                                 padding: '6px 10px', cursor: 'pointer', textAlign: 'left',
                                 borderRadius: 6, margin: '1px 4px 1px 0',
                                 background: isChildActive ? '#eff6ff' : 'transparent',
-                                color: isChildActive ? '#1d4ed8' : '#64748b',
+                                color: isChildActive ? '#1e3a5f' : '#64748b',
                                 fontSize: 12, fontWeight: isChildActive ? 700 : 400,
                               }}
                             >
                               <span style={{
                                 width: 5, height: 5, borderRadius: '50%', flexShrink: 0, marginRight: 8,
-                                background: isChildActive ? '#1d4ed8' : '#cbd5e1',
+                                background: isChildActive ? '#1e3a5f' : '#cbd5e1',
                               }} />
                               {child.label}
                             </button>
@@ -317,14 +317,14 @@ const s = {
     color: '#475569', textDecoration: 'none', fontSize: 12.5, fontWeight: 500,
     borderRadius: 7, margin: '1px 8px',
   },
-  active:     { background: '#eff6ff', color: '#1d4ed8' },
+  active:     { background: '#eff6ff', color: '#1e3a5f' },
   iconWrap:   { display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: 0.6 },
   iconActive: { opacity: 1 },
   linkLabel:  { flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
   footer: { padding: '11px 12px 13px', borderTop: '1px solid #e2e8f0', flexShrink: 0 },
   userRow: { display: 'flex', alignItems: 'center', gap: 9, marginBottom: 10 },
   avatar: {
-    width: 30, height: 30, borderRadius: '50%', background: '#1d4ed8', color: '#fff',
+    width: 30, height: 30, borderRadius: '50%', background: '#1e3a5f', color: '#fff',
     fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
     flexShrink: 0, letterSpacing: '0.5px',
   },

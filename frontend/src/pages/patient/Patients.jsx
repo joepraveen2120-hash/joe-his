@@ -259,7 +259,7 @@ Return only valid JSON, no markdown, no explanation.`;
     const riskColor = aiSnapshot?.clinicalRisk?.startsWith('HIGH')
       ? '#dc2626' : aiSnapshot?.clinicalRisk?.startsWith('MEDIUM') ? '#d97706' : '#16a34a';
     const followupColor = aiSnapshot?.followUpPriority?.startsWith('STAT')
-      ? '#dc2626' : aiSnapshot?.followUpPriority?.startsWith('URGENT') ? '#d97706' : '#1d4ed8';
+      ? '#dc2626' : aiSnapshot?.followUpPriority?.startsWith('URGENT') ? '#d97706' : '#1e3a5f';
     return (
       <div style={s.page}>
         <div style={s.header}>
@@ -431,7 +431,7 @@ Return only valid JSON, no markdown, no explanation.`;
           {editId && (
             <div style={{ marginBottom: 14 }}>
               <label style={s.label}>MRN (System Generated)</label>
-              <div style={{ ...s.input, background:'#f1f5f9', color:'#1d4ed8', fontFamily:'monospace', fontWeight: 700, cursor:'not-allowed' }}>
+              <div style={{ ...s.input, background:'#f1f5f9', color:'#1e3a5f', fontFamily:'monospace', fontWeight: 700, cursor:'not-allowed' }}>
                 {patients.find(p => p.id === editId)?.mrn || '—'}
               </div>
             </div>
@@ -696,7 +696,7 @@ Return only valid JSON, no markdown, no explanation.`;
                     <div key={p.id} style={{ background:'#f8fafc', borderRadius: 10, padding: 16, marginBottom: 10, border:'1px solid #e2e8f0', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                       <div style={{ display:'flex', gap: 20, alignItems:'center' }}>
                         <div style={{ background:'#dbeafe', borderRadius: 8, padding:'10px 14px', textAlign:'center' }}>
-                          <div style={{ color:'#1d4ed8', fontFamily:'monospace', fontSize: 13, fontWeight: 700 }}>{p.mrn}</div>
+                          <div style={{ color:'#1e3a5f', fontFamily:'monospace', fontSize: 13, fontWeight: 700 }}>{p.mrn}</div>
                           <div style={{ color:'#64748b', fontSize: 10, marginTop: 2 }}>MRN</div>
                         </div>
                         <div>
@@ -718,7 +718,7 @@ Return only valid JSON, no markdown, no explanation.`;
                         </div>
                       </div>
                       <div style={{ display:'flex', gap: 8, flexShrink: 0 }}>
-                        <button style={{ ...s.btnPrimary, background:'#16a34a' }}
+                        <button style={{ ...s.btnPrimary, background:'#0d9488' }}
                           onClick={() => { setViewPatient(p); setView('view'); }}>
                           Use This Patient
                         </button>
@@ -817,7 +817,7 @@ Return only valid JSON, no markdown, no explanation.`;
                   onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                   onMouseLeave={e => e.currentTarget.style.background='transparent'}>
                   <td style={s.td}>
-                    <span style={{ color:'#1d4ed8', fontFamily:'monospace', fontSize: 12, fontWeight: 600 }}>
+                    <span style={{ color:'#1e3a5f', fontFamily:'monospace', fontSize: 12, fontWeight: 600 }}>
                       {p.mrn}
                     </span>
                   </td>
@@ -856,7 +856,7 @@ Return only valid JSON, no markdown, no explanation.`;
                   </td>
                   <td style={s.td}>
                     <button style={s.actBtn} onClick={() => { setViewPatient(p); setView('view'); }}>View</button>
-                    {canEdit && <button style={{ ...s.actBtn, color:'#1d4ed8', borderColor:'#bfdbfe' }} onClick={() => openEdit(p)}>Edit</button>}
+                    {canEdit && <button style={{ ...s.actBtn, color:'#1e3a5f', borderColor:'#bfdbfe' }} onClick={() => openEdit(p)}>Edit</button>}
                   </td>
                 </tr>
               );
@@ -923,8 +923,8 @@ const s = {
   header: { display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 },
   title: { color:'#0f172a', fontSize: 18, fontWeight: 700, margin:'0 0 2px' },
   sub: { color:'#64748b', fontSize: 13, margin: 0 },
-  mrnBig: { background:'#dbeafe', color:'#1d4ed8', padding:'4px 14px', borderRadius: 6, fontFamily:'monospace', fontSize: 16, fontWeight: 700 },
-  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius: 8, padding:'8px 18px', fontSize: 13, fontWeight: 600, cursor:'pointer' },
+  mrnBig: { background:'#dbeafe', color:'#1e3a5f', padding:'4px 14px', borderRadius: 6, fontFamily:'monospace', fontSize: 16, fontWeight: 700 },
+  btnPrimary: { background:'#1e3a5f', color:'#fff', border:'none', borderRadius: 8, padding:'8px 18px', fontSize: 13, fontWeight: 600, cursor:'pointer' },
   btnSec: { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius: 8, padding:'8px 18px', fontSize: 13, cursor:'pointer' },
   card: { background:'#ffffff', borderRadius: 12, border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   table: { width:'100%', borderCollapse:'collapse' },

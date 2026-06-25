@@ -35,7 +35,7 @@ function Badge({ label, color = 'gray' }) {
     green:  { bg:'#f0fdf4', color:'#059669', border:'#bbf7d0' },
     red:    { bg:'#fef2f2', color:'#dc2626', border:'#fecaca' },
     orange: { bg:'#fffbeb', color:'#d97706', border:'#fde68a' },
-    blue:   { bg:'#eff6ff', color:'#1d4ed8', border:'#bfdbfe' },
+    blue:   { bg:'#eff6ff', color:'#1e3a5f', border:'#bfdbfe' },
     gray:   { bg:'#f8fafc', color:'#64748b', border:'#e2e8f0' },
     purple: { bg:'#faf5ff', color:'#7c3aed', border:'#e9d5ff' },
   };
@@ -59,7 +59,7 @@ function Chk({ id, label, checked, onChange }) {
   return (
     <label htmlFor={id} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', fontSize:13, color:'#374151' }}>
       <input type="checkbox" id={id} checked={!!checked} onChange={e => onChange(e.target.checked)}
-        style={{ width:15, height:15, cursor:'pointer', accentColor:'#1d4ed8' }} />
+        style={{ width:15, height:15, cursor:'pointer', accentColor:'#1e3a5f' }} />
       {label}
     </label>
   );
@@ -162,19 +162,19 @@ function NursingList({ admissions, loading, onOpen, wards, search, setSearch, fr
             {!loading && filtered.map(a => (
               <tr key={a.id} style={s.tr}>
                 <td style={s.td}>{fmtDate(a.admissionDate)}</td>
-                <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1d4ed8', fontWeight:700 }}>{a.admissionNumber}</span></td>
+                <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1e3a5f', fontWeight:700 }}>{a.admissionNumber}</span></td>
                 <td style={s.td}>
                   <div style={{ fontWeight:600, color:'#0f172a' }}>{patientName(a.patient)}</div>
                   <div style={{ color:'#94a3b8', fontSize:11 }}>{calcAge(a.patient?.dateOfBirth)}y · {a.patient?.gender||'—'}</div>
                 </td>
-                <td style={s.td}><span style={{ color:'#1d4ed8', fontSize:12, fontFamily:'monospace' }}>{a.patient?.mrn||'—'}</span></td>
+                <td style={s.td}><span style={{ color:'#1e3a5f', fontSize:12, fontFamily:'monospace' }}>{a.patient?.mrn||'—'}</span></td>
                 <td style={s.td}>{doctorName(a.doctor)}</td>
                 <td style={s.td}>
                   <div style={{ fontWeight:500 }}>{a.ward?.wardName||'—'}</div>
-                  {a.bed && <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace' }}>Bed {a.bed.bedNumber}</div>}
+                  {a.bed && <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace' }}>Bed {a.bed.bedNumber}</div>}
                 </td>
                 <td style={s.td}>
-                  <span style={{ background:'rgba(29,78,216,0.1)', color:'#1d4ed8', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>
+                  <span style={{ background:'rgba(29,78,216,0.1)', color:'#1e3a5f', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>
                     {daysSince(a.admissionDate)}d
                   </span>
                 </td>
@@ -254,7 +254,7 @@ function NursingChart({ admission, onBack, flash, setFlash }) {
             </div>
           </div>
           <div style={{ textAlign:'right' }}>
-            <div style={{ fontFamily:'monospace', color:'#1d4ed8', fontWeight:700, fontSize:15 }}>{admission.admissionNumber}</div>
+            <div style={{ fontFamily:'monospace', color:'#1e3a5f', fontWeight:700, fontSize:15 }}>{admission.admissionNumber}</div>
             <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>Admitted: {fmt(admission.admissionDate)}</div>
             <div style={{ color:'#64748b', fontSize:12 }}>{admission.ward?.wardName||'—'}{admission.bed?` · Bed ${admission.bed.bedNumber}`:''}</div>
             <div style={{ color:'#64748b', fontSize:12 }}>{doctorName(admission.doctor)}</div>
@@ -271,9 +271,9 @@ function NursingChart({ admission, onBack, flash, setFlash }) {
               {SECTIONS.filter(sc => sc.group === group).map(sc => (
                 <button key={sc.key} onClick={() => setSection(sc.key)}
                   style={{ display:'block', width:'100%', border:'none', padding:'9px 16px', cursor:'pointer', textAlign:'left',
-                    borderLeft: section === sc.key ? '3px solid #1d4ed8' : '3px solid transparent',
+                    borderLeft: section === sc.key ? '3px solid #1e3a5f' : '3px solid transparent',
                     background:  section === sc.key ? '#eff6ff' : 'transparent' }}>
-                  <span style={{ color: section === sc.key ? '#1d4ed8' : '#64748b', fontSize:13, fontWeight: section === sc.key ? 700 : 400 }}>{sc.label}</span>
+                  <span style={{ color: section === sc.key ? '#1e3a5f' : '#64748b', fontSize:13, fontWeight: section === sc.key ? 700 : 400 }}>{sc.label}</span>
                 </button>
               ))}
             </div>
@@ -316,7 +316,7 @@ function SecOverview({ admission, data }) {
       <h3 style={s.sectionHead}>Patient Overview</h3>
       <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:12, marginBottom:20 }}>
         {[
-          { l:'Days Admitted',  v:daysSince(admission.admissionDate), c:'#1d4ed8' },
+          { l:'Days Admitted',  v:daysSince(admission.admissionDate), c:'#1e3a5f' },
           { l:'Vitals Records', v:data.vitals.length,                 c:'#059669' },
           { l:'MAR Pending',    v:pendingMAR, c:pendingMAR>0?'#dc2626':'#059669' },
           { l:'Fluid In (mL)',  v:totalIntake,                        c:'#059669' },
@@ -459,7 +459,7 @@ function SecReception({ admId, items, push, showFlash }) {
           <div><label style={s.label}>Handover Notes</label><textarea style={s.textarea} value={form.handoverNotes||''} onChange={e => set('handoverNotes', e.target.value)} /></div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:14 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Reception'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Reception'}</button>
           </div>
         </div>
       )}
@@ -521,7 +521,7 @@ function SecVerification({ admId, items, push, showFlash }) {
           <div><label style={s.label}>Remarks</label><textarea style={s.textarea} value={form.remarks||''} onChange={e => set('remarks', e.target.value)} /></div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:14 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Verification'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Verification'}</button>
           </div>
         </div>
       )}
@@ -603,7 +603,7 @@ function SecAssessment({ admId, items, push, showFlash }) {
           <div style={{ marginBottom:14 }}><label style={s.label}>Nursing Notes</label><textarea style={s.textarea} value={form.nursingNotes||''} onChange={e => set('nursingNotes', e.target.value)} /></div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Assessment'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Assessment'}</button>
           </div>
         </div>
       )}
@@ -672,7 +672,7 @@ function SecCarePlan({ admId, items, push, showFlash }) {
           </div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Care Plan'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Care Plan'}</button>
           </div>
         </div>
       )}
@@ -727,7 +727,7 @@ function SecVitals({ admId, items, push, showFlash }) {
           </div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Vitals'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Vitals'}</button>
           </div>
         </div>
       )}
@@ -810,7 +810,7 @@ function SecPain({ admId, items, push, showFlash }) {
           <div><label style={s.label}>Response to Treatment</label><textarea style={s.textarea} rows={2} value={form.responseToTreatment||''} onChange={e => set('responseToTreatment', e.target.value)} /></div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:14 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save'}</button>
           </div>
         </div>
       )}
@@ -865,7 +865,7 @@ function SecFluidIO({ admId, items, push, showFlash }) {
         <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record'}</button>
       </div>
       <div style={{ display:'flex', gap:12, marginBottom:16 }}>
-        {[['Total Intake',`${totalIn} mL`,'#059669'],['Total Output',`${totalOut} mL`,'#d97706'],['Balance',`${balance>=0?'+':''}${balance} mL`,balance>=0?'#1d4ed8':'#dc2626']].map(([l,v,c]) => (
+        {[['Total Intake',`${totalIn} mL`,'#059669'],['Total Output',`${totalOut} mL`,'#d97706'],['Balance',`${balance>=0?'+':''}${balance} mL`,balance>=0?'#1e3a5f':'#dc2626']].map(([l,v,c]) => (
           <div key={l} style={{ flex:1, background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:'12px 16px', textAlign:'center' }}>
             <div style={{ fontSize:18, fontWeight:800, color:c }}>{v}</div>
             <div style={{ fontSize:11, color:'#94a3b8', fontWeight:500, marginTop:2 }}>{l}</div>
@@ -900,13 +900,13 @@ function SecFluidIO({ admId, items, push, showFlash }) {
           </div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Record'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Record'}</button>
           </div>
         </div>
       )}
       <div style={{ display:'flex', gap:8, marginBottom:12 }}>
         {['ALL','INTAKE','OUTPUT'].map(t => (
-          <button key={t} onClick={() => setIoTab(t)} style={{ border:'1px solid', borderColor:ioTab===t?'#1d4ed8':'#e2e8f0', background:ioTab===t?'#1d4ed8':'#fff', color:ioTab===t?'#fff':'#374151', borderRadius:8, padding:'6px 14px', fontSize:12, cursor:'pointer', fontWeight:ioTab===t?700:400 }}>{t}</button>
+          <button key={t} onClick={() => setIoTab(t)} style={{ border:'1px solid', borderColor:ioTab===t?'#1e3a5f':'#e2e8f0', background:ioTab===t?'#1e3a5f':'#fff', color:ioTab===t?'#fff':'#374151', borderRadius:8, padding:'6px 14px', fontSize:12, cursor:'pointer', fontWeight:ioTab===t?700:400 }}>{t}</button>
         ))}
       </div>
       <div style={s.tableWrap}>
@@ -979,7 +979,7 @@ function SecMAR({ admId, items, push, replace, showFlash }) {
           )}
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Add to MAR'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Add to MAR'}</button>
           </div>
         </div>
       )}
@@ -1051,7 +1051,7 @@ function SecProcedures({ admId, items, push, showFlash }) {
           <div><label style={s.label}>Remarks</label><textarea style={s.textarea} rows={2} value={form.remarks||''} onChange={e => set('remarks', e.target.value)} /></div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:14 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Procedure'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Procedure'}</button>
           </div>
         </div>
       )}
@@ -1123,7 +1123,7 @@ function SecObsNotes({ admId, items, push, showFlash }) {
           <div><label style={s.label}>Plan / Follow-Up Notes</label><textarea style={s.textarea} rows={2} value={form.planFollowUp||''} onChange={e => set('planFollowUp', e.target.value)} /></div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10, marginTop:14 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Note'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Note'}</button>
           </div>
         </div>
       )}
@@ -1252,7 +1252,7 @@ function SecHandover({ admId, items, push, showFlash }) {
           ))}
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Handover'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Handover'}</button>
           </div>
         </div>
       )}
@@ -1343,8 +1343,9 @@ const s = {
   page:         { display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' },
   title:        { color:'#0f172a', fontSize:18, fontWeight:700, margin:'0 0 2px' },
   sub:          { color:'#64748b', fontSize:12, margin:0 },
-  back:         { background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13, padding:0 },
-  btnPrimary:   { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 },
+  back:         { background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13, padding:0 },
+  btnPrimary:   { background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 },
+  btnSave:      { background:'#0d9488', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 },
   btnSecondary: { background:'#fff', color:'#374151', border:'1px solid #e2e8f0', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
   btnRefresh:   { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
   btnView:      { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'6px 14px', fontSize:12, cursor:'pointer' },
@@ -1357,7 +1358,7 @@ const s = {
   input:        { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
   label:        { display:'block', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.4, marginBottom:4 },
   textarea:     { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13, outline:'none', resize:'vertical', boxSizing:'border-box', fontFamily:'inherit', lineHeight:1.6, minHeight:70 },
-  avatar:       { width:48, height:48, borderRadius:24, background:'#dbeafe', color:'#1d4ed8', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, fontWeight:700, flexShrink:0 },
+  avatar:       { width:48, height:48, borderRadius:24, background:'#dbeafe', color:'#1e3a5f', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, fontWeight:700, flexShrink:0 },
   patientName:  { color:'#0f172a', fontSize:18, fontWeight:700, marginBottom:6 },
   sectionHead:  { color:'#0f172a', fontSize:16, fontWeight:700, margin:'0 0 16px' },
   cardTitle:    { color:'#374151', fontSize:13, fontWeight:700, marginBottom:12, paddingBottom:6, borderBottom:'1px solid #f1f5f9', marginTop:8 },

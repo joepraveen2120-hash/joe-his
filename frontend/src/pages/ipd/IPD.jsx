@@ -29,7 +29,7 @@ function Badge({ label, color }) {
     green:  { bg:'#f0fdf4', color:'#059669', border:'#bbf7d0' },
     red:    { bg:'#fef2f2', color:'#dc2626', border:'#fecaca' },
     orange: { bg:'#fffbeb', color:'#d97706', border:'fde68a' },
-    blue:   { bg:'#eff6ff', color:'#1d4ed8', border:'#bfdbfe' },
+    blue:   { bg:'#eff6ff', color:'#1e3a5f', border:'#bfdbfe' },
     gray:   { bg:'#f8fafc', color:'#64748b', border:'#e2e8f0' },
     purple: { bg:'#faf5ff', color:'#7c3aed', border:'#e9d5ff' },
   };
@@ -152,7 +152,7 @@ function IPDList({ admissions, loading, onOpen, wardFilter, setWardFilter, wards
               <tr key={a.id} style={s.tr}>
                 <td style={s.td}>{fmtDate(a.admissionDate)}</td>
                 <td style={s.td}>
-                  <span style={{ fontFamily:'monospace', color:'#1d4ed8', fontWeight:700, fontSize:13 }}>
+                  <span style={{ fontFamily:'monospace', color:'#1e3a5f', fontWeight:700, fontSize:13 }}>
                     {a.admissionNumber}
                   </span>
                 </td>
@@ -163,16 +163,16 @@ function IPDList({ admissions, loading, onOpen, wardFilter, setWardFilter, wards
                   </div>
                 </td>
                 <td style={s.td}>
-                  <span style={{ color:'#1d4ed8', fontSize:12, fontFamily:'monospace' }}>{a.patient?.mrn || '—'}</span>
+                  <span style={{ color:'#1e3a5f', fontSize:12, fontFamily:'monospace' }}>{a.patient?.mrn || '—'}</span>
                 </td>
                 <td style={s.td}>{doctorName(a.doctor)}</td>
                 <td style={s.td}>{a.department?.name || '—'}</td>
                 <td style={s.td}>
                   <div style={{ fontWeight:500 }}>{a.ward?.wardName || '—'}</div>
-                  {a.bed && <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace' }}>Bed {a.bed.bedNumber}</div>}
+                  {a.bed && <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace' }}>Bed {a.bed.bedNumber}</div>}
                 </td>
                 <td style={s.td}>
-                  <span style={{ background:'rgba(29,78,216,0.1)', color:'#1d4ed8', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>
+                  <span style={{ background:'rgba(29,78,216,0.1)', color:'#1e3a5f', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>
                     {daysSince(a.admissionDate)}d
                   </span>
                 </td>
@@ -259,7 +259,7 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
             </div>
           </div>
           <div style={{ textAlign:'right' }}>
-            <div style={{ fontFamily:'monospace', color:'#1d4ed8', fontWeight:700, fontSize:15 }}>{admission.admissionNumber}</div>
+            <div style={{ fontFamily:'monospace', color:'#1e3a5f', fontWeight:700, fontSize:15 }}>{admission.admissionNumber}</div>
             <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>Admitted: {fmt(admission.admissionDate)}</div>
             <div style={{ color:'#64748b', fontSize:12 }}>{admission.ward?.wardName || '—'}{admission.bed ? ` · Bed ${admission.bed.bedNumber}` : ''}</div>
             <div style={{ color:'#64748b', fontSize:12 }}>{doctorName(admission.doctor)}</div>
@@ -281,9 +281,9 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
                 <button key={sc.key} onClick={() => setSection(sc.key)}
                   style={{ display:'flex', alignItems:'center', gap:8, width:'100%', border:'none',
                     padding:'9px 16px', cursor:'pointer', textAlign:'left',
-                    borderLeft: section === sc.key ? '3px solid #1d4ed8' : '3px solid transparent',
+                    borderLeft: section === sc.key ? '3px solid #1e3a5f' : '3px solid transparent',
                     background:  section === sc.key ? '#eff6ff' : 'transparent' }}>
-                  <span style={{ color: section === sc.key ? '#1d4ed8' : '#64748b',
+                  <span style={{ color: section === sc.key ? '#1e3a5f' : '#64748b',
                     fontSize:13, fontWeight: section === sc.key ? 700 : 400 }}>
                     {sc.label}
                   </span>
@@ -333,7 +333,7 @@ function SectionOverview({ admission, vitals, nursing, rounds, notes, mar }) {
 
       {/* KPI strip */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:12, marginBottom:20 }}>
-        <StatCard label="Days Admitted"   value={daysSince(admission.admissionDate)} color="#1d4ed8" />
+        <StatCard label="Days Admitted"   value={daysSince(admission.admissionDate)} color="#1e3a5f" />
         <StatCard label="Vitals Records"  value={vitals.length}   color="#059669" />
         <StatCard label="Doctor Rounds"   value={rounds.length}   color="#7c3aed" />
         <StatCard label="Progress Notes"  value={notes.length}    color="#d97706" />
@@ -495,7 +495,7 @@ function SectionVitals({ admId, vitals, setVitals, showFlash }) {
           </div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Vitals'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Vitals'}</button>
           </div>
         </div>
       )}
@@ -664,7 +664,7 @@ function SectionNursing({ admId, nursing, setNursing, showFlash }) {
           </div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Assessment'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Assessment'}</button>
           </div>
         </div>
       )}
@@ -755,7 +755,7 @@ function SectionRounds({ admId, rounds, setRounds, doctors, showFlash }) {
           ))}
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Round'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Round'}</button>
           </div>
         </div>
       )}
@@ -838,7 +838,7 @@ function SectionNotes({ admId, notes, setNotes, showFlash }) {
           ))}
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Note'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Note'}</button>
           </div>
         </div>
       )}
@@ -950,7 +950,7 @@ function SectionMAR({ admId, mar, setMar, showFlash }) {
           </div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
-            <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Add to MAR'}</button>
+            <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Add to MAR'}</button>
           </div>
         </div>
       )}
@@ -1044,7 +1044,7 @@ function SectionReception({ admId, showFlash }) {
           <textarea style={s.textarea} value={form.handoverNotes||''} onChange={e => set('handoverNotes', e.target.value)} />
         </div>
         <div style={{ display:'flex', justifyContent:'flex-end' }}>
-          <button style={s.btnPrimary} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Reception Record'}</button>
+          <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Reception Record'}</button>
         </div>
       </div>
     </div>
@@ -1077,7 +1077,7 @@ function SectionDischarge({ admission }) {
           </div>
         ))}
         <div style={{ display:'flex', justifyContent:'flex-end' }}>
-          <button style={s.btnPrimary} onClick={() => alert('Discharge planning saved (local only). Use Discharge module for final discharge.')}>Save Planning Notes</button>
+          <button style={s.btnSave} onClick={() => alert('Discharge planning saved (local only). Use Discharge module for final discharge.')}>Save Planning Notes</button>
         </div>
       </div>
     </div>
@@ -1174,8 +1174,9 @@ const s = {
   page:        { display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' },
   title:       { color:'#0f172a', fontSize:18, fontWeight:700, margin:'0 0 2px' },
   sub:         { color:'#64748b', fontSize:12, margin:0 },
-  back:        { background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13, padding:0 },
-  btnPrimary:  { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 },
+  back:        { background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13, padding:0 },
+  btnPrimary:  { background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 },
+  btnSave:     { background:'#0d9488', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 },
   btnSecondary:{ background:'#fff', color:'#374151', border:'1px solid #e2e8f0', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
   btnRefresh:  { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
   btnView:     { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'6px 14px', fontSize:12, cursor:'pointer' },
@@ -1191,7 +1192,7 @@ const s = {
   label:       { display:'block', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.4, marginBottom:4 },
   textarea:    { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13, outline:'none', resize:'vertical', boxSizing:'border-box', fontFamily:'inherit', lineHeight:1.6, minHeight:70 },
 
-  avatar:      { width:48, height:48, borderRadius:24, background:'#dbeafe', color:'#1d4ed8', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, fontWeight:700, flexShrink:0 },
+  avatar:      { width:48, height:48, borderRadius:24, background:'#dbeafe', color:'#1e3a5f', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, fontWeight:700, flexShrink:0 },
   patientName: { color:'#0f172a', fontSize:18, fontWeight:700, marginBottom:6 },
 
   sectionHead: { color:'#0f172a', fontSize:16, fontWeight:700, margin:'0 0 16px' },

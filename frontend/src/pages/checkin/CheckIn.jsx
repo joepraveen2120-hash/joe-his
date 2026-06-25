@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
 
 const STATUS_CFG = {
-  BOOKED:      { label:'Waiting',     color:'#1d4ed8', bg:'#dbeafe'  },
+  BOOKED:      { label:'Waiting',     color:'#1e3a5f', bg:'#dbeafe'  },
   CHECKED_IN:  { label:'Checked In',  color:'#16a34a', bg:'#dcfce7'  },
   IN_PROGRESS: { label:'In Progress', color:'#ca8a04', bg:'#fef9c3'  },
   COMPLETED:   { label:'Completed',   color:'#475569', bg:'#f1f5f9'  },
@@ -267,7 +267,7 @@ export default function CheckIn() {
                   </td>
 
                   {/* MRN */}
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{a.patient?.mrn}</td>
 
                   {/* Doctor */}
                   <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
@@ -290,7 +290,7 @@ export default function CheckIn() {
                   <td style={s.td}>
                     {canEdit && a.status === 'BOOKED' && (
                       <div style={{ display:'flex', gap:6 }}>
-                        <button onClick={() => updateStatus(a.id,'CHECKED_IN')} style={s.btnPrimary}>Check In</button>
+                        <button onClick={() => updateStatus(a.id,'CHECKED_IN')} style={s.btnSave}>Check In</button>
                         <button onClick={() => markNoShow(a.id)} style={s.btnView}>No Show</button>
                       </div>
                     )}
@@ -331,6 +331,7 @@ const s = {
   tr:         { borderBottom:'1px solid #f1f5f9' },
   td:         { padding:'8px 12px', color:'#1e293b', fontSize:13, verticalAlign:'middle' },
   empty:      { textAlign:'center', color:'#64748b', padding:40, fontSize:15 },
-  btnPrimary: { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:7, padding:'5px 12px', fontSize:12, fontWeight:600, cursor:'pointer' },
+  btnPrimary: { background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'5px 12px', fontSize:12, fontWeight:600, cursor:'pointer' },
+  btnSave:    { background:'#0d9488', color:'#fff', border:'none', borderRadius:7, padding:'5px 12px', fontSize:12, fontWeight:600, cursor:'pointer' },
   btnView:    { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:7, padding:'5px 12px', fontSize:12, cursor:'pointer' },
 };

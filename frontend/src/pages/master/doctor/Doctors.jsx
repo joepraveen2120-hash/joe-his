@@ -65,7 +65,7 @@ export default function StaffDirectory() {
             All staff managed through User Management · {users.length} total
           </p>
         </div>
-        <a href="/users" style={{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8,
+        <a href="/users" style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:8,
           padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer', textDecoration:'none', display:'inline-block' }}>
           + Add Staff (User Management)
         </a>
@@ -166,7 +166,7 @@ export default function StaffDirectory() {
       {/* Info note */}
       <p style={{ color:'#94a3b8', fontSize:12, marginTop:12 }}>
         To add, edit or change permissions — use{' '}
-        <a href="/users" style={{ color:'#1d4ed8' }}>User Management</a>.
+        <a href="/users" style={{ color:'#1e3a5f' }}>User Management</a>.
         Staff automatically appear here based on their assigned role.
       </p>
     </div>
@@ -185,7 +185,7 @@ const s = {
   empty:   { padding:'48px', textAlign:'center', color:'#94a3b8', fontSize:14 },
   avatar:  { width:36, height:36, borderRadius:18, display:'flex', alignItems:'center',
              justifyContent:'center', fontSize:13, fontWeight:700, flexShrink:0 },
-  usernameBadge: { background:'rgba(29,78,216,0.1)', color:'#1d4ed8', padding:'2px 8px', borderRadius:4, fontSize:12, fontWeight:600 },
+  usernameBadge: { background:'rgba(29,78,216,0.1)', color:'#1e3a5f', padding:'2px 8px', borderRadius:4, fontSize:12, fontWeight:600 },
   badge:   { padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:600 },
   green:   { background:'rgba(16,185,129,.12)', color:'#059669' },
   red:     { background:'rgba(239,68,68,.12)',  color:'#dc2626'  },

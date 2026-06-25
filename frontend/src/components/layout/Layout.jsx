@@ -167,7 +167,7 @@ function NotificationBell({ user }) {
                 onClick={handleMarkAllRead}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
-                  color: '#1d4ed8', fontSize: 12, fontWeight: 600, padding: 0,
+                  color: '#1e3a5f', fontSize: 12, fontWeight: 600, padding: 0,
                 }}
               >
                 Mark all read
@@ -204,7 +204,7 @@ function NotificationBell({ user }) {
                 {/* Status dot */}
                 <span style={{
                   width: 8, height: 8, borderRadius: '50%', flexShrink: 0, marginTop: 4,
-                  background: n.read ? '#cbd5e1' : '#1d4ed8',
+                  background: n.read ? '#cbd5e1' : '#1e3a5f',
                 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{
@@ -1056,7 +1056,7 @@ const ts = {
   },
   avatar: {
     width: 28, height: 28, borderRadius: '50%',
-    background: '#1d4ed8', color: '#fff',
+    background: '#1e3a5f', color: '#fff',
     fontSize: 10.5, fontWeight: 700,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     letterSpacing: '0.5px',

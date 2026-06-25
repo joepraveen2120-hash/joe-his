@@ -94,7 +94,7 @@ const s = {
   desc: { color: '#64748b', fontSize: 14, lineHeight: 1.7, margin: '0 0 32px' },
   features: { display: 'flex', flexDirection: 'column', gap: 12 },
   feature: { display: 'flex', alignItems: 'center', gap: 10 },
-  featureDot: { width: 7, height: 7, borderRadius: '50%', background: '#1d4ed8', flexShrink: 0 },
+  featureDot: { width: 7, height: 7, borderRadius: '50%', background: '#1e3a5f', flexShrink: 0 },
   featureText: { color: '#94a3b8', fontSize: 13, fontWeight: 500 },
   right: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 },
   card: {
@@ -116,7 +116,7 @@ const s = {
     padding: '10px 14px', color: '#ef4444', fontSize: 13,
   },
   btn: {
-    background: '#1d4ed8', color: '#fff', border: 'none', borderRadius: 8,
+    background: '#1e3a5f', color: '#fff', border: 'none', borderRadius: 8,
     padding: '13px', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginTop: 4,
   },
 };

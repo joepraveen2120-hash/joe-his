@@ -6,14 +6,14 @@ const RISK_OPTIONS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const PAIN_LABELS  = ['0','1','2','3','4','5','6','7','8','9','10'];
 
 const PAIN_COLOR = (n) => {
-  if (n <= 2) return '#22c55e';
+  if (n <= 2) return '#0891b2';
   if (n <= 4) return '#84cc16';
   if (n <= 6) return '#f59e0b';
   if (n <= 8) return '#f97316';
   return '#ef4444';
 };
 
-const RISK_COLOR = { LOW:'#22c55e', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
+const RISK_COLOR = { LOW:'#0891b2', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
 
 const empty = () => ({
   height:'', weight:'', bmi:'',
@@ -246,7 +246,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
     const b = parseFloat(bmi);
     if (!b) return null;
     if (b < 18.5) return { label:'Underweight', color:'#60a5fa' };
-    if (b < 25)   return { label:'Normal',      color:'#22c55e' };
+    if (b < 25)   return { label:'Normal',      color:'#0891b2' };
     if (b < 30)   return { label:'Overweight',  color:'#f59e0b' };
     return              { label:'Obese',        color:'#ef4444' };
   };
@@ -408,7 +408,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
             <button
               onClick={assessTriage}
               disabled={!form.chiefComplaint || aiLoading}
-              style={{ background: (!form.chiefComplaint || aiLoading) ? '#93c5fd' : '#1d4ed8',
+              style={{ background: (!form.chiefComplaint || aiLoading) ? '#93c5fd' : '#1e3a5f',
                        color:'#fff', border:'none', borderRadius:8, padding:'6px 16px',
                        fontSize:12, fontWeight:600, cursor: (!form.chiefComplaint || aiLoading) ? 'not-allowed' : 'pointer',
                        display:'flex', alignItems:'center', gap:6 }}>
@@ -541,7 +541,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
                   <span style={{
                     background: aiResult.urgency === 'IMMEDIATE' ? '#7f1d1d' : aiResult.urgency === 'URGENT' ? '#78350f' : '#14532d',
                     color:      aiResult.urgency === 'IMMEDIATE' ? '#fca5a5' : aiResult.urgency === 'URGENT' ? '#fde68a' : '#86efac',
-                    border:    `1px solid ${aiResult.urgency === 'IMMEDIATE' ? '#ef444466' : aiResult.urgency === 'URGENT' ? '#f59e0b66' : '#22c55e66'}`,
+                    border:    `1px solid ${aiResult.urgency === 'IMMEDIATE' ? '#ef444466' : aiResult.urgency === 'URGENT' ? '#f59e0b66' : '#0891b266'}`,
                     padding:'2px 12px', borderRadius:20, fontSize:11, fontWeight:700, letterSpacing:1
                   }}>
                     {aiResult.urgency}
@@ -733,12 +733,12 @@ Respond ONLY with this JSON (no markdown, no explanation):
               return (
                 <tr key={a.id} style={s.tr}>
                   <td style={{ ...s.td, fontWeight: 700, color:'#ca8a04', fontSize: 18 }}>{a.tokenNumber || '—'}</td>
-                  <td style={{ ...s.td, color:'#1d4ed8', fontFamily:'monospace' }}>{a.appointmentNumber}</td>
+                  <td style={{ ...s.td, color:'#1e3a5f', fontFamily:'monospace' }}>{a.appointmentNumber}</td>
                   <td style={s.td}>
                     <div style={{ fontWeight: 600, color:'#0f172a' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
                     <div style={{ fontSize: 12, color:'#64748b' }}>{a.patient?.gender} · {a.patient?.phone}</div>
                   </td>
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{a.patient?.mrn}</td>
                   <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
                   <td style={s.td}>{a.department?.name || '—'}</td>
                   <td style={s.td}>{a.arrivalTime ? a.arrivalTime.slice(0, 8) : '—'}</td>
@@ -784,7 +784,7 @@ function vSmoothPath(pts) {
 // ── Combined multi-line vitals chart ─────────────────────────────────────
 function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
   const [hover, setHover] = useState(null);
-  const RISK_COLOR = { LOW:'#22c55e', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
+  const RISK_COLOR = { LOW:'#0891b2', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
 
   const ALL_SERIES = [
     { key:'temperature',    label:'Temp (°C)',    color:'#f87171', min:34, max:42,  normal:[36,38],   unit:'°C',    val: (() => { const t = parseFloat(form.temperature); return tempUnit === 'F' ? +((t - 32) * 5/9).toFixed(1) : t; })() },
@@ -823,7 +823,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
   // Y-axis ticks — same style as dashboard (0–100% normalized)
   const yTicks = [0, 25, 50, 75, 100];
 
-  const riskColor = RISK_COLOR[form.riskAssessment] || '#22c55e';
+  const riskColor = RISK_COLOR[form.riskAssessment] || '#0891b2';
 
   function onMouseMove(e) {
     if (SERIES.length < 2) return;
@@ -988,7 +988,7 @@ function VitalGauge({ label, value, unit, min, max, low, high, display, invertWa
     : value < low || value > high;
   const color = isWarn
     ? (value > high * 1.1 || (invertWarn && value < low - 5) ? '#ef4444' : '#f59e0b')
-    : '#22c55e';
+    : '#0891b2';
 
   return (
     <div style={{ display:'flex', flexDirection:'column', alignItems:'center', width:W }}>
@@ -998,7 +998,7 @@ function VitalGauge({ label, value, unit, min, max, low, high, display, invertWa
           fill="none" stroke="#e2e8f0" strokeWidth={10} strokeLinecap="round" />
         {/* Normal zone arc (green) */}
         <path d={`M ${ptLow.x} ${ptLow.y} A ${R} ${R} 0 0 1 ${ptHigh.x} ${ptHigh.y}`}
-          fill="none" stroke="#22c55e33" strokeWidth={10} />
+          fill="none" stroke="#0891b233" strokeWidth={10} />
         {/* Value arc */}
         <path d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${nx} ${ny}`}
           fill="none" stroke={color} strokeWidth={10} strokeLinecap="round" />
@@ -1026,7 +1026,7 @@ function BPGauge({ value }) {
   const bar = (val, lo, hi, label, badColor) => {
     const pct = Math.min(100, Math.max(0, ((val - lo + 20) / (hi - lo + 40)) * 100));
     const bad = val > hi || val < lo;
-    const col = bad ? badColor : '#22c55e';
+    const col = bad ? badColor : '#0891b2';
     return (
       <div style={{ marginBottom:8 }}>
         <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
@@ -1038,7 +1038,7 @@ function BPGauge({ value }) {
         </div>
         <div style={{ display:'flex', justifyContent:'space-between', marginTop:2 }}>
           <span style={{ fontSize:9, color:'#4b5563' }}>{lo}</span>
-          <span style={{ fontSize:9, color:'#22c55e' }}>Normal: {lo}–{hi}</span>
+          <span style={{ fontSize:9, color:'#0891b2' }}>Normal: {lo}–{hi}</span>
           <span style={{ fontSize:9, color:'#4b5563' }}>{hi + 20}</span>
         </div>
       </div>
@@ -1058,7 +1058,7 @@ function BPGauge({ value }) {
 // ── Risk assessment meter ──────────────────────────────────────────────────
 function RiskMeter({ risk }) {
   const levels = [
-    { key:'LOW',      label:'Low',      color:'#22c55e', desc:'Patient is stable. Routine monitoring.' },
+    { key:'LOW',      label:'Low',      color:'#0891b2', desc:'Patient is stable. Routine monitoring.' },
     { key:'MEDIUM',   label:'Medium',   color:'#f59e0b', desc:'Needs closer observation. Prioritize.' },
     { key:'HIGH',     label:'High',     color:'#f97316', desc:'Urgent attention required.' },
     { key:'CRITICAL', label:'Critical', color:'#ef4444', desc:'Immediate intervention needed!' },
@@ -1071,7 +1071,7 @@ function RiskMeter({ risk }) {
     <div>
       {/* Gradient bar */}
       <div style={{ position:'relative', height:20, borderRadius:10, overflow:'hidden',
-                    background:'linear-gradient(to right, #22c55e, #f59e0b, #f97316, #ef4444)',
+                    background:'linear-gradient(to right, #0891b2, #f59e0b, #f97316, #ef4444)',
                     marginBottom:10 }}>
         {/* Pointer */}
         <div style={{
@@ -1160,7 +1160,7 @@ function Chip({ label, value, warn }) {
 
 function StatusBadge({ status }) {
   const map = {
-    BOOKED:      { label:'Booked',      bg:'#dbeafe', color:'#1d4ed8' },
+    BOOKED:      { label:'Booked',      bg:'#dbeafe', color:'#1e3a5f' },
     CHECKED_IN:  { label:'Checked In',  bg:'#dcfce7', color:'#16a34a' },
     IN_PROGRESS: { label:'In Progress', bg:'#fef9c3', color:'#ca8a04' },
     COMPLETED:   { label:'Completed',   bg:'#f1f5f9', color:'#475569' },
@@ -1176,8 +1176,8 @@ const s = {
   header:       { display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 },
   title:        { color:'#0f172a', fontSize: 18, fontWeight: 700, margin:'0 0 2px' },
   sub:          { color:'#64748b', fontSize: 12, margin: 0 },
-  back:         { background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize: 14, padding:'0 0 6px', display:'block' },
-  mrnBadge:     { background:'#dbeafe', color:'#1d4ed8', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:10, fontFamily:'monospace' },
+  back:         { background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize: 14, padding:'0 0 6px', display:'block' },
+  mrnBadge:     { background:'#dbeafe', color:'#1e3a5f', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:10, fontFamily:'monospace' },
   tokenBadge:   { background:'#dcfce7', color:'#16a34a', padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:6, fontWeight:700 },
   statusDot:    { padding:'2px 8px', borderRadius:12, fontSize:12, marginLeft:6, color:'#fff', fontWeight:600 },
   apptInfo:     { color:'#64748b', fontSize:13, marginBottom:2 },
@@ -1192,7 +1192,7 @@ const s = {
   tr:           { borderBottom:'1px solid #f1f5f9' },
   td:           { padding:'8px 12px', color:'#1e293b', fontSize:13, verticalAlign:'middle' },
   empty:        { textAlign:'center', color:'#64748b', padding:40, fontSize:15 },
-  btnCapture:   { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:7, padding:'5px 12px',
+  btnCapture:   { background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'5px 12px',
                   fontSize:12, fontWeight:600, cursor:'pointer' },
   btnView:      { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:7, padding:'5px 12px',
                   fontSize:12, cursor:'pointer' },
@@ -1216,11 +1216,11 @@ const s = {
   summaryRow:   { display:'flex', gap:12, flexWrap:'wrap' },
   chip:         { padding:'10px 14px', borderRadius:10, minWidth:90, textAlign:'center' },
   actions:      { display:'flex', gap:12, justifyContent:'flex-end' },
-  btnCancel:    { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'12px 24px', borderRadius:8, cursor:'pointer', fontSize:15 },
-  btnSave:      { background:'#22c55e', border:'none', color:'#fff', padding:'12px 32px', borderRadius:8, cursor:'pointer', fontSize:15, fontWeight:700 },
+  btnCancel:    { background:'#fff', border:'1px solid #e2e8f0', color:'#64748b', padding:'12px 24px', borderRadius:8, cursor:'pointer', fontSize:15 },
+  btnSave:      { background:'#0d9488', border:'none', color:'#fff', padding:'12px 32px', borderRadius:8, cursor:'pointer', fontSize:15, fontWeight:700 },
   successBanner:{ background:'#dcfce7', border:'1px solid #16a34a', color:'#15803d', padding:'12px 20px',
                   borderRadius:8, marginBottom:16, fontSize:14, fontWeight:600 },
-  infoBanner:   { background:'#dbeafe', border:'1px solid #1d4ed8', color:'#1e40af', padding:'12px 20px',
+  infoBanner:   { background:'#dbeafe', border:'1px solid #1e3a5f', color:'#1e40af', padding:'12px 20px',
                   borderRadius:8, marginBottom:16, fontSize:14 },
 };
 

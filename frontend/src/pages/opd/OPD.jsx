@@ -487,7 +487,7 @@ IMPORTANT INSTRUCTIONS:
           padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
           <div style={{ display:'flex', alignItems:'center', gap:16 }}>
             <button onClick={() => setView('queue')}
-              style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>
+              style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>
               ← Queue
             </button>
             <div style={{ width:1, height:20, background:'#e2e8f0' }} />
@@ -509,7 +509,7 @@ IMPORTANT INSTRUCTIONS:
               <div style={{ color:'#64748b', fontSize:12 }}>Dr. {selected.doctor?.firstName} {selected.doctor?.lastName}</div>
               <div style={{ color:'#94a3b8', fontSize:11 }}>{selected.department?.name} · {selected.visitType}</div>
             </div>
-            {saved && <span style={{ color:'#1d4ed8', fontSize:12, fontWeight:600 }}>✓ Saved</span>}
+            {saved && <span style={{ color:'#1e3a5f', fontSize:12, fontWeight:600 }}>✓ Saved</span>}
             <button onClick={() => saveConsult('DRAFT')} disabled={saving}
               style={{ background:'#f1f5f9', border:'none', color:'#0f172a', padding:'8px 16px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               {saving ? 'Saving…' : 'Save Draft'}
@@ -553,7 +553,7 @@ IMPORTANT INSTRUCTIONS:
                     onClick={() => !blocked && saveConsult('COMPLETED')}
                     disabled={saving || blocked}
                     style={{
-                      background: blocked ? '#94a3b8' : '#1d4ed8',
+                      background: blocked ? '#94a3b8' : '#1e3a5f',
                       border:'none', color:'#fff', padding:'8px 18px', borderRadius:7,
                       cursor: blocked ? 'not-allowed' : 'pointer',
                       fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6,
@@ -627,7 +627,7 @@ IMPORTANT INSTRUCTIONS:
                       borderLeft: section === sec.key ? '3px solid #3b82f6' : '3px solid transparent',
                       background: section === sec.key ? '#eff6ff' : 'none' }}>
                     <span style={{ fontSize:14 }}>{sec.icon}</span>
-                    <span style={{ color: section === sec.key ? '#1d4ed8' : '#64748b', fontSize:13, fontWeight: section === sec.key ? 600 : 400 }}>
+                    <span style={{ color: section === sec.key ? '#1e3a5f' : '#64748b', fontSize:13, fontWeight: section === sec.key ? 600 : 400 }}>
                       {sec.label}
                     </span>
                   </button>
@@ -647,7 +647,7 @@ IMPORTANT INSTRUCTIONS:
                 { label:'Rx',         done: rxRows.length > 0 },
               ].map(({ label, done }) => (
                 <div key={label} style={{ display:'flex', alignItems:'center', gap:6, marginBottom:5 }}>
-                  <div style={{ width:8, height:8, borderRadius:'50%', background: done ? '#1d4ed8' : '#e2e8f0', flexShrink:0 }} />
+                  <div style={{ width:8, height:8, borderRadius:'50%', background: done ? '#1e3a5f' : '#e2e8f0', flexShrink:0 }} />
                   <span style={{ color: done ? '#16a34a' : '#94a3b8', fontSize:11 }}>{label}</span>
                 </div>
               ))}
@@ -664,8 +664,8 @@ IMPORTANT INSTRUCTIONS:
               const CRIT_LOW  = { 'Serum Potassium':2.5,'Haemoglobin':5,'Blood Glucose (Fasting)':40,'Serum Sodium':120,'Platelet Count':20 };
               const CRIT_HIGH = { 'Serum Potassium':6,'Blood Glucose (Fasting)':500,'Serum Sodium':160,'Serum Creatinine':10,'TSH':100 };
               const isCrit = r => { if (!r.result) return false; const n=parseFloat(r.result?.match(/[\d.]+/)?.[0]); if (!isNaN(n)){ if(CRIT_LOW[r.testName]&&n<CRIT_LOW[r.testName])return true; if(CRIT_HIGH[r.testName]&&n>CRIT_HIGH[r.testName])return true; } return r.testName==='Troponin I'&&/positive|elevated/i.test(r.result); };
-              const labStatusC = { ORDERED:{bg:'#f1f5f9',c:'#475569'}, PROCESSING:{bg:'#fef3c7',c:'#92400e'}, COMPLETED:{bg:'#f0fdf4',c:'#166534'}, APPROVED:{bg:'#eff6ff',c:'#1e40af'}, RELEASED:{bg:'#dbeafe',c:'#1d4ed8'} };
-              const radStatusC = { SCHEDULED:{bg:'#f3f4f6',c:'#6b7280'}, IN_PROGRESS:{bg:'#fef3c7',c:'#92400e'}, REPORTED:{bg:'#f0fdf4',c:'#166534'}, VERIFIED:{bg:'#eff6ff',c:'#1e40af'}, APPROVED:{bg:'#dbeafe',c:'#1d4ed8'}, DELIVERED:{bg:'#dcfce7',c:'#15803d'} };
+              const labStatusC = { ORDERED:{bg:'#f1f5f9',c:'#475569'}, PROCESSING:{bg:'#fef3c7',c:'#92400e'}, COMPLETED:{bg:'#f0fdf4',c:'#166534'}, APPROVED:{bg:'#eff6ff',c:'#1e40af'}, RELEASED:{bg:'#dbeafe',c:'#1e3a5f'} };
+              const radStatusC = { SCHEDULED:{bg:'#f3f4f6',c:'#6b7280'}, IN_PROGRESS:{bg:'#fef3c7',c:'#92400e'}, REPORTED:{bg:'#f0fdf4',c:'#166534'}, VERIFIED:{bg:'#eff6ff',c:'#1e40af'}, APPROVED:{bg:'#dbeafe',c:'#1e3a5f'}, DELIVERED:{bg:'#dcfce7',c:'#15803d'} };
               const hasCritical = labResults.some(isCrit);
               const hasAllergy  = !!vitals?.allergies;
               const pendingLabCount = labResults.filter(r => !['APPROVED','RELEASED'].includes(r.status)).length;
@@ -835,7 +835,7 @@ IMPORTANT INSTRUCTIONS:
                       {vitals?.currentMedications && <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', marginBottom:6, marginTop:4 }}>From Prescription History</div>}
                       <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
                         {rxHistory.slice(0,12).map((rx,i)=>(
-                          <span key={i} style={{ background:'#eff6ff', color:'#1d4ed8', fontSize:12, padding:'3px 10px', borderRadius:16, border:'1px solid #bfdbfe' }}>
+                          <span key={i} style={{ background:'#eff6ff', color:'#1e3a5f', fontSize:12, padding:'3px 10px', borderRadius:16, border:'1px solid #bfdbfe' }}>
                             {rx.drugName}{rx.strength ? ` ${rx.strength}` : ''}{rx.directions ? ` · ${rx.directions.split('|')[0].trim()}` : ''}
                           </span>
                         ))}
@@ -939,7 +939,7 @@ IMPORTANT INSTRUCTIONS:
                     {encounters.filter(e=>e.status==='COMPLETED').length > 0
                       ? encounters.filter(e=>e.status==='COMPLETED').slice(0,4).map((e,i)=>(
                           <div key={i} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', borderBottom:'1px solid #f1f5f9', paddingBottom:5, marginBottom:5 }}>
-                            <span style={{ color:'#1d4ed8', fontSize:12 }}>Consultation Note — {e.consultedAt ? new Date(e.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}</span>
+                            <span style={{ color:'#1e3a5f', fontSize:12 }}>Consultation Note — {e.consultedAt ? new Date(e.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}</span>
                             <span style={{ background:'#f1f5f9', color:'#475569', fontSize:10, padding:'2px 6px', borderRadius:4 }}>PDF</span>
                           </div>
                         ))
@@ -956,7 +956,7 @@ IMPORTANT INSTRUCTIONS:
                         <div style={{ position:'absolute', left:10, top:0, bottom:0, width:2, background:'#e2e8f0' }} />
                         {encounters.slice(0,8).map((e,i)=>(
                           <div key={i} style={{ display:'flex', gap:14, marginBottom:12, position:'relative' }}>
-                            <div style={{ width:20, height:20, borderRadius:'50%', background: e.status==='COMPLETED'?'#1d4ed8':'#d97706', flexShrink:0, marginTop:1, border:'2px solid #fff', boxShadow:'0 0 0 2px '+(e.status==='COMPLETED'?'#bfdbfe':'#fde68a'), zIndex:1 }} />
+                            <div style={{ width:20, height:20, borderRadius:'50%', background: e.status==='COMPLETED'?'#1e3a5f':'#d97706', flexShrink:0, marginTop:1, border:'2px solid #fff', boxShadow:'0 0 0 2px '+(e.status==='COMPLETED'?'#bfdbfe':'#fde68a'), zIndex:1 }} />
                             <div style={{ flex:1 }}>
                               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                                 <span style={{ color:'#0f172a', fontSize:12, fontWeight:600 }}>{e.diagnosisDescription || 'Consultation'}</span>
@@ -978,7 +978,7 @@ IMPORTANT INSTRUCTIONS:
                     <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
                       {labResults.filter(r=>!['APPROVED','RELEASED'].includes(r.status)).map((r,i)=>(
                         <div key={i} style={{ display:'flex', gap:8, alignItems:'center' }}>
-                          <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:4, padding:'2px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>LAB</span>
+                          <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:4, padding:'2px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>LAB</span>
                           <span style={{ color:'#374151', fontSize:12 }}>{r.testName}</span>
                           <span style={{ marginLeft:'auto', background:'#fef3c7', color:'#92400e', fontSize:10, padding:'1px 6px', borderRadius:8 }}>{r.status}</span>
                         </div>
@@ -1045,7 +1045,7 @@ IMPORTANT INSTRUCTIONS:
                     { key:'prescription', label:'Prescribe'       },
                   ].map(({ key, label }) => (
                     <button key={key} onClick={() => setSection(key)}
-                      style={{ background:'#1d4ed8', border:'none', color:'#fff',
+                      style={{ background:'#1e3a5f', border:'none', color:'#fff',
                         borderRadius:8, padding:'8px 18px', fontSize:13, cursor:'pointer', fontWeight:600 }}>
                       {label} →
                     </button>
@@ -1111,7 +1111,7 @@ IMPORTANT INSTRUCTIONS:
                           <span style={{ color:'#60a5fa', fontSize:11, fontWeight:600 }}>
                             {h.consultedAt ? new Date(h.consultedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'}
                           </span>
-                          <span style={{ fontSize:10, fontWeight:600, color: h.status === 'COMPLETED' ? '#22c55e' : '#f59e0b' }}>{h.status}</span>
+                          <span style={{ fontSize:10, fontWeight:600, color: h.status === 'COMPLETED' ? '#0891b2' : '#f59e0b' }}>{h.status}</span>
                         </div>
                         {h.diagnosisDescription && <div style={{ color:'#0f172a', fontSize:12, fontWeight:600, marginBottom:2 }}>{h.diagnosisDescription}</div>}
                         {h.icd10Code && <div style={{ color:'#a78bfa', fontSize:10, fontFamily:'monospace', marginBottom:3 }}>{h.icd10Code}</div>}
@@ -1170,18 +1170,18 @@ IMPORTANT INSTRUCTIONS:
                     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: (aiSuggest || aiLoading || aiError) ? 14 : 0 }}>
                       <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                         <span style={{ fontSize:15 }}>✦</span>
-                        <span style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>AI Clinical Assist</span>
+                        <span style={{ color:'#1e3a5f', fontWeight:700, fontSize:13 }}>AI Clinical Assist</span>
                         <span style={{ color:'#64748b', fontSize:10 }}>powered by Claude</span>
                       </div>
                       <div style={{ display:'flex', gap:8 }}>
                         {aiSuggest && (
                           <button onClick={applyAISuggestion}
-                            style={{ background:'#22c55e22', border:'1px solid #22c55e66', color:'#22c55e', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                            style={{ background:'#0284c722', border:'1px solid #0284c766', color:'#0284c7', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                             ✓ Apply to Form
                           </button>
                         )}
                         <button onClick={getAISuggestion} disabled={aiLoading}
-                          style={{ background: aiLoading ? '#3b82f6' : '#1d4ed8', border:'none', color:'#fff', borderRadius:7, padding:'6px 18px', fontSize:12, cursor: aiLoading ? 'wait' : 'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
+                          style={{ background: aiLoading ? '#0284c7' : '#0284c7', border:'none', color:'#fff', borderRadius:7, padding:'6px 18px', fontSize:12, cursor: aiLoading ? 'wait' : 'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
                           {aiLoading
                             ? <><span style={{ display:'inline-block', width:10, height:10, border:'2px solid #93c5fd', borderTopColor:'transparent', borderRadius:'50%', animation:'spin 0.8s linear infinite' }}/> Analyzing…</>
                             : '✦ AI Suggest'}
@@ -1197,7 +1197,7 @@ IMPORTANT INSTRUCTIONS:
                             <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>ICD-10: {aiSuggest.icd10Code}</div>
                             {aiSuggest.urgency && (
                               <span style={{ display:'inline-block', marginTop:5, fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:5,
-                                background: aiSuggest.urgency==='EMERGENCY'?'#ef444433':aiSuggest.urgency==='URGENT'?'#f5900033':'#22c55e22',
+                                background: aiSuggest.urgency==='EMERGENCY'?'#ef444433':aiSuggest.urgency==='URGENT'?'#f5900033':'#0891b222',
                                 color:      aiSuggest.urgency==='EMERGENCY'?'#f87171':aiSuggest.urgency==='URGENT'?'#fb923c':'#4ade80' }}>
                                 {aiSuggest.urgency}
                               </span>
@@ -1339,10 +1339,10 @@ IMPORTANT INSTRUCTIONS:
                   <PrescriptionTable rows={rxRows} onChange={setRxRows} medicines={medicines} />
                   {aiSuggest && rxRows.length === 0 && (
                     <div style={{ background:'#f0f7ff', border:'1px solid #bfdbfe', borderRadius:8, padding:12, marginTop:8 }}>
-                      <div style={{ color:'#1d4ed8', fontSize:12, marginBottom:8 }}>✦ AI suggested prescription available</div>
+                      <div style={{ color:'#1e3a5f', fontSize:12, marginBottom:8 }}>✦ AI suggested prescription available</div>
                       <pre style={{ color:'#166534', fontSize:11, whiteSpace:'pre-wrap', fontFamily:'monospace', margin:'0 0 10px' }}>{aiSuggest.prescription}</pre>
                       <button onClick={applyAISuggestion}
-                        style={{ background:'#22c55e22', border:'1px solid #22c55e66', color:'#22c55e', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                        style={{ background:'#0284c722', border:'1px solid #0284c766', color:'#0284c7', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                         ✓ Import AI Prescription
                       </button>
                     </div>
@@ -1549,7 +1549,7 @@ IMPORTANT INSTRUCTIONS:
                           <div key={label} style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
                             padding:'8px 12px', background:'#ffffff', borderRadius:6 }}>
                             <span style={{ color:'#374151', fontSize:13 }}>{label}</span>
-                            <span style={{ color: done ? '#22c55e' : '#94a3b8', fontSize:12, fontWeight:600 }}>
+                            <span style={{ color: done ? '#0891b2' : '#94a3b8', fontSize:12, fontWeight:600 }}>
                               {done ? '✓ Done' : '○ Pending'}
                             </span>
                           </div>
@@ -1572,7 +1572,7 @@ IMPORTANT INSTRUCTIONS:
             {/* Header */}
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'18px 24px', borderBottom:'1px solid #e2e8f0' }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/></svg></span>
+                <span style={{ color:'#1e3a5f', display:'flex', alignItems:'center' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/></svg></span>
                 <div>
                   <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>Laboratory Order</div>
                   <div style={{ color:'#64748b', fontSize:12 }}>{selected?.patient?.firstName} {selected?.patient?.lastName} · {selected?.patient?.mrn}</div>
@@ -1596,8 +1596,8 @@ IMPORTANT INSTRUCTIONS:
                     <button key={p} onClick={() => setLabModal(m => ({ ...m, items: m.items.map(i => ({ ...i, priority: p })) }))}
                       style={{ flex:1, padding:'7px 0', borderRadius:7, fontSize:12, fontWeight:700, cursor:'pointer',
                         background: labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef9c3':'#dbeafe') : '#f8fafc',
-                        border: `1px solid ${labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#e2e8f0'}`,
-                        color: labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#374151' }}>
+                        border: `1px solid ${labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1e3a5f') : '#e2e8f0'}`,
+                        color: labModal.items.every(i => i.priority === p) ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1e3a5f') : '#374151' }}>
                       {p}
                     </button>
                   ))}
@@ -1613,15 +1613,15 @@ IMPORTANT INSTRUCTIONS:
                   <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
                     <div>
                       <div style={{ color:'#0f172a', fontWeight:700, fontSize:14 }}>{item.testName}</div>
-                      <div style={{ color:'#1d4ed8', fontSize:11, marginTop:2 }}>{item.testCategory}</div>
+                      <div style={{ color:'#1e3a5f', fontSize:11, marginTop:2 }}>{item.testCategory}</div>
                     </div>
                     <div style={{ display:'flex', gap:6 }}>
                       {['ROUTINE','URGENT','STAT'].map(p => (
                         <button key={p} onClick={() => setLabModal(m => ({ ...m, items: m.items.map((it,i) => i===idx ? { ...it, priority:p } : it) }))}
                           style={{ padding:'4px 10px', borderRadius:6, fontSize:11, fontWeight:700, cursor:'pointer',
                             background: item.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef9c3':'#dbeafe') : 'transparent',
-                            border: `1px solid ${item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#e2e8f0'}`,
-                            color: item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#374151' }}>
+                            border: `1px solid ${item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1e3a5f') : '#e2e8f0'}`,
+                            color: item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1e3a5f') : '#374151' }}>
                           {p}
                         </button>
                       ))}
@@ -1679,7 +1679,7 @@ IMPORTANT INSTRUCTIONS:
                   if (sent.length > 0 || labModal.items.some(i => i.testCategory === 'Radiology'))
                     alert(`✓ Orders sent: ${labModal.items.length} order(s).`);
                 }}
-                style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+                style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
                 {labSending ? 'Sending…' : `✓ Confirm & Send ${labModal.items.length} Lab Order${labModal.items.length > 1 ? 's' : ''}`}
               </button>
             </div>
@@ -1694,7 +1694,7 @@ IMPORTANT INSTRUCTIONS:
             {/* Header */}
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'18px 24px', borderBottom:'1px solid #e2e8f0' }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></span>
+                <span style={{ color:'#1e3a5f', display:'flex', alignItems:'center' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></span>
                 <div>
                   <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>Radiology Order</div>
                   <div style={{ color:'#64748b', fontSize:12 }}>{selected?.patient?.firstName} {selected?.patient?.lastName} · {selected?.patient?.mrn}</div>
@@ -1734,8 +1734,8 @@ IMPORTANT INSTRUCTIONS:
                             <button key={m} onClick={() => setRadModal(mo => ({ ...mo, items: mo.items.map((it,i) => i===idx ? { ...it, modality:m } : it) }))}
                               style={{ padding:'4px 10px', borderRadius:6, fontSize:11, fontWeight:600, cursor:'pointer',
                                 background: item.modality===m ? '#dbeafe' : 'transparent',
-                                border: `1px solid ${item.modality===m ? '#1d4ed8' : '#e2e8f0'}`,
-                                color: item.modality===m ? '#1d4ed8' : '#374151' }}>
+                                border: `1px solid ${item.modality===m ? '#1e3a5f' : '#e2e8f0'}`,
+                                color: item.modality===m ? '#1e3a5f' : '#374151' }}>
                               {m}
                             </button>
                           ))}
@@ -1749,8 +1749,8 @@ IMPORTANT INSTRUCTIONS:
                             <button key={p} onClick={() => setRadModal(mo => ({ ...mo, items: mo.items.map((it,i) => i===idx ? { ...it, priority:p } : it) }))}
                               style={{ padding:'5px 10px', borderRadius:6, fontSize:11, fontWeight:700, cursor:'pointer',
                                 background: item.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef9c3':'#dbeafe') : 'transparent',
-                                border: `1px solid ${item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#e2e8f0'}`,
-                                color: item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1d4ed8') : '#374151' }}>
+                                border: `1px solid ${item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1e3a5f') : '#e2e8f0'}`,
+                                color: item.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#ca8a04':'#1e3a5f') : '#374151' }}>
                               {p}
                             </button>
                           ))}
@@ -1813,7 +1813,7 @@ IMPORTANT INSTRUCTIONS:
                   setRadModal(null);
                   if (sent.length > 0) alert(`✓ ${sent.length} radiology order(s) sent to Radiology.`);
                 }}
-                style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+                style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
                 {radSending ? 'Sending…' : `✓ Confirm & Send ${radModal.items.length} Radiology Order${radModal.items.length > 1 ? 's' : ''}`}
               </button>
             </div>
@@ -1910,11 +1910,11 @@ IMPORTANT INSTRUCTIONS:
                     <div style={{ fontWeight:600, color:'#0f172a' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
                     <div style={{ fontSize:11, color:'#64748b' }}>{a.patient?.phone}</div>
                   </td>
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{a.patient?.mrn}</td>
                   <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
                   <td style={s.td}>{a.department?.name || '—'}</td>
                   <td style={s.td}>{a.visitType || 'OPD'}</td>
-                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{a.appointmentNumber}</td>
+                  <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f', fontSize:12 }}>{a.appointmentNumber}</td>
                   <td style={s.td}><StatusBadge status={a.status} /></td>
                   <td style={s.td}>
                     <button onClick={() => openConsult(a)} style={s.btnView}>View</button>
@@ -1969,7 +1969,7 @@ IMPORTANT INSTRUCTIONS:
           />
           <button
             onClick={() => { setView('history'); loadHistory(''); }}
-            style={{ ...s.btnRefresh, color:'#1d4ed8', border:'1px solid #bfdbfe' }}>
+            style={{ ...s.btnRefresh, color:'#1e3a5f', border:'1px solid #bfdbfe' }}>
             Patient History
           </button>
           <button onClick={loadQueue} style={s.btnRefresh} disabled={loading}>
@@ -2022,11 +2022,11 @@ IMPORTANT INSTRUCTIONS:
                   <div style={{ fontWeight:600, color:'#0f172a' }}>{a.patient?.firstName} {a.patient?.lastName}</div>
                   <div style={{ fontSize:12, color:'#64748b' }}>{a.patient?.gender} · {a.patient?.phone}</div>
                 </td>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8' }}>{a.patient?.mrn}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f' }}>{a.patient?.mrn}</td>
                 <td style={s.td}>Dr. {a.doctor?.firstName} {a.doctor?.lastName}</td>
                 <td style={s.td}>{a.department?.name || '—'}</td>
                 <td style={s.td}>{a.visitType || 'OPD'}</td>
-                <td style={{ ...s.td, fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{a.appointmentNumber}</td>
+                <td style={{ ...s.td, fontFamily:'monospace', color:'#1e3a5f', fontSize:12 }}>{a.appointmentNumber}</td>
                 <td style={s.td}><StatusBadge status={a.status} /></td>
                 <td style={s.td}>
                   <button onClick={() => openConsult(a)}
@@ -2188,7 +2188,7 @@ function SectionHeader({ icon, title, subtitle }) {
   return (
     <div style={{ marginBottom:20, paddingBottom:14, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}>{icon}</span>
+        <span style={{ color:'#1e3a5f', display:'flex', alignItems:'center' }}>{icon}</span>
         <div>
           <div style={{ color:'#0f172a', fontSize:18, fontWeight:700 }}>{title}</div>
           {subtitle && <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>{subtitle}</div>}
@@ -2302,7 +2302,7 @@ function PrescriptionTable({ rows, onChange, medicines }) {
     <div style={{ marginBottom:16 }}>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
         <label style={s.label}>Prescription</label>
-        <button onClick={addRow} style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:7,
+        <button onClick={addRow} style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:7,
           padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>+ Add Drug</button>
       </div>
 
@@ -2390,7 +2390,7 @@ function PrescriptionTable({ rows, onChange, medicines }) {
                               title={`Auto-fill: ${suggested} (${FREQ_DOSES[freq]}×/day × ${DUR_DAYS[dur]} days)`}
                               onClick={() => setCell(i, 'quantity', String(suggested))}
                               style={{ position:'absolute', right:3, top:'50%', transform:'translateY(-50%)',
-                                background: mismatch ? '#f97316' : '#1d4ed8', border:'none', color:'#fff',
+                                background: mismatch ? '#f97316' : '#1e3a5f', border:'none', color:'#fff',
                                 borderRadius:4, padding:'2px 5px', fontSize:10, fontWeight:700, cursor:'pointer',
                                 lineHeight:1.4, whiteSpace:'nowrap' }}>
                               ={suggested}
@@ -2478,7 +2478,7 @@ function PrescriptionTable({ rows, onChange, medicines }) {
               <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>
                 {med.genericName && <span>{med.genericName} · </span>}
                 {med.dosageForm && <span>{med.dosageForm} · </span>}
-                <span style={{ color: med.stock > 10 ? '#22c55e' : '#ef4444' }}>Stock: {med.stock ?? '?'}</span>
+                <span style={{ color: med.stock > 10 ? '#0891b2' : '#ef4444' }}>Stock: {med.stock ?? '?'}</span>
               </div>
             </div>
           ))}
@@ -2654,7 +2654,7 @@ function PrescriptionPreview({ patient, doctor, department, rows, diagnosis, tre
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
         <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5 }}>Prescription Preview</div>
         <button onClick={printPrescription}
-          style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:6, padding:'5px 14px', fontSize:11, cursor:'pointer', fontWeight:600 }}>
+          style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 14px', fontSize:11, cursor:'pointer', fontWeight:600 }}>
           Print / PDF
         </button>
       </div>
@@ -2780,7 +2780,7 @@ function StatusBadge({ status }) {
     CHECKED_IN:  { label:'Checked In',  bg:'#dcfce7', color:'#16a34a' },
     IN_PROGRESS: { label:'In Progress', bg:'#fef9c3', color:'#ca8a04' },
     COMPLETED:   { label:'Completed',   bg:'#f1f5f9', color:'#475569' },
-    BOOKED:      { label:'Booked',      bg:'#dbeafe', color:'#1d4ed8' },
+    BOOKED:      { label:'Booked',      bg:'#dbeafe', color:'#1e3a5f' },
   }[status] || { label: status, bg:'#f1f5f9', color:'#64748b' };
   return <span style={{ background:m.bg, color:m.color, padding:'3px 10px', borderRadius:20, fontSize:12, fontWeight:600 }}>{m.label}</span>;
 }
@@ -2798,7 +2798,7 @@ const PROC_ITEMS = [
   'Pleural Tap','Ascitic Tap','Lumbar Puncture',
 ];
 const PRIORITY_STYLE = {
-  ROUTINE: { bg:'#dbeafe', border:'#1d4ed8', color:'#1d4ed8' },
+  ROUTINE: { bg:'#dbeafe', border:'#1e3a5f', color:'#1e3a5f' },
   URGENT:  { bg:'#fef9c3', border:'#ca8a04', color:'#ca8a04' },
   STAT:    { bg:'#fee2e2', border:'#dc2626', color:'#dc2626' },
 };
@@ -2908,7 +2908,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
   const procCount = PROC_ITEMS.filter(i => !!orderedTests[i]).length;
 
   const TABS = [
-    { key:'lab',       label:'Laboratory',  count: labCount,  accent:'#1d4ed8' },
+    { key:'lab',       label:'Laboratory',  count: labCount,  accent:'#1e3a5f' },
     { key:'radiology', label:'Radiology',   count: radCount,  accent:'#7c3aed' },
     { key:'procedure', label:'Procedures',  count: procCount, accent:'#0891b2' },
   ];
@@ -3002,7 +3002,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
     <div>
       {/* Section header */}
       <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:20, paddingBottom:14, borderBottom:'1px solid #e2e8f0' }}>
-        <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}>
+        <span style={{ color:'#1e3a5f', display:'flex', alignItems:'center' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/>
           </svg>
@@ -3061,7 +3061,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                 options={LAB_ITEMS}
                 alreadyAdded={ordered}
                 placeholder="Search laboratory tests to add…"
-                accent="#1d4ed8"
+                accent="#1e3a5f"
                 onAdd={name => {
                   setOrderedTests(prev => ({ ...prev, [name]:'Laboratory' }));
                   setMeta(name, { priority:'ROUTINE', clinicalNotes: defaultNote });
@@ -3083,7 +3083,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                           <input value={m.testName ?? testName} disabled={isSent}
                             onChange={e => setMeta(testName, { testName: e.target.value })}
                             style={{ ...inp, fontWeight:700, fontSize:14, marginBottom:4 }} />
-                          <div style={{ color:'#1d4ed8', fontSize:11 }}>Laboratory</div>
+                          <div style={{ color:'#1e3a5f', fontSize:11 }}>Laboratory</div>
                         </div>
                         <div style={{ display:'flex', alignItems:'center', gap:8, flexShrink:0 }}>
                           <PriorityBtns value={m.priority||'ROUTINE'} onChange={v => setMeta(testName, { priority:v })} />
@@ -3099,7 +3099,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                       <textarea rows={2} value={m.clinicalNotes ?? defaultNote} disabled={isSent}
                         onChange={e => setMeta(testName, { clinicalNotes: e.target.value })}
                         style={{ ...inp, resize:'vertical' }} />
-                      {isSent && <div style={{ color:'#1d4ed8', fontSize:11, fontWeight:600, marginTop:6 }}>✓ Sent to Laboratory</div>}
+                      {isSent && <div style={{ color:'#1e3a5f', fontSize:11, fontWeight:600, marginTop:6 }}>✓ Sent to Laboratory</div>}
                     </div>
                   );
                 })
@@ -3107,7 +3107,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
             {unsent.length > 0 && (
               <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
                 <button disabled={labSending} onClick={sendLabOrders}
-                  style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'11px 28px',
+                  style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'11px 28px',
                     borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, opacity: labSending ? 0.6 : 1 }}>
                   {labSending ? 'Sending…' : `✓ Send ${unsent.length} Lab Order${unsent.length > 1 ? 's' : ''}`}
                 </button>
@@ -3273,7 +3273,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
             {unsent.length > 0 && (
               <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
                 <button disabled={labSending} onClick={sendProcOrders}
-                  style={{ background:'#0891b2', border:'none', color:'#fff', padding:'11px 28px',
+                  style={{ background:'#0d9488', border:'none', color:'#fff', padding:'11px 28px',
                     borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, opacity: labSending ? 0.6 : 1 }}>
                   {labSending ? 'Sending…' : `✓ Send ${unsent.length} Procedure Order${unsent.length > 1 ? 's' : ''}`}
                 </button>
@@ -3286,9 +3286,9 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
       {/* Sent confirmations */}
       {labSent.length > 0 && (
         <div style={{ marginTop:16, background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:12 }}>
-          <div style={{ color:'#1d4ed8', fontSize:12, fontWeight:700, marginBottom:6 }}>✓ Sent to Laboratory / Procedures</div>
+          <div style={{ color:'#1e3a5f', fontSize:12, fontWeight:700, marginBottom:6 }}>✓ Sent to Laboratory / Procedures</div>
           <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-            {labSent.map(t => <span key={t} style={{ background:'#dbeafe', color:'#1d4ed8', padding:'3px 10px', borderRadius:12, fontSize:11, fontWeight:600 }}>{t}</span>)}
+            {labSent.map(t => <span key={t} style={{ background:'#dbeafe', color:'#1e3a5f', padding:'3px 10px', borderRadius:12, fontSize:11, fontWeight:600 }}>{t}</span>)}
           </div>
         </div>
       )}
@@ -3319,18 +3319,18 @@ const s = {
   topBar:       { display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 },
   title:        { color:'#0f172a', fontSize:18, fontWeight:700, margin:'0 0 2px' },
   sub:          { color:'#64748b', fontSize:12, margin:0 },
-  back:         { background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:14, padding:'0 0 4px', display:'block' },
+  back:         { background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:14, padding:'0 0 4px', display:'block' },
   saveRow:      { display:'flex', gap:10, alignItems:'center' },
   savedMsg:     { color:'#16a34a', fontSize:13, fontWeight:600 },
   btnDraft:     { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14 },
-  btnComplete:  { background:'#1d4ed8', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
+  btnComplete:  { background:'#1e3a5f', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
   btnRefresh:   { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:14 },
 
   patientBanner:{ background:'#ffffff', border:'1px solid #e2e8f0', borderRadius:12, padding:'16px 20px',
                   display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12,
                   boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   patientLeft:  { display:'flex', gap:14, alignItems:'flex-start' },
-  avatar:       { width:48, height:48, borderRadius:24, background:'#dbeafe', color:'#1d4ed8',
+  avatar:       { width:48, height:48, borderRadius:24, background:'#dbeafe', color:'#1e3a5f',
                   display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, fontWeight:700, flexShrink:0 },
   patientName:  { color:'#0f172a', fontSize:18, fontWeight:700, marginBottom:6 },
   patientMeta:  { display:'flex', gap:6, flexWrap:'wrap' },
@@ -3357,10 +3357,10 @@ const s = {
   historyEmpty: { color:'#64748b', fontSize:13, textAlign:'center', padding:24 },
   historyCard:  { background:'#f8fafc', borderRadius:8, padding:12, marginBottom:10, border:'1px solid #e2e8f0' },
   historyCardTop:{ display:'flex', justifyContent:'space-between', marginBottom:4 },
-  historyDate:  { color:'#1d4ed8', fontSize:12, fontWeight:600 },
+  historyDate:  { color:'#1e3a5f', fontSize:12, fontWeight:600 },
   historyStatus:{ fontSize:11, fontWeight:600 },
   historyDx:    { color:'#0f172a', fontSize:13, fontWeight:600, marginBottom:2 },
-  historyIcd:   { color:'#1d4ed8', fontSize:11, fontFamily:'monospace', marginBottom:4 },
+  historyIcd:   { color:'#1e3a5f', fontSize:11, fontFamily:'monospace', marginBottom:4 },
   historyComplaint:{ color:'#64748b', fontSize:12, marginBottom:4 },
   historyRx:    { color:'#16a34a', fontSize:12 },
 
@@ -3378,7 +3378,7 @@ const s = {
   tr:           { borderBottom:'1px solid #f1f5f9' },
   td:           { padding:'12px 16px', color:'#1e293b', fontSize:14, verticalAlign:'middle' },
   empty:        { textAlign:'center', color:'#64748b', padding:40, fontSize:14 },
-  btnConsult:   { background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'7px 16px', fontSize:13, fontWeight:600, cursor:'pointer' },
+  btnConsult:   { background:'#1e3a5f', color:'#fff', border:'none', borderRadius:8, padding:'7px 16px', fontSize:13, fontWeight:600, cursor:'pointer' },
   btnView:      { background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'7px 16px', fontSize:13, cursor:'pointer' },
   quickBtn:     { display:'block', width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', color:'#1e293b',
                   padding:'8px 12px', borderRadius:6, cursor:'pointer', fontSize:13, marginBottom:8, textAlign:'left' },

@@ -31,7 +31,7 @@ function calcQty(freq, dur) {
 
 const STATUS_FLOW = [
   { key:'PENDING',   label:'Pending',   color:'#d97706', bg:'#fef3c7', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg> },
-  { key:'VERIFIED',  label:'Verified',  color:'#1d4ed8', bg:'#dbeafe', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> },
+  { key:'VERIFIED',  label:'Verified',  color:'#1e3a5f', bg:'#dbeafe', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> },
   { key:'DISPENSED', label:'Dispensed', color:'#15803d', bg:'#dcfce7', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="20,6 9,17 4,12"/></svg> },
   { key:'CANCELLED', label:'Cancelled', color:'#dc2626', bg:'#fee2e2', icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> },
 ];
@@ -402,7 +402,7 @@ export default function Pharmacy() {
             <button key={k} onClick={() => setTab(k)}
               style={{ padding:'6px 16px', borderRadius:6, border:'none', cursor:'pointer', fontSize:13, fontWeight:600,
                 background: tab===k ? '#fff' : 'transparent',
-                color: tab===k ? '#1d4ed8' : '#64748b',
+                color: tab===k ? '#1e3a5f' : '#64748b',
                 boxShadow: tab===k ? '0 1px 3px rgba(0,0,0,0.08)' : 'none' }}>
               {l}
             </button>
@@ -430,7 +430,7 @@ export default function Pharmacy() {
               onReset={() => { setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL'); }}
             />
             <button onClick={() => openNew()}
-              style={{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
+              style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
               + New RX
             </button>
           </div>
@@ -452,7 +452,7 @@ export default function Pharmacy() {
               <option value="DISCONTINUED">Discontinued</option>
             </select>
             <button onClick={() => { setMedForm(emptyMedForm()); setEditMedId(null); setMedError(''); setAiResult(null); setShowMedForm(true); }}
-              style={{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
+              style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
               + Add Medicine
             </button>
           </div>
@@ -505,7 +505,7 @@ export default function Pharmacy() {
                       onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background='transparent'}>
                       <td style={{ padding:'12px 14px', fontSize:13 }}>
-                        <span style={{ fontFamily:'monospace', color:'#1d4ed8', fontWeight:700 }}>{o.orderNumber}</span>
+                        <span style={{ fontFamily:'monospace', color:'#1e3a5f', fontWeight:700 }}>{o.orderNumber}</span>
                       </td>
                       <td style={{ padding:'12px 14px', fontSize:13 }}>
                         <div style={{ fontWeight:600, color:'#0f172a' }}>{o.patient?.firstName} {o.patient?.lastName}</div>
@@ -515,7 +515,7 @@ export default function Pharmacy() {
                         {o.doctor ? `Dr. ${o.doctor.firstName} ${o.doctor.lastName}` : '—'}
                       </td>
                       <td style={{ padding:'12px 14px', fontSize:13, color:'#374151' }}>
-                        <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:12, padding:'2px 8px', fontSize:11, fontWeight:700 }}>
+                        <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:12, padding:'2px 8px', fontSize:11, fontWeight:700 }}>
                           {o.items?.length || 0} item{(o.items?.length || 0) !== 1 ? 's' : ''}
                         </span>
                       </td>
@@ -530,7 +530,7 @@ export default function Pharmacy() {
                       </td>
                       <td style={{ padding:'12px 14px' }}>
                         <button onClick={() => openDetail(o)}
-                          style={{ background:'#dbeafe', border:'none', color:'#1d4ed8', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                          style={{ background:'#dbeafe', border:'none', color:'#1e3a5f', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                           Open
                         </button>
                       </td>
@@ -547,7 +547,7 @@ export default function Pharmacy() {
           <>
             {showMedForm && (
               <div style={{ background:'#fff', borderRadius:10, border:'1px solid #e2e8f0', padding:20, marginBottom:16 }}>
-                <div style={{ color:'#1d4ed8', fontSize:13, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:16 }}>
+                <div style={{ color:'#1e3a5f', fontSize:13, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:16 }}>
                   {editMedId ? 'Edit Medicine' : 'Add New Medicine'}
                 </div>
 
@@ -581,7 +581,7 @@ export default function Pharmacy() {
                       <label style={lbl}>Strength</label>
                       <button onClick={fetchDrugInfo} disabled={aiLoading || (!medForm.medicineName && !medForm.genericName)}
                         style={{ fontSize:11, fontWeight:700, padding:'2px 10px', borderRadius:5, border:'none', cursor:'pointer',
-                          background: aiLoading ? '#e2e8f0' : '#1d4ed8', color: aiLoading ? '#94a3b8' : '#fff',
+                          background: aiLoading ? '#e2e8f0' : '#1e3a5f', color: aiLoading ? '#94a3b8' : '#fff',
                           display:'flex', alignItems:'center', gap:4 }}>
                         {aiLoading
                           ? <><span style={{ width:9,height:9,border:'2px solid #fff',borderTopColor:'transparent',borderRadius:'50%',display:'inline-block',animation:'spin 0.7s linear infinite'}}/>…</>
@@ -652,7 +652,7 @@ export default function Pharmacy() {
                 {aiResult && (
                   <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:14, marginBottom:14 }}>
                     <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10, flexWrap:'wrap' }}>
-                      <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:20, padding:'2px 10px', fontSize:12, fontWeight:700 }}>{aiResult.drugClass}</span>
+                      <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:20, padding:'2px 10px', fontSize:12, fontWeight:700 }}>{aiResult.drugClass}</span>
                       <span style={{ background: aiResult.isControlledSubstance ? '#fee2e2' : '#dcfce7', color: aiResult.isControlledSubstance ? '#dc2626' : '#15803d', borderRadius:20, padding:'2px 10px', fontSize:12, fontWeight:700 }}>
                         {aiResult.controlledSchedule || (aiResult.isControlledSubstance ? 'Controlled' : 'Non-controlled')}
                       </span>
@@ -661,21 +661,21 @@ export default function Pharmacy() {
                     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                       <div>
                         {aiResult.commonSideEffects?.length > 0 && <>
-                          <div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>Side Effects</div>
+                          <div style={{ color:'#1e3a5f', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>Side Effects</div>
                           <ul style={{ margin:'0 0 8px', paddingLeft:16, color:'#374151', fontSize:11 }}>{aiResult.commonSideEffects.map((e,i)=><li key={i}>{e}</li>)}</ul>
                         </>}
-                        {aiResult.storageRequirements && <><div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>Storage</div><div style={{ color:'#374151', fontSize:11, marginBottom:8 }}>{aiResult.storageRequirements}</div></>}
+                        {aiResult.storageRequirements && <><div style={{ color:'#1e3a5f', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>Storage</div><div style={{ color:'#374151', fontSize:11, marginBottom:8 }}>{aiResult.storageRequirements}</div></>}
                       </div>
                       <div>
                         {aiResult.commonInteractions?.length > 0 && <>
-                          <div style={{ color:'#1d4ed8', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>Interactions</div>
+                          <div style={{ color:'#1e3a5f', fontSize:10, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>Interactions</div>
                           <ul style={{ margin:'0 0 8px', paddingLeft:16, color:'#374151', fontSize:11 }}>{aiResult.commonInteractions.map((i,idx)=><li key={idx}>{i}</li>)}</ul>
                         </>}
                         {aiResult.suggestedReorderLevel != null && (
                           <div style={{ display:'flex', alignItems:'center', gap:8, marginTop:4 }}>
-                            <span style={{ color:'#1d4ed8', fontSize:11, fontWeight:600 }}>Reorder: {aiResult.suggestedReorderLevel} units</span>
+                            <span style={{ color:'#1e3a5f', fontSize:11, fontWeight:600 }}>Reorder: {aiResult.suggestedReorderLevel} units</span>
                             <button onClick={() => setMf('reorderLevel', String(aiResult.suggestedReorderLevel))}
-                              style={{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius:4, padding:'2px 8px', fontSize:11, fontWeight:700, cursor:'pointer' }}>Apply</button>
+                              style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:4, padding:'2px 8px', fontSize:11, fontWeight:700, cursor:'pointer' }}>Apply</button>
                           </div>
                         )}
                       </div>
@@ -686,7 +686,7 @@ export default function Pharmacy() {
                 {medError && <div style={{ color:'#dc2626', fontSize:13, marginBottom:10 }}>{medError}</div>}
                 <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
                   <button onClick={() => setShowMedForm(false)} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:600 }}>Cancel</button>
-                  <button onClick={saveMedicine} disabled={medSaving} style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 20px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+                  <button onClick={saveMedicine} disabled={medSaving} style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 20px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
                     {medSaving ? 'Saving…' : editMedId ? 'Update' : 'Save Medicine'}
                   </button>
                 </div>
@@ -712,7 +712,7 @@ export default function Pharmacy() {
                       <tr key={m.id} style={{ borderBottom:'1px solid #f1f5f9' }}
                         onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                         onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                        <td style={{ padding:'10px 14px', fontSize:12 }}><span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{m.medicineCode}</span></td>
+                        <td style={{ padding:'10px 14px', fontSize:12 }}><span style={{ fontFamily:'monospace', color:'#1e3a5f' }}>{m.medicineCode}</span></td>
                         <td style={{ padding:'10px 14px', fontSize:12 }}><div style={{ fontWeight:600 }}>{m.medicineName}</div><div style={{ color:'#64748b', fontSize:11 }}>{m.category}</div></td>
                         <td style={{ padding:'10px 14px', fontSize:12, color:'#374151' }}>{m.genericName || '—'}</td>
                         <td style={{ padding:'10px 14px', fontSize:12, color:'#374151' }}>{[m.strength, m.dosageForm].filter(Boolean).join(' / ') || '—'}</td>
@@ -743,7 +743,7 @@ export default function Pharmacy() {
                           <button onClick={() => {
                             setMedForm({ medicineCode:m.medicineCode||'', medicineName:m.medicineName||'', genericName:m.genericName||'', category:m.category||'', strength:m.strength||'', dosageForm:m.dosageForm||'', manufacturer:m.manufacturer||'', batchNumber:m.batchNumber||'', expiryDate:m.expiryDate||'', stock:m.stock??'', reorderLevel:m.reorderLevel??'', unitPrice:m.unitPrice??'', sellingPrice:m.sellingPrice??'', location:m.location||'', status:m.status||'ACTIVE' });
                             setEditMedId(m.id); setMedError(''); setAiResult(null); setShowMedForm(true);
-                          }} style={{ background:'none', border:'none', color:'#1d4ed8', fontSize:12, cursor:'pointer', fontWeight:600, marginRight:4 }}>Edit</button>
+                          }} style={{ background:'none', border:'none', color:'#1e3a5f', fontSize:12, cursor:'pointer', fontWeight:600, marginRight:4 }}>Edit</button>
                           <button onClick={async () => {
                             await api.put(`/medicines/${m.id}`, { ...m, status: m.status==='ACTIVE'?'INACTIVE':'ACTIVE' });
                             loadMedicines();
@@ -781,8 +781,8 @@ export default function Pharmacy() {
                         ? <span key={`e${i}`} style={{ padding:'4px 6px', color:'#94a3b8', fontSize:12 }}>…</span>
                         : <button key={p} onClick={() => setMedPage(p)}
                             style={{ padding:'4px 10px', borderRadius:6, border:'1px solid', fontSize:12, cursor:'pointer', fontWeight: p===medPageSafe?700:400,
-                              borderColor: p===medPageSafe?'#1d4ed8':'#e2e8f0',
-                              background:  p===medPageSafe?'#1d4ed8':'#fff',
+                              borderColor: p===medPageSafe?'#1e3a5f':'#e2e8f0',
+                              background:  p===medPageSafe?'#1e3a5f':'#fff',
                               color:       p===medPageSafe?'#fff':'#374151' }}>{p}</button>
                       )}
 
@@ -810,14 +810,14 @@ export default function Pharmacy() {
       {/* Top bar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-          <button onClick={() => setView('list')} style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>← Queue</button>
+          <button onClick={() => setView('list')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>← Queue</button>
           <div style={{ width:1, height:20, background:'#e2e8f0' }} />
           <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>New Prescription Order</div>
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
           {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600 }}>✓ {saveMsg}</span>}
           <button onClick={createOrder} disabled={saving}
-            style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 20px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+            style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 20px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
             {saving ? 'Creating…' : 'Create Order'}
           </button>
         </div>
@@ -830,7 +830,7 @@ export default function Pharmacy() {
           <div>
             {/* Patient & Doctor */}
             <div style={{ background:'#fff', borderRadius:10, border:'1px solid #e2e8f0', padding:20, marginBottom:16 }}>
-              <div style={{ color:'#1d4ed8', fontSize:12, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:14 }}>Patient & Prescribing Doctor</div>
+              <div style={{ color:'#1e3a5f', fontSize:12, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:14 }}>Patient & Prescribing Doctor</div>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
                 {/* Patient search */}
                 <div style={{ position:'relative' }}>
@@ -881,14 +881,14 @@ export default function Pharmacy() {
             {/* Prescription items */}
             <div style={{ background:'#fff', borderRadius:10, border:'1px solid #e2e8f0', padding:20 }}>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-                <div style={{ color:'#1d4ed8', fontSize:12, fontWeight:700, textTransform:'uppercase', letterSpacing:1 }}>Prescription Items</div>
-                <button onClick={addItem} style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1d4ed8', borderRadius:6, padding:'5px 14px', fontSize:12, fontWeight:700, cursor:'pointer' }}>+ Add Medicine</button>
+                <div style={{ color:'#1e3a5f', fontSize:12, fontWeight:700, textTransform:'uppercase', letterSpacing:1 }}>Prescription Items</div>
+                <button onClick={addItem} style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1e3a5f', borderRadius:6, padding:'5px 14px', fontSize:12, fontWeight:700, cursor:'pointer' }}>+ Add Medicine</button>
               </div>
 
               {newItems.map((item, idx) => (
                 <div key={idx} style={{ border:'1px solid #e2e8f0', borderRadius:8, padding:14, marginBottom:12, background:'#f8fafc' }}>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
-                    <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:20, padding:'2px 10px', fontSize:11, fontWeight:700 }}>#{idx+1}</span>
+                    <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:20, padding:'2px 10px', fontSize:11, fontWeight:700 }}>#{idx+1}</span>
                     {newItems.length > 1 && (
                       <button onClick={() => removeItem(idx)} style={{ background:'#fee2e2', border:'none', color:'#dc2626', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Remove</button>
                     )}
@@ -999,7 +999,7 @@ export default function Pharmacy() {
                                   title={`Auto-fill calculated quantity: ${suggested}`}
                                   onClick={() => setItem(idx, 'quantityPrescribed', String(suggested))}
                                   style={{ position:'absolute', right:3, top:'50%', transform:'translateY(-50%)',
-                                    background: mismatch ? '#f97316' : '#1d4ed8', border:'none', color:'#fff',
+                                    background: mismatch ? '#f97316' : '#1e3a5f', border:'none', color:'#fff',
                                     borderRadius:4, padding:'2px 6px', fontSize:10, fontWeight:700,
                                     cursor:'pointer', lineHeight:1.4 }}>
                                   ={suggested}
@@ -1036,7 +1036,7 @@ export default function Pharmacy() {
                 ['3. Create Order → Verify → Dispense','Complete the workflow to update stock'],
               ].map(([title, sub], i) => (
                 <div key={i} style={{ display:'flex', gap:10, marginBottom:10, alignItems:'flex-start' }}>
-                  <div style={{ width:20, height:20, borderRadius:'50%', background:'#dbeafe', color:'#1d4ed8', fontSize:11, fontWeight:700, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginTop:1 }}>{i+1}</div>
+                  <div style={{ width:20, height:20, borderRadius:'50%', background:'#dbeafe', color:'#1e3a5f', fontSize:11, fontWeight:700, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginTop:1 }}>{i+1}</div>
                   <div>
                     <div style={{ color:'#0f172a', fontSize:12, fontWeight:600 }}>{title}</div>
                     {sub && <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{sub}</div>}
@@ -1104,7 +1104,7 @@ export default function Pharmacy() {
       {/* Top bar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-          <button onClick={() => setView('list')} style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>← Queue</button>
+          <button onClick={() => setView('list')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>← Queue</button>
           <div style={{ width:1, height:20, background:'#e2e8f0' }} />
           <div>
             <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>Order: {selected?.orderNumber}</div>
@@ -1115,19 +1115,19 @@ export default function Pharmacy() {
           {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600 }}>✓ {saveMsg}</span>}
           {selected?.status === 'PENDING' && (
             <button onClick={() => { setVerifiedBy(currentUserName); setVerifyModal(true); }}
-              style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1d4ed8', padding:'7px 16px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1e3a5f', padding:'7px 16px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               Verify Order
             </button>
           )}
           {selected?.status === 'VERIFIED' && (
             <button onClick={openDispenseModal} disabled={saving}
-              style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'7px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'7px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               Dispense Medicines
             </button>
           )}
           {selected?.status === 'DISPENSED' && (
             <button onClick={() => printLabel(selected)}
-              style={{ background:'#f0fdf4', border:'1px solid #86efac', color:'#15803d', padding:'7px 16px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#cffafe', border:'1px solid #67e8f9', color:'#0e7490', padding:'7px 16px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               Print Label
             </button>
           )}
@@ -1180,10 +1180,10 @@ export default function Pharmacy() {
             <button key={sec.key} onClick={() => setActiveSection(sec.key)}
               style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none', border:'none',
                 padding:'10px 14px', cursor:'pointer', textAlign:'left',
-                borderLeft: activeSection===sec.key ? '3px solid #1d4ed8' : '3px solid transparent',
+                borderLeft: activeSection===sec.key ? '3px solid #1e3a5f' : '3px solid transparent',
                 backgroundColor: activeSection===sec.key ? '#dbeafe44' : 'transparent' }}>
-              <span style={{ color: activeSection===sec.key ? '#1d4ed8' : '#64748b', display:'flex', alignItems:'center' }}>{sec.icon}</span>
-              <span style={{ color: activeSection===sec.key ? '#1d4ed8' : '#64748b', fontSize:12, fontWeight: activeSection===sec.key ? 600 : 400 }}>{sec.label}</span>
+              <span style={{ color: activeSection===sec.key ? '#1e3a5f' : '#64748b', display:'flex', alignItems:'center' }}>{sec.icon}</span>
+              <span style={{ color: activeSection===sec.key ? '#1e3a5f' : '#64748b', fontSize:12, fontWeight: activeSection===sec.key ? 600 : 400 }}>{sec.label}</span>
             </button>
           ))}
 
@@ -1191,11 +1191,11 @@ export default function Pharmacy() {
             <div style={{ padding:14, marginTop:8, borderTop:'1px solid #e2e8f0' }}>
               <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Patient</div>
               <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:2 }}>{selected.patient?.firstName} {selected.patient?.lastName}</div>
-              <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
+              <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
               <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Doctor</div>
               <div style={{ color:'#1e293b', fontSize:12, marginBottom:10 }}>{selected.doctor ? `Dr. ${selected.doctor.firstName} ${selected.doctor.lastName}` : '—'}</div>
               <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Items</div>
-              <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:12, padding:'2px 8px', fontSize:11, fontWeight:700 }}>{selected.items?.length || 0}</span>
+              <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:12, padding:'2px 8px', fontSize:11, fontWeight:700 }}>{selected.items?.length || 0}</span>
             </div>
           )}
         </div>
@@ -1209,13 +1209,13 @@ export default function Pharmacy() {
               <div>
                 <SectionHead title="Prescription" sub="Medicines prescribed by the doctor" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>} />
 
-                {selected?.status === 'PENDING' && <InfoBox color="#1d4ed8">Review the prescription items below. Click <strong>Verify Order</strong> to confirm stock availability before dispensing.</InfoBox>}
-                {selected?.status === 'VERIFIED' && <InfoBox color="#1d4ed8">Order verified by {selected.verifiedBy}. Click <strong>Dispense Medicines</strong> to dispense and deduct stock.</InfoBox>}
+                {selected?.status === 'PENDING' && <InfoBox color="#1e3a5f">Review the prescription items below. Click <strong>Verify Order</strong> to confirm stock availability before dispensing.</InfoBox>}
+                {selected?.status === 'VERIFIED' && <InfoBox color="#1e3a5f">Order verified by {selected.verifiedBy}. Click <strong>Dispense Medicines</strong> to dispense and deduct stock.</InfoBox>}
                 {selected?.status === 'DISPENSED' && <InfoBox color="#15803d">Medicines dispensed by {selected.dispensedBy} on {selected.dispensedAt ? new Date(selected.dispensedAt).toLocaleString('en-GB') : '—'}. Print the dispensing label for the patient.</InfoBox>}
 
                 {selected?.notes && (
                   <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'10px 14px', marginBottom:16 }}>
-                    <div style={{ color:'#1d4ed8', fontSize:11, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>Notes</div>
+                    <div style={{ color:'#1e3a5f', fontSize:11, fontWeight:700, textTransform:'uppercase', marginBottom:4 }}>Notes</div>
                     <div style={{ color:'#374151', fontSize:13 }}>{selected.notes}</div>
                   </div>
                 )}
@@ -1232,7 +1232,7 @@ export default function Pharmacy() {
                           <span style={{ color:'#94a3b8', fontSize:11, marginRight:8 }}>#{idx+1}</span>
                           <span style={{ fontWeight:700, fontSize:14, color:'#0f172a' }}>{item.medicineName}</span>
                           {med?.genericName && <span style={{ color:'#64748b', fontSize:12, marginLeft:8 }}>({med.genericName})</span>}
-                          {med && <span style={{ marginLeft:8, padding:'1px 8px', borderRadius:20, fontSize:11, background:'#dbeafe', color:'#1d4ed8' }}>{med.strength} {med.dosageForm}</span>}
+                          {med && <span style={{ marginLeft:8, padding:'1px 8px', borderRadius:20, fontSize:11, background:'#dbeafe', color:'#1e3a5f' }}>{med.strength} {med.dosageForm}</span>}
                         </div>
                         <div style={{ display:'flex', gap:6 }}>
                           {isExpired && <span style={{ background:'#fee2e2', color:'#dc2626', borderRadius:20, padding:'2px 8px', fontSize:10, fontWeight:700 }}>EXPIRED</span>}
@@ -1289,7 +1289,7 @@ export default function Pharmacy() {
 
                 {selected?.status === 'VERIFIED' ? (
                   <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'12px 16px', marginBottom:16 }}>
-                    <div style={{ color:'#1d4ed8', fontWeight:700, fontSize:13 }}>✓ Verified by {selected.verifiedBy}</div>
+                    <div style={{ color:'#1e3a5f', fontWeight:700, fontSize:13 }}>✓ Verified by {selected.verifiedBy}</div>
                     <div style={{ color:'#3b82f6', fontSize:12, marginTop:4 }}>{selected.verifiedAt ? new Date(selected.verifiedAt).toLocaleString('en-GB') : ''}</div>
                   </div>
                 ) : selected?.status !== 'PENDING' ? (
@@ -1403,7 +1403,7 @@ export default function Pharmacy() {
               {/* Order summary */}
               <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
                 <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order Summary</div>
-                <InfoRow label="RX #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber}</span>} />
+                <InfoRow label="RX #" value={<span style={{ fontFamily:'monospace', color:'#1e3a5f' }}>{selected?.orderNumber}</span>} />
                 <InfoRow label="Status" value={<span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700, background:si.bg, color:si.color }}>{si.label}</span>} />
                 <InfoRow label="Items" value={`${selected?.items?.length || 0} medicine${(selected?.items?.length || 0) !== 1 ? 's' : ''}`} />
                 <InfoRow label="Created" value={selected?.createdDate ? new Date(selected.createdDate).toLocaleDateString('en-GB') : '—'} />
@@ -1415,12 +1415,12 @@ export default function Pharmacy() {
                 <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
                   <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Patient</div>
                   <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
-                    <div style={{ width:36, height:36, borderRadius:'50%', background:'#dbeafe', display:'flex', alignItems:'center', justifyContent:'center', color:'#1d4ed8', fontWeight:700, fontSize:14, flexShrink:0 }}>
+                    <div style={{ width:36, height:36, borderRadius:'50%', background:'#dbeafe', display:'flex', alignItems:'center', justifyContent:'center', color:'#1e3a5f', fontWeight:700, fontSize:14, flexShrink:0 }}>
                       {(selected.patient.firstName?.[0]||'') + (selected.patient.lastName?.[0]||'')}
                     </div>
                     <div>
                       <div style={{ fontWeight:600, color:'#0f172a', fontSize:13 }}>{selected.patient.firstName} {selected.patient.lastName}</div>
-                      <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace' }}>{selected.patient.mrn}</div>
+                      <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace' }}>{selected.patient.mrn}</div>
                     </div>
                   </div>
                   <InfoRow label="Gender" value={selected.patient.gender} />
@@ -1458,7 +1458,7 @@ export default function Pharmacy() {
     {verifyModal && (
       <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center' }}>
         <div style={{ background:'#fff', borderRadius:14, width:460, boxShadow:'0 20px 60px rgba(0,0,0,0.2)', overflow:'hidden' }}>
-          <div style={{ background:'#1d4ed8', padding:'16px 22px', display:'flex', alignItems:'center', gap:12 }}>
+          <div style={{ background:'#1e3a5f', padding:'16px 22px', display:'flex', alignItems:'center', gap:12 }}>
             <div style={{ width:34, height:34, borderRadius:'50%', background:'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </div>
@@ -1481,7 +1481,7 @@ export default function Pharmacy() {
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
               <button onClick={() => setVerifyModal(false)} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:600 }}>Cancel</button>
               <button onClick={confirmVerify} disabled={verifying || !verifiedBy.trim()}
-                style={{ background: verifying || !verifiedBy.trim() ? '#e2e8f0' : '#1d4ed8', border:'none', color: verifying || !verifiedBy.trim() ? '#94a3b8' : '#fff', padding:'9px 22px', borderRadius:7, cursor: verifying || !verifiedBy.trim() ? 'not-allowed' : 'pointer', fontSize:13, fontWeight:700 }}>
+                style={{ background: verifying || !verifiedBy.trim() ? '#e2e8f0' : '#1e3a5f', border:'none', color: verifying || !verifiedBy.trim() ? '#94a3b8' : '#fff', padding:'9px 22px', borderRadius:7, cursor: verifying || !verifiedBy.trim() ? 'not-allowed' : 'pointer', fontSize:13, fontWeight:700 }}>
                 {verifying ? 'Verifying…' : '✓ Confirm Verify'}
               </button>
             </div>
@@ -1494,7 +1494,7 @@ export default function Pharmacy() {
     {dispenseModal && (
       <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center' }}>
         <div style={{ background:'#fff', borderRadius:14, width:560, maxHeight:'80vh', boxShadow:'0 20px 60px rgba(0,0,0,0.2)', overflow:'hidden', display:'flex', flexDirection:'column' }}>
-          <div style={{ background:'#1d4ed8', padding:'16px 22px', display:'flex', alignItems:'center', gap:12, flexShrink:0 }}>
+          <div style={{ background:'#1e3a5f', padding:'16px 22px', display:'flex', alignItems:'center', gap:12, flexShrink:0 }}>
             <div style={{ width:34, height:34, borderRadius:'50%', background:'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"><polyline points="20,6 9,17 4,12"/></svg>
             </div>
@@ -1531,7 +1531,7 @@ export default function Pharmacy() {
           <div style={{ padding:'12px 22px', borderTop:'1px solid #e2e8f0', display:'flex', gap:10, justifyContent:'flex-end', flexShrink:0 }}>
             <button onClick={() => setDispenseModal(false)} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:600 }}>Cancel</button>
             <button onClick={confirmDispense} disabled={saving || !dispensedBy.trim()}
-              style={{ background: saving || !dispensedBy.trim() ? '#e2e8f0' : '#1d4ed8', border:'none', color: saving || !dispensedBy.trim() ? '#94a3b8' : '#fff', padding:'9px 22px', borderRadius:7, cursor: saving || !dispensedBy.trim() ? 'not-allowed' : 'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background: saving || !dispensedBy.trim() ? '#e2e8f0' : '#1e3a5f', border:'none', color: saving || !dispensedBy.trim() ? '#94a3b8' : '#fff', padding:'9px 22px', borderRadius:7, cursor: saving || !dispensedBy.trim() ? 'not-allowed' : 'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? 'Dispensing…' : '✓ Confirm Dispense'}
             </button>
           </div>
@@ -1556,7 +1556,7 @@ function SectionHead({ icon, title, sub }) {
   return (
     <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}>{icon}</span>
+        <span style={{ color:'#1e3a5f', display:'flex', alignItems:'center' }}>{icon}</span>
         <div>
           <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>{title}</div>
           {sub && <div style={{ color:'#64748b', fontSize:12, marginTop:1 }}>{sub}</div>}
@@ -1566,7 +1566,7 @@ function SectionHead({ icon, title, sub }) {
   );
 }
 
-function InfoBox({ children, color = '#1d4ed8' }) {
+function InfoBox({ children, color = '#1e3a5f' }) {
   return (
     <div style={{ background:color+'18', border:`1px solid ${color}44`, borderRadius:8, padding:'10px 14px', marginBottom:16, color, fontSize:13 }}>
       {children}

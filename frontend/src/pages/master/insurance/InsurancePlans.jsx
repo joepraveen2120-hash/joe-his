@@ -117,7 +117,7 @@ export default function InsurancePlans() {
       <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
         {showForm && (
           <div style={{ ...s.card, padding:24, marginBottom:16 }}>
-            <div style={{ color:'#1d4ed8', fontSize:13, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:14 }}>
+            <div style={{ color:'#1e3a5f', fontSize:13, fontWeight:700, textTransform:'uppercase', letterSpacing:1, marginBottom:14 }}>
               {editId ? 'Edit Insurance Plan' : 'Add Insurance Plan'}
             </div>
 
@@ -191,7 +191,7 @@ export default function InsurancePlans() {
             {error && <div style={{ color:'#dc2626', fontSize:13, marginTop:8 }}>{error}</div>}
             <div style={{ display:'flex', gap:10, marginTop:20, justifyContent:'flex-end' }}>
               <button style={s.btnSec} onClick={() => setShow(false)}>Cancel</button>
-              <button style={s.btnPrimary} onClick={save} disabled={saving}>{saving ? 'Saving...' : editId ? 'Update Plan' : 'Save Plan'}</button>
+              <button style={s.btnSave} onClick={save} disabled={saving}>{saving ? 'Saving...' : editId ? 'Update Plan' : 'Save Plan'}</button>
             </div>
           </div>
         )}
@@ -211,7 +211,7 @@ export default function InsurancePlans() {
                 <tr><td colSpan={9} style={{ ...s.td, textAlign:'center', color:'#6b7280' }}>No insurance plans found</td></tr>
               ) : filtered.map(p => (
                 <tr key={p.id}>
-                  <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{p.planCode}</span></td>
+                  <td style={s.td}><span style={{ fontFamily:'monospace', color:'#1e3a5f' }}>{p.planCode}</span></td>
                   <td style={s.td}><div style={{ fontWeight:600 }}>{p.planName}</div></td>
                   <td style={s.td}>{p.payer?.payerName || '—'}</td>
                   <td style={s.td}>{p.coverageType || '—'}</td>
@@ -237,7 +237,7 @@ export default function InsurancePlans() {
 }
 
 const s = {
-  btnPrimary:{ background:'#1d4ed8', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },
+  btnPrimary:{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },btnSave:{ background:'#0d9488', color:'#fff', border:'none', borderRadius:8, padding:'10px 20px', fontSize:14, fontWeight:600, cursor:'pointer' },
   btnSec:{ background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 18px', fontSize:14, cursor:'pointer' },
   card:{ background:'#ffffff', borderRadius:12, border:'1px solid #e2e8f0', overflow:'hidden', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' },
   sectionLabel:{ color:'#64748b', fontSize:12, fontWeight:600, marginBottom:10 },
@@ -251,5 +251,5 @@ const s = {
   td:{ color:'#1e293b', fontSize:13, padding:'12px 12px', borderBottom:'1px solid #e2e8f0' },
   badge:(status) => ({ display:'inline-block', padding:'2px 10px', borderRadius:20, fontSize:12, fontWeight:600,
     background: status==='ACTIVE'?'rgba(16,185,129,0.12)':'rgba(239,68,68,0.12)', color: status==='ACTIVE'?'#059669':'#dc2626' }),
-  actionBtn:{ background:'transparent', color:'#1d4ed8', border:'none', fontSize:13, cursor:'pointer', padding:'2px 8px' },
+  actionBtn:{ background:'transparent', color:'#1e3a5f', border:'none', fontSize:13, cursor:'pointer', padding:'2px 8px' },
 };

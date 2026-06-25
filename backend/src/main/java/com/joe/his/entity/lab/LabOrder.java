@@ -90,13 +90,13 @@ public class LabOrder extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String result;
 
-    @Column(length = 50)
+    @Column(columnDefinition = "TEXT")
     private String unit;
 
-    @Column(length = 200)
+    @Column(columnDefinition = "TEXT")
     private String referenceRange;
 
-    @Column(length = 500)
+    @Column(columnDefinition = "TEXT")
     private String remarks;
 
     private LocalDateTime resultEnteredAt;
@@ -107,7 +107,7 @@ public class LabOrder extends BaseEntity {
 
     private LocalDateTime techVerifiedAt;
 
-    @Column(length = 300)
+    @Column(columnDefinition = "TEXT")
     private String techNotes;
 
     // ── Medical validation ────────────────────────────────────────────────────
@@ -116,7 +116,7 @@ public class LabOrder extends BaseEntity {
 
     private LocalDateTime medValidatedAt;
 
-    @Column(length = 500)
+    @Column(columnDefinition = "TEXT")
     private String validationNotes;
 
     // ── Approval & release ────────────────────────────────────────────────────

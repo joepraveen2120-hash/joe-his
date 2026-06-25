@@ -199,7 +199,7 @@ export default function Wards() {
             </div>
             <div style={s.mFoot}>
               <button style={s.btnSec} onClick={close}>Cancel</button>
-              <button style={s.btnPrimary} onClick={tab==='ward'?saveWard:saveBed} disabled={saving}>{saving?'Saving...':editId?'Update':'Save'}</button>
+              <button style={s.btnSave} onClick={tab==="ward"?saveWard:saveBed} disabled={saving}>{saving?'Saving...':editId?'Update':'Save'}</button>
             </div>
           </div>
         </div>
@@ -225,16 +225,16 @@ function F({ label, value, onChange, placeholder, disabled, type, options, optOb
 }
 
 const s = {
-  btnPrimary:{background:'#1d4ed8',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},
+  btnPrimary:{background:'#1e3a5f',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},btnSave:{background:'#0d9488',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},
   btnSec:{background:'#f1f5f9',color:'#374151',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 20px',fontSize:14,cursor:'pointer'},
   tabBtn:{background:'transparent',border:'none',color:'#64748b',padding:'10px 20px',fontSize:13,cursor:'pointer',borderRadius:8},
-  tabActive:{background:'#eff6ff',color:'#1d4ed8',fontWeight:600},
+  tabActive:{background:'#eff6ff',color:'#1e3a5f',fontWeight:600},
   card:{background:'#ffffff',borderRadius:12,border:'1px solid #e2e8f0',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,0.04)'},
   table:{width:'100%',borderCollapse:'collapse'},
   th:{background:'#f8fafc',color:'#374151',padding:'12px 16px',textAlign:'left',fontSize:11,fontWeight:600,letterSpacing:.5,textTransform:'uppercase',borderBottom:'1px solid #e2e8f0'},
   tr:{borderBottom:'1px solid #e2e8f0'},td:{padding:'12px 16px',color:'#1e293b',fontSize:13},
   empty:{padding:'40px',textAlign:'center',color:'#94a3b8',fontSize:14},
-  code:{background:'rgba(29,78,216,0.1)',color:'#1d4ed8',padding:'2px 8px',borderRadius:4,fontSize:12,fontWeight:600},
+  code:{background:'rgba(29,78,216,0.1)',color:'#1e3a5f',padding:'2px 8px',borderRadius:4,fontSize:12,fontWeight:600},
   badge:{padding:'3px 10px',borderRadius:20,fontSize:11,fontWeight:600},
   green:{background:'rgba(16,185,129,.12)',color:'#059669'},red:{background:'rgba(239,68,68,.12)',color:'#dc2626'},
   yellow:{background:'rgba(245,158,11,.12)',color:'#d97706'},

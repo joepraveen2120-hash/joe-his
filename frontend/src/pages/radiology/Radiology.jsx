@@ -3,7 +3,7 @@ import api from '../../utils/api';
 import FilterPanel from '../../components/common/FilterPanel';
 
 const STATUS_FLOW = [
-  { key: 'ORDERED',     label: 'Ordered',          color: '#1d4ed8', bg: '#dbeafe',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
+  { key: 'ORDERED',     label: 'Ordered',          color: '#1e3a5f', bg: '#dbeafe',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
   { key: 'SCHEDULED',   label: 'Scheduled',        color: '#7c3aed', bg: '#ede9fe',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
   { key: 'IN_PROGRESS', label: 'Scan In Progress', color: '#d97706', bg: '#fef3c7',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> },
   { key: 'REPORTED',    label: 'Reported',         color: '#16a34a', bg: '#dcfce7',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
@@ -28,7 +28,7 @@ const PROCEDURES = {
 };
 
 const MODALITY_COLOR = {
-  'X-Ray':           { color:'#1d4ed8', bg:'#dbeafe',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg> },
+  'X-Ray':           { color:'#1e3a5f', bg:'#dbeafe',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg> },
   'CT Scan':         { color:'#7c3aed', bg:'#ede9fe',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg> },
   'MRI':             { color:'#15803d', bg:'#dcfce7',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> },
   'Ultrasound':      { color:'#d97706', bg:'#fef3c7',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19 11,5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> },
@@ -365,7 +365,7 @@ If there are critical/urgent findings that require immediate action, set critica
     <div class="section">${o?.findings || '—'}</div>
     <div class="section-title" style="color:#b91c1c">Impression</div>
     <div class="section" style="border-left-color:#b91c1c;background:#fef2f2">${o?.impression || '—'}</div>
-    ${o?.recommendation ? `<div class="section-title" style="color:#1d4ed8">Recommendation</div><div class="section" style="border-left-color:#1d4ed8;background:#eff6ff">${o.recommendation}</div>` : ''}
+    ${o?.recommendation ? `<div class="section-title" style="color:#1e3a5f">Recommendation</div><div class="section" style="border-left-color:#1e3a5f;background:#eff6ff">${o.recommendation}</div>` : ''}
     ${o?.studyInstanceUid ? `<div style="font-size:10px;color:#aaa;margin-top:8px">Study UID: ${o.studyInstanceUid}</div>` : ''}
     <div class="footer">
       <div class="sig">
@@ -586,7 +586,7 @@ If there are critical/urgent findings that require immediate action, set critica
                             {g.doctor ? `Dr. ${g.doctor.firstName} ${g.doctor.lastName}` : '—'}
                           </td>
                           <td style={s.td}>
-                            <span style={{ background:'#dbeafe', color:'#1d4ed8', borderRadius:12, padding:'2px 9px', fontSize:12, fontWeight:700 }}>
+                            <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:12, padding:'2px 9px', fontSize:12, fontWeight:700 }}>
                               {g.orders.length} scan{g.orders.length !== 1 ? 's' : ''}
                             </span>
                           </td>
@@ -616,8 +616,8 @@ If there are critical/urgent findings that require immediate action, set critica
                           </td>
                           <td style={s.td}>
                             <button onClick={() => setPatientView(isOpen ? null : g)}
-                              style={{ background: isOpen ? '#1d4ed8' : '#dbeafe', border:'none',
-                                color: isOpen ? '#fff' : '#1d4ed8',
+                              style={{ background: isOpen ? '#1e3a5f' : '#dbeafe', border:'none',
+                                color: isOpen ? '#fff' : '#1e3a5f',
                                 borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                               {isOpen ? 'Close' : 'Open'}
                             </button>
@@ -634,7 +634,7 @@ If there are critical/urgent findings that require immediate action, set critica
             {patientView && (
               <div style={{ background:'#fff', borderRadius:12, border:'1px solid #bfdbfe',
                 boxShadow:'0 4px 12px rgba(29,78,216,0.08)', marginTop:2, overflow:'hidden' }}>
-                <div style={{ background:'#1d4ed8', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                <div style={{ background:'#1e3a5f', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                   <div>
                     <div style={{ color:'#fff', fontWeight:700, fontSize:14 }}>
                       {patientView.patient?.firstName} {patientView.patient?.lastName}
@@ -667,7 +667,7 @@ If there are critical/urgent findings that require immediate action, set critica
                           onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                           onMouseLeave={e => e.currentTarget.style.background='transparent'}>
                           <td style={s.td}>
-                            <span style={{ fontFamily:'monospace', color:'#1d4ed8', fontSize:12 }}>{o.orderNumber}</span>
+                            <span style={{ fontFamily:'monospace', color:'#1e3a5f', fontSize:12 }}>{o.orderNumber}</span>
                           </td>
                           <td style={{ ...s.td, fontWeight:600, color:'#1e293b' }}>
                             <div style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:220 }}>{o.procedure}</div>
@@ -691,7 +691,7 @@ If there are critical/urgent findings that require immediate action, set critica
                           </td>
                           <td style={s.td}>
                             <button onClick={() => { setPatientView(null); openDetail(o); }}
-                              style={{ background:'#1d4ed8', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                              style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                               Open
                             </button>
                           </td>
@@ -724,7 +724,7 @@ If there are critical/urgent findings that require immediate action, set critica
         padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
           <button onClick={() => { setView('list'); setSelected(null); setPatientView(null); }}
-            style={{ background:'none', border:'none', color:'#1d4ed8', cursor:'pointer', fontSize:13 }}>
+            style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>
             ← Orders
           </button>
           <div style={{ width:1, height:20, background:'#e2e8f0' }} />
@@ -756,7 +756,7 @@ If there are critical/urgent findings that require immediate action, set critica
           )}
           {isEdit && selected?.status === 'IN_PROGRESS' && (
             <button onClick={submitReport} disabled={saving}
-              style={{ background:'#dcfce7', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#cffafe', border:'1px solid #67e8f9', color:'#0e7490', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Submit Report'}
             </button>
           )}
@@ -768,13 +768,13 @@ If there are critical/urgent findings that require immediate action, set critica
           )}
           {isEdit && selected?.status === 'VERIFIED' && canApprove && (
             <button onClick={approveReport} disabled={saving}
-              style={{ background:'#f0fdf4', border:'1px solid #86efac', color:'#15803d', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#cffafe', border:'1px solid #67e8f9', color:'#0e7490', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Approve Report'}
             </button>
           )}
           {isEdit && selected?.status === 'APPROVED' && (
             <button onClick={deliverAndPrint} disabled={saving}
-              style={{ background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
+              style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Deliver & Print'}
             </button>
           )}
@@ -830,10 +830,10 @@ If there are critical/urgent findings that require immediate action, set critica
             <button key={sec.key} onClick={() => setActiveSection(sec.key)}
               style={{ display:'flex', alignItems:'center', gap:10, width:'100%', background:'none', border:'none',
                 padding:'10px 14px', cursor:'pointer', textAlign:'left',
-                borderLeft: activeSection===sec.key ? '3px solid #1d4ed8' : '3px solid transparent',
+                borderLeft: activeSection===sec.key ? '3px solid #1e3a5f' : '3px solid transparent',
                 backgroundColor: activeSection===sec.key ? '#dbeafe44' : 'transparent' }}>
-              <span style={{ display:'flex', alignItems:'center', color: activeSection===sec.key ? '#1d4ed8' : '#64748b' }}>{sec.icon}</span>
-              <span style={{ color: activeSection===sec.key ? '#1d4ed8' : '#64748b', fontSize:12,
+              <span style={{ display:'flex', alignItems:'center', color: activeSection===sec.key ? '#1e3a5f' : '#64748b' }}>{sec.icon}</span>
+              <span style={{ color: activeSection===sec.key ? '#1e3a5f' : '#64748b', fontSize:12,
                 fontWeight: activeSection===sec.key ? 600 : 400 }}>{sec.label}</span>
             </button>
           ))}
@@ -844,7 +844,7 @@ If there are critical/urgent findings that require immediate action, set critica
               <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:2 }}>
                 {selected.patient?.firstName} {selected.patient?.lastName}
               </div>
-              <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
+              <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace', marginBottom:10 }}>{selected.patient?.mrn}</div>
               <div style={{ color:'#94a3b8', fontSize:10, textTransform:'uppercase', fontWeight:700, marginBottom:4 }}>Procedure</div>
               <div style={{ color:'#1e293b', fontSize:12, fontWeight:600, marginBottom:6 }}>{selected.procedure}</div>
               {selected.modality && (() => {
@@ -975,9 +975,9 @@ If there are critical/urgent findings that require immediate action, set critica
                     {['ROUTINE','URGENT','STAT'].map(p => (
                       <button key={p} disabled={isEdit} onClick={() => set('priority', p)}
                         style={{ flex:1, padding:'8px', borderRadius:8, border:'2px solid',
-                          borderColor: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#e2e8f0',
+                          borderColor: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1e3a5f') : '#e2e8f0',
                           background: form.priority===p ? (p==='STAT'?'#fee2e2':p==='URGENT'?'#fef3c7':'#dbeafe') : '#f8fafc',
-                          color: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1d4ed8') : '#64748b',
+                          color: form.priority===p ? (p==='STAT'?'#dc2626':p==='URGENT'?'#d97706':'#1e3a5f') : '#64748b',
                           cursor: isEdit?'default':'pointer', fontWeight:700, fontSize:13 }}>
                         {p}
                       </button>
@@ -1001,7 +1001,7 @@ If there are critical/urgent findings that require immediate action, set critica
                     {/* Order summary card */}
                     <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
                       <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order Summary</div>
-                      <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber}</span>} />
+                      <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1e3a5f' }}>{selected?.orderNumber}</span>} />
                       <InfoRow label="Procedure" value={<span style={{ fontWeight:700, color:'#0f172a' }}>{selected?.procedure}</span>} />
                       {selected?.modality && (() => {
                         const mc = MODALITY_COLOR[selected.modality] || { color:'#64748b', bg:'#f1f5f9' };
@@ -1015,7 +1015,7 @@ If there are critical/urgent findings that require immediate action, set critica
                       <InfoRow label="Priority" value={
                         <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
                           background: selected?.priority==='STAT'?'#fee2e2':selected?.priority==='URGENT'?'#fef3c7':'#dbeafe',
-                          color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1d4ed8' }}>
+                          color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1e3a5f' }}>
                           {selected?.priority}
                         </span>
                       } />
@@ -1028,12 +1028,12 @@ If there are critical/urgent findings that require immediate action, set critica
                         <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
                           <div style={{ width:36, height:36, borderRadius:'50%', background:'#dbeafe',
                             display:'flex', alignItems:'center', justifyContent:'center',
-                            color:'#1d4ed8', fontWeight:700, fontSize:14, flexShrink:0 }}>
+                            color:'#1e3a5f', fontWeight:700, fontSize:14, flexShrink:0 }}>
                             {(selected.patient.firstName?.[0] || '') + (selected.patient.lastName?.[0] || '')}
                           </div>
                           <div>
                             <div style={{ fontWeight:600, color:'#0f172a', fontSize:13 }}>{selected.patient.firstName} {selected.patient.lastName}</div>
-                            <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace' }}>{selected.patient.mrn}</div>
+                            <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace' }}>{selected.patient.mrn}</div>
                           </div>
                         </div>
                         <InfoRow label="Gender" value={selected.patient.gender} />
@@ -1076,7 +1076,7 @@ If there are critical/urgent findings that require immediate action, set critica
                             style={{ display:'block', width:'100%',
                               background: form.procedure===proc ? '#dbeafe' : 'transparent',
                               border: form.procedure===proc ? '1px solid #93c5fd' : '1px solid transparent',
-                              color: form.procedure===proc ? '#1d4ed8' : '#64748b',
+                              color: form.procedure===proc ? '#1e3a5f' : '#64748b',
                               padding:'7px 10px', borderRadius:6, cursor:'pointer',
                               textAlign:'left', fontSize:12, marginBottom:2 }}>
                             {proc}
@@ -1197,7 +1197,7 @@ If there are critical/urgent findings that require immediate action, set critica
                 {/* Order summary */}
                 <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
                   <div style={{ color:'#64748b', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Order Summary</div>
-                  <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1d4ed8' }}>{selected?.orderNumber || '—'}</span>} />
+                  <InfoRow label="Order #" value={<span style={{ fontFamily:'monospace', color:'#1e3a5f' }}>{selected?.orderNumber || '—'}</span>} />
                   <InfoRow label="Procedure" value={<span style={{ fontWeight:700, color:'#0f172a' }}>{selected?.procedure || '—'}</span>} />
                   {selected?.modality && (() => {
                     const mc = MODALITY_COLOR[selected.modality] || { color:'#64748b', bg:'#f1f5f9' };
@@ -1211,7 +1211,7 @@ If there are critical/urgent findings that require immediate action, set critica
                   <InfoRow label="Priority" value={
                     <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
                       background: selected?.priority==='STAT'?'#fee2e2':selected?.priority==='URGENT'?'#fef3c7':'#dbeafe',
-                      color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1d4ed8' }}>
+                      color: selected?.priority==='STAT'?'#dc2626':selected?.priority==='URGENT'?'#d97706':'#1e3a5f' }}>
                       {selected?.priority || 'ROUTINE'}
                     </span>
                   } />
@@ -1224,12 +1224,12 @@ If there are critical/urgent findings that require immediate action, set critica
                     <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
                       <div style={{ width:36, height:36, borderRadius:'50%', background:'#dbeafe',
                         display:'flex', alignItems:'center', justifyContent:'center',
-                        color:'#1d4ed8', fontWeight:700, fontSize:14, flexShrink:0 }}>
+                        color:'#1e3a5f', fontWeight:700, fontSize:14, flexShrink:0 }}>
                         {(selected.patient.firstName?.[0] || '') + (selected.patient.lastName?.[0] || '')}
                       </div>
                       <div>
                         <div style={{ fontWeight:600, color:'#0f172a', fontSize:13 }}>{selected.patient.firstName} {selected.patient.lastName}</div>
-                        <div style={{ color:'#1d4ed8', fontSize:11, fontFamily:'monospace' }}>{selected.patient.mrn}</div>
+                        <div style={{ color:'#1e3a5f', fontSize:11, fontFamily:'monospace' }}>{selected.patient.mrn}</div>
                       </div>
                     </div>
                     <InfoRow label="Gender" value={selected.patient.gender} />
@@ -1264,7 +1264,7 @@ If there are critical/urgent findings that require immediate action, set critica
                     'CT Scan':         { color:'#7c3aed', bg:'#ede9fe', tips:['Contrast allergy screening required','Patient should be NPO 4 hrs if contrast used','Remove all metal objects & jewelry','Inform radiologist of kidney function (eGFR)','Pregnancy screening for women of childbearing age'] },
                     'MRI':             { color:'#15803d', bg:'#dcfce7', tips:['Absolute contraindication: pacemakers, cochlear implants','Screen for metal implants, clips, foreign bodies','Patient must remove all metallic items','Claustrophobic patients may need sedation','Contrast: check for renal function before Gadolinium'] },
                     'Ultrasound':      { color:'#d97706', bg:'#fef3c7', tips:['Abdomen: NPO for 6–8 hours','Pelvis (non-obstetric): full bladder required','Obstetric: no special prep for 1st trimester','No special prep for neck, thyroid, or superficial scans','Doppler: avoid caffeine for 4 hrs before vascular study'] },
-                    'X-Ray':           { color:'#1d4ed8', bg:'#dbeafe', tips:['Remove metal objects, jewelry & clothing with clasps','Lead shielding for non-target areas (especially gonads)','Pregnancy: confirm status, minimize radiation','Patient positioning instructions are critical for diagnostic quality','Ensure patient can comply with breath-hold instructions'] },
+                    'X-Ray':           { color:'#1e3a5f', bg:'#dbeafe', tips:['Remove metal objects, jewelry & clothing with clasps','Lead shielding for non-target areas (especially gonads)','Pregnancy: confirm status, minimize radiation','Patient positioning instructions are critical for diagnostic quality','Ensure patient can comply with breath-hold instructions'] },
                     'Mammography':     { color:'#be185d', bg:'#fce7f3', tips:['Avoid deodorant, powder or lotions on day of scan','Schedule 1 week after menstrual period (reduces discomfort)','Inform technologist of prior surgeries or implants','Bring prior mammography films for comparison','No special fasting required'] },
                     'PET Scan':        { color:'#c2410c', bg:'#ffedd5', tips:['NPO for 6 hours (water is allowed)','Avoid strenuous exercise 24 hrs before scan','Blood glucose must be <150 mg/dL before FDG injection','Diabetic patients: special insulin management protocol','Rest quietly for 60 min after FDG injection'] },
                     'Fluoroscopy':     { color:'#0369a1', bg:'#e0f2fe', tips:['Barium studies: NPO after midnight','Bowel prep required for Barium Enema','IVP: adequate hydration, check creatinine','Inform radiologist of prior abdominal surgeries','Pregnancy contraindicated — confirm status'] },
@@ -1316,7 +1316,7 @@ If there are critical/urgent findings that require immediate action, set critica
                   </div>
                 )}
                 {isEdit && selected?.status === 'APPROVED' && (
-                  <InfoBox color="#1d4ed8">Report approved. Click Deliver &amp; Print to send to referring doctor.</InfoBox>
+                  <InfoBox color="#1e3a5f">Report approved. Click Deliver &amp; Print to send to referring doctor.</InfoBox>
                 )}
                 {isEdit && selected?.status === 'DELIVERED' && (
                   <InfoBox color="#475569">Report delivered to referring doctor and available in EMR.</InfoBox>
@@ -1335,7 +1335,7 @@ If there are critical/urgent findings that require immediate action, set critica
                     <label style={{ ...s.label, marginBottom:0 }}>Findings *</label>
                     <button onClick={generateReport} disabled={aiLoading || !form.findings || LOCKED_STATUSES.includes(selected?.status)}
                       style={{ display:'flex', alignItems:'center', gap:6, padding:'5px 14px',
-                        background: aiLoading ? '#e2e8f0' : 'linear-gradient(135deg,#1d4ed8,#1e3a5f)',
+                        background: aiLoading ? '#e2e8f0' : 'linear-gradient(135deg,#1e3a5f,#1e3a5f)',
                         border:'none', borderRadius:6,
                         cursor:(aiLoading || !form.findings || LOCKED_STATUSES.includes(selected?.status)) ? 'not-allowed' : 'pointer',
                         color: aiLoading ? '#94a3b8' : '#fff', fontSize:12, fontWeight:600,
@@ -1413,8 +1413,8 @@ If there are critical/urgent findings that require immediate action, set critica
                   </div>
                   {form.recommendation && (
                     <div style={{ marginBottom:10 }}>
-                      <div style={{ fontWeight:700, fontSize:10, textTransform:'uppercase', letterSpacing:1, color:'#1d4ed8', marginBottom:5 }}>Recommendation</div>
-                      <div style={{ background:'#eff6ff', borderLeft:'3px solid #1d4ed8', padding:'8px 12px', whiteSpace:'pre-wrap', fontSize:12, lineHeight:1.7 }}>
+                      <div style={{ fontWeight:700, fontSize:10, textTransform:'uppercase', letterSpacing:1, color:'#1e3a5f', marginBottom:5 }}>Recommendation</div>
+                      <div style={{ background:'#eff6ff', borderLeft:'3px solid #1e3a5f', padding:'8px 12px', whiteSpace:'pre-wrap', fontSize:12, lineHeight:1.7 }}>
                         {form.recommendation}
                       </div>
                     </div>
@@ -1512,7 +1512,7 @@ If there are critical/urgent findings that require immediate action, set critica
                       <div style={{ color:'#fcd34d', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8 }}>Recommendations</div>
                       {aiResult.recommendations?.map((r,i) => (
                         <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
-                          <span style={{ color:'#22c55e', fontSize:12, flexShrink:0 }}>✓</span>
+                          <span style={{ color:'#0891b2', fontSize:12, flexShrink:0 }}>✓</span>
                           <span style={{ color:'#bbf7d0', fontSize:11, lineHeight:1.5 }}>{r}</span>
                         </div>
                       ))}
@@ -1743,7 +1743,7 @@ function SectionHead({ icon, title, sub }) {
   return (
     <div style={{ marginBottom:18, paddingBottom:12, borderBottom:'1px solid #e2e8f0' }}>
       <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ color:'#1d4ed8', display:'flex', alignItems:'center' }}>{icon}</span>
+        <span style={{ color:'#1e3a5f', display:'flex', alignItems:'center' }}>{icon}</span>
         <div>
           <div style={{ color:'#0f172a', fontSize:17, fontWeight:700 }}>{title}</div>
           {sub && <div style={{ color:'#64748b', fontSize:12, marginTop:1 }}>{sub}</div>}
@@ -1753,7 +1753,7 @@ function SectionHead({ icon, title, sub }) {
   );
 }
 
-function InfoBox({ children, color = '#1d4ed8' }) {
+function InfoBox({ children, color = '#1e3a5f' }) {
   return (
     <div style={{ background: color + '18', border:`1px solid ${color}44`, borderRadius:8,
       padding:'10px 14px', marginBottom:16, color, fontSize:13 }}>
@@ -1767,7 +1767,7 @@ const s = {
   topBar:     { display:'flex', justifyContent:'space-between', alignItems:'center', gap:16 },
   title:      { color:'#0f172a', fontSize:22, fontWeight:700, margin:'0 0 4px' },
   sub:        { color:'#64748b', fontSize:14, margin:0 },
-  btnPrimary: { background:'#1d4ed8', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
+  btnPrimary: { background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 },
   btnRefresh: { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13 },
   th:         { padding:'11px 14px', textAlign:'left', color:'#374151', fontSize:11, fontWeight:600,
                 textTransform:'uppercase', letterSpacing:'0.05em', background:'#f8fafc',
