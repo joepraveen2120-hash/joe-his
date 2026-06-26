@@ -19,7 +19,11 @@ public class DoctorController {
     public List<Doctor> getAll() { return doctorRepo.findAll(); }
 
     @GetMapping("/active")
-    public List<Doctor> getActive() { return doctorRepo.findByStatus("ACTIVE"); }
+    public List<Doctor> getActive(@RequestParam(required = false) String specialization) {
+        if (specialization != null && !specialization.isBlank())
+            return doctorRepo.findBySpecializationContainingIgnoreCaseAndStatus(specialization, "ACTIVE");
+        return doctorRepo.findByStatus("ACTIVE");
+    }
 
     @GetMapping("/department/{deptId}")
     public List<Doctor> getByDept(@PathVariable Long deptId) { return doctorRepo.findByDepartmentId(deptId); }

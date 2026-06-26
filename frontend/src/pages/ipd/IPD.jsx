@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
-import { RefreshCw, ArrowLeft, User, Stethoscope, Pill, RefreshCw as RotateCw, FileText, Syringe, Building2, LogOut, Sparkles, Check, ArrowRight } from 'lucide-react';
+import { RefreshCw, ArrowLeft, User, Stethoscope, Pill, RefreshCw as RotateCw, FileText, Syringe, Building2, LogOut, Sparkles, Check, ArrowRight, Scissors } from 'lucide-react';
 
 // Inject spin keyframe for AI loading spinner (once, idempotent)
 if (typeof document !== 'undefined' && !document.getElementById('ipd-spin-kf')) {
@@ -27,6 +27,7 @@ const SECTIONS = [
   { key:'rounds',     label:'Doctor Rounds',        group:'Clinical' },
   { key:'notes',      label:'Progress Notes',       group:'Clinical' },
   { key:'mar',        label:'Medication (MAR)',      group:'Clinical' },
+  { key:'otrequests', label:'OT Requests',          group:'Clinical' },
   { key:'reception',  label:'Patient Reception',    group:'Admission' },
   { key:'discharge',  label:'Discharge Planning',   group:'Discharge' },
 ];
@@ -372,7 +373,7 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
                     borderLeft: section === sc.key ? '3px solid #1e3a5f' : '3px solid transparent',
                     background:  section === sc.key ? '#eff6ff' : 'transparent' }}>
                   <span style={{ display:'flex', alignItems:'center', color: section === sc.key ? '#1e3a5f' : '#94a3b8' }}>{
-                    (({ summary: <User size={14} />, vitals: <Stethoscope size={14} />, nursing: <Pill size={14} />, rounds: <RotateCw size={14} />, notes: <FileText size={14} />, mar: <Syringe size={14} />, reception: <Building2 size={14} />, discharge: <LogOut size={14} /> })[sc.key] || null)
+                    (({ summary: <User size={14} />, vitals: <Stethoscope size={14} />, nursing: <Pill size={14} />, rounds: <RotateCw size={14} />, notes: <FileText size={14} />, mar: <Syringe size={14} />, otrequests: <Scissors size={14} />, reception: <Building2 size={14} />, discharge: <LogOut size={14} /> })[sc.key] || null)
                   }</span>
                   <span style={{ color: section === sc.key ? '#1e3a5f' : '#64748b',
                     fontSize:13, fontWeight: section === sc.key ? 700 : 400 }}>
@@ -399,7 +400,8 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
               {section === 'nursing'   && <SectionNursing admId={admId} nursing={nursing} setNursing={setNursing} showFlash={showFlash} />}
               {section === 'rounds'    && <SectionRounds admId={admId} rounds={rounds} setRounds={setRounds} doctors={doctors} showFlash={showFlash} vitals={vitals} mar={mar} nursing={nursing} admission={admission} />}
               {section === 'notes'     && <SectionNotes admId={admId} notes={notes} setNotes={setNotes} showFlash={showFlash} rounds={rounds} vitals={vitals} admission={admission} />}
-              {section === 'mar'       && <SectionMAR admId={admId} mar={mar} setMar={setMar} showFlash={showFlash} />}
+              {section === 'mar'        && <SectionMAR admId={admId} mar={mar} setMar={setMar} showFlash={showFlash} />}
+              {section === 'otrequests' && <SectionOtRequests admId={admId} admission={admission} showFlash={showFlash} />}
               {section === 'reception' && <SectionReception admId={admId} showFlash={showFlash} />}
               {section === 'discharge' && <SectionDischarge admId={admId} admission={admission} rounds={rounds} vitals={vitals} mar={mar} nursing={nursing} showFlash={showFlash} onDischarged={() => { load(); setView('list'); }} />}
             </>
@@ -1374,10 +1376,20 @@ ASSESSMENT / DIAGNOSIS:
 [Clinical assessment based on available data]
 
 PLAN OF CARE:
-[Specific actionable plan for today]`;
+[Specific actionable plan for today]
+
+MEDICATION CHANGES:
+[Any medication additions, removals, or dose changes today. Write "None" if no changes.]
+
+NEW ORDERS:
+[New investigations, consults, or procedures ordered today. Write "None" if no new orders.]
+
+DISCHARGE PLAN:
+[Anticipated discharge date and conditions for discharge, or "Not yet planned" if early in admission.]`;
 
       const res = await api.post('/ai/suggest', { prompt });
-      const text = res.data?.suggestion || res.data || '';
+      const raw = res.data;
+      const text = typeof raw === 'string' ? raw : (typeof raw?.text === 'string' ? raw.text : (typeof raw?.suggestion === 'string' ? raw.suggestion : ''));
 
       // Parse the structured response
       const extract = (label, next) => {
@@ -1386,10 +1398,13 @@ PLAN OF CARE:
         return m ? m[1].trim() : '';
       };
       setAiPanel({
-        chiefComplaint:   extract('CHIEF COMPLAINT / CURRENT STATUS', 'CLINICAL FINDINGS'),
-        clinicalFindings: extract('CLINICAL FINDINGS', 'ASSESSMENT'),
-        assessment:       extract('ASSESSMENT / DIAGNOSIS', 'PLAN OF CARE'),
-        plan:             extract('PLAN OF CARE', '$$$'),
+        chiefComplaint:    extract('CHIEF COMPLAINT / CURRENT STATUS', 'CLINICAL FINDINGS'),
+        clinicalFindings:  extract('CLINICAL FINDINGS', 'ASSESSMENT'),
+        assessment:        extract('ASSESSMENT / DIAGNOSIS', 'PLAN OF CARE'),
+        plan:              extract('PLAN OF CARE', 'MEDICATION CHANGES'),
+        medicationChanges: extract('MEDICATION CHANGES', 'NEW ORDERS'),
+        newOrders:         extract('NEW ORDERS', 'DISCHARGE PLAN'),
+        dischargePlan:     extract('DISCHARGE PLAN', '$$$'),
       });
     } catch (e) {
       showFlash('AI suggestion failed: ' + (e.response?.data?.message || e.message), 'error');
@@ -1564,7 +1579,8 @@ PLAN:
 [Today's management plan — monitoring, medications to continue, investigations needed, goals]`;
 
       const res = await api.post('/ai/suggest', { prompt });
-      const text = res.data?.suggestion || res.data || '';
+      const raw = res.data;
+      const text = typeof raw === 'string' ? raw : (typeof raw?.text === 'string' ? raw.text : (typeof raw?.suggestion === 'string' ? raw.suggestion : ''));
 
       const extract = (label, next) => {
         const regex = new RegExp(`${label}:\\s*([\\s\\S]*?)(?=${next}:|$)`, 'i');
@@ -1815,18 +1831,179 @@ function SectionMAR({ admId, mar, setMar, showFlash }) {
   );
 }
 
+// ─── Section: OT Requests ─────────────────────────────────────────────────────
+function SectionOtRequests({ admId, admission, showFlash }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const emptyForm = { requestDate: today, proposedProcedure:'', requestingDoctor:'', surgeonName:'', anesthesiologistName:'', priority:'ELECTIVE', surgeryType:'', specialRequirements:'', remarks:'' };
+  const [form, setForm]     = useState(emptyForm);
+  const [records, setRecords] = useState([]);
+  const [saving, setSaving]   = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [surgeons, setSurgeons]   = useState([]);
+  const [anestDrs, setAnestDrs]   = useState([]);
+  const F = (k,v) => setForm(f=>({...f,[k]:v}));
+
+  const load = useCallback(() => {
+    api.get(`/ot/${admId}/request`)
+      .then(r => setRecords(Array.isArray(r.data) ? r.data : [r.data].filter(Boolean)))
+      .catch(err => console.error('OT request load failed:', err));
+  }, [admId]);
+
+  useEffect(() => {
+    load();
+    api.get('/doctors/active?specialization=surg').then(r => setSurgeons(Array.isArray(r.data)?r.data:[])).catch(()=>{});
+    api.get('/doctors/active?specialization=anesthes').then(r => setAnestDrs(Array.isArray(r.data)?r.data:[])).catch(()=>{});
+  }, [load]);
+
+  const drName = d => `Dr. ${d.firstName} ${d.lastName}`.trim() + (d.specialization ? ` — ${d.specialization}` : '');
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.post(`/ot/${admId}/request`, form);
+      load();
+      setForm(emptyForm);
+      setShowForm(false);
+      showFlash('OT surgery request submitted');
+    } catch { showFlash('Failed to submit request', true); }
+    finally { setSaving(false); }
+  };
+
+  const statusColor = s => ({ PENDING:'#d97706', SCHEDULED:'#3b82f6', IN_PROGRESS:'#7c3aed', COMPLETED:'#059669', CANCELLED:'#ef4444' }[s]||'#94a3b8');
+  const statusBg   = s => ({ PENDING:'#fffbeb', SCHEDULED:'#eff6ff', IN_PROGRESS:'#f5f3ff', COMPLETED:'#f0fdf4', CANCELLED:'#fef2f2' }[s]||'#f1f5f9');
+
+  const inp = { width:'100%', padding:'8px 10px', border:'1px solid #e2e8f0', borderRadius:7, fontSize:13, color:'#0f172a', background:'#fff', boxSizing:'border-box', outline:'none' };
+  const lbl = { display:'block', fontSize:11, fontWeight:600, color:'#64748b', marginBottom:4, textTransform:'uppercase', letterSpacing:'0.05em' };
+  const g2  = { display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 };
+  const g3  = { display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12, marginBottom:12 };
+
+  return (
+    <div>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:16 }}>
+        <div>
+          <div style={{ fontSize:15, fontWeight:700, color:'#0f172a', marginBottom:2 }}>OT Surgery Requests</div>
+          <div style={{ fontSize:12, color:'#64748b' }}>Request surgery for this patient from the ward</div>
+        </div>
+        <button onClick={() => setShowForm(v=>!v)}
+          style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'8px 16px', fontSize:13, fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+          <Scissors size={14}/> {showForm ? 'Cancel' : 'Request Surgery'}
+        </button>
+      </div>
+
+      {showForm && (
+        <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16, marginBottom:16 }}>
+          <div style={{ fontSize:13, fontWeight:700, color:'#1e3a5f', marginBottom:12 }}>New Surgery Request</div>
+          <div style={g3}>
+            <div><label style={lbl}>Request Date</label><input type="date" style={inp} value={form.requestDate} onChange={e=>F('requestDate',e.target.value)}/></div>
+            <div><label style={lbl}>Priority</label>
+              <select style={inp} value={form.priority} onChange={e=>F('priority',e.target.value)}>
+                <option>ELECTIVE</option><option>URGENT</option><option>EMERGENCY</option>
+              </select>
+            </div>
+            <div><label style={lbl}>Surgery Type</label><input style={inp} placeholder="e.g. Laparotomy…" value={form.surgeryType} onChange={e=>F('surgeryType',e.target.value)}/></div>
+          </div>
+          <div style={{ marginBottom:12 }}>
+            <label style={lbl}>Proposed Procedure</label>
+            <input style={inp} value={form.proposedProcedure} onChange={e=>F('proposedProcedure',e.target.value)}/>
+          </div>
+          <div style={g3}>
+            <div>
+              <label style={lbl}>Requesting Doctor (Surgeon)</label>
+              <select style={inp} value={form.requestingDoctor} onChange={e=>F('requestingDoctor',e.target.value)}>
+                <option value="">— Select Surgeon —</option>
+                {surgeons.map(d => <option key={d.id} value={`Dr. ${d.firstName} ${d.lastName}`}>{drName(d)}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={lbl}>Proposed Surgeon</label>
+              <select style={inp} value={form.surgeonName} onChange={e=>F('surgeonName',e.target.value)}>
+                <option value="">— Select Surgeon —</option>
+                {surgeons.map(d => <option key={d.id} value={`Dr. ${d.firstName} ${d.lastName}`}>{drName(d)}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={lbl}>Anesthesiologist</label>
+              <select style={inp} value={form.anesthesiologistName} onChange={e=>F('anesthesiologistName',e.target.value)}>
+                <option value="">— Select Anesthesiologist —</option>
+                {anestDrs.map(d => <option key={d.id} value={`Dr. ${d.firstName} ${d.lastName}`}>{drName(d)}</option>)}
+              </select>
+            </div>
+          </div>
+          <div style={g2}>
+            <div><label style={lbl}>Special Requirements</label><textarea style={{ ...inp, minHeight:56, resize:'vertical', fontFamily:'inherit' }} value={form.specialRequirements} onChange={e=>F('specialRequirements',e.target.value)}/></div>
+            <div><label style={lbl}>Remarks</label><textarea style={{ ...inp, minHeight:56, resize:'vertical', fontFamily:'inherit' }} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></div>
+          </div>
+          {(surgeons.length === 0 || anestDrs.length === 0) && (
+            <div style={{ background:'#fffbeb', border:'1px solid #fde68a', borderRadius:6, padding:'8px 12px', fontSize:12, color:'#92400e', marginBottom:12 }}>
+              {surgeons.length === 0 && <div>No surgeons found — add doctors with "Surgery" in their specialization in Master Data.</div>}
+              {anestDrs.length === 0 && <div>No anesthesiologists found — add doctors with "Anesthesi" in their specialization in Master Data.</div>}
+            </div>
+          )}
+          <button onClick={save} disabled={saving}
+            style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'8px 20px', fontSize:13, fontWeight:600, cursor:'pointer', opacity:saving?0.7:1 }}>
+            {saving ? 'Submitting…' : 'Submit OT Request'}
+          </button>
+        </div>
+      )}
+
+      {records.length === 0 && !showForm && (
+        <div style={{ textAlign:'center', padding:'40px 20px', color:'#94a3b8', fontSize:13, background:'#fff', border:'1px solid #e2e8f0', borderRadius:10 }}>
+          No OT requests for this admission. Click "Request Surgery" to create one.
+        </div>
+      )}
+
+      {records.map(r => (
+        <div key={r.id} style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:'12px 16px', marginBottom:10 }}>
+          <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:8 }}>
+            <div>
+              <span style={{ fontSize:12, fontWeight:700, color:'#1e3a5f', marginRight:8 }}>{r.requestNumber||'—'}</span>
+              <span style={{ fontSize:11, fontWeight:700, color: r.priority==='EMERGENCY'?'#ef4444':r.priority==='URGENT'?'#d97706':'#059669', background: r.priority==='EMERGENCY'?'#fef2f2':r.priority==='URGENT'?'#fffbeb':'#f0fdf4', padding:'2px 8px', borderRadius:9999 }}>{r.priority||'ELECTIVE'}</span>
+            </div>
+            <span style={{ fontSize:11, fontWeight:700, color:statusColor(r.status), background:statusBg(r.status), padding:'2px 8px', borderRadius:9999 }}>{r.status||'PENDING'}</span>
+          </div>
+          <div style={{ fontSize:14, fontWeight:600, color:'#0f172a', marginBottom:4 }}>{r.proposedProcedure || r.procedureName || '—'}</div>
+          <div style={{ fontSize:12, color:'#64748b' }}>
+            Surgeon: {r.surgeonName||'—'} &nbsp;|&nbsp; Anest: {r.anesthesiologistName||'—'} &nbsp;|&nbsp;
+            Date: {(r.requestDate||r.requestedDate) ? new Date(r.requestDate||r.requestedDate).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—'}
+          </div>
+          {r.specialRequirements && <div style={{ fontSize:12, color:'#94a3b8', marginTop:4 }}>Req: {r.specialRequirements}</div>}
+          {r.requestingDoctor && <div style={{ fontSize:12, color:'#94a3b8', marginTop:2 }}>Requesting: {r.requestingDoctor}</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ─── Section: Reception ───────────────────────────────────────────────────────
 function SectionReception({ admId, showFlash }) {
   const now = new Date();
   const localNow = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,16);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ conditionOnArrival:'STABLE', belongingsChecked:false, receivedDateTime: localNow });
+  const [form, setForm] = useState({ patientConditionOnArrival:'STABLE', belongingsReceived:false, receivedDateTime: localNow });
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  useEffect(() => {
+    api.get(`/nursing/${admId}/reception`)
+      .then(r => {
+        const list = Array.isArray(r.data) ? r.data : (r.data ? [r.data] : []);
+        const rec = list[0];
+        if (rec) {
+          const dt = rec.receivedDateTime
+            ? new Date(new Date(rec.receivedDateTime).getTime() - new Date(rec.receivedDateTime).getTimezoneOffset() * 60000).toISOString().slice(0,16)
+            : localNow;
+          setForm({ patientConditionOnArrival: rec.patientConditionOnArrival || 'STABLE',
+            belongingsReceived: rec.belongingsReceived || false, receivedDateTime: dt,
+            receivedBy: rec.receivedBy || '', sourceLocation: rec.sourceLocation || '',
+            attenderName: rec.attenderName || '', attenderRelation: rec.attenderRelation || '',
+            attenderPhone: rec.attenderPhone || '', handoverNotes: rec.handoverNotes || '' });
+        }
+      }).catch(() => {});
+  }, [admId]);
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await api.post(`/ipd/${admId}/nursing-assessment`, { ...form, assessmentType:'RECEPTION' });
+      await api.post(`/nursing/${admId}/reception`, form);
       showFlash('Reception record saved.');
     } catch { showFlash('Failed to save.', 'error'); }
     finally { setSaving(false); }
@@ -1853,12 +2030,12 @@ function SectionReception({ admId, showFlash }) {
         <div style={s.grid2}>
           <div>
             <label style={s.label}>Patient Condition on Arrival</label>
-            <select style={s.input} value={form.conditionOnArrival} onChange={e => set('conditionOnArrival', e.target.value)}>
+            <select style={s.input} value={form.patientConditionOnArrival} onChange={e => set('patientConditionOnArrival', e.target.value)}>
               {['STABLE','FAIR','SERIOUS','CRITICAL'].map(o => <option key={o} value={o}>{o}</option>)}
             </select>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:10, paddingTop:22 }}>
-            <input type="checkbox" id="bel" checked={form.belongingsChecked} onChange={e => set('belongingsChecked', e.target.checked)} style={{ width:16, height:16, cursor:'pointer' }} />
+            <input type="checkbox" id="bel" checked={form.belongingsReceived} onChange={e => set('belongingsReceived', e.target.checked)} style={{ width:16, height:16, cursor:'pointer' }} />
             <label htmlFor="bel" style={{ fontSize:13, color:'#374151', cursor:'pointer' }}>Belongings Checked</label>
           </div>
         </div>
@@ -1980,7 +2157,8 @@ RETURN TO HOSPITAL WARNING SIGNS:
 [Specific symptoms or signs that should prompt emergency return]`;
 
       const res = await api.post('/ai/suggest', { prompt });
-      const text = res.data?.suggestion || res.data || '';
+      const raw = res.data;
+      const text = typeof raw === 'string' ? raw : (typeof raw?.text === 'string' ? raw.text : (typeof raw?.suggestion === 'string' ? raw.suggestion : ''));
 
       const extract = (label, next) => {
         const regex = new RegExp(`${label}:\\s*([\\s\\S]*?)(?=${next}:|$)`, 'i');

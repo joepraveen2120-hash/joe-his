@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, ArrowLeft, Check, X, ArrowRight } from 'lucide-react';
+import { RefreshCw, ArrowLeft, Check, X, ArrowRight, LayoutDashboard, Building2, ShieldCheck, ClipboardList, Heart, Activity, Thermometer, Droplets, Pill, Syringe, Eye, AlertTriangle, ArrowLeftRight, FileText, Stethoscope } from 'lucide-react';
 import api from '../../utils/api';
 import FilterPanel from '../../components/common/FilterPanel';
 
@@ -15,19 +15,19 @@ const localToday  = () => new Date().toISOString().slice(0,10);
 
 // ─── sidebar sections ─────────────────────────────────────────────────────────
 const SECTIONS = [
-  { key:'overview',      label:'Patient Overview',          group:'Overview'    },
-  { key:'reception',     label:'Patient Reception',         group:'Admission'   },
-  { key:'verification',  label:'Identity Verification',     group:'Admission'   },
-  { key:'assessment',    label:'Initial Assessment',        group:'Assessment'  },
-  { key:'careplan',      label:'Nursing Care Plan',         group:'Assessment'  },
-  { key:'vitals',        label:'Vitals Monitoring',         group:'Monitoring'  },
-  { key:'pain',          label:'Pain Assessment',           group:'Monitoring'  },
-  { key:'fluidio',       label:'Fluid Intake / Output',     group:'Monitoring'  },
-  { key:'mar',           label:'Medication (MAR)',           group:'Clinical'    },
-  { key:'procedures',    label:'Nursing Procedures',        group:'Clinical'    },
-  { key:'obs',           label:'Observation Notes',         group:'Clinical'    },
-  { key:'escalation',    label:'Escalation / Critical',     group:'Clinical'    },
-  { key:'handover',      label:'Shift Handover',            group:'Handover'    },
+  { key:'overview',      label:'Patient Overview',          group:'Overview',    icon:<LayoutDashboard size={14}/> },
+  { key:'reception',     label:'Patient Reception',         group:'Admission',   icon:<Building2 size={14}/>      },
+  { key:'verification',  label:'Identity Verification',     group:'Admission',   icon:<ShieldCheck size={14}/>    },
+  { key:'assessment',    label:'Initial Assessment',        group:'Assessment',  icon:<ClipboardList size={14}/>  },
+  { key:'careplan',      label:'Nursing Care Plan',         group:'Assessment',  icon:<Heart size={14}/>          },
+  { key:'vitals',        label:'Vitals Monitoring',         group:'Monitoring',  icon:<Activity size={14}/>       },
+  { key:'pain',          label:'Pain Assessment',           group:'Monitoring',  icon:<Thermometer size={14}/>    },
+  { key:'fluidio',       label:'Fluid Intake / Output',     group:'Monitoring',  icon:<Droplets size={14}/>       },
+  { key:'mar',           label:'Medication (MAR)',           group:'Clinical',    icon:<Pill size={14}/>           },
+  { key:'procedures',    label:'Nursing Procedures',        group:'Clinical',    icon:<Syringe size={14}/>        },
+  { key:'obs',           label:'Observation Notes',         group:'Clinical',    icon:<Eye size={14}/>            },
+  { key:'escalation',    label:'Escalation / Critical',     group:'Clinical',    icon:<AlertTriangle size={14}/>  },
+  { key:'handover',      label:'Shift Handover',            group:'Handover',    icon:<ArrowLeftRight size={14}/> },
 ];
 
 // ─── badge ────────────────────────────────────────────────────────────────────
@@ -265,15 +265,17 @@ function NursingChart({ admission, onBack, flash, setFlash }) {
       </div>
 
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
-        <div style={{ width:210, background:'#fff', borderRight:'1px solid #e2e8f0', overflowY:'auto', flexShrink:0, padding:'10px 0' }}>
-          {groups.map(group => (
-            <div key={group}>
+        <div style={{ width:210, background:'#fff', borderRight:'1px solid #e2e8f0', overflowY:'auto', flexShrink:0, padding:'12px 0' }}>
+          {groups.map((group, gi) => (
+            <div key={group} style={{ marginBottom:8 }}>
+              {gi > 0 && <div style={{ height:1, background:'#f1f5f9', margin:'0 16px 8px' }} />}
               <div style={{ color:'#94a3b8', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.8, padding:'8px 16px 4px' }}>{group}</div>
               {SECTIONS.filter(sc => sc.group === group).map(sc => (
                 <button key={sc.key} onClick={() => setSection(sc.key)}
-                  style={{ display:'block', width:'100%', border:'none', padding:'9px 16px', cursor:'pointer', textAlign:'left',
+                  style={{ display:'flex', alignItems:'center', gap:8, width:'100%', border:'none', padding:'8px 16px', cursor:'pointer', textAlign:'left',
                     borderLeft: section === sc.key ? '3px solid #1e3a5f' : '3px solid transparent',
                     background:  section === sc.key ? '#eff6ff' : 'transparent' }}>
+                  <span style={{ display:'flex', alignItems:'center', color: section === sc.key ? '#1e3a5f' : '#94a3b8' }}>{sc.icon}</span>
                   <span style={{ color: section === sc.key ? '#1e3a5f' : '#64748b', fontSize:13, fontWeight: section === sc.key ? 700 : 400 }}>{sc.label}</span>
                 </button>
               ))}
@@ -589,7 +591,7 @@ function SecAssessment({ admId, items, push, showFlash }) {
             <div><label style={s.label}>Braden Score</label><input type="number" style={s.input} value={form.bradenScore||''} onChange={e => set('bradenScore', e.target.value)} /></div>
           </div>
           <div style={s.cardTitle}>Lines / Devices / Allergy</div>
-          <div style={{ display:'flex', gap:24, marginBottom:14, flexWrap:'wrap' }}>
+          <div style={{ display:'flex', gap:20, marginBottom:12, flexWrap:'wrap' }}>
             <Chk id="aiv" label="IV Line Present"   checked={form.ivLinePresent}    onChange={v => set('ivLinePresent',v)} />
             <Chk id="aca" label="Catheter Present"  checked={form.catheterPresent}  onChange={v => set('catheterPresent',v)} />
             <Chk id="adr" label="Drain Present"     checked={form.drainPresent}     onChange={v => set('drainPresent',v)} />
@@ -659,9 +661,12 @@ function SecCarePlan({ admId, items, push, showFlash }) {
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
-          {[['nursingDiagnosis','Nursing Diagnosis'],['goals','Goals'],['interventions','Interventions'],['precautions','Precautions'],['specialInstructions','Special Instructions']].map(([k,l]) => (
-            <div key={k} style={{ marginBottom:14 }}><label style={s.label}>{l}</label><textarea style={s.textarea} rows={2} value={form[k]||''} onChange={e => set(k, e.target.value)} /></div>
-          ))}
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 }}>
+            {[['nursingDiagnosis','Nursing Diagnosis'],['goals','Goals'],['interventions','Interventions'],['precautions','Precautions']].map(([k,l]) => (
+              <div key={k}><label style={s.label}>{l}</label><textarea style={s.textarea} rows={2} value={form[k]||''} onChange={e => set(k, e.target.value)} /></div>
+            ))}
+          </div>
+          <div style={{ marginBottom:12 }}><label style={s.label}>Special Instructions</label><textarea style={s.textarea} rows={2} value={form.specialInstructions||''} onChange={e => set('specialInstructions', e.target.value)} /></div>
           <div style={s.grid3}>
             <div><label style={s.label}>Monitoring Frequency</label><input style={s.input} value={form.monitoringFrequency||''} onChange={e => set('monitoringFrequency', e.target.value)} placeholder="e.g. Every 4 hours" /></div>
             <div><label style={s.label}>Created By</label><input style={s.input} value={form.createdBy||''} onChange={e => set('createdBy', e.target.value)} /></div>
@@ -1248,9 +1253,12 @@ function SecHandover({ admId, items, push, showFlash }) {
               </select>
             </div>
           </div>
-          {[['pendingTasks','Pending Tasks'],['pendingMedications','Pending Medications'],['pendingInvestigations','Pending Investigations'],['specialInstructions','Special Instructions'],['handoverNotes','Handover Notes']].map(([k,l]) => (
-            <div key={k} style={{ marginBottom:12 }}><label style={s.label}>{l}</label><textarea style={s.textarea} rows={2} value={form[k]||''} onChange={e => set(k, e.target.value)} /></div>
-          ))}
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 }}>
+            {[['pendingTasks','Pending Tasks'],['pendingMedications','Pending Medications'],['pendingInvestigations','Pending Investigations'],['specialInstructions','Special Instructions']].map(([k,l]) => (
+              <div key={k}><label style={s.label}>{l}</label><textarea style={s.textarea} rows={2} value={form[k]||''} onChange={e => set(k, e.target.value)} /></div>
+            ))}
+          </div>
+          <div style={{ marginBottom:12 }}><label style={s.label}>Handover Notes</label><textarea style={s.textarea} rows={2} value={form.handoverNotes||''} onChange={e => set('handoverNotes', e.target.value)} /></div>
           <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
             <button style={s.btnSecondary} onClick={() => setShow(false)}>Cancel</button>
             <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving?'Saving…':'Save Handover'}</button>
@@ -1356,15 +1364,15 @@ const s = {
   tr:           { borderBottom:'1px solid #f1f5f9' },
   td:           { padding:'11px 14px', color:'#1e293b', fontSize:13, verticalAlign:'middle' },
   empty:        { textAlign:'center', color:'#94a3b8', padding:40, fontSize:13 },
-  input:        { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
+  input:        { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'7px 10px', color:'#0f172a', fontSize:13, outline:'none', boxSizing:'border-box' },
   label:        { display:'block', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.4, marginBottom:4 },
-  textarea:     { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', color:'#0f172a', fontSize:13, outline:'none', resize:'vertical', boxSizing:'border-box', fontFamily:'inherit', lineHeight:1.6, minHeight:70 },
+  textarea:     { width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'7px 10px', color:'#0f172a', fontSize:13, outline:'none', resize:'vertical', boxSizing:'border-box', fontFamily:'inherit', lineHeight:1.6, minHeight:56 },
   avatar:       { width:48, height:48, borderRadius:24, background:'#dbeafe', color:'#1e3a5f', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, fontWeight:700, flexShrink:0 },
   patientName:  { color:'#0f172a', fontSize:18, fontWeight:700, marginBottom:6 },
   sectionHead:  { color:'#0f172a', fontSize:16, fontWeight:700, margin:'0 0 16px' },
   cardTitle:    { color:'#374151', fontSize:13, fontWeight:700, marginBottom:12, paddingBottom:6, borderBottom:'1px solid #f1f5f9', marginTop:8 },
-  formCard:     { background:'#fff', borderRadius:10, border:'1px solid #e2e8f0', padding:20, marginBottom:14 },
-  grid2:        { display:'grid', gridTemplateColumns:'1fr 1fr',       gap:14, marginBottom:14 },
-  grid3:        { display:'grid', gridTemplateColumns:'1fr 1fr 1fr',   gap:14, marginBottom:14 },
-  grid4:        { display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:14, marginBottom:14 },
+  formCard:     { background:'#fff', borderRadius:10, border:'1px solid #e2e8f0', padding:16, marginBottom:14 },
+  grid2:        { display:'grid', gridTemplateColumns:'1fr 1fr',       gap:12, marginBottom:12 },
+  grid3:        { display:'grid', gridTemplateColumns:'1fr 1fr 1fr',   gap:12, marginBottom:12 },
+  grid4:        { display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:12 },
 };
