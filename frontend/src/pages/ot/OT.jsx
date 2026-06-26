@@ -11,7 +11,7 @@ import {
 const S = {
   input:    { width:'100%', padding:'7px 10px', border:'1px solid #e2e8f0', borderRadius:6, fontSize:13, color:'#0f172a', background:'#fff', boxSizing:'border-box', outline:'none' },
   textarea: { width:'100%', padding:'7px 10px', border:'1px solid #e2e8f0', borderRadius:6, fontSize:13, color:'#0f172a', background:'#fff', boxSizing:'border-box', outline:'none', minHeight:56, resize:'vertical', fontFamily:'inherit' },
-  select:   { width:'100%', padding:'7px 10px', border:'1px solid #e2e8f0', borderRadius:6, fontSize:13, color:'#0f172a', background:'#fff', boxSizing:'border-box', outline:'none', appearance:'auto' },
+  select:   { width:'100%', padding:'7px 32px 7px 10px', border:'1px solid #e2e8f0', borderRadius:6, fontSize:13, color:'#0f172a', background:`#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2364748b' d='M5 7L0 2h10z'/%3E%3C/svg%3E") no-repeat right 10px center`, boxSizing:'border-box', outline:'none', appearance:'none', cursor:'pointer' },
   label:    { display:'block', fontSize:11, fontWeight:600, color:'#64748b', marginBottom:4, textTransform:'uppercase', letterSpacing:'0.05em' },
   formCard: { background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16, marginBottom:12 },
   grid2:    { display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 },
