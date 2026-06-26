@@ -60,7 +60,24 @@ public class Appointment extends BaseEntity {
     private java.time.LocalTime arrivalTime;
     private String tokenNumber;
 
+    // Set when consultation ends — drives OPD read-only state
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private Outcome outcome;
+
+    // IP Encounter number written back here for quick reference
+    @Column(length = 25)
+    private String ipdEncounterNumber;
+
     public enum Status {
         BOOKED, CHECKED_IN, IN_PROGRESS, COMPLETED, CANCELLED, NO_SHOW
+    }
+
+    public enum Outcome {
+        FOLLOW_UP,
+        REFERRED_EXTERNAL,
+        ADMITTED_TO_IPD,
+        DISCHARGED_WELL,
+        DECEASED
     }
 }

@@ -19,6 +19,8 @@ export default function Wards() {
   const [saving, setSaving]     = useState(false);
   const [error, setError]       = useState('');
   const [search, setSearch]     = useState('');
+  const [generating, setGenerating] = useState(null); // wardId being generated
+  const [genMsg, setGenMsg]         = useState(null); // { wardId, text, ok }
 
   useEffect(() => { loadWards(); loadBeds(); }, []);
 
@@ -61,6 +63,22 @@ export default function Wards() {
 
   const fw = (k,v) => setFormW(p=>({...p,[k]:v}));
   const fb = (k,v) => setFormB(p=>({...p,[k]:v}));
+
+  const generateBeds = async (ward) => {
+    if (!ward.capacity || ward.capacity < 1) {
+      setGenMsg({ wardId: ward.id, text: 'Set ward capacity before generating beds', ok: false });
+      return;
+    }
+    setGenerating(ward.id); setGenMsg(null);
+    try {
+      const r = await api.post(`/beds/generate/${ward.id}`);
+      const { generated, skipped, total } = r.data;
+      setGenMsg({ wardId: ward.id, text: `✓ ${generated} beds created, ${skipped} already existed (total ${total})`, ok: true });
+      await loadBeds();
+    } catch (e) {
+      setGenMsg({ wardId: ward.id, text: e.response?.data?.message || 'Generation failed', ok: false });
+    } finally { setGenerating(null); }
+  };
 
   const filteredW = wards.filter(w => `${w.wardCode} ${w.wardName} ${w.wardType}`.toLowerCase().includes(search.toLowerCase()));
   const filteredB = beds.filter(b  => `${b.bedNumber} ${b.ward?.wardName} ${b.roomNumber}`.toLowerCase().includes(search.toLowerCase()));
@@ -121,15 +139,40 @@ export default function Wards() {
                 {loading ? <tr><td colSpan={7} style={s.empty}>Loading...</td></tr>
                 : filteredW.length===0 ? <tr><td colSpan={7} style={s.empty}>No wards found</td></tr>
                 : filteredW.map(w=>(
+                  <>
                   <tr key={w.id} style={s.tr}>
                     <td style={s.td}><span style={s.code}>{w.wardCode}</span></td>
                     <td style={s.td}><strong style={{color:'#0f172a'}}>{w.wardName}</strong></td>
                     <td style={s.td}>{w.wardType}</td>
                     <td style={s.td}>{w.floor||'—'}</td>
-                    <td style={s.td}>{w.capacity||'—'}</td>
+                    <td style={s.td}>
+                      {w.capacity||'—'}
+                      {w.capacity > 0 && (
+                        <span style={{ marginLeft:6, fontSize:11, color:'#64748b' }}>
+                          ({beds.filter(b=>b.ward?.id===w.id).length} records)
+                        </span>
+                      )}
+                    </td>
                     <td style={s.td}><span style={{...s.badge,...(w.status==='ACTIVE'?s.green:s.red)}}>{w.status}</span></td>
-                    <td style={s.td}><button style={s.act} onClick={()=>openEditWard(w)}>Edit</button></td>
+                    <td style={s.td}>
+                      <button style={s.act} onClick={()=>openEditWard(w)}>Edit</button>
+                      <button style={{ ...s.act, color:'#0891b2', borderColor:'#bae6fd', background:'#f0f9ff' }}
+                        disabled={generating===w.id}
+                        onClick={()=>generateBeds(w)}>
+                        {generating===w.id ? 'Generating…' : '⚡ Generate Beds'}
+                      </button>
+                    </td>
                   </tr>
+                  {genMsg?.wardId===w.id && (
+                    <tr key={`${w.id}-msg`}>
+                      <td colSpan={7} style={{ padding:'6px 16px' }}>
+                        <div style={{ fontSize:12, color: genMsg.ok ? '#059669' : '#dc2626', background: genMsg.ok ? '#f0fdf4' : '#fef2f2', border:`1px solid ${genMsg.ok?'#bbf7d0':'#fecaca'}`, borderRadius:6, padding:'6px 12px' }}>
+                          {genMsg.text}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </>
                 ))}
               </tbody>
             </table>

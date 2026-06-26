@@ -67,10 +67,15 @@ public class Admission extends BaseEntity {
     @Column(length = 20)
     private String finalDiagnosis;
 
+    // Appointment that triggered this admission request (optional)
+    @Column(name = "appointment_id")
+    private Long appointmentId;
+
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.ADMITTED;
 
-    public enum Status { ADMITTED, DISCHARGED, TRANSFERRED, ABSCONDED }
+    public enum Status { PENDING, ADMITTED, DISCHARGED, TRANSFERRED, ABSCONDED }
 }
 

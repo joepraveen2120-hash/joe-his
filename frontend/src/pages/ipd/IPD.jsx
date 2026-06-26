@@ -3,6 +3,13 @@ import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
 
+// Inject spin keyframe for AI loading spinner (once, idempotent)
+if (typeof document !== 'undefined' && !document.getElementById('ipd-spin-kf')) {
+  const st = document.createElement('style'); st.id = 'ipd-spin-kf';
+  st.textContent = '@keyframes spin { to { transform: rotate(360deg); } }';
+  document.head.appendChild(st);
+}
+
 // ─── helpers ──────────────────────────────────────────────────────────────────
 const fmt     = d => d ? new Date(d).toLocaleString('en-IN',  { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
 const fmtDate = d => d ? new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—';
@@ -13,7 +20,7 @@ const calcAge     = dob => dob ? Math.floor((Date.now() - new Date(dob)) / 31557
 
 // ─── section definitions ──────────────────────────────────────────────────────
 const SECTIONS = [
-  { key:'overview',   label:'Patient Overview',     group:'Overview' },
+  { key:'summary',    label:'Patient Summary',      group:'Overview' },
   { key:'vitals',     label:'Vitals',               group:'Monitoring' },
   { key:'nursing',    label:'Nursing Assessment',   group:'Monitoring' },
   { key:'rounds',     label:'Doctor Rounds',        group:'Clinical' },
@@ -192,8 +199,18 @@ function IPDList({ admissions, loading, onOpen, wardFilter, setWardFilter, wards
 }
 
 // ─── IPD chart view ───────────────────────────────────────────────────────────
+const sumCard = { background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16, marginBottom:0 };
+function SumHead({ children }) {
+  return (
+    <div style={{ color:'#374151', fontSize:12, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5,
+      marginBottom:10, paddingBottom:6, borderBottom:'1px solid #f1f5f9' }}>
+      {children}
+    </div>
+  );
+}
+
 function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
-  const [section, setSection] = useState('overview');
+  const [section, setSection] = useState('summary');
 
   // IPD data
   const [vitals,   setVitals]   = useState([]);
@@ -227,48 +244,118 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
   useEffect(() => { loadIPD(); }, [loadIPD]);
 
   const p = admission.patient || {};
-  const initials = `${p.firstName?.[0]||''}${p.lastName?.[0]||''}`.toUpperCase() || 'IP';
-  const groups = [...new Set(SECTIONS.map(s => s.group))];
+  const groups = [...new Set(SECTIONS.map(sc => sc.group))];
 
   const showFlash = (msg, type='success') => {
     setFlash({ msg, type });
     setTimeout(() => setFlash(null), 4000);
   };
 
+  // vitals strip helpers
+  const lv = vitals[0] || null;
+  const isAbnormalTemp  = lv && lv.temperature > 38.5;
+  const isAbnormalSpo2  = lv && lv.spo2 < 95;
+  const isAbnormalPulse = lv && (lv.pulse > 100 || lv.pulse < 60);
+  const isAbnormalPain  = lv && lv.painScore >= 7;
+
+  const vitalPills = lv ? [
+    lv.temperature   != null && { label:'TEMP',   value:`${lv.temperature} °C`,                                          alert: isAbnormalTemp  },
+    lv.pulse         != null && { label:'PULSE',  value:`${lv.pulse} bpm`,                                               alert: isAbnormalPulse },
+    (lv.bloodPressureSystolic != null && lv.bloodPressureDiastolic != null) && {
+      label:'BP', value:`${lv.bloodPressureSystolic}/${lv.bloodPressureDiastolic} mmHg`, alert: false },
+    lv.spo2          != null && { label:'SpO2',   value:`${lv.spo2}%`,                                                   alert: isAbnormalSpo2  },
+    lv.respiratoryRate != null && { label:'RR',   value:`${lv.respiratoryRate}/min`,                                     alert: false },
+    lv.bloodSugar    != null && { label:'SUGAR',  value:`${lv.bloodSugar} mg/dL`,                                        alert: false },
+    lv.weight        != null && { label:'WEIGHT', value:`${lv.weight} kg`,                                               alert: false },
+    lv.painScore     != null && { label:'PAIN',   value:`${lv.painScore}/10`,                                            alert: isAbnormalPain  },
+  ].filter(Boolean) : [];
+
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden' }}>
 
-      {/* Patient banner */}
-      <div style={{ background:'#fff', borderBottom:'1px solid #e2e8f0', padding:'12px 24px', flexShrink:0 }}>
-        <button onClick={onBack} style={s.back}>← Back to IPD List</button>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginTop:8 }}>
-          <div style={{ display:'flex', gap:14, alignItems:'flex-start' }}>
-            <div style={s.avatar}>{initials}</div>
-            <div>
-              <div style={s.patientName}>{patientName(p)}</div>
-              <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-                {[
-                  p.mrn && { label: p.mrn },
-                  p.gender && { label: p.gender },
-                  p.dateOfBirth && { label: `${calcAge(p.dateOfBirth)} yrs` },
-                  p.bloodGroup && { label: p.bloodGroup },
-                ].filter(Boolean).map((t, i) => (
-                  <span key={i} style={{ background:'#f1f5f9', borderRadius:6, padding:'2px 8px', fontSize:12, color:'#374151' }}>{t.label}</span>
-                ))}
-              </div>
+      {/* ── TOP BAR ── */}
+      <div style={{ background:'#fff', borderBottom:'1px solid #e2e8f0', padding:'10px 20px', flexShrink:0,
+        display:'flex', alignItems:'center', gap:0, justifyContent:'space-between' }}>
+
+        {/* Left side */}
+        <div style={{ display:'flex', alignItems:'center', gap:0, flex:1, minWidth:0 }}>
+          <button onClick={onBack} style={{ ...s.back, whiteSpace:'nowrap', paddingRight:16 }}>
+            ← Back to IPD List
+          </button>
+          <div style={{ width:1, height:32, background:'#e2e8f0', flexShrink:0, marginRight:16 }} />
+          <div style={{ display:'flex', flexDirection:'column', gap:4, minWidth:0 }}>
+            <div style={{ color:'#0f172a', fontSize:16, fontWeight:700, lineHeight:1 }}>{patientName(p)}</div>
+            <div style={{ display:'flex', gap:6, flexWrap:'wrap', alignItems:'center' }}>
+              {p.mrn && (
+                <span style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:6,
+                  padding:'2px 8px', fontSize:11, color:'#1e3a5f', fontFamily:'monospace', fontWeight:700 }}>
+                  MRN: {p.mrn}
+                </span>
+              )}
+              {(p.gender || p.dateOfBirth) && (
+                <span style={{ background:'#f1f5f9', borderRadius:6, padding:'2px 8px', fontSize:11, color:'#374151' }}>
+                  {[p.gender, p.dateOfBirth ? `${calcAge(p.dateOfBirth)}y` : null].filter(Boolean).join(' · ')}
+                </span>
+              )}
+              {p.bloodGroup && (
+                <span style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:6,
+                  padding:'2px 8px', fontSize:11, color:'#dc2626', fontWeight:700 }}>
+                  {p.bloodGroup}
+                </span>
+              )}
+              {admission.admissionNumber && (
+                <span style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:6,
+                  padding:'2px 8px', fontSize:11, color:'#059669', fontFamily:'monospace', fontWeight:700 }}>
+                  IP# {admission.admissionNumber}
+                </span>
+              )}
+              <span style={{ background:'#f1f5f9', borderRadius:6, padding:'2px 8px', fontSize:11, color:'#374151' }}>
+                {daysSince(admission.admissionDate)}d admitted
+              </span>
             </div>
           </div>
+        </div>
+
+        {/* Right side */}
+        <div style={{ display:'flex', alignItems:'center', gap:12, flexShrink:0 }}>
           <div style={{ textAlign:'right' }}>
-            <div style={{ fontFamily:'monospace', color:'#1e3a5f', fontWeight:700, fontSize:15 }}>{admission.admissionNumber}</div>
-            <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>Admitted: {fmt(admission.admissionDate)}</div>
-            <div style={{ color:'#64748b', fontSize:12 }}>{admission.ward?.wardName || '—'}{admission.bed ? ` · Bed ${admission.bed.bedNumber}` : ''}</div>
-            <div style={{ color:'#64748b', fontSize:12 }}>{doctorName(admission.doctor)}</div>
-            <div style={{ marginTop:4 }}><Badge label={`${daysSince(admission.admissionDate)}d admitted`} color="blue" /></div>
+            <div style={{ color:'#0f172a', fontSize:13, fontWeight:600 }}>{doctorName(admission.doctor)}</div>
+            <div style={{ color:'#64748b', fontSize:12 }}>
+              {admission.ward?.wardName || '—'}{admission.bed ? ` · Bed ${admission.bed.bedNumber}` : ''}
+            </div>
           </div>
+          <div style={{ width:1, height:32, background:'#e2e8f0' }} />
+          <button style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151',
+            padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
+            Save Draft
+          </button>
+          <button disabled style={{ background:'#f8fafc', border:'1px solid #e2e8f0', color:'#94a3b8',
+            padding:'8px 16px', borderRadius:8, cursor:'not-allowed', fontSize:13, fontWeight:600 }}>
+            Complete &amp; Close
+          </button>
         </div>
       </div>
 
-      {/* Body: sidebar + content */}
+      {/* ── VITALS STRIP ── */}
+      {vitalPills.length > 0 && (
+        <div style={{ background:'#f8fafc', borderBottom:'1px solid #e2e8f0', padding:'8px 20px',
+          flexShrink:0, overflowX:'auto', display:'flex', gap:6, alignItems:'center' }}>
+          {vitalPills.map(pill => (
+            <div key={pill.label} style={{ display:'flex', flexDirection:'column', alignItems:'center',
+              background:'#fff', border:`1px solid ${pill.alert ? '#fecaca' : '#e2e8f0'}`,
+              borderRadius:20, padding:'4px 14px', flexShrink:0, minWidth:70 }}>
+              <span style={{ color:'#94a3b8', fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, lineHeight:1.2 }}>
+                {pill.label}
+              </span>
+              <span style={{ color: pill.alert ? '#dc2626' : '#0f172a', fontSize:13, fontWeight:700, lineHeight:1.3 }}>
+                {pill.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── BODY: sidebar + scrollable content ── */}
       <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
 
         {/* LEFT SIDEBAR */}
@@ -298,14 +385,19 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
           {loading && <div style={{ color:'#94a3b8', fontSize:14, textAlign:'center', paddingTop:60 }}>Loading chart…</div>}
           {!loading && (
             <>
-              {section === 'overview'  && <SectionOverview admission={admission} vitals={vitals} nursing={nursing} rounds={rounds} notes={notes} mar={mar} />}
+              {section === 'summary'   && (
+                <SectionSummary
+                  admission={admission} vitals={vitals} nursing={nursing}
+                  rounds={rounds} notes={notes} mar={mar} setSection={setSection}
+                />
+              )}
               {section === 'vitals'    && <SectionVitals admId={admId} vitals={vitals} setVitals={setVitals} showFlash={showFlash} />}
               {section === 'nursing'   && <SectionNursing admId={admId} nursing={nursing} setNursing={setNursing} showFlash={showFlash} />}
-              {section === 'rounds'    && <SectionRounds admId={admId} rounds={rounds} setRounds={setRounds} doctors={doctors} showFlash={showFlash} />}
-              {section === 'notes'     && <SectionNotes admId={admId} notes={notes} setNotes={setNotes} showFlash={showFlash} />}
+              {section === 'rounds'    && <SectionRounds admId={admId} rounds={rounds} setRounds={setRounds} doctors={doctors} showFlash={showFlash} vitals={vitals} mar={mar} nursing={nursing} admission={admission} />}
+              {section === 'notes'     && <SectionNotes admId={admId} notes={notes} setNotes={setNotes} showFlash={showFlash} rounds={rounds} vitals={vitals} admission={admission} />}
               {section === 'mar'       && <SectionMAR admId={admId} mar={mar} setMar={setMar} showFlash={showFlash} />}
               {section === 'reception' && <SectionReception admId={admId} showFlash={showFlash} />}
-              {section === 'discharge' && <SectionDischarge admission={admission} />}
+              {section === 'discharge' && <SectionDischarge admId={admId} admission={admission} rounds={rounds} vitals={vitals} mar={mar} nursing={nursing} showFlash={showFlash} onDischarged={() => { load(); setView('list'); }} />}
             </>
           )}
         </div>
@@ -314,115 +406,628 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
   );
 }
 
-// ─── Section: Overview ────────────────────────────────────────────────────────
-function SectionOverview({ admission, vitals, nursing, rounds, notes, mar }) {
-  const latest = vitals[0];
-  const lastRound = rounds[0];
-  const pendingMAR = mar.filter(m => m.status === 'DUE').length;
+// ─── IPD Vitals Chart ─────────────────────────────────────────────────────────
+function ipdSmoothPath(pts) {
+  if (pts.length < 2) return '';
+  let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(i - 1, 0)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(i + 2, pts.length - 1)];
+    const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
 
-  const StatCard = ({ label, value, color }) => (
-    <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:'14px 18px', textAlign:'center' }}>
-      <div style={{ fontSize:26, fontWeight:800, color: color || '#0f172a', lineHeight:1 }}>{value}</div>
-      <div style={{ fontSize:11, color:'#94a3b8', marginTop:4, fontWeight:500 }}>{label}</div>
+function IPDVitalsChart({ vitals }) {
+  const [hover, setHover] = useState(null);
+  if (!vitals) return null;
+
+  const SERIES = [
+    { key:'temperature',         label:'Temp (°C)',    color:'#f87171', min:34, max:42,  normal:[36,38],   unit:'°C',    val: parseFloat(vitals.temperature) },
+    { key:'pulse',               label:'Pulse (bpm)',  color:'#60a5fa', min:30, max:160, normal:[60,100],  unit:' bpm',  val: parseInt(vitals.pulse) },
+    { key:'respiratoryRate',     label:'Resp (/min)',  color:'#a78bfa', min:6,  max:40,  normal:[12,20],   unit:'/min',  val: parseInt(vitals.respiratoryRate) },
+    { key:'spo2',                label:'SpO₂ (%)',     color:'#34d399', min:80, max:100, normal:[95,100],  unit:'%',     val: parseInt(vitals.spo2) },
+    { key:'bloodSugar',          label:'Sugar (mg/dL)',color:'#fbbf24', min:40, max:300, normal:[70,140],  unit:' mg/dL',val: parseFloat(vitals.bloodSugar) },
+  ].filter(s => vitals[s.key] != null && !isNaN(s.val));
+
+  if (vitals.bloodPressureSystolic && vitals.bloodPressureDiastolic) {
+    const sys = parseFloat(vitals.bloodPressureSystolic);
+    const dia = parseFloat(vitals.bloodPressureDiastolic);
+    if (!isNaN(sys)) SERIES.push({ key:'bp_sys', label:'BP Sys', color:'#fb923c', min:60, max:200, normal:[90,140], unit:' mmHg', val:sys });
+    if (!isNaN(dia)) SERIES.push({ key:'bp_dia', label:'BP Dia', color:'#e879f9', min:40, max:130, normal:[60,90],  unit:' mmHg', val:dia });
+  }
+  if (SERIES.length === 0) return null;
+
+  const W = 1000, H = 220, m = { t:10, r:24, b:55, l:50 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const xf = (i) => m.l + (SERIES.length <= 1 ? pw / 2 : (pw * i) / (SERIES.length - 1));
+  const yNorm = (s) => Math.max(0, Math.min(1, (s.val - s.min) / (s.max - s.min)));
+  const yf = (s) => m.t + ph - yNorm(s) * ph;
+  const pts = SERIES.map((s, i) => [xf(i), yf(s)]);
+  const linePath = ipdSmoothPath(pts);
+  const areaPath = pts.length > 1
+    ? `${linePath} L ${xf(SERIES.length-1).toFixed(1)} ${(m.t+ph).toFixed(1)} L ${xf(0).toFixed(1)} ${(m.t+ph).toFixed(1)} Z`
+    : '';
+  const yTicks = [0, 25, 50, 75, 100];
+  const TW = 180, TH = 58;
+
+  function onMouseMove(e) {
+    if (SERIES.length < 2) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const vbX = (e.clientX - rect.left) * (W / rect.width);
+    const idx = Math.max(0, Math.min(SERIES.length - 1, Math.round((vbX - m.l) / (pw / (SERIES.length - 1)))));
+    setHover(idx);
+  }
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block' }}
+      onMouseMove={onMouseMove} onMouseLeave={() => setHover(null)}>
+      <defs>
+        <linearGradient id="ipdVFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%"   stopColor="#2563eb" stopOpacity="0.18"/>
+          <stop offset="100%" stopColor="#2563eb" stopOpacity="0.01"/>
+        </linearGradient>
+        <filter id="ipdVShd"><feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#0f172a18"/></filter>
+      </defs>
+      {yTicks.map(t => {
+        const gy = m.t + ph - (t / 100) * ph;
+        return (
+          <g key={t}>
+            <line x1={m.l} y1={gy} x2={W - m.r} y2={gy} stroke="#eef1f6" strokeWidth="1"/>
+            <text x={m.l - 6} y={gy + 4} textAnchor="end" fontSize="10" fill="#94a3b8" fontFamily="'JetBrains Mono',monospace">{t}%</text>
+          </g>
+        );
+      })}
+      {areaPath && <path d={areaPath} fill="url(#ipdVFill)"/>}
+      <path d={linePath} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+      {SERIES.map((s, i) => {
+        const x = xf(i), y = yf(s);
+        const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
+        const col = isWarn ? (Math.abs(yNorm(s) - 0.5) > 0.35 ? '#ef4444' : '#f59e0b') : s.color;
+        return (
+          <g key={s.key}>
+            <circle cx={x} cy={y} r="4" fill={col} stroke="#fff" strokeWidth="2"/>
+            {isWarn && <circle cx={x} cy={y} r="7" fill="none" stroke={col} strokeWidth="1" opacity="0.4"/>}
+          </g>
+        );
+      })}
+      {SERIES.map((s, i) => (
+        <text key={s.key} x={xf(i)} y={H - 16}
+          textAnchor={i === 0 ? 'start' : i === SERIES.length - 1 ? 'end' : 'middle'}
+          fontSize="13" fill="#475569" fontWeight="500" fontFamily="'JetBrains Mono',monospace">
+          {s.label}
+        </text>
+      ))}
+      {hover !== null && (() => {
+        const s = SERIES[hover];
+        const hx = xf(hover), hy = yf(s);
+        const isWarn = s.key === 'spo2' ? s.val < s.normal[0] : s.val < s.normal[0] || s.val > s.normal[1];
+        const col = isWarn ? '#ef4444' : s.color;
+        const txRaw = hx + 14;
+        const tx = txRaw + TW > W - m.r ? hx - 14 - TW : txRaw;
+        return [
+          <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t+ph} stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="6,4"/>,
+          <circle key="dot" cx={hx} cy={hy} r="5" fill={col} stroke="#fff" strokeWidth="2"/>,
+          <g key="tt">
+            <rect x={tx} y={m.t} width={TW} height={TH} rx="5" fill="#fff" stroke="#e7ebf1" strokeWidth="1.5" filter="url(#ipdVShd)"/>
+            <text x={tx+12} y={m.t+18} fontSize="12" fontWeight="700" fill="#0f172a" fontFamily="'JetBrains Mono',monospace">{s.label}</text>
+            <circle cx={tx+12} cy={m.t+34} r="3" fill={col}/>
+            <text x={tx+20} y={m.t+39} fontSize="10" fill={col} fontWeight="700" fontFamily="'JetBrains Mono',monospace">
+              {s.val}{s.unit}
+              <tspan fill="#94a3b8" fontWeight="400" fontSize="9"> ({isWarn ? '⚠ abnormal' : 'normal'})</tspan>
+            </text>
+          </g>,
+        ];
+      })()}
+    </svg>
+  );
+}
+
+// ─── Section: Patient Summary ─────────────────────────────────────────────────
+function SectionSummary({ admission, vitals, nursing, rounds, notes, mar, setSection }) {
+  const p   = admission.patient || {};
+  const lv  = vitals[0]  || null;
+  const ln  = nursing[0] || null;
+  const lr  = rounds[0]  || null;
+  const pendingMAR  = mar.filter(m => m.status === 'DUE').length;
+  const admittedMAR = mar.filter(m => m.status === 'ADMINISTERED').length;
+
+  const isAbnormalTemp  = lv && lv.temperature  > 38.5;
+  const isAbnormalSpo2  = lv && lv.spo2         < 95;
+  const isAbnormalPulse = lv && (lv.pulse > 100 || lv.pulse < 60);
+  const isAbnormalPain  = lv && lv.painScore    >= 7;
+  const hasAllergy      = ln?.allergyConfirmed && ln?.allergyDetails;
+
+  const KV = ({ label, value, mono, wide }) => (
+    <div style={{ display:'flex', flexDirection:'column', gap:1, gridColumn: wide ? 'span 2' : undefined }}>
+      <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, textTransform:'uppercase', letterSpacing:0.4 }}>{label}</span>
+      <span style={{ fontSize:13, color:'#0f172a', fontFamily: mono ? 'monospace' : 'inherit', fontWeight: mono ? 700 : 400 }}>{value || '—'}</span>
+    </div>
+  );
+
+  const Row = ({ label, value, mono, alert }) => (
+    <div style={{ display:'flex', gap:8, paddingBottom:6, borderBottom:'1px solid #f1f5f9' }}>
+      <span style={{ fontSize:11, color:'#94a3b8', fontWeight:600, minWidth:130, flexShrink:0 }}>{label}</span>
+      <span style={{ fontSize:13, color: alert ? '#dc2626' : '#0f172a', fontFamily: mono ? 'monospace' : 'inherit', fontWeight: mono ? 700 : 400 }}>{value || '—'}</span>
+    </div>
+  );
+
+  const MiniVital = ({ label, value, alert }) => (
+    <div style={{ background:'#f8fafc', borderRadius:8, padding:'8px 10px' }}>
+      <div style={{ fontSize:10, color:'#94a3b8', fontWeight:600, textTransform:'uppercase', letterSpacing:0.4 }}>{label}</div>
+      <div style={{ fontSize:14, fontWeight:700, color: alert ? '#dc2626' : '#0f172a', marginTop:2 }}>{value || '—'}</div>
+    </div>
+  );
+
+  const Placeholder = ({ text }) => (
+    <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'10px 12px', fontSize:12, color:'#94a3b8', fontStyle:'italic' }}>{text}</div>
+  );
+
+  const navBtn = (label, key) => (
+    <button key={key} onClick={() => setSection(key)}
+      style={{ background:'#eff6ff', border:'1px solid #bfdbfe', color:'#1e3a5f',
+        padding:'9px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
+      {label} →
+    </button>
+  );
+
+  const SectionBlock = ({ title, children }) => (
+    <div style={sumCard}>
+      <SumHead>{title}</SumHead>
+      {children}
     </div>
   );
 
   return (
-    <div>
-      <h3 style={s.sectionHead}>Patient Overview</h3>
+    <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
 
-      {/* KPI strip */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:12, marginBottom:20 }}>
-        <StatCard label="Days Admitted"   value={daysSince(admission.admissionDate)} color="#1e3a5f" />
-        <StatCard label="Vitals Records"  value={vitals.length}   color="#059669" />
-        <StatCard label="Doctor Rounds"   value={rounds.length}   color="#7c3aed" />
-        <StatCard label="Progress Notes"  value={notes.length}    color="#d97706" />
-        <StatCard label="MAR Pending"     value={pendingMAR}      color={pendingMAR > 0 ? '#dc2626' : '#059669'} />
+      {/* ── 1. Patient Information ── */}
+      <SectionBlock title="Patient Information" color="#3b82f6">
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr 1fr', gap:10 }}>
+          <KV label="Full Name"     value={`${p.title||''} ${patientName(p)}`.trim()} />
+          <KV label="MRN"           value={p.mrn} mono />
+          <KV label="Date of Birth" value={fmtDate(p.dateOfBirth)} />
+          <KV label="Age"           value={p.dateOfBirth ? `${calcAge(p.dateOfBirth)} yrs` : '—'} />
+          <KV label="Gender"        value={p.gender} />
+          <KV label="Blood Group"   value={p.bloodGroup} />
+          <KV label="Nationality"   value={p.nationality} />
+          <KV label="Marital Status" value={p.maritalStatus} />
+          <KV label="Phone"         value={p.phone} />
+          <KV label="Email"         value={p.email} />
+          <KV label="Emergency Contact" value={p.emergencyContactName ? `${p.emergencyContactName} (${p.emergencyContactRelationship||'—'}) ${p.emergencyContactPhone||''}` : '—'} />
+          <KV label="Insurance"     value={p.insurancePolicyNumber || 'Self-pay'} />
+        </div>
+      </SectionBlock>
+
+      {/* ── 2. Current Admission Details + 3. Ward / Bed ── */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        <SectionBlock title="Current Admission Details" color="#8b5cf6">
+          <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+            <Row label="IP Number"      value={admission.admissionNumber} mono />
+            <Row label="Admission Date" value={fmt(admission.admissionDate)} />
+            <Row label="Admission Type" value={admission.admissionType} />
+            <Row label="Payer"          value={admission.payer} />
+            <Row label="Doctor"         value={doctorName(admission.doctor)} />
+            <Row label="Department"     value={admission.department?.name} />
+            <Row label="Days Admitted"  value={`${daysSince(admission.admissionDate)} days`} />
+            <Row label="Reason"         value={admission.admissionReason} />
+          </div>
+        </SectionBlock>
+
+        <SectionBlock title="Ward / Bed Information" color="#06b6d4">
+          <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+            <Row label="Ward"       value={admission.ward?.wardName} />
+            <Row label="Ward Type"  value={admission.ward?.wardType} />
+            <Row label="Bed Number" value={admission.bed ? `Bed ${admission.bed.bedNumber}` : '—'} />
+            <Row label="Bed Type"   value={admission.bed?.bedType} />
+            <Row label="Bed Status" value={admission.bed?.status} />
+          </div>
+          {!admission.ward && (
+            <div style={{ marginTop:8, background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px', fontSize:12, color:'#92400e' }}>
+              No ward/bed assigned yet — pending nurse confirmation.
+            </div>
+          )}
+        </SectionBlock>
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-        {/* Admission details */}
-        <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
-          <div style={s.cardTitle}>Admission Details</div>
-          {[
-            ['IP Number',       admission.admissionNumber],
-            ['Admission Date',  fmt(admission.admissionDate)],
-            ['Admission Type',  admission.admissionType || '—'],
-            ['Doctor',          doctorName(admission.doctor)],
-            ['Department',      admission.department?.name || '—'],
-            ['Ward',            admission.ward?.wardName || '—'],
-            ['Bed',             admission.bed ? `Bed ${admission.bed.bedNumber}` : '—'],
-            ['Payer',           admission.payer || '—'],
-            ['Reason',          admission.admissionReason || '—'],
-          ].map(([l, v]) => (
-            <div key={l} style={{ display:'flex', gap:8, marginBottom:6 }}>
-              <span style={{ fontSize:12, color:'#94a3b8', fontWeight:600, minWidth:110 }}>{l}</span>
-              <span style={{ fontSize:13, color:'#0f172a' }}>{v}</span>
+      {/* ── 4. Patient Alerts ── */}
+      <SectionBlock title="Patient Alerts" color="#ef4444">
+        <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+          {hasAllergy ? (
+            <div style={{ display:'flex', gap:8, alignItems:'flex-start', background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'10px 12px' }}>
+              <span style={{ background:'#dc2626', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>ALLERGY</span>
+              <span style={{ fontSize:13, color:'#dc2626', lineHeight:1.5 }}>{ln.allergyDetails}</span>
+            </div>
+          ) : (
+            <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:'10px 12px', fontSize:13, color:'#059669', fontWeight:600 }}>✓ No Known Drug Allergies (NKDA)</div>
+          )}
+          {isAbnormalPain && (
+            <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px' }}>
+              <span style={{ background:'#d97706', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>HIGH PAIN</span>
+              <span style={{ fontSize:13, color:'#92400e' }}>Pain score {lv.painScore}/10 — requires attention</span>
+            </div>
+          )}
+          {(isAbnormalTemp || isAbnormalSpo2 || isAbnormalPulse) && (
+            <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'8px 12px' }}>
+              <span style={{ background:'#dc2626', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>VITALS</span>
+              <span style={{ fontSize:13, color:'#dc2626' }}>
+                {[isAbnormalTemp && `Temp ${lv.temperature}°C`, isAbnormalSpo2 && `SpO2 ${lv.spo2}%`, isAbnormalPulse && `Pulse ${lv.pulse} bpm`].filter(Boolean).join(' · ')}
+              </span>
+            </div>
+          )}
+          {!hasAllergy && !isAbnormalPain && !isAbnormalTemp && !isAbnormalSpo2 && !isAbnormalPulse && (
+            <div style={{ color:'#94a3b8', fontSize:13 }}>No active alerts.</div>
+          )}
+        </div>
+      </SectionBlock>
+
+      {/* ── 5 + 6 + 7. Clinical Snapshot (left) + Current Vitals with chart (right) ── */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+
+        {/* LEFT — Clinical Snapshot + Diagnosis */}
+        <SectionBlock title="Clinical Snapshot">
+          <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+            <Row label="Chief Complaint"  value={lr?.chiefComplaint || admission.admissionReason} />
+            <Row label="Diagnosis"        value={lr?.assessment} />
+            <Row label="Plan"             value={lr?.plan} />
+            <Row label="Findings"         value={lr?.clinicalFindings} />
+            <Row label="Condition"        value={ln?.patientCondition} />
+            <Row label="Diet"             value={ln?.dietType} />
+            <Row label="Mobility"         value={ln?.mobilityStatus} />
+            <Row label="Isolation"        value={ln?.isolationStatus} />
+            <Row label="Fall Risk"        value={ln?.fallRiskScore != null ? `${ln.fallRiskScore}/10` : '—'} alert={ln?.fallRiskScore >= 7} />
+            <Row label="IV Line"          value={ln?.ivLinePresent ? 'Yes' : 'No'} />
+            <Row label="Catheter"         value={ln?.catheterPresent ? 'Yes' : 'No'} />
+          </div>
+        </SectionBlock>
+
+        {/* RIGHT — Current Vitals grid + chart */}
+        <SectionBlock title={lv ? `Current Vitals — ${fmt(lv.recordedAt)}` : 'Current Vitals'}>
+          {lv ? (
+            <>
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                <MiniVital label="Temperature"  value={lv.temperature  != null ? `${lv.temperature} °C`    : null} alert={isAbnormalTemp}  />
+                <MiniVital label="Pulse"        value={lv.pulse        != null ? `${lv.pulse} bpm`          : null} alert={isAbnormalPulse} />
+                <MiniVital label="Blood Pressure" value={(lv.bloodPressureSystolic != null && lv.bloodPressureDiastolic != null) ? `${lv.bloodPressureSystolic}/${lv.bloodPressureDiastolic}` : null} alert={false} />
+                <MiniVital label="SpO₂"         value={lv.spo2         != null ? `${lv.spo2}%`              : null} alert={isAbnormalSpo2}  />
+                <MiniVital label="Resp Rate"    value={lv.respiratoryRate != null ? `${lv.respiratoryRate}/min` : null} alert={false} />
+                <MiniVital label="Blood Sugar"  value={lv.bloodSugar   != null ? `${lv.bloodSugar} mg/dL`  : null} alert={false} />
+                <MiniVital label="Weight"       value={lv.weight       != null ? `${lv.weight} kg`          : null} alert={false} />
+                <MiniVital label="Pain Score"   value={lv.painScore    != null ? `${lv.painScore}/10`       : null} alert={isAbnormalPain}  />
+              </div>
+              <div style={{ marginTop:14, overflow:'visible' }}>
+                <IPDVitalsChart vitals={lv} />
+              </div>
+              {lv.remarks && <div style={{ marginTop:6, fontSize:12, color:'#64748b' }}>Remarks: {lv.remarks}</div>}
+            </>
+          ) : (
+            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+              <Placeholder text="No vitals recorded yet." />
+              <button onClick={() => setSection('vitals')} style={{ alignSelf:'flex-start', background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
+                + Record Vitals
+              </button>
+            </div>
+          )}
+        </SectionBlock>
+      </div>
+
+      {/* ── 8. Nursing Summary ── */}
+      <SectionBlock title="Nursing Summary" color="#ec4899">
+        {ln ? (
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+            <KV label="Nurse"           value={ln.nurseName} />
+            <KV label="Assessed At"     value={fmt(ln.assessedAt)} />
+            <KV label="Condition"       value={ln.patientCondition} />
+            <KV label="Diet"            value={ln.dietType} />
+            <KV label="Mobility"        value={ln.mobilityStatus} />
+            <KV label="Isolation"       value={ln.isolationStatus} />
+            <KV label="Attendant"       value={ln.attendantName ? `${ln.attendantName} (${ln.attendantRelation||'—'}) ${ln.attendantPhone||''}` : '—'} wide />
+            {ln.nursingNotes && <KV label="Nursing Notes" value={ln.nursingNotes} wide />}
+            {ln.handoverNotes && <KV label="Handover Notes" value={ln.handoverNotes} wide />}
+          </div>
+        ) : (
+          <Placeholder text="No nursing assessment recorded yet." />
+        )}
+      </SectionBlock>
+
+      {/* ── 9. Medication Summary + 10. MAR ── */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        <SectionBlock title="Medication Summary" color="#14b8a6">
+          {mar.length === 0 ? (
+            <Placeholder text="No medications prescribed yet." />
+          ) : (
+            <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+              {[...new Map(mar.map(m => [m.medicationName, m])).values()].slice(0, 10).map(m => (
+                <span key={m.id} style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:20, padding:'4px 12px', fontSize:12, color:'#059669', fontWeight:600 }}>
+                  {m.medicationName}{m.dose ? ` ${m.dose}` : ''}{m.route ? ` (${m.route})` : ''}
+                </span>
+              ))}
+            </div>
+          )}
+        </SectionBlock>
+
+        <SectionBlock title="Medication Administration Record (MAR)" color="#14b8a6">
+          <div style={{ display:'flex', gap:16, marginBottom:10 }}>
+            {[['Due', pendingMAR, '#dc2626'], ['Administered', admittedMAR, '#059669'], ['Total', mar.length, '#1e3a5f']].map(([l, v, c]) => (
+              <div key={l} style={{ textAlign:'center' }}>
+                <div style={{ fontSize:20, fontWeight:800, color:c }}>{v}</div>
+                <div style={{ fontSize:10, color:'#94a3b8', fontWeight:600 }}>{l}</div>
+              </div>
+            ))}
+          </div>
+          {mar.slice(0, 4).map(m => (
+            <div key={m.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', borderBottom:'1px solid #f1f5f9', paddingBottom:5, marginBottom:5 }}>
+              <div>
+                <div style={{ fontSize:12, fontWeight:600, color:'#0f172a' }}>{m.medicationName} {m.dose || ''}</div>
+                <div style={{ fontSize:10, color:'#94a3b8' }}>{m.route} · {fmt(m.scheduledTime)}</div>
+              </div>
+              <span style={{ fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:10,
+                background: m.status==='DUE'?'#dbeafe': m.status==='ADMINISTERED'?'#dcfce7':'#f1f5f9',
+                color:       m.status==='DUE'?'#1e3a5f': m.status==='ADMINISTERED'?'#15803d':'#64748b' }}>
+                {m.status}
+              </span>
             </div>
           ))}
-        </div>
+          {mar.length > 4 && <div style={{ fontSize:12, color:'#64748b', marginTop:4 }}>+{mar.length - 4} more — <button onClick={() => setSection('mar')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>View MAR →</button></div>}
+        </SectionBlock>
+      </div>
 
-        {/* Latest vitals */}
-        <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
-          <div style={s.cardTitle}>Latest Vitals {latest && <span style={{ fontSize:11, color:'#94a3b8', fontWeight:400 }}>{fmt(latest.recordedAt)}</span>}</div>
-          {latest ? (
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
-              {[
-                ['Temperature', latest.temperature != null ? `${latest.temperature} °C` : '—',  latest.temperature > 38.5 ? '#dc2626' : '#059669'],
-                ['Pulse',       latest.pulse != null ? `${latest.pulse} bpm` : '—',             (latest.pulse > 100 || latest.pulse < 60) ? '#d97706' : '#059669'],
-                ['Resp. Rate',  latest.respiratoryRate != null ? `${latest.respiratoryRate}/min` : '—', null],
-                ['BP',          (latest.bloodPressureSystolic && latest.bloodPressureDiastolic) ? `${latest.bloodPressureSystolic}/${latest.bloodPressureDiastolic} mmHg` : '—', null],
-                ['SpO2',        latest.spo2 != null ? `${latest.spo2}%` : '—',                  latest.spo2 < 95 ? '#dc2626' : '#059669'],
-                ['Pain Score',  latest.painScore != null ? `${latest.painScore}/10` : '—',      latest.painScore >= 7 ? '#d97706' : null],
-                ['Blood Sugar', latest.bloodSugar != null ? `${latest.bloodSugar} mg/dL` : '—', null],
-                ['Weight',      latest.weight != null ? `${latest.weight} kg` : '—', null],
-              ].map(([l, v, col]) => (
-                <div key={l} style={{ background:'#f8fafc', borderRadius:8, padding:'8px 10px' }}>
-                  <div style={{ fontSize:10, color:'#94a3b8', fontWeight:600, textTransform:'uppercase', letterSpacing:0.4 }}>{l}</div>
-                  <div style={{ fontSize:14, fontWeight:700, color: col || '#0f172a', marginTop:2 }}>{v}</div>
+      {/* ── 11. Lab Summary + 12. Radiology Summary ── */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        <SectionBlock title="Laboratory Summary" color="#0ea5e9">
+          <Placeholder text="Lab results are linked from OPD orders. View full results in the Lab module." />
+        </SectionBlock>
+        <SectionBlock title="Radiology Summary" color="#0ea5e9">
+          <Placeholder text="Radiology orders are linked from OPD. View full results in the Radiology module." />
+        </SectionBlock>
+      </div>
+
+      {/* ── 13. Procedures + 14. Surgery / OT Summary ── */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        <SectionBlock title="Procedures" color="#a855f7">
+          {rounds.filter(r => r.newOrders && /procedure|dressing|injection|catheter/i.test(r.newOrders)).length > 0 ? (
+            rounds.filter(r => r.newOrders).slice(0, 4).map(r => (
+              <div key={r.id} style={{ borderBottom:'1px solid #f1f5f9', paddingBottom:6, marginBottom:6 }}>
+                <div style={{ fontSize:12, fontWeight:600, color:'#0f172a' }}>{r.newOrders.slice(0,100)}</div>
+                <div style={{ fontSize:10, color:'#94a3b8' }}>{fmt(r.roundAt)} · {doctorName(r.doctor)}</div>
+              </div>
+            ))
+          ) : (
+            <Placeholder text="No procedures recorded via doctor rounds." />
+          )}
+        </SectionBlock>
+        <SectionBlock title="Surgery / OT Summary" color="#a855f7">
+          <Placeholder text="No surgery / OT records linked to this admission." />
+        </SectionBlock>
+      </div>
+
+      {/* ── 15. Doctor Round Summary ── */}
+      <SectionBlock title="Doctor Round Summary" color="#1e3a5f">
+        {rounds.length === 0 ? (
+          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            <Placeholder text="No rounds recorded yet." />
+            <button onClick={() => setSection('rounds')} style={{ alignSelf:'flex-start', background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>+ Add Round</button>
+          </div>
+        ) : (
+          <div style={{ display:'flex', flexDirection:'column', gap:0 }}>
+            {rounds.slice(0, 5).map((r, i) => (
+              <div key={r.id} style={{ display:'flex', gap:12, paddingBottom: i < Math.min(rounds.length,5) - 1 ? 12 : 0 }}>
+                <div style={{ display:'flex', flexDirection:'column', alignItems:'center', flexShrink:0 }}>
+                  <div style={{ width:10, height:10, borderRadius:'50%', background:'#1e3a5f', marginTop:3 }} />
+                  {i < Math.min(rounds.length,5) - 1 && <div style={{ width:2, flex:1, background:'#e2e8f0', minHeight:16, marginTop:2 }} />}
+                </div>
+                <div style={{ paddingBottom: i < Math.min(rounds.length,5) - 1 ? 4 : 0 }}>
+                  <div style={{ display:'flex', gap:8, alignItems:'center', marginBottom:2 }}>
+                    <span style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:4, padding:'1px 7px', fontSize:10, color:'#1e3a5f', fontWeight:700 }}>{r.roundType || 'DAILY'}</span>
+                    <span style={{ fontSize:12, fontWeight:600, color:'#374151' }}>{doctorName(r.doctor)}</span>
+                    <span style={{ fontSize:11, color:'#94a3b8' }}>{fmt(r.roundAt)}</span>
+                  </div>
+                  {r.assessment && <div style={{ fontSize:12, color:'#64748b', lineHeight:1.5 }}>{r.assessment.slice(0,120)}{r.assessment.length>120?'…':''}</div>}
+                  {r.plan && <div style={{ fontSize:12, color:'#374151', marginTop:2 }}>Plan: {r.plan.slice(0,80)}{r.plan.length>80?'…':''}</div>}
+                </div>
+              </div>
+            ))}
+            {rounds.length > 5 && <div style={{ fontSize:12, color:'#64748b', marginTop:6 }}>+{rounds.length-5} earlier rounds — <button onClick={() => setSection('rounds')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>View all →</button></div>}
+          </div>
+        )}
+      </SectionBlock>
+
+      {/* ── 16. Progress Notes ── */}
+      <SectionBlock title="Progress Notes" color="#64748b">
+        {notes.length === 0 ? (
+          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            <Placeholder text="No progress notes recorded yet." />
+            <button onClick={() => setSection('notes')} style={{ alignSelf:'flex-start', background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>+ Add Note</button>
+          </div>
+        ) : (
+          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            {notes.slice(0, 4).map(n => (
+              <div key={n.id} style={{ background:'#f8fafc', borderRadius:8, padding:'10px 12px', border:'1px solid #e2e8f0' }}>
+                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
+                  <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                    <span style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:4, padding:'1px 7px', fontSize:10, color:'#1e3a5f', fontWeight:700 }}>{n.noteType}</span>
+                    <span style={{ fontSize:12, fontWeight:600, color:'#374151' }}>{n.enteredBy}</span>
+                  </div>
+                  <span style={{ fontSize:11, color:'#94a3b8' }}>{fmt(n.noteAt)}</span>
+                </div>
+                {n.subjective && <div style={{ fontSize:12, color:'#64748b' }}>S: {n.subjective.slice(0,80)}{n.subjective.length>80?'…':''}</div>}
+                {n.assessment && <div style={{ fontSize:12, color:'#374151', marginTop:2 }}>A: {n.assessment.slice(0,80)}{n.assessment.length>80?'…':''}</div>}
+              </div>
+            ))}
+            {notes.length > 4 && <button onClick={() => setSection('notes')} style={{ alignSelf:'flex-start', background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>View all {notes.length} notes →</button>}
+          </div>
+        )}
+      </SectionBlock>
+
+      {/* ── 17. Intake & Output + 18. Diet Summary ── */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        <SectionBlock title="Intake &amp; Output Chart" color="#f97316">
+          <Placeholder text="Intake & output tracking not yet recorded for this admission." />
+        </SectionBlock>
+        <SectionBlock title="Diet Summary" color="#f97316">
+          <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+            <Row label="Diet Type"   value={ln?.dietType} />
+            <Row label="Mobility"    value={ln?.mobilityStatus} />
+            {!ln && <Placeholder text="No diet information recorded." />}
+          </div>
+        </SectionBlock>
+      </div>
+
+      {/* ── 19. Active Orders + 20. Consultations ── */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        <SectionBlock title="Active Orders" color="#ef4444">
+          {mar.filter(m => m.status === 'DUE').length === 0 ? (
+            <Placeholder text="No pending orders." />
+          ) : (
+            <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+              {mar.filter(m => m.status === 'DUE').slice(0, 5).map(m => (
+                <div key={m.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', background:'#fef2f2', borderRadius:8, padding:'8px 10px', border:'1px solid #fecaca' }}>
+                  <div>
+                    <div style={{ fontSize:12, fontWeight:600, color:'#dc2626' }}>{m.medicationName} {m.dose || ''}</div>
+                    <div style={{ fontSize:10, color:'#94a3b8' }}>{m.route} · Scheduled: {fmt(m.scheduledTime)}</div>
+                  </div>
+                  <span style={{ fontSize:10, fontWeight:700, background:'#dc2626', color:'#fff', padding:'2px 8px', borderRadius:10 }}>DUE</span>
                 </div>
               ))}
             </div>
-          ) : <div style={{ color:'#94a3b8', fontSize:13, padding:'20px 0' }}>No vitals recorded yet.</div>}
-        </div>
-
-        {/* Last round */}
-        <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
-          <div style={s.cardTitle}>Last Doctor Round {lastRound && <span style={{ fontSize:11, color:'#94a3b8', fontWeight:400 }}>{fmt(lastRound.roundAt)}</span>}</div>
-          {lastRound ? (
-            <div>
-              <div style={{ marginBottom:8 }}>
-                <Badge label={lastRound.roundType || 'DAILY'} color="blue" />
-                <span style={{ marginLeft:8, fontSize:12, color:'#64748b' }}>{doctorName(lastRound.doctor)}</span>
-              </div>
-              {[['Assessment', lastRound.assessment], ['Plan', lastRound.plan]].map(([l, v]) => v ? (
-                <div key={l} style={{ marginBottom:8 }}>
-                  <div style={{ fontSize:11, color:'#94a3b8', fontWeight:600, textTransform:'uppercase', marginBottom:2 }}>{l}</div>
-                  <div style={{ fontSize:13, color:'#374151' }}>{v}</div>
-                </div>
-              ) : null)}
-            </div>
-          ) : <div style={{ color:'#94a3b8', fontSize:13, padding:'20px 0' }}>No rounds recorded yet.</div>}
-        </div>
-
-        {/* Recent notes */}
-        <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:16 }}>
-          <div style={s.cardTitle}>Recent Progress Notes</div>
-          {notes.length === 0
-            ? <div style={{ color:'#94a3b8', fontSize:13, padding:'20px 0' }}>No notes recorded yet.</div>
-            : notes.slice(0, 4).map(n => (
-              <div key={n.id} style={{ borderBottom:'1px solid #f1f5f9', paddingBottom:8, marginBottom:8 }}>
-                <div style={{ display:'flex', justifyContent:'space-between', marginBottom:2 }}>
-                  <Badge label={n.noteType || 'NOTE'} color="gray" />
-                  <span style={{ fontSize:11, color:'#94a3b8' }}>{fmt(n.noteAt)}</span>
-                </div>
-                <div style={{ fontSize:12, color:'#374151', marginTop:4 }}>{n.enteredBy}</div>
-                {n.assessment && <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>{n.assessment}</div>}
+          )}
+        </SectionBlock>
+        <SectionBlock title="Consultations" color="#64748b">
+          {rounds.filter(r => r.roundType === 'CONSULTANT').length > 0 ? (
+            rounds.filter(r => r.roundType === 'CONSULTANT').slice(0, 4).map(r => (
+              <div key={r.id} style={{ borderBottom:'1px solid #f1f5f9', paddingBottom:6, marginBottom:6 }}>
+                <div style={{ fontSize:12, fontWeight:600, color:'#0f172a' }}>{doctorName(r.doctor)}</div>
+                <div style={{ fontSize:11, color:'#94a3b8' }}>{fmt(r.roundAt)}</div>
+                {r.assessment && <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>{r.assessment.slice(0,80)}{r.assessment.length>80?'…':''}</div>}
               </div>
             ))
-          }
-        </div>
+          ) : (
+            <Placeholder text="No consultant referrals recorded." />
+          )}
+        </SectionBlock>
       </div>
+
+      {/* ── 21. Financial Summary ── */}
+      <SectionBlock title="Financial Summary" color="#10b981">
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:10 }}>
+          <KV label="Payer"          value={admission.payer} />
+          <KV label="Admission Type" value={admission.admissionType} />
+          <KV label="Insurance"      value={p.insurancePolicyNumber || 'Self-pay'} />
+        </div>
+        <div style={{ marginTop:8 }}>
+          <Placeholder text="Detailed billing is managed in the Billing module." />
+        </div>
+      </SectionBlock>
+
+      {/* ── 22. Documents ── */}
+      <SectionBlock title="Documents" color="#6366f1">
+        <Placeholder text="No documents uploaded for this admission. Attach reports, consent forms, and discharge summaries via the Documents module." />
+      </SectionBlock>
+
+      {/* ── 23. Timeline ── */}
+      <SectionBlock title="Timeline" color="#0f172a">
+        <div style={{ display:'flex', flexDirection:'column', gap:0 }}>
+          {[
+            { date: admission.admissionDate, label: 'Admitted', type: 'admission', color: '#1e3a5f' },
+            ...rounds.map(r => ({ date: r.roundAt, label: `${r.roundType || 'DAILY'} Round — ${doctorName(r.doctor)}`, type: 'round', color: '#7c3aed' })),
+            ...notes.map(n  => ({ date: n.noteAt,  label: `${n.noteType} Note — ${n.enteredBy}`,                        type: 'note',  color: '#d97706' })),
+            ...vitals.map(v => ({ date: v.recordedAt, label: `Vitals recorded by ${v.recordedBy || 'staff'}`,           type: 'vitals',color: '#059669' })),
+            ...nursing.map(n => ({ date: n.assessedAt, label: `Nursing assessment — ${n.nurseName || 'nurse'}`,         type: 'nursing',color:'#ec4899' })),
+          ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10).map((ev, i, arr) => (
+            <div key={i} style={{ display:'flex', gap:12, paddingBottom: i < arr.length - 1 ? 10 : 0 }}>
+              <div style={{ display:'flex', flexDirection:'column', alignItems:'center', flexShrink:0 }}>
+                <div style={{ width:10, height:10, borderRadius:'50%', background: ev.color, marginTop:3 }} />
+                {i < arr.length - 1 && <div style={{ width:2, flex:1, background:'#e2e8f0', minHeight:12, marginTop:2 }} />}
+              </div>
+              <div style={{ paddingBottom: i < arr.length - 1 ? 4 : 0 }}>
+                <div style={{ fontSize:12, fontWeight:600, color:'#0f172a' }}>{ev.label}</div>
+                <div style={{ fontSize:11, color:'#94a3b8' }}>{fmt(ev.date)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </SectionBlock>
+
+      {/* ── 24. Pending Tasks ── */}
+      <SectionBlock title="Pending Tasks" color="#f59e0b">
+        <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+          {pendingMAR > 0 && (
+            <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'8px 12px' }}>
+              <span style={{ background:'#dc2626', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>MAR</span>
+              <span style={{ fontSize:13, color:'#dc2626' }}>{pendingMAR} medication{pendingMAR > 1 ? 's' : ''} due for administration</span>
+              <button onClick={() => setSection('mar')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#dc2626', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>View →</button>
+            </div>
+          )}
+          {!ln && (
+            <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px' }}>
+              <span style={{ background:'#d97706', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>NURSING</span>
+              <span style={{ fontSize:13, color:'#92400e' }}>Nursing assessment not yet completed</span>
+              <button onClick={() => setSection('nursing')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>Do Now →</button>
+            </div>
+          )}
+          {!lv && (
+            <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px' }}>
+              <span style={{ background:'#d97706', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>VITALS</span>
+              <span style={{ fontSize:13, color:'#92400e' }}>No vitals recorded yet</span>
+              <button onClick={() => setSection('vitals')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>Record →</button>
+            </div>
+          )}
+          {rounds.length === 0 && (
+            <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px' }}>
+              <span style={{ background:'#d97706', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>ROUND</span>
+              <span style={{ fontSize:13, color:'#92400e' }}>No doctor rounds recorded</span>
+              <button onClick={() => setSection('rounds')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>Add →</button>
+            </div>
+          )}
+          {pendingMAR === 0 && ln && lv && rounds.length > 0 && (
+            <div style={{ color:'#059669', fontSize:13, fontWeight:600 }}>✓ No pending tasks for this patient.</div>
+          )}
+        </div>
+      </SectionBlock>
+
+      {/* ── 25. Discharge Planning ── */}
+      <SectionBlock title="Discharge Planning" color="#64748b">
+        <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+          <Row label="Expected Discharge" value={lr?.dischargePlan || '—'} />
+          <Row label="Discharge Barrier"  value="—" />
+        </div>
+        <div style={{ marginTop:8 }}>
+          <Placeholder text="Full discharge workflow is handled in the Discharge module." />
+        </div>
+        <button onClick={() => setSection('discharge')} style={{ marginTop:8, background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
+          Open Discharge Planning →
+        </button>
+      </SectionBlock>
+
+      {/* ── 26. Audit Information ── */}
+      <SectionBlock title="Audit Information" color="#94a3b8">
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:10 }}>
+          <KV label="Admission ID"    value={String(admission.id || '—')} mono />
+          <KV label="IP Number"       value={admission.admissionNumber} mono />
+          <KV label="Status"          value={admission.status} />
+          <KV label="Created By"      value={admission.createdBy} />
+          <KV label="Created At"      value={fmt(admission.createdDate)} />
+          <KV label="Last Modified"   value={fmt(admission.modifiedDate)} />
+          <KV label="Modified By"     value={admission.modifiedBy} />
+          <KV label="Vitals Records"  value={String(vitals.length)} />
+          <KV label="Rounds"          value={String(rounds.length)} />
+          <KV label="Notes"           value={String(notes.length)} />
+          <KV label="MAR Entries"     value={String(mar.length)} />
+          <KV label="Nursing Records" value={String(nursing.length)} />
+        </div>
+      </SectionBlock>
+
+      {/* ── Quick Nav ── */}
+      <div style={{ display:'flex', gap:10, flexWrap:'wrap', paddingTop:4 }}>
+        {[['Record Vitals','vitals'],['Nursing Assessment','nursing'],['Doctor Round','rounds'],['Progress Note','notes'],['MAR','mar'],['Discharge Planning','discharge']].map(([l,k]) => navBtn(l,k))}
+      </div>
+
     </div>
   );
 }
@@ -704,12 +1309,95 @@ function SectionNursing({ admId, nursing, setNursing, showFlash }) {
 }
 
 // ─── Section: Doctor Rounds ───────────────────────────────────────────────────
-function SectionRounds({ admId, rounds, setRounds, doctors, showFlash }) {
+function SectionRounds({ admId, rounds, setRounds, doctors, showFlash, vitals, mar, nursing, admission }) {
   const [show, setShow] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ roundType:'DAILY' });
   const [expanded, setExpanded] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiPanel, setAiPanel] = useState(null); // { assessment, plan, chiefComplaint, clinicalFindings }
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const runAI = async () => {
+    setAiLoading(true); setAiPanel(null);
+    try {
+      const lv = vitals[0] || {};
+      const ln = nursing[0] || {};
+      const p  = admission?.patient || {};
+      const age = p.dateOfBirth ? Math.floor((Date.now()-new Date(p.dateOfBirth))/31557600000) : '?';
+      const admissionDays = admission?.admissionDate ? Math.floor((Date.now()-new Date(admission.admissionDate))/86400000) : 0;
+      const lastRound = rounds[0];
+
+      // MAR summary
+      const administered = mar.filter(m => m.status === 'ADMINISTERED').map(m => `${m.medicationName} ${m.dose} ${m.route}`).slice(0,8).join(', ') || 'None';
+      const missed = mar.filter(m => m.status === 'MISSED').map(m => m.medicationName).join(', ') || 'None';
+      const due = mar.filter(m => m.status === 'DUE').map(m => m.medicationName).join(', ') || 'None';
+
+      const prompt = `You are an experienced hospital physician writing a doctor round note for an inpatient. Generate a concise, clinical round note based on the following patient data.
+
+PATIENT: ${p.firstName} ${p.lastName}, ${age}y ${p.gender || ''}, Blood group: ${p.bloodGroup || 'Unknown'}
+ADMISSION: Day ${admissionDays}, Reason: ${admission?.admissionReason || '?'}, Type: ${admission?.admissionType || '?'}
+WARD/BED: ${admission?.ward?.wardName || '?'} / Bed ${admission?.bed?.bedNumber || '?'}
+
+LATEST VITALS (most recent):
+- Temperature: ${lv.temperature ?? '—'}°C | Pulse: ${lv.pulse ?? '—'} bpm | BP: ${lv.bloodPressureSystolic ?? '—'}/${lv.bloodPressureDiastolic ?? '—'} mmHg
+- SpO2: ${lv.spo2 ?? '—'}% | RR: ${lv.respiratoryRate ?? '—'}/min | Pain score: ${lv.painScore ?? '—'}/10
+- Blood Sugar: ${lv.bloodSugar ?? '—'} mg/dL | Weight: ${lv.weight ?? '—'} kg
+
+NURSING ASSESSMENT (latest):
+- Patient condition: ${ln.patientCondition || '—'} | Diet: ${ln.dietType || '—'} | Mobility: ${ln.mobilityStatus || '—'}
+- Fall risk score: ${ln.fallRiskScore ?? '—'} | Braden score: ${ln.bradenScore ?? '—'}
+- IV line: ${ln.ivLinePresent ? 'Yes' : 'No'} | Catheter: ${ln.catheterPresent ? 'Yes' : 'No'}
+- Nursing notes: ${ln.nursingNotes || '—'}
+
+MEDICATION (MAR):
+- Administered: ${administered}
+- Missed: ${missed}
+- Due: ${due}
+
+PREVIOUS ROUND (last entry):
+${lastRound ? `- Type: ${lastRound.roundType}, Assessment: ${lastRound.assessment || '—'}, Plan: ${lastRound.plan || '—'}` : 'No previous rounds'}
+
+Based on this data, generate a structured round note with exactly these sections. Be concise and clinically precise. Use plain text, no markdown.
+
+CHIEF COMPLAINT / CURRENT STATUS:
+[2-3 sentences on patient's current complaints and condition]
+
+CLINICAL FINDINGS:
+[Interpret the vitals and nursing findings clinically]
+
+ASSESSMENT / DIAGNOSIS:
+[Clinical assessment based on available data]
+
+PLAN OF CARE:
+[Specific actionable plan for today]`;
+
+      const res = await api.post('/ai/suggest', { prompt });
+      const text = res.data?.suggestion || res.data || '';
+
+      // Parse the structured response
+      const extract = (label, next) => {
+        const regex = new RegExp(`${label}:\\s*([\\s\\S]*?)(?=${next}:|$)`, 'i');
+        const m = text.match(regex);
+        return m ? m[1].trim() : '';
+      };
+      setAiPanel({
+        chiefComplaint:   extract('CHIEF COMPLAINT / CURRENT STATUS', 'CLINICAL FINDINGS'),
+        clinicalFindings: extract('CLINICAL FINDINGS', 'ASSESSMENT'),
+        assessment:       extract('ASSESSMENT / DIAGNOSIS', 'PLAN OF CARE'),
+        plan:             extract('PLAN OF CARE', '$$$'),
+      });
+    } catch (e) {
+      showFlash('AI suggestion failed: ' + (e.response?.data?.message || e.message), 'error');
+    } finally { setAiLoading(false); }
+  };
+
+  const applyAI = () => {
+    if (!aiPanel) return;
+    setForm(f => ({ ...f, ...aiPanel }));
+    setAiPanel(null);
+    setShow(true);
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -727,8 +1415,43 @@ function SectionRounds({ admId, rounds, setRounds, doctors, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Doctor Rounds</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Round'}</button>
+        <div style={{ display:'flex', gap:8 }}>
+          <button style={{ ...s.btnPrimary, background:'#7c3aed', display:'flex', alignItems:'center', gap:6 }}
+            onClick={runAI} disabled={aiLoading}>
+            {aiLoading
+              ? <><span style={{ display:'inline-block', width:12, height:12, border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'#fff', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} /> Analysing…</>
+              : <>✦ AI Round Note</>}
+          </button>
+          <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Round'}</button>
+        </div>
       </div>
+
+      {/* AI suggestion panel */}
+      {aiPanel && (
+        <div style={{ background:'#faf5ff', border:'1px solid #c4b5fd', borderRadius:12, padding:18, marginBottom:20 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <span style={{ fontSize:16 }}>✦</span>
+              <span style={{ fontSize:13, fontWeight:700, color:'#7c3aed' }}>AI Generated Round Note — Review before using</span>
+            </div>
+            <div style={{ display:'flex', gap:8 }}>
+              <button onClick={applyAI} style={{ background:'#7c3aed', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
+                Use this Draft ↓
+              </button>
+              <button onClick={() => setAiPanel(null)} style={{ background:'none', border:'1px solid #c4b5fd', color:'#7c3aed', borderRadius:7, padding:'7px 12px', fontSize:12, cursor:'pointer' }}>
+                Discard
+              </button>
+            </div>
+          </div>
+          {[['Chief Complaint / Status', aiPanel.chiefComplaint], ['Clinical Findings', aiPanel.clinicalFindings], ['Assessment', aiPanel.assessment], ['Plan of Care', aiPanel.plan]].map(([l, v]) => v ? (
+            <div key={l} style={{ marginBottom:12 }}>
+              <div style={{ fontSize:10, color:'#7c3aed', fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>{l}</div>
+              <div style={{ fontSize:13, color:'#1e1b4b', lineHeight:1.7, background:'#fff', border:'1px solid #e9d5ff', borderRadius:6, padding:'8px 12px' }}>{v}</div>
+            </div>
+          ) : null)}
+          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8 }}>✦ AI suggestion — always verify before saving to patient record.</div>
+        </div>
+      )}
 
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -789,11 +1512,78 @@ function SectionRounds({ admId, rounds, setRounds, doctors, showFlash }) {
 }
 
 // ─── Section: Progress Notes ──────────────────────────────────────────────────
-function SectionNotes({ admId, notes, setNotes, showFlash }) {
+function SectionNotes({ admId, notes, setNotes, showFlash, rounds, vitals, admission }) {
   const [show, setShow] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ noteType:'DOCTOR' });
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiPanel, setAiPanel] = useState(null);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const runAI = async () => {
+    setAiLoading(true); setAiPanel(null);
+    try {
+      const lv = vitals[0] || {};
+      const lr = rounds[0] || {};
+      const p  = admission?.patient || {};
+      const age = p.dateOfBirth ? Math.floor((Date.now()-new Date(p.dateOfBirth))/31557600000) : '?';
+      const admissionDays = admission?.admissionDate ? Math.floor((Date.now()-new Date(admission.admissionDate))/86400000) : 0;
+
+      const prompt = `You are a hospital physician writing a SOAP progress note for an inpatient. Generate a concise, clinically accurate SOAP note.
+
+PATIENT: ${p.firstName} ${p.lastName}, ${age}y ${p.gender || ''}, Blood group: ${p.bloodGroup || 'Unknown'}
+ADMISSION: Day ${admissionDays}, Reason: ${admission?.admissionReason || '?'}, Ward: ${admission?.ward?.wardName || '?'}
+
+LATEST VITALS:
+- Temperature: ${lv.temperature ?? '—'}°C | Pulse: ${lv.pulse ?? '—'} bpm | BP: ${lv.bloodPressureSystolic ?? '—'}/${lv.bloodPressureDiastolic ?? '—'} mmHg
+- SpO2: ${lv.spo2 ?? '—'}% | RR: ${lv.respiratoryRate ?? '—'}/min | Pain: ${lv.painScore ?? '—'}/10
+- Blood Sugar: ${lv.bloodSugar ?? '—'} mg/dL
+
+LATEST DOCTOR ROUND:
+- Assessment: ${lr.assessment || '—'}
+- Plan: ${lr.plan || '—'}
+- Chief Complaint: ${lr.chiefComplaint || '—'}
+- Clinical Findings: ${lr.clinicalFindings || '—'}
+
+Write a SOAP progress note based on this data. Be clinical, precise, and concise. Use plain text only.
+
+SUBJECTIVE:
+[Patient's current complaints and how they feel, referencing admission reason and any improvement or deterioration]
+
+OBJECTIVE:
+[Interpret vitals objectively — note any concerning values, trends, or stable parameters]
+
+ASSESSMENT:
+[Clinical assessment integrating the above — overall patient status on day ${admissionDays}]
+
+PLAN:
+[Today's management plan — monitoring, medications to continue, investigations needed, goals]`;
+
+      const res = await api.post('/ai/suggest', { prompt });
+      const text = res.data?.suggestion || res.data || '';
+
+      const extract = (label, next) => {
+        const regex = new RegExp(`${label}:\\s*([\\s\\S]*?)(?=${next}:|$)`, 'i');
+        const m = text.match(regex);
+        return m ? m[1].trim() : '';
+      };
+      setAiPanel({
+        subjective: extract('SUBJECTIVE', 'OBJECTIVE'),
+        objective:  extract('OBJECTIVE', 'ASSESSMENT'),
+        assessment: extract('ASSESSMENT', 'PLAN'),
+        plan:       extract('PLAN', '$$$'),
+      });
+    } catch (e) {
+      showFlash('AI suggestion failed: ' + (e.response?.data?.message || e.message), 'error');
+    } finally { setAiLoading(false); }
+  };
+
+  const applyAI = () => {
+    if (!aiPanel) return;
+    setForm(f => ({ ...f, ...aiPanel }));
+    setAiPanel(null);
+    setShow(true);
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -813,8 +1603,43 @@ function SectionNotes({ admId, notes, setNotes, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Progress Notes</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Note'}</button>
+        <div style={{ display:'flex', gap:8 }}>
+          <button style={{ ...s.btnPrimary, background:'#7c3aed', display:'flex', alignItems:'center', gap:6 }}
+            onClick={runAI} disabled={aiLoading}>
+            {aiLoading
+              ? <><span style={{ display:'inline-block', width:12, height:12, border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'#fff', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} /> Drafting…</>
+              : <>✦ AI SOAP Note</>}
+          </button>
+          <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Note'}</button>
+        </div>
       </div>
+
+      {/* AI suggestion panel */}
+      {aiPanel && (
+        <div style={{ background:'#faf5ff', border:'1px solid #c4b5fd', borderRadius:12, padding:18, marginBottom:20 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <span style={{ fontSize:16 }}>✦</span>
+              <span style={{ fontSize:13, fontWeight:700, color:'#7c3aed' }}>AI Generated SOAP Note — Review before using</span>
+            </div>
+            <div style={{ display:'flex', gap:8 }}>
+              <button onClick={applyAI} style={{ background:'#7c3aed', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
+                Use this Draft ↓
+              </button>
+              <button onClick={() => setAiPanel(null)} style={{ background:'none', border:'1px solid #c4b5fd', color:'#7c3aed', borderRadius:7, padding:'7px 12px', fontSize:12, cursor:'pointer' }}>
+                Discard
+              </button>
+            </div>
+          </div>
+          {[['Subjective (S)', aiPanel.subjective], ['Objective (O)', aiPanel.objective], ['Assessment (A)', aiPanel.assessment], ['Plan (P)', aiPanel.plan]].map(([l, v]) => v ? (
+            <div key={l} style={{ marginBottom:12 }}>
+              <div style={{ fontSize:10, color:'#7c3aed', fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>{l}</div>
+              <div style={{ fontSize:13, color:'#1e1b4b', lineHeight:1.7, background:'#fff', border:'1px solid #e9d5ff', borderRadius:6, padding:'8px 12px' }}>{v}</div>
+            </div>
+          ) : null)}
+          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8 }}>✦ AI suggestion — always verify before saving to patient record.</div>
+        </div>
+      )}
 
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -1051,35 +1876,286 @@ function SectionReception({ admId, showFlash }) {
   );
 }
 
-// ─── Section: Discharge Planning ──────────────────────────────────────────────
-function SectionDischarge({ admission }) {
+// ─── Section: Discharge Summary ───────────────────────────────────────────────
+function SectionDischarge({ admId, admission, rounds, vitals, mar, nursing, showFlash, onDischarged }) {
+  const isAlreadyDischarged = admission?.status === 'DISCHARGED';
+
+  const emptyForm = {
+    dischargeType: 'REGULAR', conditionAtDischarge: 'STABLE',
+    chiefPresentingComplaints: '', hospitalCourse: '', finalDiagnosis: '',
+    icd10Code: '', significantFindings: '', proceduresPerformed: '',
+    medicationsOnDischarge: '', followUpInstructions: '', dietaryAdvice: '',
+    activityRestrictions: '', returnToHospitalWarnings: '', followUpDate: '',
+    additionalNotes: '', generatedBy: 'MANUAL',
+  };
+  const [form, setForm]       = useState(emptyForm);
+  const [saved, setSaved]     = useState(null);   // fetched existing summary
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving]   = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiPanel, setAiPanel]     = useState(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  // Load existing summary on mount
+  useEffect(() => {
+    api.get(`/ipd/${admId}/discharge-summary`)
+      .then(r => { setSaved(r.data); setForm({ ...emptyForm, ...r.data, followUpDate: r.data.followUpDate || '' }); })
+      .catch(() => {}) // 404 = not yet created
+      .finally(() => setLoading(false));
+  }, [admId]);
+
+  const runAI = async () => {
+    setAiLoading(true); setAiPanel(null);
+    try {
+      const lv = vitals[0] || {};
+      const ln = nursing[0] || {};
+      const p  = admission?.patient || {};
+      const age = p.dateOfBirth ? Math.floor((Date.now()-new Date(p.dateOfBirth))/31557600000) : '?';
+      const admDate = admission?.admissionDate ? new Date(admission.admissionDate) : null;
+      const los = admDate ? Math.ceil((Date.now()-admDate)/86400000) : 0;
+
+      // Summarise rounds
+      const roundsSummary = rounds.slice(0, 10).map((r, i) =>
+        `Day ${i+1} (${r.roundType}): Assessment: ${r.assessment||'—'} | Plan: ${r.plan||'—'} | Findings: ${r.clinicalFindings||'—'}`
+      ).join('\n') || 'No rounds recorded';
+
+      // Administered medications (unique names)
+      const adminMeds = [...new Set(mar.filter(m => m.status === 'ADMINISTERED').map(m => `${m.medicationName} ${m.dose} ${m.route}`))].slice(0,15).join(', ') || 'None documented';
+
+      const prompt = `You are a hospital physician generating a discharge summary for a patient being discharged today. Based on the data below, produce a complete, clinically accurate discharge summary.
+
+PATIENT: ${p.firstName} ${p.lastName}, ${age}y ${p.gender||''}, Blood Group: ${p.bloodGroup||'Unknown'}
+ADMISSION: ${admission?.admissionNumber||'?'}, Admitted: ${admDate ? admDate.toDateString() : '?'}, LOS: ${los} days
+REASON FOR ADMISSION: ${admission?.admissionReason||'?'}
+WARD/BED: ${admission?.ward?.wardName||'?'} / Bed ${admission?.bed?.bedNumber||'?'}
+
+ROUNDS SUMMARY (chronological):
+${roundsSummary}
+
+MEDICATIONS ADMINISTERED DURING STAY:
+${adminMeds}
+
+LATEST VITALS AT DISCHARGE:
+- Temperature: ${lv.temperature??'—'}°C | Pulse: ${lv.pulse??'—'} bpm | BP: ${lv.bloodPressureSystolic??'—'}/${lv.bloodPressureDiastolic??'—'} mmHg
+- SpO2: ${lv.spo2??'—'}% | RR: ${lv.respiratoryRate??'—'}/min | Pain: ${lv.painScore??'—'}/10
+
+NURSING NOTES: ${ln.nursingNotes||'—'}
+PATIENT CONDITION (nursing): ${ln.patientCondition||'—'}
+
+Generate discharge summary with exactly these sections. Be clinical and concise. Plain text only.
+
+CHIEF PRESENTING COMPLAINTS:
+[Why the patient was admitted — symptoms, duration, severity]
+
+HOSPITAL COURSE:
+[Day-by-day summary of what happened during the admission — investigations, treatments, response to therapy, complications if any]
+
+FINAL DIAGNOSIS:
+[Primary and secondary diagnoses]
+
+SIGNIFICANT FINDINGS:
+[Key lab, radiology, or exam findings that drove management]
+
+PROCEDURES PERFORMED:
+[Any procedures, surgeries, interventions during this admission — or "None" if none]
+
+MEDICATIONS ON DISCHARGE:
+[Medications the patient should continue at home — drug name, dose, frequency, duration]
+
+FOLLOW-UP INSTRUCTIONS:
+[When to follow up, with whom, what to monitor]
+
+DIETARY ADVICE:
+[Specific dietary restrictions or recommendations]
+
+ACTIVITY RESTRICTIONS:
+[Physical activity, rest, work restrictions]
+
+RETURN TO HOSPITAL WARNING SIGNS:
+[Specific symptoms or signs that should prompt emergency return]`;
+
+      const res = await api.post('/ai/suggest', { prompt });
+      const text = res.data?.suggestion || res.data || '';
+
+      const extract = (label, next) => {
+        const regex = new RegExp(`${label}:\\s*([\\s\\S]*?)(?=${next}:|$)`, 'i');
+        const m = text.match(regex);
+        return m ? m[1].trim() : '';
+      };
+      setAiPanel({
+        chiefPresentingComplaints: extract('CHIEF PRESENTING COMPLAINTS', 'HOSPITAL COURSE'),
+        hospitalCourse:            extract('HOSPITAL COURSE', 'FINAL DIAGNOSIS'),
+        finalDiagnosis:            extract('FINAL DIAGNOSIS', 'SIGNIFICANT FINDINGS'),
+        significantFindings:       extract('SIGNIFICANT FINDINGS', 'PROCEDURES PERFORMED'),
+        proceduresPerformed:       extract('PROCEDURES PERFORMED', 'MEDICATIONS ON DISCHARGE'),
+        medicationsOnDischarge:    extract('MEDICATIONS ON DISCHARGE', 'FOLLOW-UP INSTRUCTIONS'),
+        followUpInstructions:      extract('FOLLOW-UP INSTRUCTIONS', 'DIETARY ADVICE'),
+        dietaryAdvice:             extract('DIETARY ADVICE', 'ACTIVITY RESTRICTIONS'),
+        activityRestrictions:      extract('ACTIVITY RESTRICTIONS', 'RETURN TO HOSPITAL'),
+        returnToHospitalWarnings:  extract('RETURN TO HOSPITAL WARNING SIGNS', '$$$'),
+      });
+    } catch (e) {
+      showFlash('AI failed: ' + (e.response?.data?.message || e.message), 'error');
+    } finally { setAiLoading(false); }
+  };
+
+  const applyAI = () => {
+    if (!aiPanel) return;
+    setForm(f => ({ ...f, ...aiPanel, generatedBy: 'AI' }));
+    setAiPanel(null);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const r = await api.post(`/ipd/${admId}/discharge-summary`, form);
+      setSaved(r.data.dischargeSummary);
+      showFlash('Discharge summary saved. Patient marked as DISCHARGED.');
+      setConfirmOpen(false);
+      if (onDischarged) onDischarged();
+    } catch (e) {
+      showFlash('Save failed: ' + (e.response?.data?.message || e.message), 'error');
+    } finally { setSaving(false); }
+  };
+
+  if (loading) return <div style={{ textAlign:'center', padding:40, color:'#94a3b8' }}>Loading…</div>;
+
   return (
     <div>
-      <h3 style={s.sectionHead}>Discharge Planning</h3>
-      <div style={{ background:'#fffbeb', border:'1px solid #fde68a', borderRadius:10, padding:'12px 16px', marginBottom:16, color:'#92400e', fontSize:13 }}>
-        Full discharge workflow is handled in the <strong>Discharge module</strong>. Use this section for discharge planning notes only.
+      {/* Header */}
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
+        <h3 style={s.sectionHead}>Discharge Summary</h3>
+        {!isAlreadyDischarged && (
+          <div style={{ display:'flex', gap:8 }}>
+            <button style={{ ...s.btnPrimary, background:'#7c3aed', display:'flex', alignItems:'center', gap:6 }}
+              onClick={runAI} disabled={aiLoading}>
+              {aiLoading
+                ? <><span style={{ display:'inline-block', width:12, height:12, border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'#fff', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} /> Generating…</>
+                : <>✦ AI Generate Summary</>}
+            </button>
+          </div>
+        )}
       </div>
+
+      {isAlreadyDischarged && (
+        <div style={{ background:'#f0fdf4', border:'2px solid #059669', borderRadius:10, padding:'12px 18px', marginBottom:18, color:'#065f46', fontSize:13, fontWeight:600 }}>
+          ✓ Patient discharged — summary is read-only.
+        </div>
+      )}
+
+      {/* AI suggestion panel */}
+      {aiPanel && (
+        <div style={{ background:'#faf5ff', border:'1px solid #c4b5fd', borderRadius:12, padding:18, marginBottom:20 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <span style={{ fontSize:16 }}>✦</span>
+              <span style={{ fontSize:13, fontWeight:700, color:'#7c3aed' }}>AI Generated Discharge Summary — Review before using</span>
+            </div>
+            <div style={{ display:'flex', gap:8 }}>
+              <button onClick={applyAI} style={{ background:'#7c3aed', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
+                Use this Draft ↓
+              </button>
+              <button onClick={() => setAiPanel(null)} style={{ background:'none', border:'1px solid #c4b5fd', color:'#7c3aed', borderRadius:7, padding:'7px 12px', fontSize:12, cursor:'pointer' }}>
+                Discard
+              </button>
+            </div>
+          </div>
+          {[
+            ['Chief Presenting Complaints', aiPanel.chiefPresentingComplaints],
+            ['Hospital Course', aiPanel.hospitalCourse],
+            ['Final Diagnosis', aiPanel.finalDiagnosis],
+            ['Significant Findings', aiPanel.significantFindings],
+            ['Procedures Performed', aiPanel.proceduresPerformed],
+            ['Medications on Discharge', aiPanel.medicationsOnDischarge],
+            ['Follow-Up Instructions', aiPanel.followUpInstructions],
+            ['Dietary Advice', aiPanel.dietaryAdvice],
+            ['Activity Restrictions', aiPanel.activityRestrictions],
+            ['Return to Hospital Warnings', aiPanel.returnToHospitalWarnings],
+          ].filter(([,v]) => v).map(([l, v]) => (
+            <div key={l} style={{ marginBottom:10 }}>
+              <div style={{ fontSize:10, color:'#7c3aed', fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:3 }}>{l}</div>
+              <div style={{ fontSize:13, color:'#1e1b4b', lineHeight:1.7, background:'#fff', border:'1px solid #e9d5ff', borderRadius:6, padding:'8px 12px', whiteSpace:'pre-wrap' }}>{v}</div>
+            </div>
+          ))}
+          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8 }}>✦ AI suggestion — always verify before saving to patient record.</div>
+        </div>
+      )}
+
+      {/* Form */}
       <div style={s.formCard}>
+        {/* Discharge type + condition */}
+        <div style={s.grid2}>
+          <div>
+            <label style={s.label}>Discharge Type</label>
+            <select style={s.input} value={form.dischargeType} onChange={e => set('dischargeType', e.target.value)} disabled={isAlreadyDischarged}>
+              {['REGULAR','AGAINST_MEDICAL_ADVICE','ABSCONDED','EXPIRED','TRANSFERRED'].map(o => <option key={o} value={o}>{o.replace(/_/g,' ')}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={s.label}>Condition at Discharge</label>
+            <select style={s.input} value={form.conditionAtDischarge} onChange={e => set('conditionAtDischarge', e.target.value)} disabled={isAlreadyDischarged}>
+              {['STABLE','IMPROVED','UNCHANGED','DETERIORATED','EXPIRED'].map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={s.label}>ICD-10 Code</label>
+            <input style={s.input} value={form.icd10Code} onChange={e => set('icd10Code', e.target.value)} placeholder="e.g. J18.9" disabled={isAlreadyDischarged} />
+          </div>
+          <div>
+            <label style={s.label}>Follow-Up Date</label>
+            <input type="date" style={s.input} value={form.followUpDate} onChange={e => set('followUpDate', e.target.value)} disabled={isAlreadyDischarged} />
+          </div>
+        </div>
+
+        {/* Clinical narrative fields */}
         {[
-          ['Expected Discharge Date', 'date', 'expectedDischargeDate'],
-          ['Discharge Needs', 'textarea', 'dischargeNeeds'],
-          ['Home Medication Plan', 'textarea', 'homeMedPlan'],
-          ['Follow-Up Plan', 'textarea', 'followUpPlan'],
-          ['Physiotherapy / Diet Advice', 'textarea', 'physioAdvice'],
-          ['Discharge Barrier Notes', 'textarea', 'barrierNotes'],
-        ].map(([l, t, k]) => (
+          ['chiefPresentingComplaints', 'Chief Presenting Complaints', 3],
+          ['hospitalCourse', 'Hospital Course', 5],
+          ['finalDiagnosis', 'Final Diagnosis', 2],
+          ['significantFindings', 'Significant Findings', 2],
+          ['proceduresPerformed', 'Procedures Performed', 2],
+          ['medicationsOnDischarge', 'Medications on Discharge', 3],
+          ['followUpInstructions', 'Follow-Up Instructions', 2],
+          ['dietaryAdvice', 'Dietary Advice', 2],
+          ['activityRestrictions', 'Activity Restrictions', 2],
+          ['returnToHospitalWarnings', 'Return to Hospital — Warning Signs', 2],
+          ['additionalNotes', 'Additional Notes', 2],
+        ].map(([k, l, rows]) => (
           <div key={k} style={{ marginBottom:14 }}>
             <label style={s.label}>{l}</label>
-            {t === 'textarea'
-              ? <textarea style={s.textarea} placeholder={`${l}…`} />
-              : <input type={t} style={{ ...s.input, maxWidth:220 }} />
-            }
+            <textarea style={s.textarea} rows={rows} value={form[k]||''} onChange={e => set(k, e.target.value)} disabled={isAlreadyDischarged} />
           </div>
         ))}
-        <div style={{ display:'flex', justifyContent:'flex-end' }}>
-          <button style={s.btnSave} onClick={() => alert('Discharge planning saved (local only). Use Discharge module for final discharge.')}>Save Planning Notes</button>
-        </div>
+
+        {!isAlreadyDischarged && (
+          <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
+            <button style={{ ...s.btnSave, background:'#dc2626', padding:'10px 28px', fontSize:14 }}
+              onClick={() => setConfirmOpen(true)}>
+              Discharge Patient & Save Summary
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Confirm discharge modal */}
+      {confirmOpen && (
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.55)', zIndex:2000, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div style={{ background:'#fff', borderRadius:14, padding:28, width:420, boxShadow:'0 20px 60px rgba(0,0,0,0.25)' }}>
+            <div style={{ fontSize:20, fontWeight:800, color:'#dc2626', marginBottom:10 }}>Confirm Discharge</div>
+            <p style={{ fontSize:13, color:'#374151', lineHeight:1.7, marginBottom:20 }}>
+              This will permanently mark <strong>{admission?.patient?.firstName} {admission?.patient?.lastName}</strong> as <strong>DISCHARGED</strong>, free the bed, and close the IPD encounter.<br /><br />
+              This action cannot be undone. Make sure the discharge summary is complete before proceeding.
+            </p>
+            <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
+              <button style={s.btnSecondary} onClick={() => setConfirmOpen(false)}>Cancel</button>
+              <button style={{ ...s.btnSave, background:'#dc2626' }} onClick={handleSave} disabled={saving}>
+                {saving ? 'Discharging…' : 'Confirm Discharge'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

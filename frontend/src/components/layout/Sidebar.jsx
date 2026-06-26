@@ -3,12 +3,13 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 const ADT_CHILDREN = [
-  { tab: 'active',    label: 'Active Patients' },
-  { tab: 'admit',     label: 'New Admission'   },
-  { tab: 'discharge', label: 'Discharge'       },
-  { tab: 'transfer',  label: 'Transfer'        },
-  { tab: 'beds',      label: 'Bed Status'      },
-  { tab: 'history',   label: 'History'         },
+  { tab: 'active',    label: 'Active Patients'   },
+  { tab: 'pending',   label: 'Pending Requests'  },
+  { tab: 'admit',     label: 'New Admission'     },
+  { tab: 'discharge', label: 'Discharge'         },
+  { tab: 'transfer',  label: 'Transfer'          },
+  { tab: 'beds',      label: 'Bed Status'        },
+  { tab: 'history',   label: 'History'           },
 ];
 
 const INVENTORY_CHILDREN = [

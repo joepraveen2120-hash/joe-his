@@ -77,6 +77,14 @@ public class Consultation extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private Status status = Status.DRAFT;
 
+    // Set to ADMITTED_TO_IPD when patient is confirmed admitted; makes OPD chart read-only
+    @Column(length = 30)
+    private String outcome;
+
+    // Written back from IpdEncounter for quick cross-reference in OPD chart
+    @Column(length = 25)
+    private String ipdEncounterNumber;
+
     public enum Status { DRAFT, COMPLETED }
 }
 

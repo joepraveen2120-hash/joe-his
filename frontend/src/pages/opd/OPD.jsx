@@ -43,6 +43,11 @@ export default function OPD() {
   const { user } = useAuth();
   const isAdmin  = user?.role === 'ADMIN';
 
+  const [admitModal, setAdmitModal]   = useState(false);
+  const [admitForm, setAdmitForm]     = useState({ admissionType:'Transfer from OPD', admissionReason:'' });
+  const [admitSaving, setAdmitSaving] = useState(false);
+  const [admitMsg, setAdmitMsg]       = useState(null);
+
   const [view, setView]         = useState('queue');   // 'queue' | 'consult' | 'history'
   const [queue, setQueue]       = useState([]);
   const [loading, setLoading]   = useState(false);
@@ -65,6 +70,8 @@ export default function OPD() {
   const [queueSearch, setQueueSearch] = useState('');
   const [queueFrom, setQueueFrom]     = useState('');
   const [queueTo, setQueueTo]         = useState('');
+  const [consultOutcome, setConsultOutcome]   = useState(null);  // 'ADMITTED_TO_IPD' etc.
+  const [ipdEncounterNo, setIpdEncounterNo]   = useState(null);  // IP-XXXXXXXX-001
   const [aiSuggest, setAiSuggest] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError]   = useState('');
@@ -147,6 +154,8 @@ export default function OPD() {
     setSection('summary');
     setAiSuggest(null);
     setAiError('');
+    setConsultOutcome(null);
+    setIpdEncounterNo(null);
     setRxRows([]);
     setLabResults([]);
     setEncounters([]);
@@ -198,6 +207,8 @@ export default function OPD() {
         followUpDate:        c.followUpDate         || '',
       });
       setIsDraft(c.status === 'DRAFT');
+      setConsultOutcome(c.outcome || null);
+      setIpdEncounterNo(c.ipdEncounterNumber || null);
       // Restore structured prescription rows if saved as JSON
       if (c.prescription) {
         try { setRxRows(JSON.parse(c.prescription)); } catch { setRxRows([]); }
@@ -482,6 +493,26 @@ IMPORTANT INSTRUCTIONS:
           ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:3px; }
         `}</style>
 
+        {/* ── Admitted to IPD banner ── */}
+        {consultOutcome === 'ADMITTED_TO_IPD' && (
+          <div style={{ background:'#ecfdf5', borderBottom:'2px solid #059669', padding:'8px 20px',
+            display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+              <span style={{ fontSize:18 }}>🏥</span>
+              <div>
+                <span style={{ fontSize:13, fontWeight:700, color:'#065f46' }}>Patient Admitted to IPD</span>
+                <span style={{ fontSize:12, color:'#047857', marginLeft:12 }}>
+                  This OPD encounter is closed and read-only.
+                  {ipdEncounterNo && <> IP Encounter: <strong>{ipdEncounterNo}</strong></>}
+                </span>
+              </div>
+            </div>
+            <span style={{ fontSize:11, background:'#059669', color:'#fff', padding:'3px 10px', borderRadius:20, fontWeight:700 }}>
+              ADMITTED
+            </span>
+          </div>
+        )}
+
         {/* ── Top bar ── */}
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
           padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
@@ -510,11 +541,11 @@ IMPORTANT INSTRUCTIONS:
               <div style={{ color:'#94a3b8', fontSize:11 }}>{selected.department?.name} · {selected.visitType}</div>
             </div>
             {saved && <span style={{ color:'#1e3a5f', fontSize:12, fontWeight:600 }}>✓ Saved</span>}
-            <button onClick={() => saveConsult('DRAFT')} disabled={saving}
+            {consultOutcome !== 'ADMITTED_TO_IPD' && <button onClick={() => saveConsult('DRAFT')} disabled={saving}
               style={{ background:'#f1f5f9', border:'none', color:'#0f172a', padding:'8px 16px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               {saving ? 'Saving…' : 'Save Draft'}
-            </button>
-            {(() => {
+            </button>}
+            {consultOutcome !== 'ADMITTED_TO_IPD' && (() => {
               // Lab: done when APPROVED or RELEASED
               const LAB_DONE = new Set(['APPROVED','RELEASED']);
               // Radiology: done when REPORTED, VERIFIED, APPROVED, or DELIVERED
@@ -1304,13 +1335,29 @@ IMPORTANT INSTRUCTIONS:
                   )}
                   <div style={{ background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:10, padding:14 }}>
                     <div style={{ color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:10 }}>Quick Actions</div>
-                    {['Order Lab Test', 'Order Radiology', 'Physiotherapy Referral', 'Specialist Referral', 'Admit Patient'].map(action => (
+                    {['Order Lab Test', 'Order Radiology', 'Physiotherapy Referral', 'Specialist Referral'].map(action => (
                       <button key={action} style={{ display:'block', width:'100%', background:'#ffffff', border:'1px solid #e2e8f0',
                         color:'#374151', padding:'9px 12px', borderRadius:6, cursor:'pointer', fontSize:13,
                         marginBottom:8, textAlign:'left' }}>
                         {action}
                       </button>
                     ))}
+                    {consultOutcome === 'ADMITTED_TO_IPD' ? (
+                      <div style={{ display:'flex', alignItems:'center', gap:8, background:'#ecfdf5', border:'1px solid #6ee7b7',
+                        borderRadius:6, padding:'9px 12px', marginBottom:8 }}>
+                        <span style={{ fontSize:13 }}>🏥</span>
+                        <span style={{ fontSize:12, color:'#065f46', fontWeight:600 }}>Admitted to IPD</span>
+                        {ipdEncounterNo && <span style={{ fontSize:11, color:'#047857', marginLeft:'auto' }}>{ipdEncounterNo}</span>}
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => { setAdmitMsg(null); setAdmitForm({ admissionType:'Transfer from OPD', admissionReason:'' }); setAdmitModal(true); }}
+                        style={{ display:'block', width:'100%', background:'rgba(29,78,216,0.07)', border:'1px solid #bfdbfe',
+                          color:'#1d4ed8', padding:'9px 12px', borderRadius:6, cursor:'pointer', fontSize:13,
+                          marginBottom:8, textAlign:'left', fontWeight:600 }}>
+                        🏥 Admit Patient
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1815,6 +1862,87 @@ IMPORTANT INSTRUCTIONS:
                 }}
                 style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
                 {radSending ? 'Sending…' : `✓ Confirm & Send ${radModal.items.length} Radiology Order${radModal.items.length > 1 ? 's' : ''}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── ADMIT PATIENT MODAL ── */}
+      {admitModal && (
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div style={{ background:'#fff', borderRadius:14, padding:28, width:480, maxWidth:'95vw', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
+              <div>
+                <div style={{ color:'#0f172a', fontSize:16, fontWeight:700 }}>Request Admission</div>
+                <div style={{ color:'#64748b', fontSize:12, marginTop:2 }}>
+                  {selected.patient.firstName} {selected.patient.lastName} · {selected.patient.mrn}
+                </div>
+              </div>
+              <button onClick={() => setAdmitModal(false)}
+                style={{ background:'none', border:'none', fontSize:20, cursor:'pointer', color:'#94a3b8', lineHeight:1 }}>×</button>
+            </div>
+
+            {admitMsg && (
+              <div style={{ background: admitMsg.ok ? '#f0fdf4' : '#fef2f2', border:`1px solid ${admitMsg.ok ? '#bbf7d0' : '#fecaca'}`,
+                color: admitMsg.ok ? '#059669' : '#dc2626', borderRadius:8, padding:'10px 14px', marginBottom:16, fontSize:13 }}>
+                {admitMsg.text}
+              </div>
+            )}
+
+            <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+              <div>
+                <label style={{ display:'block', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>
+                  Admission Reason / Provisional Diagnosis *
+                </label>
+                <textarea value={admitForm.admissionReason}
+                  onChange={e => setAdmitForm(f => ({ ...f, admissionReason: e.target.value }))}
+                  rows={3} placeholder="e.g. Acute appendicitis, requires surgical review"
+                  style={{ width:'100%', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px',
+                    fontSize:13, color:'#0f172a', outline:'none', resize:'vertical', boxSizing:'border-box', fontFamily:'inherit' }} />
+              </div>
+              <div>
+                <label style={{ display:'block', color:'#374151', fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 }}>Admission Type</label>
+                <select value={admitForm.admissionType} onChange={e => setAdmitForm(f => ({ ...f, admissionType: e.target.value }))}
+                  style={{ width:'100%', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 12px', fontSize:13, color:'#0f172a', outline:'none', boxSizing:'border-box' }}>
+                  {['Transfer from OPD','Elective','Emergency','Urgent','Observation','Daycare'].map(t => <option key={t}>{t}</option>)}
+                </select>
+              </div>
+              <div style={{ background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'10px 14px', fontSize:12, color:'#92400e' }}>
+                ℹ️ This will create a <strong>Pending Admission Request</strong>. The nurse will verify payment and assign the ward/bed in the ADT module.
+              </div>
+            </div>
+
+            <div style={{ display:'flex', gap:10, justifyContent:'flex-end', marginTop:20 }}>
+              <button onClick={() => setAdmitModal(false)}
+                style={{ padding:'9px 20px', background:'#fff', border:'1px solid #e2e8f0', borderRadius:8, fontSize:13, cursor:'pointer', color:'#374151' }}>
+                Cancel
+              </button>
+              <button disabled={admitSaving}
+                onClick={async () => {
+                  if (!admitForm.admissionReason.trim()) {
+                    setAdmitMsg({ text:'Admission reason is required', ok:false }); return;
+                  }
+                  setAdmitSaving(true);
+                  try {
+                    await api.post('/admissions/request', {
+                      patientId:     selected.patient.id,
+                      doctorId:      selected.doctor?.id,
+                      departmentId:  selected.department?.id || null,
+                      appointmentId: selected.id,
+                      admissionReason: admitForm.admissionReason,
+                      admissionType:   admitForm.admissionType,
+                    });
+                    setAdmitMsg({ text:'Admission request sent to ADT. Nurse will assign bed.', ok:true });
+                    setTimeout(() => setAdmitModal(false), 2000);
+                  } catch (e) {
+                    setAdmitMsg({ text: e.response?.data?.message || 'Request failed', ok:false });
+                  } finally { setAdmitSaving(false); }
+                }}
+                style={{ padding:'9px 20px', background:'#1d4ed8', border:'none', color:'#fff',
+                  borderRadius:8, fontSize:13, fontWeight:700, cursor: admitSaving ? 'not-allowed' : 'pointer',
+                  opacity: admitSaving ? 0.7 : 1 }}>
+                {admitSaving ? 'Sending…' : '🏥 Send Admission Request'}
               </button>
             </div>
           </div>

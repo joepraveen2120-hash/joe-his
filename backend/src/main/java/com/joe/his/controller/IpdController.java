@@ -1,13 +1,17 @@
 package com.joe.his.controller;
 
+import com.joe.his.entity.adt.Admission;
 import com.joe.his.entity.ipd.*;
 import com.joe.his.repository.AdmissionRepository;
+import com.joe.his.repository.BedRepository;
 import com.joe.his.repository.DoctorRepository;
 import com.joe.his.repository.ipd.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -26,6 +30,8 @@ public class IpdController {
     private final DoctorRoundRepository roundRepo;
     private final ProgressNoteRepository noteRepo;
     private final MedicationAdministrationRepository marRepo;
+    private final DischargeSummaryRepository dischargeSummaryRepo;
+    private final BedRepository bedRepo;
 
     // ── Vitals ────────────────────────────────────────────────────────────────
 
@@ -231,6 +237,77 @@ public class IpdController {
             summary.put("notesCount", notesList.size());
             summary.put("marPendingCount", pendingMAR.size());
             return ResponseEntity.ok(summary);
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ── Discharge Summary ─────────────────────────────────────────────────────
+
+    @GetMapping("/{admissionId}/discharge-summary")
+    public ResponseEntity<?> getDischargeSummary(@PathVariable Long admissionId) {
+        return dischargeSummaryRepo.findByAdmissionId(admissionId)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{admissionId}/discharge-summary")
+    @Transactional
+    public ResponseEntity<?> saveDischargeSummary(@PathVariable Long admissionId,
+                                                   @RequestBody Map<String, Object> body) {
+        return admissionRepo.findById(admissionId).map(admission -> {
+            // Prevent double-discharge
+            if (admission.getStatus() == Admission.Status.DISCHARGED) {
+                DischargeSummary existing = dischargeSummaryRepo.findByAdmissionId(admissionId).orElse(null);
+                if (existing != null) return ResponseEntity.ok((Object) Map.of(
+                        "dischargeSummary", existing,
+                        "message", "Already discharged"));
+            }
+
+            // Build or update summary record
+            DischargeSummary ds = dischargeSummaryRepo.findByAdmissionId(admissionId)
+                    .orElse(new DischargeSummary());
+            ds.setAdmission(admission);
+            ds.setDischargedAt(LocalDateTime.now());
+            ds.setDischargeType(str(body, "dischargeType"));
+            ds.setConditionAtDischarge(str(body, "conditionAtDischarge"));
+            ds.setChiefPresentingComplaints(str(body, "chiefPresentingComplaints"));
+            ds.setHospitalCourse(str(body, "hospitalCourse"));
+            ds.setFinalDiagnosis(str(body, "finalDiagnosis"));
+            ds.setIcd10Code(str(body, "icd10Code"));
+            ds.setSignificantFindings(str(body, "significantFindings"));
+            ds.setProceduresPerformed(str(body, "proceduresPerformed"));
+            ds.setMedicationsOnDischarge(str(body, "medicationsOnDischarge"));
+            ds.setFollowUpInstructions(str(body, "followUpInstructions"));
+            ds.setDietaryAdvice(str(body, "dietaryAdvice"));
+            ds.setActivityRestrictions(str(body, "activityRestrictions"));
+            ds.setReturnToHospitalWarnings(str(body, "returnToHospitalWarnings"));
+            if (body.get("followUpDate") != null && !body.get("followUpDate").toString().isBlank())
+                ds.setFollowUpDate(LocalDate.parse(body.get("followUpDate").toString()));
+            ds.setAdditionalNotes(str(body, "additionalNotes"));
+            ds.setGeneratedBy(str(body, "generatedBy"));
+            DischargeSummary saved = dischargeSummaryRepo.save(ds);
+
+            // Mark admission DISCHARGED
+            admission.setStatus(Admission.Status.DISCHARGED);
+            admission.setDischargeDate(LocalDateTime.now());
+            String dischargeType = str(body, "dischargeType");
+            if (dischargeType != null) admission.setDischargeType(dischargeType);
+            String finalDx = str(body, "finalDiagnosis");
+            if (finalDx != null) admission.setFinalDiagnosis(finalDx);
+            admissionRepo.save(admission);
+
+            // Free the bed
+            if (admission.getBed() != null) {
+                bedRepo.findById(admission.getBed().getId()).ifPresent(bed -> {
+                    bed.setStatus("AVAILABLE");
+                    bedRepo.save(bed);
+                });
+            }
+
+            return ResponseEntity.ok((Object) Map.of(
+                    "dischargeSummary", saved,
+                    "admissionStatus", "DISCHARGED",
+                    "message", "Patient discharged successfully"
+            ));
         }).orElse(ResponseEntity.notFound().build());
     }
 
