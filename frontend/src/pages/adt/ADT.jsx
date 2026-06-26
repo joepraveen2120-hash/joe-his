@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { RefreshCw, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -220,7 +221,7 @@ export default function ADT() {
               onChange={e => setSearch(e.target.value)}
               style={{ ...s.input, paddingLeft:30 }} />
           </div>
-          <button onClick={load} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, flexShrink:0 }}>↻ Refresh</button>
+          <button onClick={load} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, flexShrink:0, display:'flex', alignItems:'center', gap:6 }}><RefreshCw size={14} /> Refresh</button>
         </div>
 
         {/* Stats strip */}
@@ -791,7 +792,7 @@ export default function ADT() {
             <div style={{ width:28, height:28, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:700,
               background: confirmStep > n ? '#059669' : confirmStep === n ? '#1e3a5f' : '#e2e8f0',
               color: confirmStep >= n ? '#fff' : '#94a3b8' }}>
-              {confirmStep > n ? '✓' : n}
+              {confirmStep > n ? <Check size={12} /> : n}
             </div>
             <span style={{ fontSize:10, color: confirmStep === n ? '#1e3a5f' : '#94a3b8', fontWeight: confirmStep === n ? 700 : 400, whiteSpace:'nowrap' }}>{label}</span>
           </div>
@@ -988,7 +989,7 @@ export default function ADT() {
                                 {b.roomNumber && <div style={{ fontSize:11, color:'#64748b' }}>Room {b.roomNumber}</div>}
                                 {b.bedType && <div style={{ fontSize:11, color:'#64748b' }}>{b.bedType}</div>}
                                 {String(confirmForm.bedId) === String(b.id) && (
-                                  <div style={{ fontSize:10, color:'#1e3a5f', fontWeight:700, marginTop:4 }}>✓ Selected</div>
+                                  <div style={{ fontSize:10, color:'#1e3a5f', fontWeight:700, marginTop:4, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> Selected</div>
                                 )}
                               </div>
                             ))}
@@ -1002,8 +1003,8 @@ export default function ADT() {
                 {/* ── STEP 3: Review & Confirm ── */}
                 {confirmStep === 3 && (
                   <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-                    <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:'10px 14px', fontSize:13, color:'#15803d', fontWeight:600 }}>
-                      ✓ All checks passed — ready to admit
+                    <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:'10px 14px', fontSize:13, color:'#15803d', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
+                      <Check size={13} /> All checks passed — ready to admit
                     </div>
 
                     {[
@@ -1030,21 +1031,22 @@ export default function ADT() {
 
               {/* Footer */}
               <div style={{ padding:'16px 24px', borderTop:'1px solid #e2e8f0', display:'flex', justifyContent:'space-between', alignItems:'center', flexShrink:0 }}>
-                <button style={s.btnSecondary}
+                <button style={{ ...s.btnSecondary, display:'flex', alignItems:'center', gap:6 }}
                   onClick={() => { if (confirmStep === 1) { setConfirmModal(null); setConfirmStep(1); } else setConfirmStep(s => s - 1); }}>
-                  {confirmStep === 1 ? 'Cancel' : '← Back'}
+                  {confirmStep === 1 ? 'Cancel' : <><ArrowLeft size={14} /> Back</>}
                 </button>
                 <div style={{ display:'flex', gap:10, alignItems:'center' }}>
                   {confirmStep < 3 && (
                     <button style={{ ...s.btnSave, opacity: (confirmStep === 1 && !step1Valid) || (confirmStep === 2 && !step2Valid) ? 0.5 : 1,
-                        cursor: (confirmStep === 1 && !step1Valid) || (confirmStep === 2 && !step2Valid) ? 'not-allowed' : 'pointer' }}
+                        cursor: (confirmStep === 1 && !step1Valid) || (confirmStep === 2 && !step2Valid) ? 'not-allowed' : 'pointer',
+                        display:'flex', alignItems:'center', gap:6 }}
                       disabled={(confirmStep === 1 && !step1Valid) || (confirmStep === 2 && !step2Valid)}
                       onClick={() => setConfirmStep(s => s + 1)}>
-                      Next →
+                      <>Next <ArrowRight size={14} /></>
                     </button>
                   )}
                   {confirmStep === 3 && (
-                    <button style={s.btnSave} disabled={saving}
+                    <button style={{ ...s.btnSave, display:'flex', alignItems:'center', gap:6 }} disabled={saving}
                       onClick={async () => {
                         setSaving(true);
                         try {
@@ -1061,7 +1063,7 @@ export default function ADT() {
                         } catch (e) { flash(e.response?.data?.message || 'Failed to admit', false); }
                         finally { setSaving(false); }
                       }}>
-                      {saving ? 'Admitting…' : '✓ Confirm Admission'}
+                      {saving ? 'Admitting…' : <><Check size={14} /> Confirm Admission</>}
                     </button>
                   )}
                 </div>

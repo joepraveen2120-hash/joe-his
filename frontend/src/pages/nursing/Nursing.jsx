@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { RefreshCw, ArrowLeft, Check, X, ArrowRight } from 'lucide-react';
 import api from '../../utils/api';
 import FilterPanel from '../../components/common/FilterPanel';
 
@@ -126,7 +127,7 @@ function NursingList({ admissions, loading, onOpen, wards, search, setSearch, fr
             onApply={f => { setSearch(f.search||''); setFromDate(f.fromDate||''); setToDate(f.toDate||''); setWardFilter(f.wardId||''); }}
             onReset={() => { setSearch(''); setFromDate(''); setToDate(''); setWardFilter(''); }}
           />
-          <button onClick={onRefresh} style={s.btnRefresh}>↻ Refresh</button>
+          <button onClick={onRefresh} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }}><RefreshCw size={14} /> Refresh</button>
         </div>
       </div>
 
@@ -240,7 +241,7 @@ function NursingChart({ admission, onBack, flash, setFlash }) {
     <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden' }}>
 
       <div style={{ background:'#fff', borderBottom:'1px solid #e2e8f0', padding:'12px 24px', flexShrink:0 }}>
-        <button onClick={onBack} style={s.back}>← Back to Nursing List</button>
+        <button onClick={onBack} style={{ ...s.back, display:'flex', alignItems:'center', gap:6 }}><ArrowLeft size={14} /> Back to Nursing List</button>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginTop:8 }}>
           <div style={{ display:'flex', gap:14, alignItems:'flex-start' }}>
             <div style={s.avatar}>{initials}</div>
@@ -533,7 +534,7 @@ function SecVerification({ admId, items, push, showFlash }) {
           </div>
           <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
             {[['Patient Name',v.patientNameVerified],['MRN',v.mrnVerified],['Wristband',v.wristbandChecked],['Allergy Alert',v.allergyAlertChecked],['Bed',v.bedVerified]].map(([l,ok]) => (
-              <Badge key={l} label={`${l}: ${ok?'✓':'✗'}`} color={ok?'green':'red'} />
+              <Badge key={l} label={<>{l}: {ok ? <Check size={11} /> : <X size={11} />}</>} color={ok?'green':'red'} />
             ))}
           </div>
           {v.remarks && <div style={{ fontSize:12, color:'#64748b', marginTop:8 }}>{v.remarks}</div>}
@@ -1262,7 +1263,7 @@ function SecHandover({ admId, items, push, showFlash }) {
           <div style={{ display:'flex', justifyContent:'space-between', marginBottom:10 }}>
             <div>
               <Badge label={h.shiftTime||'SHIFT'} color="blue" />
-              <span style={{ fontWeight:600, color:'#0f172a', marginLeft:10 }}>{h.outgoingNurse} → {h.incomingNurse}</span>
+              <span style={{ fontWeight:600, color:'#0f172a', marginLeft:10, display:'flex', alignItems:'center', gap:6 }}>{h.outgoingNurse} <ArrowRight size={12} /> {h.incomingNurse}</span>
               {h.patientCondition && <span style={{ marginLeft:8 }}><Badge label={h.patientCondition} color={h.patientCondition?.toLowerCase().includes('critical')?'red':'green'} /></span>}
             </div>
             <span style={{ fontSize:12, color:'#94a3b8' }}>{fmtDate(h.shiftDate)}</span>

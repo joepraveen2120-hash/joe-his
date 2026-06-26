@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ArrowLeft, Check, ArrowRight } from 'lucide-react';
 import api from '../../utils/api';
 import { phoneError, normalizePhone } from '../../utils/validation';
 
@@ -22,7 +23,7 @@ const MODULES = [
   { key:'DASHBOARD',    label:'Dashboard',         icon:'⊞' },
   { key:'PATIENTS',     label:'Patients',           icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> },
   { key:'APPOINTMENTS', label:'Appointments',       icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
-  { key:'CHECKIN',      label:'Check-In',           icon:'✓' },
+  { key:'CHECKIN',      label:'Check-In',           icon:<Check size={14} /> },
   { key:'TRIAGE',       label:'Triage / Vitals',    icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4.8 2.3A.3.3 0 105 2H4a2 2 0 00-2 2v5a6 6 0 006 6 6 6 0 006-6V4a2 2 0 00-2-2h-1a.2.2 0 10.3.3"/><path d="M8 15v1a6 6 0 006 6v0a6 6 0 006-6v-4"/><circle cx="20" cy="10" r="2"/></svg> },
   { key:'OPD',          label:'OPD Consultation',   icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg> },
   { key:'EMR',          label:'EMR',                icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
@@ -241,7 +242,7 @@ export default function Users() {
             <h2 style={s.title}>Assign Permissions</h2>
             <p style={s.sub}>{savedUser?.firstName} {savedUser?.lastName} · <span style={{ color: r?.color }}>{r?.label}</span></p>
           </div>
-          <button style={s.btnSec} onClick={() => setView('list')}>← Back to Users</button>
+          <button style={{ ...s.btnSec, display:'flex', alignItems:'center', gap:6 }} onClick={() => setView('list')}><ArrowLeft size={14} /> Back to Users</button>
         </div>
 
         <div style={s.card}>
@@ -281,7 +282,7 @@ export default function Users() {
             <h2 style={s.title}>{isEdit ? 'Edit User' : 'Create New User'}</h2>
             <p style={s.sub}>{isEdit ? `Editing: ${form.firstName} ${form.lastName}` : 'Follow the 3-step workflow'}</p>
           </div>
-          <button style={s.btnSec} onClick={() => setView('list')}>← Back</button>
+          <button style={{ ...s.btnSec, display:'flex', alignItems:'center', gap:6 }} onClick={() => setView('list')}><ArrowLeft size={14} /> Back</button>
         </div>
 
         {/* Step indicator */}
@@ -295,7 +296,7 @@ export default function Users() {
                   background: i < step ? '#10b981' : i === step ? '#1e3a5f' : '#e2e8f0',
                   color: i <= step ? '#fff' : '#64748b',
                 }}>
-                  {i < step ? '✓' : i + 1}
+                  {i < step ? <Check size={12} /> : i + 1}
                 </div>
                 <div>
                   <div style={{ color: i === step ? '#0f172a' : i < step ? '#10b981' : '#64748b', fontSize: 13, fontWeight: 600 }}>{label}</div>
@@ -494,12 +495,12 @@ export default function Users() {
 
           <div style={{ display:'flex', justifyContent:'space-between', marginTop: 24 }}>
             <div>
-              {step > 0 && <button style={s.btnSec} onClick={prevStep}>← Back</button>}
+              {step > 0 && <button style={{ ...s.btnSec, display:'flex', alignItems:'center', gap:6 }} onClick={prevStep}><ArrowLeft size={14} /> Back</button>}
             </div>
             <div style={{ display:'flex', gap: 10 }}>
               <button style={s.btnSec} onClick={() => setView('list')}>Cancel</button>
               {step < 2
-                ? <button style={s.btnPrimary} onClick={nextStep}>Next →</button>
+                ? <button style={{ ...s.btnPrimary, display:'flex', alignItems:'center', gap:6 }} onClick={nextStep}>Next <ArrowRight size={14} /></button>
                 : <button style={s.btnSave} onClick={saveUser} disabled={saving}>
                     {saving ? 'Saving...' : isEdit ? 'Update User' : 'Create User'}
                   </button>
@@ -693,7 +694,7 @@ function PermissionGrid({ modules, actions, permissions, togglePerm, toggleModul
                         background: on ? '#1e3a5f' : 'transparent', cursor:'pointer',
                         display:'inline-flex', alignItems:'center', justifyContent:'center',
                         color:'#fff', fontSize: 12,
-                      }}>{on ? '✓' : ''}</button>
+                      }}>{on ? <Check size={12} /> : ''}</button>
                     </td>
                   );
                 })}
@@ -704,7 +705,7 @@ function PermissionGrid({ modules, actions, permissions, togglePerm, toggleModul
                     background: allOn ? '#10b981' : someOn ? '#f59e0b33' : 'transparent',
                     cursor:'pointer', display:'inline-flex', alignItems:'center', justifyContent:'center',
                     color:'#fff', fontSize: 12,
-                  }}>{allOn ? '✓' : someOn ? '−' : ''}</button>
+                  }}>{allOn ? <Check size={12} /> : someOn ? '−' : ''}</button>
                 </td>
               </tr>
             );

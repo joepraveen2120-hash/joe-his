@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ArrowRight } from 'lucide-react';
 import api from '../../utils/api';
 
 // ── Icons (white, for KPI icon boxes) ─────────────────────────────────────────
@@ -396,7 +397,7 @@ export default function Dashboard() {
                   {new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}
                 </div>
               </div>
-              <a href="/appointments" style={cs.viewAllBtn}>→ View All</a>
+              <a href="/appointments" style={{ ...cs.viewAllBtn, display:'flex', alignItems:'center', gap:4 }}><ArrowRight size={12} /> View All</a>
             </div>
             <div>
               {loading ? (

@@ -1,4 +1,5 @@
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Sidebar from './Sidebar';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -754,7 +755,7 @@ function ChatBot({ user }) {
                       outline: 'none', fontWeight: 700,
                     }}
                   />
-                  <button onClick={() => saveName(nameInput)} style={{ background: '#10b981', border: 'none', borderRadius: 4, padding: '2px 6px', color: '#fff', fontSize: 10, fontWeight: 700, cursor: 'pointer' }}>✓</button>
+                  <button onClick={() => saveName(nameInput)} style={{ background: '#10b981', border: 'none', borderRadius: 4, padding: '2px 6px', color: '#fff', fontSize: 10, fontWeight: 700, cursor: 'pointer', display:'flex', alignItems:'center' }}><Check size={12} /></button>
                   <button onClick={() => setEditingName(false)} style={{ background: 'none', border: 'none', color: '#93c5fd', fontSize: 12, cursor: 'pointer', padding: 0 }}>✕</button>
                 </div>
               ) : (

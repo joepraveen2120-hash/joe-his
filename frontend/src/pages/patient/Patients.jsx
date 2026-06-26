@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { ArrowLeft, Check } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import { phoneError, normalizePhone } from '../../utils/validation';
@@ -268,7 +269,7 @@ Return only valid JSON, no markdown, no explanation.`;
             <span style={s.mrnBig}>{p.mrn}</span>
           </div>
           <div style={{ display:'flex', gap: 10 }}>
-            <button style={s.btnSec} onClick={() => { setView('list'); setAiSnapshot(null); setAiSnapError(''); }}>← Back</button>
+            <button style={{ ...s.btnSec, display:'flex', alignItems:'center', gap:6 }} onClick={() => { setView('list'); setAiSnapshot(null); setAiSnapError(''); }}><ArrowLeft size={14} /> Back</button>
             <button
               style={{ ...s.btnPrimary, background: aiSnapLoading ? '#64748b' : '#1e3a5f', display:'flex', alignItems:'center', gap: 6 }}
               onClick={() => generateClinicalSnapshot(p)}
@@ -408,7 +409,7 @@ Return only valid JSON, no markdown, no explanation.`;
             <h2 style={s.title}>{editId ? 'Edit Patient' : 'New Patient Registration'}</h2>
             <p style={s.sub}>{editId ? 'Update patient demographics' : 'Complete all sections and save to generate MRN'}</p>
           </div>
-          <button style={s.btnSec} onClick={() => setView('list')}>← Back to List</button>
+          <button style={{ ...s.btnSec, display:'flex', alignItems:'center', gap:6 }} onClick={() => setView('list')}><ArrowLeft size={14} /> Back to List</button>
         </div>
 
         {/* Scrollable body */}
@@ -417,7 +418,7 @@ Return only valid JSON, no markdown, no explanation.`;
         {/* MRN Banner (after save) */}
         {savedMrn && (
           <div style={{ background:'#dcfce7', border:'1px solid #86efac', borderRadius: 10, padding: '16px 20px', marginBottom: 20, display:'flex', alignItems:'center', gap: 16 }}>
-            <div style={{ fontSize: 28 }}>✓</div>
+            <div style={{ fontSize: 28 }}><Check size={28} /></div>
             <div>
               <div style={{ color:'#15803d', fontWeight: 700, fontSize: 16 }}>Patient Registered Successfully!</div>
               <div style={{ color:'#166534', fontSize: 14 }}>MRN assigned: <strong style={{ fontFamily:'monospace', fontSize: 16 }}>{savedMrn}</strong> — Returning to list...</div>
@@ -645,8 +646,8 @@ Return only valid JSON, no markdown, no explanation.`;
             <h2 style={s.title}>Patient Search</h2>
             <p style={s.sub}>Search existing patients before registering a new one</p>
           </div>
-          <button style={s.btnSec} onClick={() => { setView('list'); setSearchQ(''); setSearchResults([]); setSearchDone(false); }}>
-            ← Back to List
+          <button style={{ ...s.btnSec, display:'flex', alignItems:'center', gap:6 }} onClick={() => { setView('list'); setSearchQ(''); setSearchResults([]); setSearchDone(false); }}>
+            <ArrowLeft size={14} /> Back to List
           </button>
         </div>
 
@@ -684,8 +685,8 @@ Return only valid JSON, no markdown, no explanation.`;
             ) : (
               <div style={{ padding: 20 }}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: 16 }}>
-                  <div style={{ color:'#16a34a', fontWeight: 600, fontSize: 14 }}>
-                    ✓ {searchResults.length} patient{searchResults.length > 1 ? 's' : ''} found
+                  <div style={{ color:'#16a34a', fontWeight: 600, fontSize: 14, display:'flex', alignItems:'center', gap:5 }}>
+                    <Check size={13} /> {searchResults.length} patient{searchResults.length > 1 ? 's' : ''} found
                   </div>
                   <button style={s.btnPrimary} onClick={startNewRegistration}>+ Register New Instead</button>
                 </div>

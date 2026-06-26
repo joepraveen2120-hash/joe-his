@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { ArrowLeft, Check, AlertTriangle, X } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
@@ -810,12 +811,12 @@ export default function Pharmacy() {
       {/* Top bar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-          <button onClick={() => setView('list')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>← Queue</button>
+          <button onClick={() => setView('list')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13, display:'flex', alignItems:'center', gap:6 }}><ArrowLeft size={14} /> Queue</button>
           <div style={{ width:1, height:20, background:'#e2e8f0' }} />
           <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>New Prescription Order</div>
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
-          {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600 }}>✓ {saveMsg}</span>}
+          {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {saveMsg}</span>}
           <button onClick={createOrder} disabled={saving}
             style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 20px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
             {saving ? 'Creating…' : 'Create Order'}
@@ -839,7 +840,7 @@ export default function Pharmacy() {
                     onFocus={() => setPatOpen(true)}
                     onChange={e => { setPatSearch(e.target.value); setPatOpen(true); setNewPatientId(''); }}
                     onBlur={() => setTimeout(() => setPatOpen(false), 150)} />
-                  {newPatientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {patSearch}</div>}
+                  {newPatientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {patSearch}</div>}
                   {patOpen && filteredPats.length > 0 && (
                     <DropDown>
                       {filteredPats.map(p => (
@@ -858,7 +859,7 @@ export default function Pharmacy() {
                     onFocus={() => setDocOpen(true)}
                     onChange={e => { setDocSearch(e.target.value); setDocOpen(true); setNewDoctorId(''); }}
                     onBlur={() => setTimeout(() => setDocOpen(false), 150)} />
-                  {newDoctorId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {docSearch}</div>}
+                  {newDoctorId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {docSearch}</div>}
                   {docOpen && filteredDocs.length > 0 && (
                     <DropDown>
                       {filteredDocs.map(d => (
@@ -925,8 +926,8 @@ export default function Pharmacy() {
                       </DropDown>
                     )}
                     {item.medicineId
-                      ? <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ Linked to master</div>
-                      : item.medicineName && <div style={{ color:'#dc2626', fontSize:11, marginTop:2 }}>⚠ Must select from master</div>}
+                      ? <div style={{ color:'#16a34a', fontSize:11, marginTop:2, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> Linked to master</div>
+                      : item.medicineName && <div style={{ color:'#dc2626', fontSize:11, marginTop:2, display:'flex', alignItems:'center', gap:4 }}><AlertTriangle size={12} /> Must select from master</div>}
                   </div>
 
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:10, marginBottom:10 }}>
@@ -1007,8 +1008,8 @@ export default function Pharmacy() {
                               )}
                             </div>
                             {mismatch && (
-                              <div style={{ color:'#f97316', fontSize:10, marginTop:3, fontWeight:600 }}>
-                                ⚠ Should be {suggested} ({item.frequency} × {item.duration})
+                              <div style={{ color:'#f97316', fontSize:10, marginTop:3, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}>
+                                <AlertTriangle size={12} /> Should be {suggested} ({item.frequency} × {item.duration})
                               </div>
                             )}
                           </div>
@@ -1056,7 +1057,7 @@ export default function Pharmacy() {
                 {newItems.filter(it => it.medicineId).map((it, i) => {
                   const m = medicines.find(med => med.id === Number(it.medicineId));
                   if (!m || m.stock > (m.reorderLevel || 10)) return null;
-                  return <div key={i} style={{ color:'#dc2626', fontSize:12, marginBottom:4 }}>⚠ {m.medicineName}: only {m.stock} units left</div>;
+                  return <div key={i} style={{ color:'#dc2626', fontSize:12, marginBottom:4, display:'flex', alignItems:'center', gap:4 }}><AlertTriangle size={12} /> {m.medicineName}: only {m.stock} units left</div>;
                 })}
               </div>
             )}
@@ -1076,8 +1077,9 @@ export default function Pharmacy() {
                         <div style={{ fontSize:11, color:'#64748b' }}>Need: {it.quantityPrescribed || 1}</div>
                       </div>
                       <span style={{ padding:'2px 8px', borderRadius:12, fontSize:11, fontWeight:700,
-                        background: ok ? '#dcfce7' : '#fee2e2', color: ok ? '#15803d' : '#dc2626' }}>
-                        {ok ? `✓ ${m.stock}` : `✗ ${m.stock}`}
+                        background: ok ? '#dcfce7' : '#fee2e2', color: ok ? '#15803d' : '#dc2626',
+                        display:'inline-flex', alignItems:'center', gap:3 }}>
+                        {ok ? <><Check size={11} /> {m.stock}</> : <><X size={11} /> {m.stock}</>}
                       </span>
                     </div>
                   );
@@ -1104,7 +1106,7 @@ export default function Pharmacy() {
       {/* Top bar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-          <button onClick={() => setView('list')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>← Queue</button>
+          <button onClick={() => setView('list')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13, display:'flex', alignItems:'center', gap:6 }}><ArrowLeft size={14} /> Queue</button>
           <div style={{ width:1, height:20, background:'#e2e8f0' }} />
           <div>
             <div style={{ color:'#0f172a', fontWeight:700, fontSize:15 }}>Order: {selected?.orderNumber}</div>
@@ -1112,7 +1114,7 @@ export default function Pharmacy() {
           </div>
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
-          {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600 }}>✓ {saveMsg}</span>}
+          {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {saveMsg}</span>}
           {selected?.status === 'PENDING' && (
             <button onClick={() => { setVerifiedBy(currentUserName); setVerifyModal(true); }}
               style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1e3a5f', padding:'7px 16px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
@@ -1154,7 +1156,7 @@ export default function Pharmacy() {
                     background: current ? sf.color : done ? '#16a34a' : '#e2e8f0',
                     border:`2px solid ${current ? sf.color : done ? '#16a34a' : '#cbd5e1'}`,
                     color: current || done ? '#fff' : '#94a3b8', fontSize: done ? 13 : 11, fontWeight:700 }}>
-                    {done ? '✓' : sf.icon}
+                    {done ? <Check size={12} /> : sf.icon}
                   </div>
                   <div style={{ color: current ? sf.color : done ? '#16a34a' : '#94a3b8', fontSize:10, marginTop:4, whiteSpace:'nowrap', fontWeight: current ? 700 : 400 }}>
                     {sf.label}
@@ -1289,7 +1291,7 @@ export default function Pharmacy() {
 
                 {selected?.status === 'VERIFIED' ? (
                   <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:'12px 16px', marginBottom:16 }}>
-                    <div style={{ color:'#1e3a5f', fontWeight:700, fontSize:13 }}>✓ Verified by {selected.verifiedBy}</div>
+                    <div style={{ color:'#1e3a5f', fontWeight:700, fontSize:13, display:'flex', alignItems:'center', gap:4 }}><Check size={13} /> Verified by {selected.verifiedBy}</div>
                     <div style={{ color:'#3b82f6', fontSize:12, marginTop:4 }}>{selected.verifiedAt ? new Date(selected.verifiedAt).toLocaleString('en-GB') : ''}</div>
                   </div>
                 ) : selected?.status !== 'PENDING' ? (
@@ -1353,7 +1355,7 @@ export default function Pharmacy() {
                   <InfoBox color="#64748b">Complete the Verify step, then click <strong>Dispense Medicines</strong> to record dispensing and deduct stock.</InfoBox>
                 ) : (
                   <div style={{ background:'#f0fdf4', border:'1px solid #86efac', borderRadius:8, padding:'12px 16px', marginBottom:16 }}>
-                    <div style={{ color:'#15803d', fontWeight:700, fontSize:13 }}>✓ Dispensed by {selected.dispensedBy}</div>
+                    <div style={{ color:'#15803d', fontWeight:700, fontSize:13, display:'flex', alignItems:'center', gap:4 }}><Check size={13} /> Dispensed by {selected.dispensedBy}</div>
                     <div style={{ color:'#16a34a', fontSize:12, marginTop:2 }}>{selected.dispensedAt ? new Date(selected.dispensedAt).toLocaleString('en-GB') : ''}</div>
                     {selected.totalAmount && <div style={{ color:'#15803d', fontWeight:700, fontSize:14, marginTop:6 }}>Total: ₹{Number(selected.totalAmount).toFixed(2)}</div>}
                   </div>
@@ -1481,8 +1483,8 @@ export default function Pharmacy() {
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
               <button onClick={() => setVerifyModal(false)} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:600 }}>Cancel</button>
               <button onClick={confirmVerify} disabled={verifying || !verifiedBy.trim()}
-                style={{ background: verifying || !verifiedBy.trim() ? '#e2e8f0' : '#1e3a5f', border:'none', color: verifying || !verifiedBy.trim() ? '#94a3b8' : '#fff', padding:'9px 22px', borderRadius:7, cursor: verifying || !verifiedBy.trim() ? 'not-allowed' : 'pointer', fontSize:13, fontWeight:700 }}>
-                {verifying ? 'Verifying…' : '✓ Confirm Verify'}
+                style={{ background: verifying || !verifiedBy.trim() ? '#e2e8f0' : '#1e3a5f', border:'none', color: verifying || !verifiedBy.trim() ? '#94a3b8' : '#fff', padding:'9px 22px', borderRadius:7, cursor: verifying || !verifiedBy.trim() ? 'not-allowed' : 'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                {verifying ? 'Verifying…' : <><Check size={14} /> Confirm Verify</>}
               </button>
             </div>
           </div>
@@ -1531,8 +1533,8 @@ export default function Pharmacy() {
           <div style={{ padding:'12px 22px', borderTop:'1px solid #e2e8f0', display:'flex', gap:10, justifyContent:'flex-end', flexShrink:0 }}>
             <button onClick={() => setDispenseModal(false)} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:600 }}>Cancel</button>
             <button onClick={confirmDispense} disabled={saving || !dispensedBy.trim()}
-              style={{ background: saving || !dispensedBy.trim() ? '#e2e8f0' : '#1e3a5f', border:'none', color: saving || !dispensedBy.trim() ? '#94a3b8' : '#fff', padding:'9px 22px', borderRadius:7, cursor: saving || !dispensedBy.trim() ? 'not-allowed' : 'pointer', fontSize:13, fontWeight:700 }}>
-              {saving ? 'Dispensing…' : '✓ Confirm Dispense'}
+              style={{ background: saving || !dispensedBy.trim() ? '#e2e8f0' : '#1e3a5f', border:'none', color: saving || !dispensedBy.trim() ? '#94a3b8' : '#fff', padding:'9px 22px', borderRadius:7, cursor: saving || !dispensedBy.trim() ? 'not-allowed' : 'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+              {saving ? 'Dispensing…' : <><Check size={14} /> Confirm Dispense</>}
             </button>
           </div>
         </div>

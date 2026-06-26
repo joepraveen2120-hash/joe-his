@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { RefreshCw } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
@@ -174,7 +175,7 @@ export default function CheckIn() {
             <input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.target.checked)} />
             Auto-refresh (30s)
           </label>
-          <button style={s.btnRefresh} onClick={() => load(fromDate, toDate)}>{loading ? '...' : '↻ Refresh'}</button>
+          <button style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:5 }} onClick={() => load(fromDate, toDate)}>{loading ? '...' : <><RefreshCw size={14} /> Refresh</>}</button>
           <FilterPanel
             filters={{ search: queueSearch, fromDate, toDate, status: queueFilter }}
             onApply={f => {

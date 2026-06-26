@@ -1,3 +1,4 @@
+import { ArrowLeft, Building2, Check, AlertTriangle, Sparkles, RefreshCw, ArrowRight } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
@@ -498,7 +499,7 @@ IMPORTANT INSTRUCTIONS:
           <div style={{ background:'#ecfdf5', borderBottom:'2px solid #059669', padding:'8px 20px',
             display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
             <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-              <span style={{ fontSize:18 }}>🏥</span>
+              <Building2 size={18} />
               <div>
                 <span style={{ fontSize:13, fontWeight:700, color:'#065f46' }}>Patient Admitted to IPD</span>
                 <span style={{ fontSize:12, color:'#047857', marginLeft:12 }}>
@@ -518,8 +519,8 @@ IMPORTANT INSTRUCTIONS:
           padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
           <div style={{ display:'flex', alignItems:'center', gap:16 }}>
             <button onClick={() => setView('queue')}
-              style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>
-              ← Queue
+              style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13, display:'flex', alignItems:'center', gap:6 }}>
+              <ArrowLeft size={14} /> Queue
             </button>
             <div style={{ width:1, height:20, background:'#e2e8f0' }} />
             <div>
@@ -540,7 +541,7 @@ IMPORTANT INSTRUCTIONS:
               <div style={{ color:'#64748b', fontSize:12 }}>Dr. {selected.doctor?.firstName} {selected.doctor?.lastName}</div>
               <div style={{ color:'#94a3b8', fontSize:11 }}>{selected.department?.name} · {selected.visitType}</div>
             </div>
-            {saved && <span style={{ color:'#1e3a5f', fontSize:12, fontWeight:600 }}>✓ Saved</span>}
+            {saved && <span style={{ color:'#1e3a5f', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={13} /> Saved</span>}
             {consultOutcome !== 'ADMITTED_TO_IPD' && <button onClick={() => saveConsult('DRAFT')} disabled={saving}
               style={{ background:'#f1f5f9', border:'none', color:'#0f172a', padding:'8px 16px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               {saving ? 'Saving…' : 'Save Draft'}
@@ -633,8 +634,9 @@ IMPORTANT INSTRUCTIONS:
               <div style={{ display:'flex', alignItems:'center', paddingLeft:12, flexShrink:0 }}>
                 <span style={{ padding:'3px 10px', borderRadius:6, fontSize:11, fontWeight:700,
                   background: vitals.riskAssessment === 'CRITICAL' ? '#fee2e2' : '#fff7ed',
-                  color:      vitals.riskAssessment === 'CRITICAL' ? '#dc2626' : '#d97706' }}>
-                  ⚠ {vitals.riskAssessment}
+                  color:      vitals.riskAssessment === 'CRITICAL' ? '#dc2626' : '#d97706',
+                  display:'flex', alignItems:'center', gap:4 }}>
+                  <><AlertTriangle size={12} /> {vitals.riskAssessment}</>
                 </span>
               </div>
             )}
@@ -707,7 +709,7 @@ IMPORTANT INSTRUCTIONS:
                 {/* ── 3. Alerts & Clinical Flags ── */}
                 {(hasAllergy || hasCritical || vitals?.pain >= 7) && (
                   <div style={{ ...sumCard, marginBottom:16, border:'1px solid #fca5a5', background:'#fff5f5' }}>
-                    <SumHead style={{ color:'#dc2626' }}>⚠ Alerts &amp; Clinical Flags</SumHead>
+                    <SumHead style={{ color:'#dc2626' }}><><AlertTriangle size={13} /> Alerts &amp; Clinical Flags</></SumHead>
                     <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
                       {hasAllergy && <div style={{ display:'flex', gap:8, alignItems:'center' }}><span style={{ background:'#fee2e2', color:'#dc2626', borderRadius:4, padding:'2px 8px', fontSize:11, fontWeight:700, flexShrink:0 }}>ALLERGY</span><span style={{ color:'#374151', fontSize:12 }}>{vitals.allergies}</span></div>}
                       {hasCritical && labResults.filter(isCrit).map((r,i)=>(
@@ -835,7 +837,7 @@ IMPORTANT INSTRUCTIONS:
                     <SumHead>Allergies / Alerts</SumHead>
                     {hasAllergy
                       ? <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:8, padding:'10px 12px', color:'#dc2626', fontSize:13, fontWeight:600, lineHeight:1.6 }}>{vitals.allergies}</div>
-                      : <div style={{ color:'#16a34a', fontSize:12, fontWeight:600 }}>✓ No Known Drug Allergies (NKDA)</div>}
+                      : <div style={{ color:'#16a34a', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><><Check size={13} /> No Known Drug Allergies (NKDA)</></div>}
                     {vitals?.adverseReactions && <div style={{ marginTop:8, color:'#92400e', fontSize:12 }}>Adverse Reactions: {vitals.adverseReactions}</div>}
                   </div>
                   <div style={sumCard}>
@@ -1077,8 +1079,9 @@ IMPORTANT INSTRUCTIONS:
                   ].map(({ key, label }) => (
                     <button key={key} onClick={() => setSection(key)}
                       style={{ background:'#1e3a5f', border:'none', color:'#fff',
-                        borderRadius:8, padding:'8px 18px', fontSize:13, cursor:'pointer', fontWeight:600 }}>
-                      {label} →
+                        borderRadius:8, padding:'8px 18px', fontSize:13, cursor:'pointer', fontWeight:600,
+                        display:'flex', alignItems:'center', gap:6 }}>
+                      <>{label} <ArrowRight size={12} /></>
                     </button>
                   ))}
                 </div>
@@ -1200,26 +1203,26 @@ IMPORTANT INSTRUCTIONS:
                   <div style={{ background:'#f0f7ff', border:'1px solid #bfdbfe', borderRadius:12, padding:16, marginBottom:20 }}>
                     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: (aiSuggest || aiLoading || aiError) ? 14 : 0 }}>
                       <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                        <span style={{ fontSize:15 }}>✦</span>
+                        <Sparkles size={15} />
                         <span style={{ color:'#1e3a5f', fontWeight:700, fontSize:13 }}>AI Clinical Assist</span>
                         <span style={{ color:'#64748b', fontSize:10 }}>powered by Claude</span>
                       </div>
                       <div style={{ display:'flex', gap:8 }}>
                         {aiSuggest && (
                           <button onClick={applyAISuggestion}
-                            style={{ background:'#0284c722', border:'1px solid #0284c766', color:'#0284c7', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                            ✓ Apply to Form
+                            style={{ background:'#0284c722', border:'1px solid #0284c766', color:'#0284c7', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
+                            <><Check size={14} /> Apply to Form</>
                           </button>
                         )}
                         <button onClick={getAISuggestion} disabled={aiLoading}
                           style={{ background: aiLoading ? '#0284c7' : '#0284c7', border:'none', color:'#fff', borderRadius:7, padding:'6px 18px', fontSize:12, cursor: aiLoading ? 'wait' : 'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
                           {aiLoading
                             ? <><span style={{ display:'inline-block', width:10, height:10, border:'2px solid #93c5fd', borderTopColor:'transparent', borderRadius:'50%', animation:'spin 0.8s linear infinite' }}/> Analyzing…</>
-                            : '✦ AI Suggest'}
+                            : <><Sparkles size={14} /> AI Suggest</>}
                         </button>
                       </div>
                     </div>
-                    {aiError && <div style={{ color:'#dc2626', fontSize:12, background:'#fff5f5', borderRadius:8, padding:'8px 12px', marginBottom:10 }}>⚠ {aiError}</div>}
+                    {aiError && <div style={{ color:'#dc2626', fontSize:12, background:'#fff5f5', borderRadius:8, padding:'8px 12px', marginBottom:10, display:'flex', alignItems:'center', gap:6 }}><><AlertTriangle size={13} /> {aiError}</></div>}
                     {aiSuggest && (
                       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
@@ -1251,7 +1254,7 @@ IMPORTANT INSTRUCTIONS:
                             <div style={{ color:'#0369a1', fontSize:12, whiteSpace:'pre-wrap' }}>{aiSuggest.treatmentPlan}</div>
                           </AIBlock>
                           {aiSuggest.redFlags?.length > 0 && (
-                            <AIBlock title="⚠ Red Flags" color="#ef4444">
+                            <AIBlock title={<><AlertTriangle size={12} /> Red Flags</>} color="#ef4444">
                               {aiSuggest.redFlags.map((r,i) => <div key={i} style={{ color:'#fca5a5', fontSize:12, padding:'2px 0' }}>• {r}</div>)}
                             </AIBlock>
                           )}
@@ -1345,17 +1348,17 @@ IMPORTANT INSTRUCTIONS:
                     {consultOutcome === 'ADMITTED_TO_IPD' ? (
                       <div style={{ display:'flex', alignItems:'center', gap:8, background:'#ecfdf5', border:'1px solid #6ee7b7',
                         borderRadius:6, padding:'9px 12px', marginBottom:8 }}>
-                        <span style={{ fontSize:13 }}>🏥</span>
+                        <Building2 size={13} />
                         <span style={{ fontSize:12, color:'#065f46', fontWeight:600 }}>Admitted to IPD</span>
                         {ipdEncounterNo && <span style={{ fontSize:11, color:'#047857', marginLeft:'auto' }}>{ipdEncounterNo}</span>}
                       </div>
                     ) : (
                       <button
                         onClick={() => { setAdmitMsg(null); setAdmitForm({ admissionType:'Transfer from OPD', admissionReason:'' }); setAdmitModal(true); }}
-                        style={{ display:'block', width:'100%', background:'rgba(29,78,216,0.07)', border:'1px solid #bfdbfe',
+                        style={{ display:'flex', alignItems:'center', gap:6, width:'100%', background:'rgba(29,78,216,0.07)', border:'1px solid #bfdbfe',
                           color:'#1d4ed8', padding:'9px 12px', borderRadius:6, cursor:'pointer', fontSize:13,
                           marginBottom:8, textAlign:'left', fontWeight:600 }}>
-                        🏥 Admit Patient
+                        <><Building2 size={14} /> Admit Patient</>
                       </button>
                     )}
                   </div>
@@ -1386,11 +1389,11 @@ IMPORTANT INSTRUCTIONS:
                   <PrescriptionTable rows={rxRows} onChange={setRxRows} medicines={medicines} />
                   {aiSuggest && rxRows.length === 0 && (
                     <div style={{ background:'#f0f7ff', border:'1px solid #bfdbfe', borderRadius:8, padding:12, marginTop:8 }}>
-                      <div style={{ color:'#1e3a5f', fontSize:12, marginBottom:8 }}>✦ AI suggested prescription available</div>
+                      <div style={{ color:'#1e3a5f', fontSize:12, marginBottom:8, display:'flex', alignItems:'center', gap:4 }}><><Sparkles size={13} /> AI suggested prescription available</></div>
                       <pre style={{ color:'#166534', fontSize:11, whiteSpace:'pre-wrap', fontFamily:'monospace', margin:'0 0 10px' }}>{aiSuggest.prescription}</pre>
                       <button onClick={applyAISuggestion}
-                        style={{ background:'#0284c722', border:'1px solid #0284c766', color:'#0284c7', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                        ✓ Import AI Prescription
+                        style={{ background:'#0284c722', border:'1px solid #0284c766', color:'#0284c7', borderRadius:7, padding:'5px 14px', fontSize:12, cursor:'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
+                        <><Check size={14} /> Import AI Prescription</>
                       </button>
                     </div>
                   )}
@@ -1596,8 +1599,8 @@ IMPORTANT INSTRUCTIONS:
                           <div key={label} style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
                             padding:'8px 12px', background:'#ffffff', borderRadius:6 }}>
                             <span style={{ color:'#374151', fontSize:13 }}>{label}</span>
-                            <span style={{ color: done ? '#0891b2' : '#94a3b8', fontSize:12, fontWeight:600 }}>
-                              {done ? '✓ Done' : '○ Pending'}
+                            <span style={{ color: done ? '#0891b2' : '#94a3b8', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}>
+                              {done ? <><Check size={12} /> Done</> : '○ Pending'}
                             </span>
                           </div>
                         ))}
@@ -1726,8 +1729,8 @@ IMPORTANT INSTRUCTIONS:
                   if (sent.length > 0 || labModal.items.some(i => i.testCategory === 'Radiology'))
                     alert(`✓ Orders sent: ${labModal.items.length} order(s).`);
                 }}
-                style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-                {labSending ? 'Sending…' : `✓ Confirm & Send ${labModal.items.length} Lab Order${labModal.items.length > 1 ? 's' : ''}`}
+                style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                {labSending ? 'Sending…' : <><Check size={14} /> Confirm &amp; Send {labModal.items.length} Lab Order{labModal.items.length > 1 ? 's' : ''}</>}
               </button>
             </div>
           </div>
@@ -1808,8 +1811,8 @@ IMPORTANT INSTRUCTIONS:
                     {(item.contrastRequired || item.preparationRequired) && (
                       <div style={{ display:'flex', gap:8, marginBottom:10, flexWrap:'wrap' }}>
                         {item.contrastRequired && (
-                          <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#dc2626', fontWeight:600 }}>
-                            ⚠ Contrast Required — check allergy & renal function
+                          <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#dc2626', fontWeight:600, display:'flex', alignItems:'center', gap:4 }}>
+                            <><AlertTriangle size={12} /> Contrast Required — check allergy &amp; renal function</>
                           </div>
                         )}
                         {item.preparationRequired && (
@@ -1860,8 +1863,8 @@ IMPORTANT INSTRUCTIONS:
                   setRadModal(null);
                   if (sent.length > 0) alert(`✓ ${sent.length} radiology order(s) sent to Radiology.`);
                 }}
-                style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-                {radSending ? 'Sending…' : `✓ Confirm & Send ${radModal.items.length} Radiology Order${radModal.items.length > 1 ? 's' : ''}`}
+                style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                {radSending ? 'Sending…' : <><Check size={14} /> Confirm &amp; Send {radModal.items.length} Radiology Order{radModal.items.length > 1 ? 's' : ''}</>}
               </button>
             </div>
           </div>
@@ -1941,8 +1944,8 @@ IMPORTANT INSTRUCTIONS:
                 }}
                 style={{ padding:'9px 20px', background:'#1d4ed8', border:'none', color:'#fff',
                   borderRadius:8, fontSize:13, fontWeight:700, cursor: admitSaving ? 'not-allowed' : 'pointer',
-                  opacity: admitSaving ? 0.7 : 1 }}>
-                {admitSaving ? 'Sending…' : '🏥 Send Admission Request'}
+                  opacity: admitSaving ? 0.7 : 1, display:'flex', alignItems:'center', gap:6 }}>
+                {admitSaving ? 'Sending…' : <><Building2 size={14} /> Send Admission Request</>}
               </button>
             </div>
           </div>
@@ -2000,11 +2003,11 @@ IMPORTANT INSTRUCTIONS:
               statusOptions={[]}
             />
             <button onClick={() => loadHistory(historyDate)}
-              style={s.btnRefresh} disabled={historyLoading}>
-              {historyLoading ? 'Loading…' : '↻ Refresh'}
+              style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }} disabled={historyLoading}>
+              {historyLoading ? 'Loading…' : <><RefreshCw size={14} /> Refresh</>}
             </button>
             <button onClick={() => setView('queue')}
-              style={s.btnRefresh}>← Today's Queue</button>
+              style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }}><ArrowLeft size={14} /> Today's Queue</button>
           </div>
         </div>
 
@@ -2100,8 +2103,8 @@ IMPORTANT INSTRUCTIONS:
             style={{ ...s.btnRefresh, color:'#1e3a5f', border:'1px solid #bfdbfe' }}>
             Patient History
           </button>
-          <button onClick={loadQueue} style={s.btnRefresh} disabled={loading}>
-            {loading ? 'Loading...' : '↻ Refresh'}
+          <button onClick={loadQueue} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }} disabled={loading}>
+            {loading ? 'Loading...' : <><RefreshCw size={14} /> Refresh</>}
           </button>
         </div>
       </div>
@@ -2437,7 +2440,7 @@ function PrescriptionTable({ rows, onChange, medicines }) {
       {rows.length === 0 ? (
         <div style={{ background:'#f8fafc', border:'1px dashed #e2e8f0', borderRadius:8, padding:'24px',
           textAlign:'center', color:'#64748b', fontSize:13 }}>
-          No drugs added. Click <strong style={{ color:'#3b82f6' }}>+ Add Drug</strong> or use <strong style={{ color:'#a78bfa' }}>✦ AI Suggest</strong> in Diagnosis tab.
+          No drugs added. Click <strong style={{ color:'#3b82f6' }}>+ Add Drug</strong> or use <strong style={{ color:'#a78bfa', display:'inline-flex', alignItems:'center', gap:3 }}><Sparkles size={13} /> AI Suggest</strong> in Diagnosis tab.
         </div>
       ) : (
         <div style={{ overflowX:'auto', borderRadius:10, border:'1px solid #e2e8f0' }}>
@@ -2481,7 +2484,7 @@ function PrescriptionTable({ rows, onChange, medicines }) {
                         onBlur={() => handleDrugBlur(i)}
                       />
                       {row.medicineId && (
-                        <span style={{ position:'absolute', right:5, top:'50%', transform:'translateY(-50%)', color:'#16a34a', fontSize:11 }}>✓</span>
+                        <span style={{ position:'absolute', right:5, top:'50%', transform:'translateY(-50%)', color:'#16a34a', fontSize:11 }}><Check size={11} /></span>
                       )}
                     </div>
                   </td>
@@ -2526,8 +2529,8 @@ function PrescriptionTable({ rows, onChange, medicines }) {
                           )}
                         </div>
                         {mismatch && (
-                          <div style={{ color:'#f97316', fontSize:10, marginTop:3, fontWeight:600 }}>
-                            ⚠ Should be {suggested}
+                          <div style={{ color:'#f97316', fontSize:10, marginTop:3, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}>
+                            <><AlertTriangle size={12} /> Should be {suggested}</>
                           </div>
                         )}
                       </td>
@@ -2639,7 +2642,7 @@ function VChip({ label, val, warn }) {
     <span style={{ background: warn ? '#fee2e2' : '#f8fafc', border:`1px solid ${warn ? '#fca5a5' : '#e2e8f0'}`,
                    color: warn ? '#dc2626' : '#1e293b', padding:'3px 10px', borderRadius:8, fontSize:12 }}>
       <span style={{ color:'#64748b', marginRight:4 }}>{label}:</span>{val}
-      {warn && ' ⚠'}
+      {warn && <> <AlertTriangle size={11} /></>}
     </span>
   );
 }
@@ -3227,7 +3230,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                       <textarea rows={2} value={m.clinicalNotes ?? defaultNote} disabled={isSent}
                         onChange={e => setMeta(testName, { clinicalNotes: e.target.value })}
                         style={{ ...inp, resize:'vertical' }} />
-                      {isSent && <div style={{ color:'#1e3a5f', fontSize:11, fontWeight:600, marginTop:6 }}>✓ Sent to Laboratory</div>}
+                      {isSent && <div style={{ color:'#1e3a5f', fontSize:11, fontWeight:600, marginTop:6, display:'flex', alignItems:'center', gap:4 }}><><Check size={13} /> Sent to Laboratory</></div>}
                     </div>
                   );
                 })
@@ -3236,8 +3239,8 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
               <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
                 <button disabled={labSending} onClick={sendLabOrders}
                   style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'11px 28px',
-                    borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, opacity: labSending ? 0.6 : 1 }}>
-                  {labSending ? 'Sending…' : `✓ Send ${unsent.length} Lab Order${unsent.length > 1 ? 's' : ''}`}
+                    borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, opacity: labSending ? 0.6 : 1, display:'flex', alignItems:'center', gap:6 }}>
+                  {labSending ? 'Sending…' : <><Check size={14} /> Send {unsent.length} Lab Order{unsent.length > 1 ? 's' : ''}</>}
                 </button>
               </div>
             )}
@@ -3312,8 +3315,8 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
 
                       {/* Warnings */}
                       {(m.contrastRequired || master?.contrastRequired) && (
-                        <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#dc2626', fontWeight:600, marginBottom:8 }}>
-                          ⚠ Contrast Required — check allergy & renal function
+                        <div style={{ background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:7, padding:'5px 10px', fontSize:11, color:'#dc2626', fontWeight:600, marginBottom:8, display:'flex', alignItems:'center', gap:4 }}>
+                          <><AlertTriangle size={12} /> Contrast Required — check allergy &amp; renal function</>
                         </div>
                       )}
                       {(m.preparationRequired || master?.preparationRequired) && (
@@ -3326,7 +3329,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                       <textarea rows={2} value={m.clinicalHistory ?? defaultNote} disabled={isSent}
                         onChange={e => setMeta(procedure, { clinicalHistory: e.target.value })}
                         style={{ ...inp, resize:'vertical' }} />
-                      {isSent && <div style={{ color:'#7c3aed', fontSize:11, fontWeight:600, marginTop:6 }}>✓ Sent to Radiology</div>}
+                      {isSent && <div style={{ color:'#7c3aed', fontSize:11, fontWeight:600, marginTop:6, display:'flex', alignItems:'center', gap:4 }}><><Check size={13} /> Sent to Radiology</></div>}
                     </div>
                   );
                 })
@@ -3335,8 +3338,8 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
               <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
                 <button disabled={radSending} onClick={sendRadOrders}
                   style={{ background:'#7c3aed', border:'none', color:'#fff', padding:'11px 28px',
-                    borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, opacity: radSending ? 0.6 : 1 }}>
-                  {radSending ? 'Sending…' : `✓ Send ${unsent.length} Radiology Order${unsent.length > 1 ? 's' : ''}`}
+                    borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, opacity: radSending ? 0.6 : 1, display:'flex', alignItems:'center', gap:6 }}>
+                  {radSending ? 'Sending…' : <><Check size={14} /> Send {unsent.length} Radiology Order{unsent.length > 1 ? 's' : ''}</>}
                 </button>
               </div>
             )}
@@ -3393,7 +3396,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                       <textarea rows={2} value={m.clinicalNotes ?? defaultNote} disabled={isSent}
                         onChange={e => setMeta(procName, { clinicalNotes: e.target.value })}
                         style={{ ...inp, resize:'vertical' }} />
-                      {isSent && <div style={{ color:'#0891b2', fontSize:11, fontWeight:600, marginTop:6 }}>✓ Sent</div>}
+                      {isSent && <div style={{ color:'#0891b2', fontSize:11, fontWeight:600, marginTop:6, display:'flex', alignItems:'center', gap:4 }}><><Check size={13} /> Sent</></div>}
                     </div>
                   );
                 })
@@ -3402,8 +3405,8 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
               <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
                 <button disabled={labSending} onClick={sendProcOrders}
                   style={{ background:'#0d9488', border:'none', color:'#fff', padding:'11px 28px',
-                    borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, opacity: labSending ? 0.6 : 1 }}>
-                  {labSending ? 'Sending…' : `✓ Send ${unsent.length} Procedure Order${unsent.length > 1 ? 's' : ''}`}
+                    borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, opacity: labSending ? 0.6 : 1, display:'flex', alignItems:'center', gap:6 }}>
+                  {labSending ? 'Sending…' : <><Check size={14} /> Send {unsent.length} Procedure Order{unsent.length > 1 ? 's' : ''}</>}
                 </button>
               </div>
             )}
@@ -3414,7 +3417,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
       {/* Sent confirmations */}
       {labSent.length > 0 && (
         <div style={{ marginTop:16, background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:8, padding:12 }}>
-          <div style={{ color:'#1e3a5f', fontSize:12, fontWeight:700, marginBottom:6 }}>✓ Sent to Laboratory / Procedures</div>
+          <div style={{ color:'#1e3a5f', fontSize:12, fontWeight:700, marginBottom:6, display:'flex', alignItems:'center', gap:4 }}><><Check size={13} /> Sent to Laboratory / Procedures</></div>
           <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
             {labSent.map(t => <span key={t} style={{ background:'#dbeafe', color:'#1e3a5f', padding:'3px 10px', borderRadius:12, fontSize:11, fontWeight:600 }}>{t}</span>)}
           </div>
@@ -3422,7 +3425,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
       )}
       {radSent.length > 0 && (
         <div style={{ marginTop:8, background:'#faf5ff', border:'1px solid #e9d5ff', borderRadius:8, padding:12 }}>
-          <div style={{ color:'#7c3aed', fontSize:12, fontWeight:700, marginBottom:6 }}>✓ Sent to Radiology</div>
+          <div style={{ color:'#7c3aed', fontSize:12, fontWeight:700, marginBottom:6, display:'flex', alignItems:'center', gap:4 }}><><Check size={13} /> Sent to Radiology</></div>
           <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
             {radSent.map(t => <span key={t} style={{ background:'#ede9fe', color:'#7c3aed', padding:'3px 10px', borderRadius:12, fontSize:11, fontWeight:600 }}>{t}</span>)}
           </div>

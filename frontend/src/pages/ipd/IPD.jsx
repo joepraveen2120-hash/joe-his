@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
+import { RefreshCw, ArrowLeft, User, Stethoscope, Pill, RefreshCw as RotateCw, FileText, Syringe, Building2, LogOut, Sparkles, Check, ArrowRight } from 'lucide-react';
 
 // Inject spin keyframe for AI loading spinner (once, idempotent)
 if (typeof document !== 'undefined' && !document.getElementById('ipd-spin-kf')) {
@@ -112,7 +113,7 @@ function IPDList({ admissions, loading, onOpen, wardFilter, setWardFilter, wards
             onApply={f => { setSearch(f.search||''); setFromDate(f.fromDate||''); setToDate(f.toDate||''); setWardFilter(f.wardId||''); }}
             onReset={() => { setSearch(''); setFromDate(''); setToDate(''); setWardFilter(''); }}
           />
-          <button onClick={onRefresh} style={s.btnRefresh}>↻ Refresh</button>
+          <button onClick={onRefresh} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }}><RefreshCw size={14} /> Refresh</button>
         </div>
       </div>
 
@@ -279,8 +280,8 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
 
         {/* Left side */}
         <div style={{ display:'flex', alignItems:'center', gap:0, flex:1, minWidth:0 }}>
-          <button onClick={onBack} style={{ ...s.back, whiteSpace:'nowrap', paddingRight:16 }}>
-            ← Back to IPD List
+          <button onClick={onBack} style={{ ...s.back, whiteSpace:'nowrap', paddingRight:16, display:'flex', alignItems:'center', gap:6 }}>
+            <ArrowLeft size={14} /> Back to IPD List
           </button>
           <div style={{ width:1, height:32, background:'#e2e8f0', flexShrink:0, marginRight:16 }} />
           <div style={{ display:'flex', flexDirection:'column', gap:4, minWidth:0 }}>
@@ -370,6 +371,9 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
                     padding:'9px 16px', cursor:'pointer', textAlign:'left',
                     borderLeft: section === sc.key ? '3px solid #1e3a5f' : '3px solid transparent',
                     background:  section === sc.key ? '#eff6ff' : 'transparent' }}>
+                  <span style={{ display:'flex', alignItems:'center', color: section === sc.key ? '#1e3a5f' : '#94a3b8' }}>{
+                    (({ summary: <User size={14} />, vitals: <Stethoscope size={14} />, nursing: <Pill size={14} />, rounds: <RotateCw size={14} />, notes: <FileText size={14} />, mar: <Syringe size={14} />, reception: <Building2 size={14} />, discharge: <LogOut size={14} /> })[sc.key] || null)
+                  }</span>
                   <span style={{ color: section === sc.key ? '#1e3a5f' : '#64748b',
                     fontSize:13, fontWeight: section === sc.key ? 700 : 400 }}>
                     {sc.label}
@@ -572,8 +576,8 @@ function SectionSummary({ admission, vitals, nursing, rounds, notes, mar, setSec
   const navBtn = (label, key) => (
     <button key={key} onClick={() => setSection(key)}
       style={{ background:'#eff6ff', border:'1px solid #bfdbfe', color:'#1e3a5f',
-        padding:'9px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
-      {label} →
+        padding:'9px 18px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
+      {label} <ArrowRight size={12} />
     </button>
   );
 
@@ -645,7 +649,7 @@ function SectionSummary({ admission, vitals, nursing, rounds, notes, mar, setSec
               <span style={{ fontSize:13, color:'#dc2626', lineHeight:1.5 }}>{ln.allergyDetails}</span>
             </div>
           ) : (
-            <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:'10px 12px', fontSize:13, color:'#059669', fontWeight:600 }}>✓ No Known Drug Allergies (NKDA)</div>
+            <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:'10px 12px', fontSize:13, color:'#059669', fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={13} /> No Known Drug Allergies (NKDA)</div>
           )}
           {isAbnormalPain && (
             <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px' }}>
@@ -774,7 +778,7 @@ function SectionSummary({ admission, vitals, nursing, rounds, notes, mar, setSec
               </span>
             </div>
           ))}
-          {mar.length > 4 && <div style={{ fontSize:12, color:'#64748b', marginTop:4 }}>+{mar.length - 4} more — <button onClick={() => setSection('mar')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>View MAR →</button></div>}
+          {mar.length > 4 && <div style={{ fontSize:12, color:'#64748b', marginTop:4 }}>+{mar.length - 4} more — <button onClick={() => setSection('mar')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0, display:'inline-flex', alignItems:'center', gap:4 }}>View MAR <ArrowRight size={12} /></button></div>}
         </SectionBlock>
       </div>
 
@@ -833,7 +837,7 @@ function SectionSummary({ admission, vitals, nursing, rounds, notes, mar, setSec
                 </div>
               </div>
             ))}
-            {rounds.length > 5 && <div style={{ fontSize:12, color:'#64748b', marginTop:6 }}>+{rounds.length-5} earlier rounds — <button onClick={() => setSection('rounds')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>View all →</button></div>}
+            {rounds.length > 5 && <div style={{ fontSize:12, color:'#64748b', marginTop:6 }}>+{rounds.length-5} earlier rounds — <button onClick={() => setSection('rounds')} style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0, display:'inline-flex', alignItems:'center', gap:4 }}>View all <ArrowRight size={12} /></button></div>}
           </div>
         )}
       </SectionBlock>
@@ -860,7 +864,7 @@ function SectionSummary({ admission, vitals, nursing, rounds, notes, mar, setSec
                 {n.assessment && <div style={{ fontSize:12, color:'#374151', marginTop:2 }}>A: {n.assessment.slice(0,80)}{n.assessment.length>80?'…':''}</div>}
               </div>
             ))}
-            {notes.length > 4 && <button onClick={() => setSection('notes')} style={{ alignSelf:'flex-start', background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>View all {notes.length} notes →</button>}
+            {notes.length > 4 && <button onClick={() => setSection('notes')} style={{ alignSelf:'flex-start', background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:12, fontWeight:600, padding:0, display:'inline-flex', alignItems:'center', gap:4 }}>View all {notes.length} notes <ArrowRight size={12} /></button>}
           </div>
         )}
       </SectionBlock>
@@ -961,32 +965,32 @@ function SectionSummary({ admission, vitals, nursing, rounds, notes, mar, setSec
             <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'8px 12px' }}>
               <span style={{ background:'#dc2626', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>MAR</span>
               <span style={{ fontSize:13, color:'#dc2626' }}>{pendingMAR} medication{pendingMAR > 1 ? 's' : ''} due for administration</span>
-              <button onClick={() => setSection('mar')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#dc2626', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>View →</button>
+              <button onClick={() => setSection('mar')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#dc2626', cursor:'pointer', fontSize:12, fontWeight:600, padding:0, display:'inline-flex', alignItems:'center', gap:4 }}>View <ArrowRight size={12} /></button>
             </div>
           )}
           {!ln && (
             <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px' }}>
               <span style={{ background:'#d97706', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>NURSING</span>
               <span style={{ fontSize:13, color:'#92400e' }}>Nursing assessment not yet completed</span>
-              <button onClick={() => setSection('nursing')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>Do Now →</button>
+              <button onClick={() => setSection('nursing')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0, display:'inline-flex', alignItems:'center', gap:4 }}>Do Now <ArrowRight size={12} /></button>
             </div>
           )}
           {!lv && (
             <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px' }}>
               <span style={{ background:'#d97706', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>VITALS</span>
               <span style={{ fontSize:13, color:'#92400e' }}>No vitals recorded yet</span>
-              <button onClick={() => setSection('vitals')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>Record →</button>
+              <button onClick={() => setSection('vitals')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0, display:'inline-flex', alignItems:'center', gap:4 }}>Record <ArrowRight size={12} /></button>
             </div>
           )}
           {rounds.length === 0 && (
             <div style={{ display:'flex', gap:8, alignItems:'center', background:'#fffbeb', border:'1px solid #fde68a', borderRadius:8, padding:'8px 12px' }}>
               <span style={{ background:'#d97706', color:'#fff', borderRadius:4, padding:'1px 8px', fontSize:10, fontWeight:700, flexShrink:0 }}>ROUND</span>
               <span style={{ fontSize:13, color:'#92400e' }}>No doctor rounds recorded</span>
-              <button onClick={() => setSection('rounds')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0 }}>Add →</button>
+              <button onClick={() => setSection('rounds')} style={{ marginLeft:'auto', background:'none', border:'none', color:'#92400e', cursor:'pointer', fontSize:12, fontWeight:600, padding:0, display:'inline-flex', alignItems:'center', gap:4 }}>Add <ArrowRight size={12} /></button>
             </div>
           )}
           {pendingMAR === 0 && ln && lv && rounds.length > 0 && (
-            <div style={{ color:'#059669', fontSize:13, fontWeight:600 }}>✓ No pending tasks for this patient.</div>
+            <div style={{ color:'#059669', fontSize:13, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={13} /> No pending tasks for this patient.</div>
           )}
         </div>
       </SectionBlock>
@@ -1000,8 +1004,8 @@ function SectionSummary({ admission, vitals, nursing, rounds, notes, mar, setSec
         <div style={{ marginTop:8 }}>
           <Placeholder text="Full discharge workflow is handled in the Discharge module." />
         </div>
-        <button onClick={() => setSection('discharge')} style={{ marginTop:8, background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
-          Open Discharge Planning →
+        <button onClick={() => setSection('discharge')} style={{ marginTop:8, background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'8px 16px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
+          Open Discharge Planning <ArrowRight size={12} />
         </button>
       </SectionBlock>
 
@@ -1420,7 +1424,7 @@ PLAN OF CARE:
             onClick={runAI} disabled={aiLoading}>
             {aiLoading
               ? <><span style={{ display:'inline-block', width:12, height:12, border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'#fff', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} /> Analysing…</>
-              : <>✦ AI Round Note</>}
+              : <><Sparkles size={14} /> AI Round Note</>}
           </button>
           <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Round'}</button>
         </div>
@@ -1431,7 +1435,7 @@ PLAN OF CARE:
         <div style={{ background:'#faf5ff', border:'1px solid #c4b5fd', borderRadius:12, padding:18, marginBottom:20 }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <span style={{ fontSize:16 }}>✦</span>
+              <Sparkles size={16} />
               <span style={{ fontSize:13, fontWeight:700, color:'#7c3aed' }}>AI Generated Round Note — Review before using</span>
             </div>
             <div style={{ display:'flex', gap:8 }}>
@@ -1449,7 +1453,7 @@ PLAN OF CARE:
               <div style={{ fontSize:13, color:'#1e1b4b', lineHeight:1.7, background:'#fff', border:'1px solid #e9d5ff', borderRadius:6, padding:'8px 12px' }}>{v}</div>
             </div>
           ) : null)}
-          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8 }}>✦ AI suggestion — always verify before saving to patient record.</div>
+          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8, display:'flex', alignItems:'center', gap:4 }}><Sparkles size={12} /> AI suggestion — always verify before saving to patient record.</div>
         </div>
       )}
 
@@ -1608,7 +1612,7 @@ PLAN:
             onClick={runAI} disabled={aiLoading}>
             {aiLoading
               ? <><span style={{ display:'inline-block', width:12, height:12, border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'#fff', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} /> Drafting…</>
-              : <>✦ AI SOAP Note</>}
+              : <><Sparkles size={14} /> AI SOAP Note</>}
           </button>
           <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Note'}</button>
         </div>
@@ -1619,7 +1623,7 @@ PLAN:
         <div style={{ background:'#faf5ff', border:'1px solid #c4b5fd', borderRadius:12, padding:18, marginBottom:20 }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <span style={{ fontSize:16 }}>✦</span>
+              <Sparkles size={16} />
               <span style={{ fontSize:13, fontWeight:700, color:'#7c3aed' }}>AI Generated SOAP Note — Review before using</span>
             </div>
             <div style={{ display:'flex', gap:8 }}>
@@ -1637,7 +1641,7 @@ PLAN:
               <div style={{ fontSize:13, color:'#1e1b4b', lineHeight:1.7, background:'#fff', border:'1px solid #e9d5ff', borderRadius:6, padding:'8px 12px' }}>{v}</div>
             </div>
           ) : null)}
-          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8 }}>✦ AI suggestion — always verify before saving to patient record.</div>
+          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8, display:'flex', alignItems:'center', gap:4 }}><Sparkles size={12} /> AI suggestion — always verify before saving to patient record.</div>
         </div>
       )}
 
@@ -2032,15 +2036,15 @@ RETURN TO HOSPITAL WARNING SIGNS:
               onClick={runAI} disabled={aiLoading}>
               {aiLoading
                 ? <><span style={{ display:'inline-block', width:12, height:12, border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'#fff', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} /> Generating…</>
-                : <>✦ AI Generate Summary</>}
+                : <><Sparkles size={14} /> AI Generate Summary</>}
             </button>
           </div>
         )}
       </div>
 
       {isAlreadyDischarged && (
-        <div style={{ background:'#f0fdf4', border:'2px solid #059669', borderRadius:10, padding:'12px 18px', marginBottom:18, color:'#065f46', fontSize:13, fontWeight:600 }}>
-          ✓ Patient discharged — summary is read-only.
+        <div style={{ background:'#f0fdf4', border:'2px solid #059669', borderRadius:10, padding:'12px 18px', marginBottom:18, color:'#065f46', fontSize:13, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}>
+          <Check size={13} /> Patient discharged — summary is read-only.
         </div>
       )}
 
@@ -2049,7 +2053,7 @@ RETURN TO HOSPITAL WARNING SIGNS:
         <div style={{ background:'#faf5ff', border:'1px solid #c4b5fd', borderRadius:12, padding:18, marginBottom:20 }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <span style={{ fontSize:16 }}>✦</span>
+              <Sparkles size={16} />
               <span style={{ fontSize:13, fontWeight:700, color:'#7c3aed' }}>AI Generated Discharge Summary — Review before using</span>
             </div>
             <div style={{ display:'flex', gap:8 }}>
@@ -2078,7 +2082,7 @@ RETURN TO HOSPITAL WARNING SIGNS:
               <div style={{ fontSize:13, color:'#1e1b4b', lineHeight:1.7, background:'#fff', border:'1px solid #e9d5ff', borderRadius:6, padding:'8px 12px', whiteSpace:'pre-wrap' }}>{v}</div>
             </div>
           ))}
-          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8 }}>✦ AI suggestion — always verify before saving to patient record.</div>
+          <div style={{ fontSize:11, color:'#a78bfa', marginTop:8, display:'flex', alignItems:'center', gap:4 }}><Sparkles size={12} /> AI suggestion — always verify before saving to patient record.</div>
         </div>
       )}
 

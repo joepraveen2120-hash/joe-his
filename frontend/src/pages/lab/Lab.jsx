@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
+import { RefreshCw, ArrowLeft, Sparkles, Check, ChevronRight, AlertTriangle } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
@@ -497,7 +498,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
           />
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
-          <button onClick={load} style={s.btnRefresh} disabled={loading}>{loading ? '…' : '↻ Refresh'}</button>
+          <button onClick={load} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }} disabled={loading}>{loading ? '…' : <><RefreshCw size={14} /> Refresh</>}</button>
           <FilterPanel
             filters={{ search, fromDate, toDate, status: filterStatus }}
             onApply={f => {
@@ -745,8 +746,8 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
         padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
           <button onClick={() => { setView('list'); setSelected(null); setPatientView(null); }}
-            style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>
-            ← Orders
+            style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13, display:'flex', alignItems:'center', gap:6 }}>
+            <ArrowLeft size={14} /> Orders
           </button>
           <div style={{ width:1, height:20, background:'#e2e8f0' }} />
           <div>
@@ -834,7 +835,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                       background: current ? sf.color : done ? '#16a34a' : '#e2e8f0',
                       border:`2px solid ${current ? sf.color : done ? '#16a34a' : '#cbd5e1'}`,
                       color: current || done ? '#fff' : '#94a3b8', fontSize:11, fontWeight:700 }}>
-                      {done ? '✓' : i + 1}
+                      {done ? <Check size={12} /> : i + 1}
                     </div>
                     <div style={{ color: current ? sf.color : done ? '#16a34a' : '#94a3b8',
                       fontSize:10, marginTop:4, whiteSpace:'nowrap', fontWeight: current ? 700 : 400 }}>
@@ -926,7 +927,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                           onFocus={() => setPatOpen(true)}
                           onChange={e => { setPatSearch(e.target.value); setPatOpen(true); set('patientId',''); }}
                           onBlur={() => setTimeout(() => setPatOpen(false), 150)} />
-                        {form.patientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {form.patientName}</div>}
+                        {form.patientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {form.patientName}</div>}
                         {patOpen && filteredPats.length > 0 && (
                           <div style={{ position:'absolute', top:'100%', left:0, right:0, zIndex:999, background:'#ffffff',
                             border:'1px solid #e2e8f0', borderRadius:8, boxShadow:'0 8px 24px rgba(0,0,0,0.08)', maxHeight:200, overflowY:'auto' }}>
@@ -1277,7 +1278,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                   <div>
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
                       <label style={s.label}>Unit</label>
-                      {aiResult?.unit && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600 }}>✦ AI filled</span>}
+                      {aiResult?.unit && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600, display:'flex', alignItems:'center', gap:3 }}><Sparkles size={10} /> AI filled</span>}
                     </div>
                     <input style={{ ...s.input, borderColor: aiResult?.unit ? '#93c5fd' : undefined }}
                       placeholder="e.g. mg/dL…" value={form.unit} onChange={e => set('unit', e.target.value)} />
@@ -1285,7 +1286,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                   <div>
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
                       <label style={s.label}>Reference Range</label>
-                      {aiResult?.referenceRange && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600 }}>✦ AI filled</span>}
+                      {aiResult?.referenceRange && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600, display:'flex', alignItems:'center', gap:3 }}><Sparkles size={10} /> AI filled</span>}
                     </div>
                     <input style={{ ...s.input, borderColor: aiResult?.referenceRange ? '#93c5fd' : undefined }}
                       placeholder="e.g. 70-100 mg/dL" value={form.referenceRange} onChange={e => set('referenceRange', e.target.value)} />
@@ -1293,7 +1294,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                   <div style={{ flex:1 }}>
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
                       <label style={s.label}>Remarks / Interpretation</label>
-                      {aiResult?.remarks && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600 }}>✦ AI filled</span>}
+                      {aiResult?.remarks && <span style={{ fontSize:10, color:'#1e3a5f', fontWeight:600, display:'flex', alignItems:'center', gap:3 }}><Sparkles size={10} /> AI filled</span>}
                     </div>
                     <textarea style={{ ...s.input, resize:'vertical', fontFamily:'inherit', lineHeight:1.6,
                       borderColor: aiResult?.remarks ? '#93c5fd' : undefined }}
@@ -1459,7 +1460,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                         {aiResult.possibleCauses?.length > 0 && <>
                           <div style={{ color:'#93c5fd', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:5 }}>Possible Causes</div>
                           {aiResult.possibleCauses.slice(0,3).map((c,i) => (
-                            <div key={i} style={{ color:'#94a3b8', fontSize:11, lineHeight:1.5, marginBottom:3 }}>▸ {c}</div>
+                            <div key={i} style={{ color:'#94a3b8', fontSize:11, lineHeight:1.5, marginBottom:3, display:'flex', alignItems:'center', gap:4 }}><ChevronRight size={12} /> {c}</div>
                           ))}
                         </>}
                       </div>
@@ -1469,7 +1470,7 @@ Respond ONLY with this JSON — no markdown, no text outside JSON:
                         <div style={{ color:'#86efac', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:6 }}>Recommendations</div>
                         {aiResult.recommendations?.map((r,i) => (
                           <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
-                            <span style={{ color:'#0891b2', fontSize:12, flexShrink:0 }}>✓</span>
+                            <span style={{ color:'#0891b2', fontSize:12, flexShrink:0, display:'flex', alignItems:'center' }}><Check size={12} /></span>
                             <span style={{ color:'#bbf7d0', fontSize:11, lineHeight:1.5 }}>{r}</span>
                           </div>
                         ))}
@@ -1615,7 +1616,7 @@ function CriticalModal({ alert, onAck, onClose }) {
             <span style={{ color:'#64748b', fontSize:12, fontWeight:400, marginLeft:8 }}>{alert.order?.orderNumber}</span>
           </div>
           <div style={{ color:'#dc2626', fontSize:20, fontWeight:900, fontFamily:'monospace', marginBottom:6 }}>
-            {crit.type==='POSITIVE' ? '⚠ POSITIVE / ELEVATED'
+            {crit.type==='POSITIVE' ? <><AlertTriangle size={16} style={{ verticalAlign:'middle', marginRight:4 }} /> POSITIVE / ELEVATED</>
               : crit.type==='LOW' ? `↓ ${crit.value} ${crit.unit} (Low < ${crit.threshold})`
               : `↑ ${crit.value} ${crit.unit} (High > ${crit.threshold})`}
           </div>
@@ -1629,7 +1630,7 @@ function CriticalModal({ alert, onAck, onClose }) {
               <div style={{ display:'flex', flexDirection:'column', alignItems:'center', flex:1 }}>
                 <div style={{ width:20, height:20, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center',
                   background: i<step+2?'#16a34a':i===step+2?'#dc2626':'#e2e8f0',
-                  color:'#fff', fontSize:9, fontWeight:700 }}>{i<step+2?'✓':i+1}</div>
+                  color:'#fff', fontSize:9, fontWeight:700 }}>{i<step+2 ? <Check size={12} /> : i+1}</div>
                 <div style={{ color: i<step+2?'#16a34a':i===step+2?'#dc2626':'#94a3b8',
                   fontSize:8, marginTop:3, textAlign:'center' }}>{lbl}</div>
               </div>
@@ -1641,8 +1642,9 @@ function CriticalModal({ alert, onAck, onClose }) {
         {step === 0 && (
           <button onClick={() => setStep(1)}
             style={{ width:'100%', background:'#fee2e2', border:'1px solid #fca5a5', color:'#b91c1c',
-              borderRadius:8, padding:'12px', fontSize:14, fontWeight:700, cursor:'pointer' }}>
-            ✓ Pathologist Reviews & Notifies Doctor
+              borderRadius:8, padding:'12px', fontSize:14, fontWeight:700, cursor:'pointer',
+              display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+            <Check size={13} /> Pathologist Reviews &amp; Notifies Doctor
           </button>
         )}
         {step === 1 && (
@@ -1655,16 +1657,18 @@ function CriticalModal({ alert, onAck, onClose }) {
             <button onClick={() => setStep(2)} disabled={!ackBy}
               style={{ width:'100%', background:'#dbeafe', border:'1px solid #93c5fd', color:'#1e3a5f',
                 borderRadius:8, padding:'12px', fontSize:14, fontWeight:700,
-                cursor: ackBy ? 'pointer' : 'not-allowed', opacity: ackBy ? 1 : 0.5 }}>
-              ✓ Doctor Acknowledged
+                cursor: ackBy ? 'pointer' : 'not-allowed', opacity: ackBy ? 1 : 0.5,
+                display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+              <Check size={13} /> Doctor Acknowledged
             </button>
           </div>
         )}
         {step === 2 && (
           <div>
             <div style={{ background:'#dcfce7', borderRadius:8, padding:'10px 14px', marginBottom:12,
-              color:'#15803d', fontSize:13, textAlign:'center' }}>
-              ✓ Critical value acknowledged by {ackBy}.
+              color:'#15803d', fontSize:13, textAlign:'center',
+              display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+              <Check size={13} /> Critical value acknowledged by {ackBy}.
             </div>
             <button onClick={() => onAck(ackBy)}
               style={{ width:'100%', background:'#0d9488', border:'none', color:'#fff',

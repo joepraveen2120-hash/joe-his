@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { Check, ArrowLeft, ArrowRight } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
@@ -133,8 +134,8 @@ function LeftPanelPatientSearch({ patientInfo, setPatientInfo, set }) {
     return (
       <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:7, padding:'8px 10px', display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
         <div>
-          <div style={{ color:'#15803d', fontWeight:700, fontSize:12 }}>
-            ✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
+          <div style={{ color:'#15803d', fontWeight:700, fontSize:12, display:'flex', alignItems:'center', gap:4 }}>
+            <Check size={13} /> {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
           </div>
           <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>{patientInfo.mrn} · {patientInfo.gender}</div>
           {patientInfo.phone && <div style={{ color:'#15803d', fontSize:11 }}>{patientInfo.phone}</div>}
@@ -563,7 +564,7 @@ export default function Appointments() {
     return (
       <div style={s.page}>
         <div style={{ textAlign:'center', padding: '40px 20px' }}>
-          <div style={{ fontSize:48, color:'#0891b2', fontWeight:900, marginBottom:16 }}>✓</div>
+          <div style={{ fontSize:48, color:'#0891b2', fontWeight:900, marginBottom:16 }}><Check size={48} /></div>
           <h2 style={{ color:'#15803d', fontSize: 24, fontWeight: 700, margin:'0 0 8px' }}>Appointment Confirmed!</h2>
           <p style={{ color:'#64748b', fontSize: 14, marginBottom: 32 }}>The appointment has been booked successfully.</p>
 
@@ -680,7 +681,7 @@ export default function Appointments() {
             <h2 style={s.title}>Book Appointment</h2>
             <p style={s.sub}>Teams-style scheduler — select doctor, pick a slot, fill details</p>
           </div>
-          <button style={s.btnSec} onClick={() => setView('list')}>← Back to List</button>
+          <button style={{ ...s.btnSec, display:'flex', alignItems:'center', gap:6 }} onClick={() => setView('list')}><ArrowLeft size={14} /> Back to List</button>
         </div>
 
         {error && (
@@ -876,9 +877,10 @@ export default function Appointments() {
                   color: canConfirm ? '#fff' : '#94a3b8',
                   fontWeight:700, fontSize:13, cursor: canConfirm ? 'pointer' : 'not-allowed',
                   transition:'background .15s',
+                  display:'flex', alignItems:'center', justifyContent:'center', gap:6,
                 }}
               >
-                {saving ? 'Booking...' : '✓ Confirm Appointment'}
+                {saving ? 'Booking...' : <><Check size={14} /> Confirm Appointment</>}
               </button>
               {!canConfirm && (
                 <div style={{ color: isSlotPast ? '#dc2626' : '#94a3b8', fontSize:10, textAlign:'center', marginTop:6 }}>
@@ -1059,7 +1061,7 @@ export default function Appointments() {
                       {freeSlots.length === 0 && dayAppts.length === 0 && (
                         <div style={{ position:'absolute', top:0, left:0, right:0, bottom:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', pointerEvents:'none' }}>
                           <div style={{ color:'#374151', fontSize:13, fontWeight:600 }}>No schedule configured for this day</div>
-                          <div style={{ color:'#94a3b8', fontSize:11, marginTop:4 }}>Configure doctor schedule in Doctor Master → Schedule tab</div>
+                          <div style={{ color:'#94a3b8', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:4 }}>Configure doctor schedule in Doctor Master <ArrowRight size={12} /> Schedule tab</div>
                         </div>
                       )}
                     </div>
@@ -1464,8 +1466,8 @@ function DragBookPopup({
             /* Selected patient card */
             <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:'9px 12px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
               <div>
-                <div style={{ color:'#15803d', fontWeight:700, fontSize:13 }}>
-                  ✓ {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
+                <div style={{ color:'#15803d', fontWeight:700, fontSize:13, display:'flex', alignItems:'center', gap:4 }}>
+                  <Check size={13} /> {patientInfo.title} {patientInfo.firstName} {patientInfo.lastName}
                 </div>
                 <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>
                   {patientInfo.mrn} · {patientInfo.gender} · {patientInfo.phone}
@@ -1598,8 +1600,9 @@ function DragBookPopup({
             color: canConfirm ? '#fff' : '#94a3b8',
             border:'none', borderRadius:8, padding:'9px 0', fontSize:13,
             fontWeight:700, cursor: canConfirm ? 'pointer' : 'not-allowed',
+            display:'flex', alignItems:'center', justifyContent:'center', gap:6,
           }}>
-          {saving ? 'Booking...' : canConfirm ? '✓ Book Appointment' : !patientInfo ? 'Select a patient' : 'Enter reason'}
+          {saving ? 'Booking...' : canConfirm ? <><Check size={14} /> Book Appointment</> : !patientInfo ? 'Select a patient' : 'Enter reason'}
         </button>
       </div>
     </div>

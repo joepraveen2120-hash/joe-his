@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ArrowLeft, Check, AlertTriangle } from 'lucide-react';
 import api from '../../../utils/api';
 
 const MODALITIES = ['X-Ray','CT Scan','MRI','Ultrasound','Mammography','DEXA Scan','Fluoroscopy','Nuclear Medicine','PET-CT','Interventional Radiology'];
@@ -113,14 +114,14 @@ export default function RadiologyProcedureMaster() {
   if (view === 'form') return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' }}>
       <div style={{ display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
-        <button onClick={() => setView('list')} style={{ background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 16px', fontSize:13, cursor:'pointer' }}>← Back</button>
+        <button onClick={() => setView('list')} style={{ background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 16px', fontSize:13, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}><ArrowLeft size={14} /> Back</button>
         <div style={{ flex:1 }}>
           <h2 style={{ color:'#0f172a', fontSize:18, fontWeight:700, margin:'0 0 2px' }}>{editing ? 'Edit Procedure' : 'New Procedure'}</h2>
           <p style={{ color:'#64748b', fontSize:12, margin:0 }}>Radiology Procedure Master</p>
         </div>
         <button onClick={save} disabled={saving}
-          style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:8, padding:'10px 24px', fontSize:14, fontWeight:600, cursor:'pointer' }}>
-          {saving ? 'Saving…' : '✓ Save Procedure'}
+          style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:8, padding:'10px 24px', fontSize:14, fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+          {saving ? 'Saving…' : <><Check size={14} /> Save Procedure</>}
         </button>
       </div>
 
@@ -305,7 +306,7 @@ export default function RadiologyProcedureMaster() {
                   <td style={{ ...s.td, fontFamily:'monospace', color:'#64748b', fontSize:12 }}>{p.procedureCode}</td>
                   <td style={{ ...s.td, fontWeight:600, color:'#0f172a' }}>
                     {p.procedureName}
-                    {p.preparationRequired && <div style={{ color:'#d97706', fontSize:10, marginTop:2 }}>⚠ Prep required</div>}
+                    {p.preparationRequired && <div style={{ color:'#d97706', fontSize:10, marginTop:2, display:'flex', alignItems:'center', gap:3 }}><AlertTriangle size={11} /> Prep required</div>}
                   </td>
                   <td style={s.td}>
                     <span style={{ background:(MODALITY_COLOR[p.modality]||'#64748b')+'15', border:`1px solid ${MODALITY_COLOR[p.modality]||'#e2e8f0'}44`,

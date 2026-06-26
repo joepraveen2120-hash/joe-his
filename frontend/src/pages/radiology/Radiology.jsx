@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { RefreshCw, ArrowLeft, ArrowRight, Check, ChevronRight } from 'lucide-react';
 import api from '../../utils/api';
 import FilterPanel from '../../components/common/FilterPanel';
 
@@ -464,7 +465,7 @@ If there are critical/urgent findings that require immediate action, set critica
           />
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
-          <button onClick={load} style={s.btnRefresh} disabled={loading}>{loading ? '…' : '↻ Refresh'}</button>
+          <button onClick={load} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }} disabled={loading}>{loading ? '…' : <><RefreshCw size={14} /> Refresh</>}</button>
           <FilterPanel
             filters={{ search, fromDate, toDate, status: filterStatus }}
             onApply={f => {
@@ -724,8 +725,8 @@ If there are critical/urgent findings that require immediate action, set critica
         padding:'10px 20px', background:'#ffffff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:16 }}>
           <button onClick={() => { setView('list'); setSelected(null); setPatientView(null); }}
-            style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13 }}>
-            ← Orders
+            style={{ background:'none', border:'none', color:'#1e3a5f', cursor:'pointer', fontSize:13, display:'flex', alignItems:'center', gap:6 }}>
+            <ArrowLeft size={14} /> Orders
           </button>
           <div style={{ width:1, height:20, background:'#e2e8f0' }} />
           <div>
@@ -736,7 +737,7 @@ If there are critical/urgent findings that require immediate action, set critica
           </div>
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
-          {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600 }}>✓ {saveMsg}</span>}
+          {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {saveMsg}</span>}
           {!isEdit && (
             <button onClick={createOrder} disabled={saving} style={s.btnPrimary}>
               {saving ? 'Creating…' : 'Create Order'}
@@ -801,7 +802,7 @@ If there are critical/urgent findings that require immediate action, set critica
                       background: current ? sf.color : done ? '#16a34a' : '#e2e8f0',
                       border:`2px solid ${current ? sf.color : done ? '#16a34a' : '#cbd5e1'}`,
                       color: current || done ? '#fff' : '#94a3b8', fontSize: done ? 13 : 11, fontWeight:700 }}>
-                      {done ? '✓' : sf.icon}
+                      {done ? <Check size={12} /> : sf.icon}
                     </div>
                     <div style={{ color: current ? sf.color : done ? '#16a34a' : '#94a3b8',
                       fontSize:10, marginTop:4, whiteSpace:'nowrap', fontWeight: current ? 700 : 400 }}>
@@ -896,7 +897,7 @@ If there are critical/urgent findings that require immediate action, set critica
                     onFocus={() => setPatOpen(true)}
                     onChange={e => { setPatSearch(e.target.value); setPatOpen(true); set('patientId',''); }}
                     onBlur={() => setTimeout(() => setPatOpen(false), 150)} />
-                  {form.patientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {form.patientName}</div>}
+                  {form.patientId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {form.patientName}</div>}
                   {patOpen && filteredPats.length > 0 && (
                     <DropList>
                       {filteredPats.map(p => (
@@ -1141,7 +1142,7 @@ If there are critical/urgent findings that require immediate action, set critica
                     onFocus={() => setRadOpen(true)}
                     onChange={e => { setRadDocSearch(e.target.value); setRadOpen(true); set('radiologistId',''); }}
                     onBlur={() => setTimeout(() => setRadOpen(false), 150)} />
-                  {form.radiologistId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2 }}>✓ {radDocSearch}</div>}
+                  {form.radiologistId && <div style={{ color:'#16a34a', fontSize:11, marginTop:2, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {radDocSearch}</div>}
                   {radOpen && filterDocs(radDocSearch).length > 0 && (
                     <DropList>
                       {filterDocs(radDocSearch).map(d => (
@@ -1281,7 +1282,7 @@ If there are critical/urgent findings that require immediate action, set critica
                       </div>
                       {guide.tips.map((tip, i) => (
                         <div key={i} style={{ display:'flex', gap:6, marginBottom:5, alignItems:'flex-start' }}>
-                          <span style={{ color:guide.color, fontSize:11, flexShrink:0, marginTop:1 }}>▸</span>
+                          <ChevronRight size={11} style={{ color:guide.color, flexShrink:0, marginTop:1 }} />
                           <span style={{ color:'#374151', fontSize:11, lineHeight:1.5 }}>{tip}</span>
                         </div>
                       ))}
@@ -1308,8 +1309,8 @@ If there are critical/urgent findings that require immediate action, set critica
                 )}
                 {isEdit && selected?.status === 'VERIFIED' && (
                   <div style={{ background:'#e0f2fe', border:'1px solid #7dd3fc', borderRadius:8, padding:'10px 14px', marginBottom:16 }}>
-                    <div style={{ color:'#0369a1', fontWeight:700, fontSize:13, marginBottom:4 }}>
-                      ✓ Verified by {selected.verifiedBy}
+                    <div style={{ color:'#0369a1', fontWeight:700, fontSize:13, marginBottom:4, display:'flex', alignItems:'center', gap:4 }}>
+                      <Check size={13} /> Verified by {selected.verifiedBy}
                     </div>
                     {selected.verificationNotes && <div style={{ color:'#0369a1', fontSize:12 }}>{selected.verificationNotes}</div>}
                     <div style={{ color:'#0891b2', fontSize:11, marginTop:4 }}>Awaiting senior radiologist approval.</div>
@@ -1493,7 +1494,7 @@ If there are critical/urgent findings that require immediate action, set critica
                       {aiResult.keyFindings?.length > 0
                         ? aiResult.keyFindings.map((f,i) => (
                             <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
-                              <span style={{ color:'#93c5fd', fontSize:12, flexShrink:0 }}>▸</span>
+                              <ChevronRight size={12} style={{ color:'#93c5fd', flexShrink:0 }} />
                               <span style={{ color:'#cbd5e1', fontSize:11, lineHeight:1.5 }}>{f}</span>
                             </div>
                           ))
@@ -1512,7 +1513,7 @@ If there are critical/urgent findings that require immediate action, set critica
                       <div style={{ color:'#fcd34d', fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:8 }}>Recommendations</div>
                       {aiResult.recommendations?.map((r,i) => (
                         <div key={i} style={{ display:'flex', gap:6, marginBottom:5 }}>
-                          <span style={{ color:'#0891b2', fontSize:12, flexShrink:0 }}>✓</span>
+                          <Check size={12} style={{ color:'#0891b2', flexShrink:0 }} />
                           <span style={{ color:'#bbf7d0', fontSize:11, lineHeight:1.5 }}>{r}</span>
                         </div>
                       ))}
@@ -1629,7 +1630,7 @@ function VerifyReportModal({ order, verifyName, setVerifyName, verifyNotes, setV
                 fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:8 }}>
               {verifying
                 ? <><span style={{ width:13,height:13,border:'2px solid #cbd5e1',borderTopColor:'#64748b',borderRadius:'50%',display:'inline-block',animation:'spin 0.8s linear infinite'}}/>Verifying…</>
-                : '✓ Confirm Verify'}
+                : <><Check size={14} /> Confirm Verify</>}
             </button>
           </div>
         </div>
@@ -1664,7 +1665,7 @@ function CriticalModal({ info, step, setStep, ackName, setAckName, onClose }) {
                       background: done ? '#dc2626' : current ? '#b91c1c' : '#f1f5f9',
                       border:`2px solid ${done||current ? '#dc2626' : '#e2e8f0'}`,
                       color: done||current ? '#fff' : '#94a3b8', fontSize:11, fontWeight:700 }}>
-                      {done ? '✓' : i + 1}
+                      {done ? <Check size={12} /> : i + 1}
                     </div>
                     {i < steps.length - 1 && <div style={{ flex:1, height:2, background: done ? '#dc2626' : '#e2e8f0' }} />}
                   </div>
@@ -1674,8 +1675,8 @@ function CriticalModal({ info, step, setStep, ackName, setAckName, onClose }) {
             })}
           </div>
           {step === 3 && (
-            <button onClick={() => setStep(4)} style={{ width:'100%', background:'#b91c1c', border:'none', color:'#fff', padding:'10px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-              ✓ Radiologist Reviews &amp; Notifies Doctor
+            <button onClick={() => setStep(4)} style={{ width:'100%', background:'#b91c1c', border:'none', color:'#fff', padding:'10px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+              <Check size={13} /> Radiologist Reviews &amp; Notifies Doctor
             </button>
           )}
           {step === 4 && (
@@ -1690,7 +1691,7 @@ function CriticalModal({ info, step, setStep, ackName, setAckName, onClose }) {
           )}
           {step === 5 && (
             <div style={{ textAlign:'center' }}>
-              <div style={{ color:'#15803d', fontWeight:700, fontSize:14, marginBottom:8 }}>✓ Critical finding acknowledged by {ackName}</div>
+              <div style={{ color:'#15803d', fontWeight:700, fontSize:14, marginBottom:8, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}><Check size={13} /> Critical finding acknowledged by {ackName}</div>
               <button onClick={onClose} style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 24px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:600 }}>
                 Close
               </button>
@@ -1698,8 +1699,8 @@ function CriticalModal({ info, step, setStep, ackName, setAckName, onClose }) {
           )}
           {step < 3 && (
             <div style={{ display:'flex', justifyContent:'flex-end', marginTop:10 }}>
-              <button onClick={() => setStep(s => s + 1)} style={{ background:'#b91c1c', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700 }}>
-                Next →
+              <button onClick={() => setStep(s => s + 1)} style={{ background:'#b91c1c', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}>
+                Next <ArrowRight size={14} />
               </button>
             </div>
           )}

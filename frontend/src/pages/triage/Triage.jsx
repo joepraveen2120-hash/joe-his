@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { ArrowLeft, Sparkles, RefreshCw, AlertTriangle, Check, Pencil } from 'lucide-react';
 import api from '../../utils/api';
 import FilterPanel from '../../components/common/FilterPanel';
 
@@ -294,7 +295,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
         {/* Header */}
         <div style={s.header}>
           <div>
-            <button onClick={() => setView('queue')} style={s.back}>← Back to Queue</button>
+            <button onClick={() => setView('queue')} style={{ ...s.back, display:'flex', alignItems:'center', gap:6 }}><ArrowLeft size={14} /> Back to Queue</button>
             <h2 style={s.title}>Triage / Vitals Entry</h2>
             <p style={s.sub}>
               {selected.patient.firstName} {selected.patient.lastName}
@@ -416,7 +417,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
                 ? <><span style={{ display:'inline-block', width:12, height:12, border:'2px solid #fff',
                             borderTopColor:'transparent', borderRadius:'50%',
                             animation:'spin 0.7s linear infinite' }} />Assessing...</>
-                : '✦ AI Triage Assessment'}
+                : <><Sparkles size={14} /> AI Triage Assessment</>}
             </button>
           }>
             <div style={s.row2}>
@@ -534,8 +535,8 @@ Respond ONLY with this JSON (no markdown, no explanation):
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
                           padding:'14px 20px', borderBottom:'1px solid #1e293b' }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <span style={{ color:'#f8fafc', fontSize:15, fontWeight:700, letterSpacing:'-0.2px' }}>
-                  ✦ AI Triage Assessment
+                <span style={{ color:'#f8fafc', fontSize:15, fontWeight:700, letterSpacing:'-0.2px', display:'flex', alignItems:'center', gap:6 }}>
+                  <Sparkles size={14} /> AI Triage Assessment
                 </span>
                 {aiResult.urgency && (
                   <span style={{
@@ -638,8 +639,8 @@ Respond ONLY with this JSON (no markdown, no explanation):
         {/* ── ACTIONS ── */}
         <div style={s.actions}>
           <button onClick={() => setView('queue')} style={s.btnCancel}>Cancel</button>
-          <button onClick={save} disabled={saving || saved} style={{ ...s.btnSave, opacity: saving ? 0.7 : 1 }}>
-            {saving ? 'Saving...' : saved ? 'Saved ✓' : 'Save & Send to Doctor'}
+          <button onClick={save} disabled={saving || saved} style={{ ...s.btnSave, opacity: saving ? 0.7 : 1, display:'flex', alignItems:'center', gap:6 }}>
+            {saving ? 'Saving...' : saved ? <><Check size={14} /> Saved</> : 'Save & Send to Doctor'}
           </button>
         </div>
 
@@ -668,7 +669,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
                    borderRadius:8, padding:'8px 14px', color:'#0f172a', fontSize:13, outline:'none' }}
         />
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
-          <button onClick={() => loadQueue(fromDate, toDate)} style={s.btnRefresh}>↻ Refresh</button>
+          <button onClick={() => loadQueue(fromDate, toDate)} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }}><RefreshCw size={14} /> Refresh</button>
           <FilterPanel
             filters={{ search: searchQ, fromDate, toDate, status: statusFilter }}
             onApply={f => {
@@ -745,8 +746,8 @@ Respond ONLY with this JSON (no markdown, no explanation):
                   <td style={s.td}><StatusBadge status={a.status} /></td>
                   <td style={s.td}>
                     {(a.status === 'CHECKED_IN' || a.status === 'IN_PROGRESS') ? (
-                      <button onClick={() => openVitals(a)} style={s.btnCapture}>
-                        {hasvitals ? '✏ Edit Vitals' : '+ Capture Vitals'}
+                      <button onClick={() => openVitals(a)} style={{ ...s.btnCapture, display:'flex', alignItems:'center', gap:6 }}>
+                        {hasvitals ? <><Pencil size={13} /> Edit Vitals</> : '+ Capture Vitals'}
                       </button>
                     ) : (
                       <button onClick={() => openVitals(a)} style={s.btnView}>View Vitals</button>
@@ -927,7 +928,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
                 fontFamily="'JetBrains Mono',monospace">
                 {s.val}{s.unit}
                 <tspan fill="#94a3b8" fontWeight="400" fontSize="8">
-                  {' '}({isWarn ? '⚠ abnormal' : 'normal'})
+                  {' '}({isWarn ? <><AlertTriangle size={11} /> abnormal</> : 'normal'})
                 </tspan>
               </text>
             </g>,
@@ -945,7 +946,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
               <span style={{ color:'#64748b', fontSize:12, fontFamily:"'JetBrains Mono',monospace" }}>
                 {s.label}
               </span>
-              {isWarn && <span style={{ color:'#f59e0b', fontSize:11 }}>⚠</span>}
+              {isWarn && <AlertTriangle size={11} style={{ color:'#f59e0b' }} />}
             </div>
           );
         })}
@@ -1010,7 +1011,7 @@ function VitalGauge({ label, value, unit, min, max, low, high, display, invertWa
       </svg>
       <div style={{ fontSize:14, fontWeight:700, color, marginTop:-8 }}>{display}</div>
       <div style={{ fontSize:11, color:'#6b7280', marginTop:2 }}>{label}</div>
-      {isWarn && <div style={{ fontSize:10, color, marginTop:2, fontWeight:600 }}>⚠ Abnormal</div>}
+      {isWarn && <div style={{ fontSize:10, color, marginTop:2, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><AlertTriangle size={11} /> Abnormal</div>}
     </div>
   );
 }
@@ -1050,7 +1051,7 @@ function BPGauge({ value }) {
       <div style={{ fontSize:11, color:'#6b7280', marginBottom:8, fontWeight:600, textTransform:'uppercase', letterSpacing:1 }}>Blood Pressure</div>
       {sys > 0 && bar(sys, 90, 140, 'Systolic', '#ef4444')}
       {dia > 0 && bar(dia, 60, 90,  'Diastolic', '#f59e0b')}
-      {(sysBad || diaBad) && <div style={{ color:'#f87171', fontSize:11, fontWeight:600 }}>⚠ Abnormal BP</div>}
+      {(sysBad || diaBad) && <div style={{ color:'#f87171', fontSize:11, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><AlertTriangle size={11} /> Abnormal BP</div>}
     </div>
   );
 }
@@ -1153,7 +1154,7 @@ function Chip({ label, value, warn }) {
     <div style={{ ...s.chip, background: warn ? '#fee2e2' : '#f8fafc', border: `1px solid ${warn ? '#fca5a5' : '#e2e8f0'}` }}>
       <div style={{ fontSize: 11, color:'#64748b' }}>{label}</div>
       <div style={{ fontSize: 15, fontWeight: 700, color: warn ? '#dc2626' : '#0f172a' }}>{value}</div>
-      {warn && <div style={{ fontSize: 10, color:'#dc2626' }}>⚠ Abnormal</div>}
+      {warn && <div style={{ fontSize: 10, color:'#dc2626', display:'flex', alignItems:'center', gap:4 }}><AlertTriangle size={11} /> Abnormal</div>}
     </div>
   );
 }
