@@ -659,7 +659,7 @@ IMPORTANT INSTRUCTIONS:
                       border:'none', padding:'9px 16px', cursor:'pointer', textAlign:'left',
                       borderLeft: section === sec.key ? '3px solid #3b82f6' : '3px solid transparent',
                       background: section === sec.key ? '#eff6ff' : 'none' }}>
-                    <span style={{ fontSize:14 }}>{sec.icon}</span>
+                    <span style={{ color: section === sec.key ? '#1e3a5f' : '#94a3b8', display:'flex' }}>{sec.icon}</span>
                     <span style={{ color: section === sec.key ? '#1e3a5f' : '#64748b', fontSize:13, fontWeight: section === sec.key ? 600 : 400 }}>
                       {sec.label}
                     </span>
