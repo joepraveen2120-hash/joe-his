@@ -6,4 +6,6 @@ import java.util.Optional;
 public interface OtScheduleRepository extends JpaRepository<OtSchedule, Long> {
     List<OtSchedule> findByAdmissionIdOrderByCreatedDateDesc(Long admissionId);
     Optional<OtSchedule> findTopByAdmissionIdOrderByCreatedDateDesc(Long admissionId);
+    List<OtSchedule> findByOtRoomAndScheduledDate(String otRoom, java.time.LocalDate scheduledDate);
+    List<OtSchedule> findByScheduledDate(java.time.LocalDate scheduledDate);
 }

@@ -40,4 +40,35 @@ public class OtAnesthesia extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String remarks;
+
+    // Extended fields
+    private Integer totalDuration;
+    private Integer intubationAttempts;
+
+    @Column(length = 100)
+    private String inductionAgent;
+
+    @Column(length = 50)
+    private String inductionDose;
+
+    @Column(length = 100)
+    private String maintenanceAgent;
+
+    @Column(length = 50)
+    private String maintenanceDose;
+
+    @Column(length = 100)
+    private String muscleRelaxant;
+
+    @Column(length = 50)
+    private String muscleRelaxantDose;
+
+    @Column(length = 50)
+    private String airwayManagement;
+
+    @Column(length = 100)
+    private String reversalAgent;
+
+    @Column(length = 30)
+    private String reversal;
 }

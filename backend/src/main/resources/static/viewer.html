@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DICOM Viewer</title>
+
+<!-- dwv: full DICOM viewer library with JPEG2000, JPEG-LS, uncompressed support -->
+<script src="https://cdn.jsdelivr.net/npm/dwv@0.33.2/dist/dwv.min.js"></script>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #000; color: #fff; font-family: Arial, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+#toolbar {
+  background: #1a1a2e;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #333;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+#toolbar h1 { font-size: 15px; color: #7c3aed; margin-right: 8px; white-space: nowrap; }
+
+.tbtn {
+  background: #2d2d44;
+  border: 1px solid #555;
+  color: #fff;
+  padding: 5px 11px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tbtn:hover, .tbtn.active { background: #7c3aed; border-color: #9f6af0; }
+
+#info-bar {
+  background: #111;
+  padding: 3px 14px;
+  font-size: 11px;
+  color: #aaa;
+  flex-shrink: 0;
+  display: flex;
+  gap: 20px;
+}
+
+#dwv-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+/* dwv draws into a div that we size to fill the container */
+#dwv-layer-container {
+  width: 100%;
+  height: 100%;
+}
+
+#loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+.spinner {
+  width: 52px; height: 52px;
+  border: 4px solid #333;
+  border-top-color: #7c3aed;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  margin-bottom: 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#error-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: rgba(0,0,0,.9);
+  z-index: 21;
+  text-align: center;
+  padding: 32px;
+}
+#error-overlay .icon { font-size: 52px; margin-bottom: 12px; }
+#error-text { color: #ef4444; font-size: 14px; max-width: 500px; line-height: 1.5; }
+#error-hint { color: #666; font-size: 12px; margin-top: 12px; }
+
+#progress-bar-wrap {
+  width: 240px;
+  height: 6px;
+  background: #333;
+  border-radius: 3px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+#progress-bar {
+  height: 100%;
+  background: #7c3aed;
+  width: 0%;
+  transition: width .2s;
+}
+
+/* dwv internal layer override so it fills our container */
+.dwvLayerContainer { width: 100% !important; height: 100% !important; }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <h1>DICOM Viewer</h1>
+
+  <button class="tbtn active" id="btn-WindowLevel" onclick="setTool('WindowLevel')">W/L</button>
+  <button class="tbtn" id="btn-Scroll" onclick="setTool('Scroll')">Scroll</button>
+  <button class="tbtn" id="btn-Zoom" onclick="setTool('ZoomAndPan')">Zoom/Pan</button>
+  <button class="tbtn" id="btn-Draw" onclick="setTool('Draw')">Measure</button>
+
+  <span style="width:1px;background:#444;align-self:stretch;margin:0 4px"></span>
+
+  <button class="tbtn" onclick="app.resetDisplay()">Reset</button>
+  <button class="tbtn" onclick="toggleInvert()">Invert</button>
+
+  <span style="margin-left:auto;font-size:11px;color:#666" id="wwwl-label"></span>
+</div>
+
+<div id="info-bar">
+  <span id="inf-patient">—</span>
+  <span id="inf-modality">—</span>
+  <span id="inf-study">—</span>
+  <span id="inf-size">—</span>
+</div>
+
+<div id="dwv-container">
+  <div id="dwv-layer-container"></div>
+
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div id="load-label">Loading DICOM…</div>
+    <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+  </div>
+
+  <div id="error-overlay">
+    <div class="icon">⚠</div>
+    <div id="error-text">Failed to load image.</div>
+    <div id="error-hint">Open the browser console (F12) for details.</div>
+  </div>
+</div>
+
+<script>
+// ── boot ──────────────────────────────────────────────────────────────────────
+const params   = new URLSearchParams(location.search);
+const studyUID = params.get('StudyInstanceUIDs') || params.get('studyUID') || '';
+
+let app;
+let inverted = false;
+
+async function main() {
+  if (!studyUID) { showError('No StudyInstanceUIDs in URL.'); return; }
+
+  // 1. Fetch the instance list from joe-his
+  let instances;
+  try {
+    const r = await fetch(`/api/radiology/studies/${encodeURIComponent(studyUID)}/instances`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+
+    setInfo(data.patientName, data.modality, studyUID, data.instances?.length ?? 0);
+
+    instances = (data.instances || []).map(inst => inst.url);
+    if (instances.length === 0) { showError('No DICOM instances found for this study.'); return; }
+  } catch(e) {
+    showError('Could not load study list: ' + e.message);
+    return;
+  }
+
+  // Make URLs absolute so dwv can fetch them
+  const origin = location.origin;   // http://localhost:8081
+  const urls   = instances.map(u => u.startsWith('http') ? u : origin + u);
+
+  // 2. Init dwv
+  app = new dwv.App();
+  app.init({
+    dataViewConfigs: { '*': [{ divId: 'dwv-layer-container' }] },
+    tools: {
+      WindowLevel: {},
+      Scroll:      {},
+      ZoomAndPan:  {},
+      Draw:        { options: ['Ruler'] }
+    }
+  });
+
+  // 3. Event hooks
+  app.addEventListener('loadprogress', e => {
+    const pct = e.loaded !== undefined ? Math.round(e.loaded) : 0;
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('load-label').textContent = `Loading… ${pct}%`;
+  });
+
+  app.addEventListener('load', () => {
+    document.getElementById('loading-overlay').style.display = 'none';
+    setTool('WindowLevel');
+  });
+
+  app.addEventListener('loaderror', e => {
+    console.error('dwv loaderror', e);
+    showError('Failed to decode DICOM: ' + (e.error?.message || JSON.stringify(e.error)));
+  });
+
+  app.addEventListener('wlchange', e => {
+    const ww = Math.round(e.value?.[1] ?? 0);
+    const wl = Math.round(e.value?.[0] ?? 0);
+    document.getElementById('wwwl-label').textContent = `WW: ${ww}  WL: ${wl}`;
+  });
+
+  // 4. Load
+  app.loadURLs(urls);
+}
+
+function setTool(name) {
+  if (!app) return;
+  app.setTool(name);
+  document.querySelectorAll('.tbtn[id^="btn-"]').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('btn-' + name);
+  if (btn) btn.classList.add('active');
+}
+
+function toggleInvert() {
+  if (!app) return;
+  inverted = !inverted;
+  // dwv uses filter: invert via the layer group
+  const lg = app.getActiveLayerGroup();
+  if (lg) {
+    const vl = lg.getActiveViewLayer();
+    if (vl) {
+      const vc = vl.getViewController();
+      // toggle via window/level flip (dwv ≥ 0.32 supports colour map)
+      try {
+        const cm = inverted ? 'invPlain' : 'plain';
+        vc.setColourMap(cm);
+        app.render();
+      } catch(_) {
+        // older dwv: flip wl manually
+        const wl = vc.getWindowLevel();
+        vc.setWindowLevel({ center: wl.center, width: wl.width });
+      }
+    }
+  }
+}
+
+function setInfo(patient, modality, study, count) {
+  document.getElementById('inf-patient').textContent  = 'Patient: ' + (patient  || '—');
+  document.getElementById('inf-modality').textContent = 'Modality: ' + (modality || '—');
+  document.getElementById('inf-study').textContent    = 'Study: ' + (study ? study.slice(0, 30) : '—');
+  document.getElementById('inf-size').textContent     = `Images: ${count}`;
+}
+
+function showError(msg) {
+  document.getElementById('loading-overlay').style.display = 'none';
+  const ov = document.getElementById('error-overlay');
+  ov.style.display = 'flex';
+  document.getElementById('error-text').textContent = msg;
+}
+
+main();
+</script>
+</body>
+</html>

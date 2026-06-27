@@ -40,6 +40,10 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/radiology/dicom-arrived").permitAll()
+                .requestMatchers("/api/radiology/wado").permitAll()
+                .requestMatchers("/api/radiology/studies/**").permitAll()
+                .requestMatchers("/viewer.html", "/*.html", "/favicon.ico").permitAll()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

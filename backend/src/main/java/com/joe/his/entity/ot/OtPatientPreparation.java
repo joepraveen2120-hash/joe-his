@@ -36,4 +36,30 @@ public class OtPatientPreparation extends BaseEntity {
     private String completedBy;
 
     private LocalDateTime completedTime;
+
+    // Extended fields
+    @Column(length = 100)
+    private String preparedBy;
+
+    private LocalDateTime preparedAt;
+
+    @Column(length = 100)
+    private String siteMarkingBy;
+
+    private Boolean skinPreparation;
+    private Boolean dentalProsthesisRemoved;
+    private Boolean hearingAidRemoved;
+    private Boolean patientGownOn;
+    private Boolean idBandVerified;
+    private Boolean ngtInserted;
+    private Boolean premedicationGiven;
+    private Boolean patientWeighed;
+    private Boolean bloodGroupVerified;
+    private Boolean crossmatchDone;
+
+    @Column(columnDefinition = "TEXT")
+    private String premedicationDetails;
+
+    @Column(columnDefinition = "TEXT")
+    private String remarks;
 }

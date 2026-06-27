@@ -50,4 +50,34 @@ public class OtSafetyChecklist extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String remarks;
+
+    // WHO Sign-In fields
+    private java.time.LocalDate checklistDate;
+
+    @Column(length = 100)
+    private String conductedBy;
+
+    private Boolean signInPatientIdentityConfirmed;
+    private Boolean signInSiteMarked;
+    private Boolean signInConsentConfirmed;
+    private Boolean signInAnesthesiaMachineChecked;
+    private Boolean signInPulseOximeter;
+    private Boolean signInKnownAllergy;
+    private Boolean signInDifficultAirway;
+    private Boolean signInRiskOfBloodLoss;
+
+    // WHO Time-Out fields
+    private Boolean timeOutTeamIntroduced;
+    private Boolean timeOutPatientNameConfirmed;
+    private Boolean timeOutSiteConfirmed;
+    private Boolean timeOutProcedureConfirmed;
+    private Boolean timeOutAntibioticGiven;
+    private Boolean timeOutEssentialImagingDisplayed;
+    private Boolean timeOutSpecialConcerns;
+
+    // WHO Sign-Out fields
+    private Boolean signOutProcedureRecorded;
+    private Boolean signOutSpecimenLabeled;
+    private Boolean signOutEquipmentCounted;
+    private Boolean signOutPatientRecoveryAddressed;
 }

@@ -25,12 +25,33 @@ public class OtBooking extends BaseEntity {
 
     private LocalDateTime startTime;
     private LocalDateTime endTime;
+    private LocalDateTime bookingDateTime;
+
+    @Column(length = 100)
+    private String surgeonName;
+
+    @Column(length = 100)
+    private String anesthesiologistName;
+
+    @Column(length = 100)
+    private String confirmedBy;
 
     @Column(length = 100)
     private String bookedBy;
 
     @Column(length = 30)
-    private String status; // BOOKED, CONFIRMED, WAITING, CANCELLED, COMPLETED
+    private String status;
+
+    @Column(length = 30)
+    private String bookingStatus;
+
+    @Column(length = 30)
+    private String patientReadiness;
+
+    private Boolean preOpChecklistDone;
+    private Boolean consentObtained;
+    private Boolean bloodArranged;
+    private Boolean specialEquipmentReady;
 
     @Column(columnDefinition = "TEXT")
     private String remarks;

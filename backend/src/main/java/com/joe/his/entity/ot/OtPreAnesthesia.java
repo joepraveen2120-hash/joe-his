@@ -45,4 +45,35 @@ public class OtPreAnesthesia extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String fitnessRemarks;
+
+    // Extended fields
+    @Column(length = 30)
+    private String plannedAnesthesiaType;
+
+    private java.time.LocalDate assessmentDate;
+    private Integer fastingDuration;
+
+    @Column(length = 30)
+    private String ivAccess;
+
+    @Column(length = 100)
+    private String ivAccessSite;
+
+    @Column(columnDefinition = "TEXT")
+    private String alternativePlan;
+
+    @Column(columnDefinition = "TEXT")
+    private String premedication;
+
+    @Column(columnDefinition = "TEXT")
+    private String regionalAnesthesiaPlan;
+
+    private Boolean anticipatedDifficultAirway;
+    private Boolean rapidSequenceInduction;
+    private Boolean equipmentChecked;
+    private Boolean machineChecked;
+    private Boolean drugsChecked;
+
+    @Column(columnDefinition = "TEXT")
+    private String remarks;
 }

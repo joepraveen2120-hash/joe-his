@@ -67,6 +67,13 @@ public class RadiologyOrder extends BaseEntity {
     @Column(length = 100)
     private String studyInstanceUid;
 
+    @Column(length = 500)
+    private String studyPath;
+
+    private Integer imageCount;
+
+    private java.time.LocalDateTime imagesArrivedAt;
+
     // Verification trail (matches Lab workflow)
     @Column(length = 100)
     private String verifiedBy;

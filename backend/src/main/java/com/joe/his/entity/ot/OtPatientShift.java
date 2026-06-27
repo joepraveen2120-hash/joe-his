@@ -36,4 +36,27 @@ public class OtPatientShift extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String remarks;
+
+    // Extended fields
+    private LocalDateTime shiftDateTime;
+
+    @Column(length = 100)
+    private String shiftedFrom;
+
+    @Column(length = 100)
+    private String shiftedBy;
+
+    @Column(length = 100)
+    private String escortedBy;
+
+    @Column(length = 50)
+    private String transportMode;
+
+    @Column(length = 100)
+    private String receivedBy;
+
+    private Boolean oxygenAdministered;
+    private Boolean ivRunning;
+    private Boolean monitorAttached;
+    private Boolean handoverGiven;
 }

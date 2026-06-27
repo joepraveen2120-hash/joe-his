@@ -62,4 +62,37 @@ public class OtProcedure extends BaseEntity {
 
     @Column(length = 50)
     private String patientConditionAtEnd;
+
+    // Extended fields
+    @Column(length = 100)
+    private String surgeon;
+
+    @Column(length = 100)
+    private String approach;
+
+    @Column(length = 50)
+    private String position;
+
+    private java.time.LocalDateTime skinIncisionTime;
+    private java.time.LocalDateTime closureTime;
+
+    private Integer urineOutputMl;
+    private Integer fluidIn;
+    private Integer fluidOut;
+
+    @Column(columnDefinition = "TEXT")
+    private String intraOpFindings;
+
+    private Boolean drainInserted;
+
+    @Column(length = 200)
+    private String drainDetails;
+
+    private Boolean packingDone;
+    private Boolean electrocauteryUsed;
+    private Boolean tourniquet;
+    private Integer tourniquetTime;
+
+    @Column(columnDefinition = "TEXT")
+    private String remarks;
 }

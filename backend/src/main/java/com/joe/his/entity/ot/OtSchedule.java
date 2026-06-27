@@ -26,6 +26,24 @@ public class OtSchedule extends BaseEntity {
     @Column(length = 50)
     private String otRoom;
 
+    @Column(length = 30)
+    private String scheduledTime;
+
+    @Column(length = 100)
+    private String surgeonName;
+
+    @Column(length = 100)
+    private String anesthesiologistName;
+
+    @Column(length = 100)
+    private String scrubNurse;
+
+    @Column(length = 100)
+    private String circulatingNurse;
+
+    @Column(length = 50)
+    private String otType;
+
     private Integer estimatedDurationMinutes;
 
     @Column(length = 20)

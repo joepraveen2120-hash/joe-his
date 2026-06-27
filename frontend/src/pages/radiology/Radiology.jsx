@@ -45,6 +45,11 @@ const ROOMS = ['Radiology Room 1', 'Radiology Room 2', 'CT Suite', 'MRI Suite', 
 
 const statusInfo = (key) => STATUS_FLOW.find(s => s.key === key) || STATUS_FLOW[0];
 
+const openDicomViewer = (studyInstanceUid) => {
+  const url = `http://localhost:8081/viewer.html?StudyInstanceUIDs=${encodeURIComponent(studyInstanceUid)}`;
+  window.open(url, '_blank', 'noopener');
+};
+
 const emptyForm = () => ({
   patientId: '', patientName: '',
   referringDoctorId: '', referringDoctorName: '',
@@ -573,6 +578,8 @@ If there are critical/urgent findings that require immediate action, set critica
                       const isOpen = patientView?.patient?.id === g.patient?.id;
                       // Unique modalities in this group
                       const modalities = [...new Set(g.orders.map(o => o.modality).filter(Boolean))];
+                      // DICOM images available?
+                      const dicomOrders = g.orders.filter(o => o.studyInstanceUid);
 
                       return (
                         <tr key={g.patient?.id ?? g.patient?.mrn}
@@ -611,17 +618,32 @@ If there are critical/urgent findings that require immediate action, set critica
                             </span>
                           </td>
                           <td style={s.td}>
-                            <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, background:si2.bg, color:si2.color, whiteSpace:'nowrap' }}>
-                              {si2.icon} {si2.label}
-                            </span>
+                            <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+                              <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, background:si2.bg, color:si2.color, whiteSpace:'nowrap' }}>
+                                {si2.icon} {si2.label}
+                              </span>
+                              {dicomOrders.length > 0 && (
+                                <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'2px 8px', borderRadius:20, fontSize:10, fontWeight:700, background:'#ecfdf5', color:'#059669', whiteSpace:'nowrap', border:'1px solid #a7f3d0' }}>
+                                  🖼 {dicomOrders.length} image set{dicomOrders.length > 1 ? 's' : ''} ready
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td style={s.td}>
-                            <button onClick={() => setPatientView(isOpen ? null : g)}
-                              style={{ background: isOpen ? '#1e3a5f' : '#dbeafe', border:'none',
-                                color: isOpen ? '#fff' : '#1e3a5f',
-                                borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                              {isOpen ? 'Close' : 'Open'}
-                            </button>
+                            <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+                              <button onClick={() => setPatientView(isOpen ? null : g)}
+                                style={{ background: isOpen ? '#1e3a5f' : '#dbeafe', border:'none',
+                                  color: isOpen ? '#fff' : '#1e3a5f',
+                                  borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                                {isOpen ? 'Close' : 'Open'}
+                              </button>
+                              {dicomOrders.length > 0 && (
+                                <button onClick={() => openDicomViewer(dicomOrders[0].studyInstanceUid)}
+                                  style={{ background:'#059669', border:'none', color:'#fff', borderRadius:6, padding:'5px 10px', fontSize:11, cursor:'pointer', fontWeight:600 }}>
+                                  🖼 View
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -691,10 +713,18 @@ If there are critical/urgent findings that require immediate action, set critica
                             </span>
                           </td>
                           <td style={s.td}>
-                            <button onClick={() => { setPatientView(null); openDetail(o); }}
-                              style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                              Open
-                            </button>
+                            <div style={{ display:'flex', gap:6, flexWrap:'wrap', alignItems:'center' }}>
+                              <button onClick={() => { setPatientView(null); openDetail(o); }}
+                                style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                                Open
+                              </button>
+                              {o.studyInstanceUid && (
+                                <button onClick={() => openDicomViewer(o.studyInstanceUid)}
+                                  style={{ background:'#059669', border:'none', color:'#fff', borderRadius:6, padding:'5px 10px', fontSize:11, cursor:'pointer', fontWeight:700 }}>
+                                  🖼 DICOM Viewer
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -1324,11 +1354,24 @@ If there are critical/urgent findings that require immediate action, set critica
                 )}
 
                 <div style={{ marginBottom:14 }}>
-                  <label style={s.label}>DICOM Study UID <span style={{ color:'#94a3b8', fontWeight:400, textTransform:'none' }}>(optional)</span></label>
-                  <input style={s.input} placeholder="1.2.840.10008…"
-                    value={form.studyInstanceUid}
-                    onChange={e => set('studyInstanceUid', e.target.value)}
-                    disabled={LOCKED_STATUSES.includes(selected?.status)} />
+                  <label style={s.label}>DICOM Study UID <span style={{ color:'#94a3b8', fontWeight:400, textTransform:'none' }}>(optional — auto-filled when images arrive)</span></label>
+                  <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                    <input style={{ ...s.input, flex:1 }} placeholder="1.2.840.10008… (auto-populated when scanner sends study)"
+                      value={form.studyInstanceUid}
+                      onChange={e => set('studyInstanceUid', e.target.value)}
+                      disabled={LOCKED_STATUSES.includes(selected?.status)} />
+                    {form.studyInstanceUid && (
+                      <button onClick={() => openDicomViewer(form.studyInstanceUid)}
+                        style={{ background:'#059669', border:'none', color:'#fff', borderRadius:8, padding:'8px 14px', fontSize:13, cursor:'pointer', fontWeight:700, whiteSpace:'nowrap', flexShrink:0 }}>
+                        🖼 Open DICOM Viewer
+                      </button>
+                    )}
+                  </div>
+                  {selected?.imagesArrivedAt && (
+                    <div style={{ marginTop:6, fontSize:12, color:'#059669', fontWeight:600 }}>
+                      ✓ {selected.imageCount || '?'} images received · {new Date(selected.imagesArrivedAt).toLocaleString()}
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ marginBottom:14 }}>

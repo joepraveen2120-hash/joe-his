@@ -36,4 +36,32 @@ public class OtConsent extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String remarks;
+
+    // Extended fields
+    @Column(length = 100)
+    private String consentObtainedBy;
+
+    @Column(length = 100)
+    private String patientName;
+
+    @Column(length = 100)
+    private String guardianName;
+
+    @Column(length = 200)
+    private String consentFor;
+
+    @Column(length = 30)
+    private String languageUsed;
+
+    @Column(length = 100)
+    private String witnessName;
+
+    private Boolean risksExplained;
+    private Boolean benefitsExplained;
+    private Boolean alternativesExplained;
+    private Boolean patientUnderstood;
+    private Boolean patientSigned;
+    private Boolean guardianSigned;
+    private Boolean witnessSigned;
+    private Boolean interpreterRequired;
 }

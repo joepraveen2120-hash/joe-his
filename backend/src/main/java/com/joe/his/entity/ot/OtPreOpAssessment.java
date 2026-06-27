@@ -57,4 +57,56 @@ public class OtPreOpAssessment extends BaseEntity {
 
     @Column(length = 100)
     private String assessedBy;
+
+    // Extended fields
+    @Column(length = 100)
+    private String conductedBy;
+
+    @Column(length = 10)
+    private String asaGrade;
+
+    @Column(length = 30)
+    private String airwayAssessment;
+
+    @Column(length = 20)
+    private String mallampatiScore;
+
+    @Column(length = 30)
+    private String mouthOpening;
+
+    @Column(length = 30)
+    private String neckMobility;
+
+    @Column(length = 30)
+    private String dentition;
+
+    @Column(length = 50)
+    private String fitForAnesthesia;
+
+    @Column(columnDefinition = "TEXT")
+    private String currentMedications;
+
+    @Column(columnDefinition = "TEXT")
+    private String previousAnesthesia;
+
+    @Column(columnDefinition = "TEXT")
+    private String previousSurgery;
+
+    @Column(columnDefinition = "TEXT")
+    private String comorbidities;
+
+    @Column(columnDefinition = "TEXT")
+    private String labFindings;
+
+    @Column(columnDefinition = "TEXT")
+    private String ecgFindings;
+
+    @Column(columnDefinition = "TEXT")
+    private String echoFindings;
+
+    @Column(columnDefinition = "TEXT")
+    private String xrayFindings;
+
+    @Column(columnDefinition = "TEXT")
+    private String remarks;
 }

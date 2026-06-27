@@ -32,15 +32,15 @@ function localNow() {
 
 /* ─── Shared doctor dropdowns hook ─────────────────────────── */
 function useDoctorDropdowns() {
-  const [surgeons, setSurgeons]   = useState([]);
-  const [anestDrs, setAnestDrs]   = useState([]);
+  const [allDoctors, setAllDoctors] = useState([]);
   useEffect(() => {
-    api.get('/doctors/active?specialization=surg').then(r => setSurgeons(Array.isArray(r.data)?r.data:[])).catch(()=>{});
-    api.get('/doctors/active?specialization=anesthes').then(r => setAnestDrs(Array.isArray(r.data)?r.data:[])).catch(()=>{});
+    api.get('/doctors/active').then(r => setAllDoctors(Array.isArray(r.data)?r.data:[])).catch(()=>{});
   }, []);
+  const surgeons  = allDoctors.filter(d => /surg/i.test(d.specialization || ''));
+  const anestDrs  = allDoctors.filter(d => /anest|anaest/i.test(d.specialization || ''));
   const drLabel = d => `Dr. ${d.firstName} ${d.lastName}`.trim() + (d.specialization ? ` — ${d.specialization}` : '');
   const drValue = d => `Dr. ${d.firstName} ${d.lastName}`.trim();
-  return { surgeons, anestDrs, drLabel, drValue };
+  return { surgeons, anestDrs, allDoctors, drLabel, drValue };
 }
 
 function DoctorSelect({ style, value, onChange, list, placeholder }) {
@@ -201,14 +201,14 @@ function OtChart({ admission, onBack }) {
           {section === 'request'        && <SecRequest admId={admId}/>}
           {section === 'schedule'       && <SecSchedule admId={admId}/>}
           {section === 'booking'        && <SecBooking admId={admId}/>}
-          {section === 'preop'          && <SecPreOp admId={admId}/>}
-          {section === 'preanesthesia'  && <SecPreAnesthesia admId={admId}/>}
-          {section === 'consent'        && <SecConsent admId={admId}/>}
+          {section === 'preop'          && <SecPreOp admId={admId} admission={admission}/>}
+          {section === 'preanesthesia'  && <SecPreAnesthesia admId={admId} admission={admission}/>}
+          {section === 'consent'        && <SecConsent admId={admId} admission={admission}/>}
           {section === 'preparation'    && <SecPreparation admId={admId}/>}
-          {section === 'shift'          && <SecShift admId={admId}/>}
+          {section === 'shift'          && <SecShift admId={admId} admission={admission}/>}
           {section === 'checklist'      && <SecChecklist admId={admId}/>}
           {section === 'anesthesia'     && <SecAnesthesia admId={admId}/>}
-          {section === 'procedure'      && <SecProcedure admId={admId}/>}
+          {section === 'procedure'      && <SecProcedure admId={admId} admission={admission}/>}
           {section === 'implants'       && <SecImplants admId={admId}/>}
           {section === 'recovery'       && <SecRecovery admId={admId}/>}
           {section === 'postanesthesia' && <SecPostAnesthesia admId={admId}/>}
@@ -232,8 +232,8 @@ function SecTitle({ icon, title }) {
 }
 
 /* ─── Collapsible form wrapper ────────────────────────────── */
-function CollapseForm({ title, children, onSave, saving }) {
-  const [open, setOpen] = useState(true);
+function CollapseForm({ title, children, onSave, saving, defaultOpen = true, editId, onCancelEdit }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div style={S.formCard}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: open?12:0, cursor:'pointer' }} onClick={() => setOpen(o=>!o)}>
@@ -243,8 +243,9 @@ function CollapseForm({ title, children, onSave, saving }) {
       {open && (
         <>
           {children}
-          <div style={{ marginTop:12 }}>
-            <button style={{ ...S.saveBtn, opacity: saving?0.7:1 }} onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+          <div style={{ marginTop:12, display:'flex', gap:8, alignItems:'center' }}>
+            <button style={{ ...S.saveBtn, opacity: saving?0.7:1 }} onClick={onSave} disabled={saving}>{saving ? (editId?'Updating…':'Saving…') : (editId?'Update':'Save')}</button>
+            {editId && <button type="button" onClick={onCancelEdit} style={{ background:'none', border:'none', color:'#64748b', fontSize:13, cursor:'pointer' }}>Cancel Edit</button>}
           </div>
         </>
       )}
@@ -264,6 +265,26 @@ function RecCard({ children, extra }) {
 
 function Badge({ label, color='#64748b', bg='#f1f5f9' }) {
   return <span style={{ background:bg, color, fontSize:11, fontWeight:700, padding:'2px 8px', borderRadius:9999 }}>{label}</span>;
+}
+
+/* ─── AI Button ────────────────────────────────────────────── */
+(function injectSpinKeyframe() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById('ot-spin-kf')) return;
+  const s = document.createElement('style');
+  s.id = 'ot-spin-kf';
+  s.textContent = '@keyframes spin { to { transform: rotate(360deg); } }';
+  document.head.appendChild(s);
+})();
+
+function AiBtn({ label, onClick, loading }) {
+  return (
+    <button onClick={onClick} disabled={loading}
+      style={{ background: loading?'#7c3aed22':'#f5f3ff', border:'1px solid #c4b5fd', color:'#7c3aed', borderRadius:6, padding:'5px 12px', fontSize:12, fontWeight:600, cursor: loading?'not-allowed':'pointer', display:'flex', alignItems:'center', gap:6, opacity: loading?0.7:1 }}>
+      {loading ? <span style={{ display:'inline-block', width:10, height:10, border:'2px solid #7c3aed', borderTopColor:'transparent', borderRadius:'50%', animation:'spin 0.8s linear infinite' }}/> : '✦'}
+      {loading ? 'Thinking…' : label}
+    </button>
+  );
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -347,16 +368,41 @@ function SecRequest({ admId }) {
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
   const { surgeons, anestDrs } = useDoctorDropdowns();
   const F = (k,v) => setForm(f => ({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/request`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/request`, form); load(); setForm(empty); } finally { setSaving(false); } };
+  const startEdit = (r) => { setForm({ requestDate:r.requestDate||'', proposedProcedure:r.proposedProcedure||'', requestingDoctor:r.requestingDoctor||'', surgeonName:r.surgeonName||'', anesthesiologistName:r.anesthesiologistName||'', priority:r.priority||'ELECTIVE', surgeryType:r.surgeryType||'', specialRequirements:r.specialRequirements||'', status:r.status||'PENDING', remarks:r.remarks||'' }); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); };
+  const cancelRecord = async (id) => { if (!window.confirm('Cancel this surgery request?')) return; await api.put(`/ot/request/${id}`, { status:'CANCELLED' }); load(); };
+  const save = async () => {
+    setSaving(true);
+    try {
+      if (editId) { await api.put(`/ot/request/${editId}`, form); } else { await api.post(`/ot/${admId}/request`, form); }
+      load(); setForm(empty); setEditId(null);
+    } finally { setSaving(false); }
+  };
 
   return (
     <div>
       <SecTitle icon={<ClipboardList size={16}/>} title="Surgery Request"/>
-      <CollapseForm title="New Surgery Request" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id} extra={[<Badge key="p" label={r.priority} color={r.priority==='EMERGENCY'?'#dc2626':'#d97706'} bg={r.priority==='EMERGENCY'?'#fef2f2':'#fffbeb'}/>,<Badge key="s" label={r.status} color="#1e3a5f" bg="#eff6ff"/>]}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+            <div>
+              <div style={{ fontWeight:700, marginBottom:4 }}>{r.requestNumber} — {r.proposedProcedure}</div>
+              <div>Surgeon: {r.surgeonName||'—'} | Anest: {r.anesthesiologistName||'—'} | Date: {fmtD(r.requestDate)}</div>
+              {r.specialRequirements && <div style={{ color:'#64748b', marginTop:4 }}>Special: {r.specialRequirements}</div>}
+            </div>
+            <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+              <button onClick={() => cancelRecord(r.id)} disabled={r.status==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.status==='CANCELLED'?0.4:1 }}>Cancel</button>
+            </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId ? 'Edit Surgery Request' : 'New Surgery Request'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid3}>
           <Fld label="Request Date"><input type="date" style={S.input} value={form.requestDate} onChange={e=>F('requestDate',e.target.value)}/></Fld>
           <Fld label="Priority"><select style={S.select} value={form.priority} onChange={e=>F('priority',e.target.value)}><option>ELECTIVE</option><option>URGENT</option><option>EMERGENCY</option></select></Fld>
@@ -376,13 +422,6 @@ function SecRequest({ admId }) {
           <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
         </div>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[<Badge key="p" label={r.priority} color={r.priority==='EMERGENCY'?'#dc2626':'#d97706'} bg={r.priority==='EMERGENCY'?'#fef2f2':'#fffbeb'}/>,<Badge key="s" label={r.status} color="#1e3a5f" bg="#eff6ff"/>]}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>{r.requestNumber} — {r.proposedProcedure}</div>
-          <div>Surgeon: {r.surgeonName||'—'} | Anest: {r.anesthesiologistName||'—'} | Date: {fmtD(r.requestDate)}</div>
-          {r.specialRequirements && <div style={{ color:'#64748b', marginTop:4 }}>Special: {r.specialRequirements}</div>}
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -391,25 +430,100 @@ function SecRequest({ admId }) {
    SEC: OT SCHEDULING
 ═══════════════════════════════════════════════════════════ */
 function SecSchedule({ admId }) {
-  const empty = { scheduledDate:'', scheduledTime:'', otNumber:'', otType:'', estimatedDurationMinutes:'', surgeonName:'', anesthesiologistName:'', scrubNurse:'', circulatingNurse:'', remarks:'' };
+  const empty = { scheduledDate:'', scheduledTime:'', otRoom:'', otType:'', estimatedDurationMinutes:'', surgeonName:'', anesthesiologistName:'', scrubNurse:'', circulatingNurse:'', status:'SCHEDULED', remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [rooms, setRooms] = useState([]);
+  const [roomsLoading, setRoomsLoading] = useState(false);
   const { surgeons, anestDrs } = useDoctorDropdowns();
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/schedule`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/schedule`, form); load(); setForm(empty); } finally { setSaving(false); } };
+
+  useEffect(() => {
+    if (!form.scheduledDate) { setRooms([]); return; }
+    setRoomsLoading(true);
+    api.get(`/ot/rooms/availability?date=${form.scheduledDate}&excludeAdmId=${admId}`)
+      .then(r => setRooms(r.data))
+      .catch(() => setRooms([]))
+      .finally(() => setRoomsLoading(false));
+  }, [form.scheduledDate, admId]);
+
+  const selectedRoom = rooms.find(r => r.id === form.otRoom);
+
+  const [deletingId, setDeletingId] = useState(null);
+  const deleteSchedule = async (id) => {
+    if (!window.confirm('Delete this schedule entry?')) return;
+    setDeletingId(id);
+    try { await api.delete(`/ot/schedule/${id}`); load(); }
+    catch { alert('Failed to delete.'); }
+    finally { setDeletingId(null); }
+  };
+
+  const startEdit = (r) => { setForm({ scheduledDate:r.scheduledDate||'', scheduledTime:r.scheduledTime||'', otRoom:r.otRoom||'', otType:r.otType||'', estimatedDurationMinutes:r.estimatedDurationMinutes||'', surgeonName:r.surgeonName||'', anesthesiologistName:r.anesthesiologistName||'', scrubNurse:r.scrubNurse||'', circulatingNurse:r.circulatingNurse||'', status:r.status||'SCHEDULED', remarks:r.remarks||'' }); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); setRooms([]); };
+  const cancelRecord = async (id) => { if (!window.confirm('Cancel this schedule?')) return; await api.put(`/ot/schedule/${id}`, { status:'CANCELLED' }); load(); };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      if (editId) { await api.put(`/ot/schedule/${editId}`, form); } else { await api.post(`/ot/${admId}/schedule`, form); }
+      load(); setForm(empty); setEditId(null); setRooms([]);
+    } finally { setSaving(false); }
+  };
 
   return (
     <div>
       <SecTitle icon={<Calendar size={16}/>} title="OT Scheduling"/>
-      <CollapseForm title="Schedule Surgery" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+            <div>
+              <div style={{ fontWeight:700, marginBottom:4 }}>OT {r.otRoom||'—'} — {fmtD(r.scheduledDate)} {r.scheduledTime||''}</div>
+              <div>Surgeon: {r.surgeonName||'—'} | Anest: {r.anesthesiologistName||'—'} | Duration: {r.estimatedDurationMinutes||'—'} min</div>
+              <div>Scrub: {r.scrubNurse||'—'} | Circulating: {r.circulatingNurse||'—'}</div>
+            </div>
+            <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+              <button onClick={() => deleteSchedule(r.id)} disabled={deletingId===r.id} style={{ background:'none', border:'1px solid #fca5a5', color:'#dc2626', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>{deletingId===r.id?'Deleting…':'Delete'}</button>
+              <button onClick={() => cancelRecord(r.id)} disabled={r.status==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.status==='CANCELLED'?0.4:1 }}>Cancel</button>
+            </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Schedule':'Schedule Surgery'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid4}>
-          <Fld label="Date"><input type="date" style={S.input} value={form.scheduledDate} onChange={e=>F('scheduledDate',e.target.value)}/></Fld>
-          <Fld label="Time"><input type="time" style={S.input} value={form.scheduledTime} onChange={e=>F('scheduledTime',e.target.value)}/></Fld>
-          <Fld label="OT Number / Room"><input style={S.input} value={form.otNumber} onChange={e=>F('otNumber',e.target.value)}/></Fld>
-          <Fld label="OT Type"><select style={S.select} value={form.otType} onChange={e=>F('otType',e.target.value)}><option value="">Select…</option><option>GENERAL</option><option>ORTHO</option><option>NEURO</option><option>CARDIAC</option><option>PEDIATRIC</option><option>ENT</option><option>OPHTHALMOLOGY</option><option>GYNAE</option><option>UROLOGY</option></select></Fld>
+          <Fld label="Date">
+            <input type="date" style={S.input} value={form.scheduledDate} onChange={e=>{ F('scheduledDate',e.target.value); F('otRoom',''); }}/>
+          </Fld>
+          <Fld label="Time">
+            <input type="time" style={S.input} value={form.scheduledTime} onChange={e=>F('scheduledTime',e.target.value)}/>
+          </Fld>
+          <Fld label="OT Room">
+            <select style={{ ...S.select, borderColor: selectedRoom ? (selectedRoom.available ? '#059669' : '#dc2626') : undefined }}
+              value={form.otRoom} onChange={e=>F('otRoom',e.target.value)} disabled={!form.scheduledDate || roomsLoading}>
+              <option value="">{roomsLoading ? 'Checking availability…' : form.scheduledDate ? '— Select OT Room —' : '— Pick a date first —'}</option>
+              {rooms.map(r => (
+                <option key={r.id} value={r.id} disabled={!r.available}>
+                  {r.name}{r.available ? ' ✓' : ' ✗ Booked'}
+                </option>
+              ))}
+            </select>
+            {selectedRoom && (
+              <div style={{ marginTop:4, fontSize:11, fontWeight:700,
+                color: selectedRoom.available ? '#059669' : '#dc2626' }}>
+                {selectedRoom.available ? '✓ Room is free on this date' : '✗ Already booked on this date'}
+              </div>
+            )}
+          </Fld>
+          <Fld label="OT Type">
+            <select style={S.select} value={form.otType} onChange={e=>F('otType',e.target.value)}>
+              <option value="">Select…</option>
+              {['GENERAL','ORTHO','NEURO','CARDIAC','PEDIATRIC','ENT','OPHTHALMOLOGY','GYNAE','UROLOGY'].map(o=><option key={o}>{o}</option>)}
+            </select>
+          </Fld>
         </div>
         <div style={S.grid4}>
           <Fld label="Surgeon"><DoctorSelect style={S.select} value={form.surgeonName} onChange={e=>F('surgeonName',e.target.value)} list={surgeons} placeholder="— Select Surgeon —"/></Fld>
@@ -422,13 +536,6 @@ function SecSchedule({ admId }) {
           <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
         </div>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>OT {r.otNumber||'—'} — {fmtD(r.scheduledDate)} {r.scheduledTime||''}</div>
-          <div>Surgeon: {r.surgeonName||'—'} | Anest: {r.anesthesiologistName||'—'} | Duration: {r.estimatedDurationMinutes||'—'} min</div>
-          <div>Scrub: {r.scrubNurse||'—'} | Circulating: {r.circulatingNurse||'—'}</div>
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -437,25 +544,80 @@ function SecSchedule({ admId }) {
    SEC: OT BOOKING
 ═══════════════════════════════════════════════════════════ */
 function SecBooking({ admId }) {
-  const empty = { bookingDateTime:'', otRoom:'', confirmedBy:'', bookingStatus:'CONFIRMED', patientReadiness:'READY', preOpChecklistDone:false, consentObtained:false, bloodArranged:false, specialEquipmentReady:false, remarks:'' };
+  const empty = { bookingDateTime:'', otRoom:'', surgeonName:'', anesthesiologistName:'', confirmedBy:'', bookingStatus:'CONFIRMED', patientReadiness:'READY', preOpChecklistDone:false, consentObtained:false, bloodArranged:false, specialEquipmentReady:false, remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
+  const [schedule, setSchedule] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
+
   const load = useCallback(() => api.get(`/ot/${admId}/booking`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/booking`, form); load(); setForm(empty); } finally { setSaving(false); } };
+
+  useEffect(() => {
+    api.get(`/ot/${admId}/schedule`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        const s = list[0];
+        setSchedule(s);
+        const dt = s.scheduledDate && s.scheduledTime ? `${s.scheduledDate}T${s.scheduledTime}` : s.scheduledDate ? `${s.scheduledDate}T00:00` : '';
+        setForm(f => ({ ...f, bookingDateTime: dt, otRoom: s.otRoom || '', surgeonName: s.surgeonName || '', anesthesiologistName: s.anesthesiologistName || '' }));
+      }
+    }).catch(() => {});
+  }, [admId]);
+
+  const startEdit = (r) => { setForm({ bookingDateTime:r.bookingDateTime||'', otRoom:r.otRoom||'', surgeonName:r.surgeonName||'', anesthesiologistName:r.anesthesiologistName||'', confirmedBy:r.confirmedBy||'', bookingStatus:r.bookingStatus||'CONFIRMED', patientReadiness:r.patientReadiness||'READY', preOpChecklistDone:r.preOpChecklistDone||false, consentObtained:r.consentObtained||false, bloodArranged:r.bloodArranged||false, specialEquipmentReady:r.specialEquipmentReady||false, remarks:r.remarks||'' }); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); };
+  const cancelRecord = async (id) => { if (!window.confirm('Cancel this booking?')) return; await api.put(`/ot/booking/${id}`, { bookingStatus:'CANCELLED' }); load(); };
+  const save = async () => {
+    setSaving(true);
+    try {
+      if (editId) { await api.put(`/ot/booking/${editId}`, form); } else { await api.post(`/ot/${admId}/booking`, form); }
+      load(); setForm(empty); setEditId(null);
+    } finally { setSaving(false); }
+  };
 
   const checks = [['preOpChecklistDone','Pre-Op Checklist Done'],['consentObtained','Consent Obtained'],['bloodArranged','Blood Arranged'],['specialEquipmentReady','Special Equipment Ready']];
 
   return (
     <div>
       <SecTitle icon={<BookOpen size={16}/>} title="OT Booking"/>
-      <CollapseForm title="OT Booking Confirmation" onSave={save} saving={saving}>
+
+      {records.map(r => (
+        <RecCard key={r.id} extra={[<Badge key="s" label={r.bookingStatus} color="#1e3a5f" bg="#eff6ff"/>,<Badge key="r" label={r.patientReadiness} color={r.patientReadiness==='READY'?'#059669':'#d97706'} bg={r.patientReadiness==='READY'?'#f0fdf4':'#fffbeb'}/>]}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+            <div>
+              <div style={{ fontWeight:700, marginBottom:4 }}>OT Room {r.otRoom||'—'} — {fmtDt(r.bookingDateTime)}</div>
+              <div>Surgeon: {r.surgeonName||'—'} | Anest: {r.anesthesiologistName||'—'}</div>
+              <div>Confirmed by: {r.confirmedBy||'—'}</div>
+            </div>
+            <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+              <button onClick={() => cancelRecord(r.id)} disabled={r.bookingStatus==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.bookingStatus==='CANCELLED'?0.4:1 }}>Cancel</button>
+            </div>
+          </div>
+        </RecCard>
+      ))}
+
+      {/* Schedule summary banner */}
+      {schedule && (
+        <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:10, padding:'10px 16px', marginBottom:14, fontSize:13, color:'#1e3a5f' }}>
+          <span style={{ fontWeight:700 }}>From OT Schedule: </span>
+          {schedule.otRoom || '—'} &nbsp;|&nbsp; {fmtD(schedule.scheduledDate)} {schedule.scheduledTime || ''} &nbsp;|&nbsp;
+          Surgeon: {schedule.surgeonName || '—'} &nbsp;|&nbsp; Anest: {schedule.anesthesiologistName || '—'} &nbsp;|&nbsp; Duration: {schedule.estimatedDurationMinutes || '—'} min
+        </div>
+      )}
+
+      <CollapseForm key={editId??'new'} title={editId?'Edit OT Booking':'OT Booking Confirmation'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid3}>
           <Fld label="Booking Date & Time"><input type="datetime-local" style={S.input} value={form.bookingDateTime} onChange={e=>F('bookingDateTime',e.target.value)}/></Fld>
-          <Fld label="OT Room"><input style={S.input} value={form.otRoom} onChange={e=>F('otRoom',e.target.value)}/></Fld>
+          <Fld label="OT Room"><input style={{ ...S.input, background:'#f8fafc' }} value={form.otRoom} onChange={e=>F('otRoom',e.target.value)}/></Fld>
           <Fld label="Confirmed By"><input style={S.input} value={form.confirmedBy} onChange={e=>F('confirmedBy',e.target.value)}/></Fld>
+        </div>
+        <div style={S.grid2}>
+          <Fld label="Surgeon"><input style={{ ...S.input, background:'#f8fafc' }} value={form.surgeonName} onChange={e=>F('surgeonName',e.target.value)}/></Fld>
+          <Fld label="Anesthesiologist"><input style={{ ...S.input, background:'#f8fafc' }} value={form.anesthesiologistName} onChange={e=>F('anesthesiologistName',e.target.value)}/></Fld>
         </div>
         <div style={S.grid2}>
           <Fld label="Booking Status"><select style={S.select} value={form.bookingStatus} onChange={e=>F('bookingStatus',e.target.value)}><option>CONFIRMED</option><option>TENTATIVE</option><option>RESCHEDULED</option><option>CANCELLED</option></select></Fld>
@@ -470,12 +632,6 @@ function SecBooking({ admId }) {
         </div>
         <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[<Badge key="s" label={r.bookingStatus} color="#1e3a5f" bg="#eff6ff"/>,<Badge key="r" label={r.patientReadiness} color={r.patientReadiness==='READY'?'#059669':'#d97706'} bg={r.patientReadiness==='READY'?'#f0fdf4':'#fffbeb'}/>]}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>OT Room {r.otRoom||'—'} — {fmtDt(r.bookingDateTime)}</div>
-          <div>Confirmed by: {r.confirmedBy||'—'}</div>
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -483,20 +639,115 @@ function SecBooking({ admId }) {
 /* ═══════════════════════════════════════════════════════════
    SEC: PRE-OP ASSESSMENT
 ═══════════════════════════════════════════════════════════ */
-function SecPreOp({ admId }) {
+function SecPreOp({ admId, admission }) {
   const empty = { assessmentDate:'', conductedBy:'', height:'', weight:'', bloodPressure:'', pulse:'', respiratoryRate:'', temperature:'', spo2:'', asaGrade:'', airwayAssessment:'', mouthOpening:'', neckMobility:'', mallampatiScore:'', dentition:'', allergies:'', currentMedications:'', previousAnesthesia:'', previousSurgery:'', comorbidities:'', labFindings:'', ecgFindings:'', echoFindings:'', xrayFindings:'', fitForAnesthesia:'', remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [autoFilled, setAutoFilled] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiPanel, setAiPanel] = useState(null);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/pre-op-assessment`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/pre-op-assessment`, form); load(); setForm(empty); } finally { setSaving(false); } };
+
+  useEffect(() => {
+    if (editId) return;
+    if (!admission) return;
+    const today = new Date().toISOString().slice(0,10);
+    const pt = admission.patient || {};
+    let filled = false;
+    setForm(f => {
+      const n = { ...f,
+        assessmentDate: f.assessmentDate || today,
+        allergies: f.allergies || pt.allergies || '',
+        comorbidities: f.comorbidities || pt.medicalHistory || '',
+        currentMedications: f.currentMedications || pt.currentMedications || '',
+      };
+      if (n.assessmentDate !== f.assessmentDate || n.allergies !== f.allergies || n.comorbidities !== f.comorbidities || n.currentMedications !== f.currentMedications) filled = true;
+      return n;
+    });
+    if (filled || (pt.allergies || pt.medicalHistory || pt.currentMedications)) setAutoFilled(true);
+  }, [admission, editId]);
+
+  const startEdit = (r) => { setAutoFilled(false); setAiPanel(null); setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); setAutoFilled(false); setAiPanel(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/pre-op-assessment/${editId}`, form); } else { await api.post(`/ot/${admId}/pre-op-assessment`, form); } load(); setForm(empty); setEditId(null); setAutoFilled(false); setAiPanel(null); } finally { setSaving(false); } };
+
+  const runAi = async () => {
+    setAiLoading(true);
+    setAiPanel(null);
+    try {
+      const prompt = `Patient pre-operative clinical summary:
+- BP: ${form.bloodPressure||'N/A'}, Pulse: ${form.pulse||'N/A'} bpm, SpO2: ${form.spo2||'N/A'}%, Temp: ${form.temperature||'N/A'}°C, RR: ${form.respiratoryRate||'N/A'}/min
+- Height: ${form.height||'N/A'}cm, Weight: ${form.weight||'N/A'}kg
+- ASA Grade: ${form.asaGrade||'N/A'}
+- Airway: ${form.airwayAssessment||'N/A'}, Mallampati: ${form.mallampatiScore||'N/A'}
+- Allergies: ${form.allergies||'None'}
+- Comorbidities: ${form.comorbidities||'None'}
+- Current Medications: ${form.currentMedications||'None'}
+- Lab Findings: ${form.labFindings||'N/A'}
+- Fit for Anesthesia: ${form.fitForAnesthesia||'N/A'}
+Write a concise pre-operative clinical risk summary and anesthesia fitness remarks in 3-4 sentences for the medical record.`;
+      const r = await api.post('/ai/suggest', { prompt });
+      setAiPanel(r.data?.text || r.data?.suggestion || '');
+    } catch { setAiPanel('AI suggestion unavailable. Please try again.'); }
+    finally { setAiLoading(false); }
+  };
+  const applyAi = () => { F('remarks', aiPanel); setAiPanel(null); };
 
   return (
     <div>
       <SecTitle icon={<Stethoscope size={16}/>} title="Pre-Operative Assessment"/>
-      <CollapseForm title="Pre-Op Assessment" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id} extra={[r.asaGrade&&<Badge key="asa" label={`ASA ${r.asaGrade}`} color="#7c3aed" bg="#f5f3ff"/>,r.fitForAnesthesia&&<Badge key="f" label={r.fitForAnesthesia} color={r.fitForAnesthesia==='FIT'?'#059669':'#dc2626'} bg={r.fitForAnesthesia==='FIT'?'#f0fdf4':'#fef2f2'}/>].filter(Boolean)}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+            <div style={{ flex:1 }}>
+              <div style={{ fontWeight:700, marginBottom:6 }}>Pre-Op Assessment — {fmtD(r.assessmentDate)}</div>
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+                <span>Conducted By: <b>{r.conductedBy||'—'}</b></span>
+                <span>BP: <b>{r.bloodPressure||'—'}</b> | Pulse: <b>{r.pulse||'—'}</b> bpm</span>
+                <span>RR: <b>{r.respiratoryRate||'—'}</b>/min | Temp: <b>{r.temperature||'—'}</b>°C</span>
+                <span>SpO2: <b>{r.spo2||'—'}</b>% | Height: <b>{r.height||'—'}</b> cm | Weight: <b>{r.weight||'—'}</b> kg</span>
+                <span>Airway: <b>{r.airwayAssessment||'—'}</b> | Mallampati: <b>{r.mallampatiScore||'—'}</b></span>
+                <span>Mouth Opening: <b>{r.mouthOpening||'—'}</b> | Neck: <b>{r.neckMobility||'—'}</b></span>
+              </div>
+              {r.allergies && <div style={{ marginTop:6, color:'#dc2626', fontSize:13 }}>⚠ Allergies: {r.allergies}</div>}
+              {r.comorbidities && <div style={{ marginTop:4, fontSize:13, color:'#64748b' }}>Comorbidities: {r.comorbidities}</div>}
+              {r.currentMedications && <div style={{ marginTop:4, fontSize:13, color:'#64748b' }}>Medications: {r.currentMedications}</div>}
+              {(r.labFindings||r.ecgFindings||r.echoFindings||r.xrayFindings) && (
+                <div style={{ marginTop:6, borderTop:'1px solid #f1f5f9', paddingTop:6, fontSize:13, color:'#374151' }}>
+                  {r.labFindings && <div>Lab: {r.labFindings}</div>}
+                  {r.ecgFindings && <div>ECG: {r.ecgFindings}</div>}
+                  {r.echoFindings && <div>Echo: {r.echoFindings}</div>}
+                  {r.xrayFindings && <div>X-Ray: {r.xrayFindings}</div>}
+                </div>
+              )}
+              {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+            </div>
+            <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            </div>
+          </div>
+        </RecCard>
+      ))}
+      {aiPanel && (
+        <div style={{ background:'#f5f3ff', border:'2px solid #c4b5fd', borderRadius:8, padding:12, marginBottom:10, position:'sticky', top:0, zIndex:10 }}>
+          <div style={{ fontSize:11, fontWeight:700, color:'#7c3aed', marginBottom:6 }}>✦ AI RISK SUMMARY — Review before using</div>
+          <div style={{ fontSize:13, color:'#4c1d95', lineHeight:1.6, whiteSpace:'pre-wrap' }}>{aiPanel}</div>
+          <div style={{ marginTop:8, display:'flex', gap:8 }}>
+            <button onClick={applyAi} style={{ background:'#7c3aed', color:'#fff', border:'none', borderRadius:6, padding:'5px 14px', fontSize:12, fontWeight:600, cursor:'pointer' }}>Use this ↓ (fills Remarks)</button>
+            <button onClick={() => setAiPanel(null)} style={{ background:'none', border:'1px solid #c4b5fd', color:'#7c3aed', borderRadius:6, padding:'5px 14px', fontSize:12, cursor:'pointer' }}>Discard</button>
+          </div>
+        </div>
+      )}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Pre-Op Assessment':'Pre-Op Assessment'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
+        {autoFilled && (
+          <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:6, padding:'6px 12px', marginBottom:10, fontSize:12, color:'#166534' }}>
+            ✓ Some fields auto-filled from existing records. Review and adjust as needed.
+          </div>
+        )}
         <div style={S.grid3}>
           <Fld label="Assessment Date"><input type="date" style={S.input} value={form.assessmentDate} onChange={e=>F('assessmentDate',e.target.value)}/></Fld>
           <Fld label="Conducted By"><input style={S.input} value={form.conductedBy} onChange={e=>F('conductedBy',e.target.value)}/></Fld>
@@ -540,15 +791,14 @@ function SecPreOp({ admId }) {
           <Fld label="Echo Findings"><textarea style={S.textarea} value={form.echoFindings} onChange={e=>F('echoFindings',e.target.value)}/></Fld>
           <Fld label="X-Ray Findings"><textarea style={S.textarea} value={form.xrayFindings} onChange={e=>F('xrayFindings',e.target.value)}/></Fld>
         </div>
-        <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
+        <div style={{ marginBottom:12 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:8 }}>
+            <label style={S.label}>REMARKS</label>
+            <AiBtn label="AI Risk Summary" onClick={runAi} loading={aiLoading}/>
+          </div>
+          <textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/>
+        </div>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[r.asaGrade&&<Badge key="asa" label={`ASA ${r.asaGrade}`} color="#7c3aed" bg="#f5f3ff"/>,r.fitForAnesthesia&&<Badge key="f" label={r.fitForAnesthesia} color={r.fitForAnesthesia==='FIT'?'#059669':'#dc2626'} bg={r.fitForAnesthesia==='FIT'?'#f0fdf4':'#fef2f2'}/>].filter(Boolean)}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Assessment — {fmtD(r.assessmentDate)}</div>
-          <div>By: {r.conductedBy||'—'} | BP: {r.bloodPressure||'—'} | Pulse: {r.pulse||'—'} | SpO2: {r.spo2||'—'}%</div>
-          {r.comorbidities && <div style={{ color:'#64748b', marginTop:4 }}>Comorbidities: {r.comorbidities}</div>}
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -556,34 +806,145 @@ function SecPreOp({ admId }) {
 /* ═══════════════════════════════════════════════════════════
    SEC: PRE-ANESTHESIA
 ═══════════════════════════════════════════════════════════ */
-function SecPreAnesthesia({ admId }) {
-  const empty = { assessmentDate:'', anesthesiologist:'', plannedAnesthesiaType:'', alternativePlan:'', premedication:'', fastingStatus:'', fastingDuration:'', ivAccess:'', ivAccessSite:'', anticipatedDifficultAirway:false, rapidSequenceInduction:false, regionalAnesthesiaPlan:'', equipmentChecked:false, machineChecked:false, drugsChecked:false, remarks:'' };
+function SecPreAnesthesia({ admId, admission }) {
+  const empty = { assessmentDate:'', anesthesiologist:'', plannedAnesthesiaType:'', anesthesiaPlan:'', asaClassification:'', alternativePlan:'', premedication:'', fastingStatus:'', fastingDuration:'', ivAccess:'', ivAccessSite:'', anticipatedDifficultAirway:false, rapidSequenceInduction:false, airwayAssessment:'', regionalAnesthesiaPlan:'', equipmentChecked:false, machineChecked:false, drugsChecked:false, remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [autoFilled, setAutoFilled] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiPanel, setAiPanel] = useState(null);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/pre-anesthesia`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/pre-anesthesia`, form); load(); setForm(empty); } finally { setSaving(false); } };
+
+  useEffect(() => {
+    if (editId) return;
+    // fetch latest pre-op
+    api.get(`/ot/${admId}/pre-op-assessment`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        const p = list[0];
+        const today = new Date().toISOString().slice(0,10);
+        setForm(f => ({
+          ...f,
+          assessmentDate: f.assessmentDate || today,
+          airwayAssessment: f.airwayAssessment || p.airwayAssessment || '',
+          fastingStatus: f.fastingStatus || 'FASTED',
+        }));
+        setAutoFilled(true);
+      }
+    }).catch(()=>{});
+    // fetch latest schedule for anesthesiologist
+    api.get(`/ot/${admId}/schedule`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        const s = list[0];
+        setForm(f => ({
+          ...f,
+          anesthesiologist: f.anesthesiologist || s.anesthesiologistName || '',
+        }));
+        if (s.anesthesiologistName) setAutoFilled(true);
+      }
+    }).catch(()=>{});
+  }, [admId, editId]);
+
+  const startEdit = (r) => { setAutoFilled(false); setAiPanel(null); setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); setAutoFilled(false); setAiPanel(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/pre-anesthesia/${editId}`, form); } else { await api.post(`/ot/${admId}/pre-anesthesia`, form); } load(); setForm(empty); setEditId(null); setAutoFilled(false); setAiPanel(null); } finally { setSaving(false); } };
+
+  const runAi = async () => {
+    setAiLoading(true);
+    setAiPanel(null);
+    try {
+      const prompt = `Patient pre-anesthesia planning:
+- Planned Procedure: surgical procedure
+- Airway Assessment: ${form.airwayAssessment||'N/A'}
+- Fasting Status: ${form.fastingStatus||'N/A'}, Duration: ${form.fastingDuration||'N/A'} hours
+- Anticipated Difficult Airway: ${form.anticipatedDifficultAirway ? 'Yes' : 'No'}
+- ASA Classification: ${form.asaClassification||'N/A'}
+- IV Access: ${form.ivAccess||'N/A'}
+- Premedication: ${form.premedication||'None'}
+Suggest the most appropriate anesthesia plan (type, induction approach, maintenance, monitoring) in 3-4 sentences for the anesthesia record.`;
+      const r = await api.post('/ai/suggest', { prompt });
+      const suggestion = r.data?.text || r.data?.suggestion || '';
+      setAiPanel(suggestion);
+    } catch { setAiPanel('AI suggestion unavailable. Please try again.'); }
+    finally { setAiLoading(false); }
+  };
+  const applyAi = () => {
+    const text = aiPanel || '';
+    F('anesthesiaPlan', text);
+    // try to extract anesthesia type from suggestion
+    const upper = text.toUpperCase();
+    const types = ['GENERAL','SPINAL','EPIDURAL','LOCAL','REGIONAL','COMBINED','SEDATION'];
+    const found = types.find(t => upper.includes(t));
+    if (found) F('plannedAnesthesiaType', found);
+    setAiPanel(null);
+  };
 
   const checks = [['anticipatedDifficultAirway','Anticipated Difficult Airway'],['rapidSequenceInduction','Rapid Sequence Induction'],['equipmentChecked','Equipment Checked'],['machineChecked','Machine Checked'],['drugsChecked','Drugs Checked']];
 
   return (
     <div>
       <SecTitle icon={<Wind size={16}/>} title="Pre-Anesthesia Assessment"/>
-      <CollapseForm title="Pre-Anesthesia Evaluation" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+            <div style={{ flex:1 }}>
+              <div style={{ fontWeight:700, marginBottom:6 }}>Pre-Anesthesia — {fmtD(r.assessmentDate)}</div>
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+                <span>Anesthesiologist: <b>{r.anesthesiologist||'—'}</b></span>
+                <span>Planned Type: <b>{r.plannedAnesthesiaType||'—'}</b></span>
+                <span>Fasting: <b>{r.fastingStatus||'—'}</b> | Duration: <b>{r.fastingDuration||'—'}</b> hrs</span>
+                <span>IV Access: <b>{r.ivAccess||'—'}</b> at <b>{r.ivAccessSite||'—'}</b></span>
+                <span>Premedication: <b>{r.premedication||'—'}</b></span>
+                <span>Alternative Plan: <b>{r.alternativePlan||'—'}</b></span>
+              </div>
+              {r.anticipatedDifficultAirway && <div style={{ color:'#dc2626', marginTop:6, fontWeight:700, fontSize:13 }}>⚠ Difficult Airway Anticipated</div>}
+              {r.rapidSequenceInduction && <div style={{ color:'#d97706', marginTop:2, fontWeight:600, fontSize:13 }}>⚡ Rapid Sequence Induction</div>}
+              <div style={{ marginTop:6, display:'flex', gap:6, flexWrap:'wrap' }}>
+                {[['equipmentChecked','Equipment ✓'],['machineChecked','Machine ✓'],['drugsChecked','Drugs ✓']].map(([k,l]) => r[k] && <Badge key={k} label={l} color="#059669" bg="#f0fdf4"/>)}
+              </div>
+              {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+            </div>
+            <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            </div>
+          </div>
+        </RecCard>
+      ))}
+      {aiPanel && (
+        <div style={{ background:'#f5f3ff', border:'2px solid #c4b5fd', borderRadius:8, padding:12, marginBottom:10, position:'sticky', top:0, zIndex:10 }}>
+          <div style={{ fontSize:11, fontWeight:700, color:'#7c3aed', marginBottom:6 }}>✦ AI ANESTHESIA PLAN — Review before using</div>
+          <div style={{ fontSize:13, color:'#4c1d95', lineHeight:1.6, whiteSpace:'pre-wrap' }}>{aiPanel}</div>
+          <div style={{ marginTop:8, display:'flex', gap:8 }}>
+            <button onClick={applyAi} style={{ background:'#7c3aed', color:'#fff', border:'none', borderRadius:6, padding:'5px 14px', fontSize:12, fontWeight:600, cursor:'pointer' }}>Use this ↓ (fills Plan + Type)</button>
+            <button onClick={() => setAiPanel(null)} style={{ background:'none', border:'1px solid #c4b5fd', color:'#7c3aed', borderRadius:6, padding:'5px 14px', fontSize:12, cursor:'pointer' }}>Discard</button>
+          </div>
+        </div>
+      )}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Pre-Anesthesia':'Pre-Anesthesia Evaluation'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
+        {autoFilled && (
+          <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:6, padding:'6px 12px', marginBottom:10, fontSize:12, color:'#166534' }}>
+            ✓ Some fields auto-filled from existing records. Review and adjust as needed.
+          </div>
+        )}
         <div style={S.grid3}>
           <Fld label="Assessment Date"><input type="date" style={S.input} value={form.assessmentDate} onChange={e=>F('assessmentDate',e.target.value)}/></Fld>
           <Fld label="Anesthesiologist"><input style={S.input} value={form.anesthesiologist} onChange={e=>F('anesthesiologist',e.target.value)}/></Fld>
           <Fld label="Planned Anesthesia Type"><select style={S.select} value={form.plannedAnesthesiaType} onChange={e=>F('plannedAnesthesiaType',e.target.value)}><option value="">Select…</option><option>GENERAL</option><option>SPINAL</option><option>EPIDURAL</option><option>LOCAL</option><option>REGIONAL</option><option>COMBINED</option><option>SEDATION</option></select></Fld>
         </div>
-        <div style={S.grid3}>
+        <div style={S.grid4}>
           <Fld label="Fasting Status"><select style={S.select} value={form.fastingStatus} onChange={e=>F('fastingStatus',e.target.value)}><option value="">Select…</option><option>FASTED</option><option>NOT_FASTED</option><option>PARTIAL</option></select></Fld>
           <Fld label="Fasting Duration (hrs)"><input type="number" style={S.input} value={form.fastingDuration} onChange={e=>F('fastingDuration',e.target.value)}/></Fld>
           <Fld label="IV Access"><select style={S.select} value={form.ivAccess} onChange={e=>F('ivAccess',e.target.value)}><option value="">Select…</option><option>PERIPHERAL</option><option>CENTRAL</option><option>BOTH</option><option>NONE</option></select></Fld>
+          <Fld label="ASA Classification"><select style={S.select} value={form.asaClassification} onChange={e=>F('asaClassification',e.target.value)}><option value="">Select…</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option></select></Fld>
         </div>
-        <div style={S.grid2}>
+        <div style={S.grid3}>
           <Fld label="IV Access Site"><input style={S.input} value={form.ivAccessSite} onChange={e=>F('ivAccessSite',e.target.value)}/></Fld>
+          <Fld label="Airway Assessment"><select style={S.select} value={form.airwayAssessment} onChange={e=>F('airwayAssessment',e.target.value)}><option value="">Select…</option><option>EASY</option><option>MODERATE</option><option>DIFFICULT</option></select></Fld>
           <Fld label="Alternative Plan"><textarea style={S.textarea} value={form.alternativePlan} onChange={e=>F('alternativePlan',e.target.value)}/></Fld>
         </div>
         <div style={S.grid2}>
@@ -597,15 +958,15 @@ function SecPreAnesthesia({ admId }) {
             </label>
           ))}
         </div>
+        <div style={{ marginBottom:12 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:8 }}>
+            <label style={S.label}>ANESTHESIA PLAN</label>
+            <AiBtn label="AI Suggest Anesthesia Plan" onClick={runAi} loading={aiLoading}/>
+          </div>
+          <textarea style={S.textarea} value={form.anesthesiaPlan} onChange={e=>F('anesthesiaPlan',e.target.value)}/>
+        </div>
         <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Pre-Anesthesia — {fmtD(r.assessmentDate)}</div>
-          <div>Anesthesiologist: {r.anesthesiologist||'—'} | Plan: {r.plannedAnesthesiaType||'—'} | Fasting: {r.fastingStatus||'—'}</div>
-          {r.anticipatedDifficultAirway && <div style={{ color:'#dc2626', marginTop:4, fontWeight:600 }}>⚠ Difficult Airway Anticipated</div>}
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -613,22 +974,82 @@ function SecPreAnesthesia({ admId }) {
 /* ═══════════════════════════════════════════════════════════
    SEC: CONSENT
 ═══════════════════════════════════════════════════════════ */
-function SecConsent({ admId }) {
+function SecConsent({ admId, admission }) {
   const empty = { consentDate:'', consentObtainedBy:'', patientName:'', guardianName:'', relationship:'', consentFor:'', risksExplained:false, benefitsExplained:false, alternativesExplained:false, patientUnderstood:false, patientSigned:false, guardianSigned:false, witnessSigned:false, witnessName:'', languageUsed:'ENGLISH', interpreterRequired:false, remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [autoFilled, setAutoFilled] = useState(false);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/consent`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/consent`, form); load(); setForm(empty); } finally { setSaving(false); } };
+
+  useEffect(() => {
+    if (editId) return;
+    if (!admission) return;
+    const pt = admission.patient || {};
+    const today = new Date().toISOString().slice(0,10);
+    const patName = `${pt.firstName||''} ${pt.lastName||''}`.trim();
+    setForm(f => ({
+      ...f,
+      consentDate: f.consentDate || today,
+      patientName: f.patientName || patName,
+      languageUsed: f.languageUsed || 'ENGLISH',
+    }));
+    if (patName) setAutoFilled(true);
+    // fetch surgery request for procedure name
+    api.get(`/ot/${admId}/request`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        setForm(f => ({
+          ...f,
+          consentFor: f.consentFor || list[0].proposedProcedure || '',
+        }));
+        if (list[0].proposedProcedure) setAutoFilled(true);
+      }
+    }).catch(()=>{});
+  }, [admId, admission, editId]);
+
+  const startEdit = (r) => { setAutoFilled(false); setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); setAutoFilled(false); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/consent/${editId}`, form); } else { await api.post(`/ot/${admId}/consent`, form); } load(); setForm(empty); setEditId(null); setAutoFilled(false); } finally { setSaving(false); } };
 
   const checks = [['risksExplained','Risks Explained'],['benefitsExplained','Benefits Explained'],['alternativesExplained','Alternatives Explained'],['patientUnderstood','Patient Understood'],['patientSigned','Patient Signed'],['guardianSigned','Guardian Signed'],['witnessSigned','Witness Signed'],['interpreterRequired','Interpreter Required']];
 
   return (
     <div>
       <SecTitle icon={<FileCheck size={16}/>} title="Consent"/>
-      <CollapseForm title="Consent Documentation" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id} extra={[r.patientSigned&&<Badge key="ps" label="Patient Signed" color="#059669" bg="#f0fdf4"/>,r.guardianSigned&&<Badge key="gs" label="Guardian Signed" color="#7c3aed" bg="#f5f3ff"/>,r.witnessSigned&&<Badge key="ws" label="Witness Signed" color="#1e3a5f" bg="#eff6ff"/>].filter(Boolean)}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+            <div style={{ flex:1 }}>
+              <div style={{ fontWeight:700, marginBottom:6 }}>Consent — {fmtD(r.consentDate)}</div>
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+                <span>For: <b>{r.consentFor||'—'}</b></span>
+                <span>Obtained By: <b>{r.consentObtainedBy||'—'}</b></span>
+                <span>Patient: <b>{r.patientName||'—'}</b></span>
+                <span>Guardian: <b>{r.guardianName||'—'}</b> ({r.relationship||'—'})</span>
+                <span>Language: <b>{r.languageUsed||'—'}</b></span>
+                <span>Witness: <b>{r.witnessName||'—'}</b></span>
+              </div>
+              <div style={{ marginTop:6, display:'flex', gap:6, flexWrap:'wrap' }}>
+                {[['risksExplained','Risks ✓'],['benefitsExplained','Benefits ✓'],['alternativesExplained','Alternatives ✓'],['patientUnderstood','Understood ✓'],['interpreterRequired','Interpreter Used']].map(([k,l]) => r[k] && <Badge key={k} label={l} color="#059669" bg="#f0fdf4"/>)}
+              </div>
+              {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+            </div>
+            <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Consent':'Consent Documentation'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
+        {autoFilled && (
+          <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:6, padding:'6px 12px', marginBottom:10, fontSize:12, color:'#166534' }}>
+            ✓ Some fields auto-filled from existing records. Review and adjust as needed.
+          </div>
+        )}
         <div style={S.grid3}>
           <Fld label="Consent Date"><input type="date" style={S.input} value={form.consentDate} onChange={e=>F('consentDate',e.target.value)}/></Fld>
           <Fld label="Obtained By"><input style={S.input} value={form.consentObtainedBy} onChange={e=>F('consentObtainedBy',e.target.value)}/></Fld>
@@ -654,12 +1075,6 @@ function SecConsent({ admId }) {
           <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
         </div>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[r.patientSigned&&<Badge key="ps" label="Patient Signed" color="#059669" bg="#f0fdf4"/>,r.guardianSigned&&<Badge key="gs" label="Guardian Signed" color="#7c3aed" bg="#f5f3ff"/>].filter(Boolean)}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Consent — {fmtD(r.consentDate)}</div>
-          <div>For: {r.consentFor||'—'} | By: {r.consentObtainedBy||'—'} | Language: {r.languageUsed||'—'}</div>
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -672,10 +1087,22 @@ function SecPreparation({ admId }) {
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/preparation`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/preparation`, form); load(); setForm(empty); } finally { setSaving(false); } };
+
+  useEffect(() => {
+    if (editId) return;
+    setForm(f => ({
+      ...f,
+      preparedAt: f.preparedAt || localNow(),
+    }));
+  }, [editId]);
+
+  const startEdit = (r) => { setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/preparation/${editId}`, form); } else { await api.post(`/ot/${admId}/preparation`, form); } load(); setForm(empty); setEditId(null); } finally { setSaving(false); } };
 
   const checkboxes = [
     ['skinPreparation','Skin Preparation'],['ivLineInserted','IV Line Inserted'],['foleyInserted','Foley Catheter'],['ngtInserted','NGT Inserted'],
@@ -687,7 +1114,31 @@ function SecPreparation({ admId }) {
   return (
     <div>
       <SecTitle icon={<Package size={16}/>} title="Patient Preparation"/>
-      <CollapseForm title="Pre-Surgery Preparation Checklist" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div style={{ flex:1 }}>
+          <div style={{ fontWeight:700, marginBottom:6 }}>Patient Preparation — {fmtDt(r.preparedAt)}</div>
+          <div style={{ fontSize:13, color:'#374151', marginBottom:6 }}>
+            Prepared By: <b>{r.preparedBy||'—'}</b>{r.siteMarkingBy ? <> | Site Marking By: <b>{r.siteMarkingBy}</b></> : ''}
+          </div>
+          <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+            {[['skinPreparation','Skin Prep'],['ivLineInserted','IV Line'],['foleyInserted','Foley'],['ngtInserted','NGT'],
+              ['siteMarked','Site Marked'],['idBandVerified','ID Band'],['patientGownOn','Gown On'],
+              ['jewelryRemoved','Jewellery Out'],['nailPolishRemoved','Nail Polish Out'],['dentalProsthesisRemoved','Prosthesis Out'],
+              ['premedicationGiven','Premedication'],['patientWeighed','Weighed'],['bloodGroupVerified','Blood Group ✓'],['crossmatchDone','Crossmatch ✓']
+            ].map(([k,l]) => r[k] && <Badge key={k} label={l} color="#059669" bg="#f0fdf4"/>)}
+          </div>
+          {r.premedicationDetails && <div style={{ marginTop:6, fontSize:13, color:'#374151' }}>Premedication: {r.premedicationDetails}</div>}
+          {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+          </div>
+          <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+          </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Patient Preparation':'Pre-Surgery Preparation Checklist'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid3}>
           <Fld label="Prepared By"><input style={S.input} value={form.preparedBy} onChange={e=>F('preparedBy',e.target.value)}/></Fld>
           <Fld label="Prepared At"><input type="datetime-local" style={S.input} value={form.preparedAt} onChange={e=>F('preparedAt',e.target.value)}/></Fld>
@@ -705,15 +1156,6 @@ function SecPreparation({ admId }) {
           <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
         </div>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Preparation — {fmtDt(r.preparedAt)}</div>
-          <div>By: {r.preparedBy||'—'}</div>
-          <div style={{ marginTop:4, display:'flex', gap:6, flexWrap:'wrap' }}>
-            {[['skinPreparation','Skin Prep'],['ivLineInserted','IV'],['foleyInserted','Foley'],['siteMarked','Site Marked'],['idBandVerified','ID Band']].map(([k,l]) => r[k] && <Badge key={k} label={l} color="#059669" bg="#f0fdf4"/>)}
-          </div>
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -721,22 +1163,68 @@ function SecPreparation({ admId }) {
 /* ═══════════════════════════════════════════════════════════
    SEC: PATIENT SHIFT
 ═══════════════════════════════════════════════════════════ */
-function SecShift({ admId }) {
+function SecShift({ admId, admission }) {
   const empty = { shiftDateTime:'', shiftedFrom:'', shiftedBy:'', escortedBy:'', transportMode:'STRETCHER', patientCondition:'STABLE', oxygenAdministered:false, ivRunning:false, monitorAttached:false, handoverGiven:false, receivedBy:'', remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [autoFilled, setAutoFilled] = useState(false);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/patient-shift`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/patient-shift`, form); load(); setForm(empty); } finally { setSaving(false); } };
+
+  useEffect(() => {
+    if (editId) return;
+    if (!admission) return;
+    const wardName = admission.wardName || admission.ward || '';
+    setForm(f => ({
+      ...f,
+      shiftDateTime: f.shiftDateTime || localNow(),
+      shiftedFrom: f.shiftedFrom || wardName,
+      patientCondition: f.patientCondition || 'STABLE',
+    }));
+    if (wardName) setAutoFilled(true);
+  }, [admission, editId]);
+
+  const startEdit = (r) => { setAutoFilled(false); setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); setAutoFilled(false); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/patient-shift/${editId}`, form); } else { await api.post(`/ot/${admId}/patient-shift`, form); } load(); setForm(empty); setEditId(null); setAutoFilled(false); } finally { setSaving(false); } };
 
   const checks = [['oxygenAdministered','Oxygen Given'],['ivRunning','IV Running'],['monitorAttached','Monitor Attached'],['handoverGiven','Handover Given']];
 
   return (
     <div>
       <SecTitle icon={<ArrowRight size={16}/>} title="Patient Shift to OT"/>
-      <CollapseForm title="Patient Shift Record" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id} extra={[<Badge key="c" label={r.patientCondition} color={r.patientCondition==='STABLE'?'#059669':'#dc2626'} bg={r.patientCondition==='STABLE'?'#f0fdf4':'#fef2f2'}/>]}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+            <div style={{ flex:1 }}>
+              <div style={{ fontWeight:700, marginBottom:6 }}>Patient Shift — {fmtDt(r.shiftDateTime)}</div>
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+                <span>From: <b>{r.shiftedFrom||'—'}</b></span>
+                <span>Transport: <b>{r.transportMode||'—'}</b></span>
+                <span>Shifted By: <b>{r.shiftedBy||'—'}</b></span>
+                <span>Escorted By: <b>{r.escortedBy||'—'}</b></span>
+                <span>Received By (OT): <b>{r.receivedBy||'—'}</b></span>
+              </div>
+              <div style={{ marginTop:6, display:'flex', gap:6, flexWrap:'wrap' }}>
+                {[['oxygenAdministered','O₂ Given'],['ivRunning','IV Running'],['monitorAttached','Monitor'],['handoverGiven','Handover ✓']].map(([k,l]) => r[k] && <Badge key={k} label={l} color="#059669" bg="#f0fdf4"/>)}
+              </div>
+              {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+            </div>
+            <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Patient Shift':'Patient Shift Record'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
+        {autoFilled && (
+          <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:6, padding:'6px 12px', marginBottom:10, fontSize:12, color:'#166534' }}>
+            ✓ Some fields auto-filled from existing records. Review and adjust as needed.
+          </div>
+        )}
         <div style={S.grid3}>
           <Fld label="Shift Date & Time"><input type="datetime-local" style={S.input} value={form.shiftDateTime} onChange={e=>F('shiftDateTime',e.target.value)}/></Fld>
           <Fld label="Shifted From"><input style={S.input} placeholder="Ward / Room" value={form.shiftedFrom} onChange={e=>F('shiftedFrom',e.target.value)}/></Fld>
@@ -757,12 +1245,6 @@ function SecShift({ admId }) {
         </div>
         <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[<Badge key="c" label={r.patientCondition} color={r.patientCondition==='STABLE'?'#059669':'#dc2626'} bg={r.patientCondition==='STABLE'?'#f0fdf4':'#fef2f2'}/>]}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Shift — {fmtDt(r.shiftDateTime)}</div>
-          <div>From: {r.shiftedFrom||'—'} | By: {r.shiftedBy||'—'} | Mode: {r.transportMode||'—'}</div>
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -786,7 +1268,20 @@ function SecChecklist({ admId }) {
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/safety-checklist`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/safety-checklist`, form); load(); setForm(empty); } finally { setSaving(false); } };
+  const [editId, setEditId] = useState(null);
+
+  useEffect(() => {
+    if (editId) return;
+    const today = new Date().toISOString().slice(0,10);
+    setForm(f => ({
+      ...f,
+      checklistDate: f.checklistDate || today,
+    }));
+  }, [editId]);
+
+  const startEdit = (r) => { setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/safety-checklist/${editId}`, form); } else { await api.post(`/ot/${admId}/safety-checklist`, form); } load(); setForm(empty); setEditId(null); } finally { setSaving(false); } };
 
   const CheckGroup = ({ title, color, items }) => (
     <div style={{ background: color+'0d', border:`1px solid ${color}33`, borderRadius:8, padding:'10px 14px', marginBottom:10 }}>
@@ -804,7 +1299,34 @@ function SecChecklist({ admId }) {
   return (
     <div>
       <SecTitle icon={<ShieldCheck size={16}/>} title="WHO Surgical Safety Checklist"/>
-      <CollapseForm title="Safety Checklist" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div style={{ flex:1 }}>
+          <div style={{ fontWeight:700, marginBottom:6 }}>WHO Safety Checklist — {fmtD(r.checklistDate)}</div>
+          <div style={{ fontSize:13, color:'#374151', marginBottom:8 }}>Conducted By: <b>{r.conductedBy||'—'}</b></div>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:6 }}>
+            {[
+              ['signInPatientIdentityConfirmed','Sign-In: ID ✓'],['signInSiteMarked','Sign-In: Site ✓'],['signInConsentConfirmed','Sign-In: Consent ✓'],
+              ['signInAnesthesiaMachineChecked','Sign-In: Machine ✓'],['signInPulseOximeter','Sign-In: Pulse Ox ✓'],['signInKnownAllergy','Sign-In: Allergy ✓'],
+              ['timeOutTeamIntroduced','Time-Out: Team ✓'],['timeOutPatientNameConfirmed','Time-Out: Name ✓'],['timeOutProcedureConfirmed','Time-Out: Procedure ✓'],
+              ['timeOutAntibioticGiven','Time-Out: Antibiotic ✓'],['signOutProcedureRecorded','Sign-Out: Recorded ✓'],['signOutSpecimenLabeled','Sign-Out: Specimen ✓'],
+              ['signOutEquipmentCounted','Sign-Out: Equipment ✓'],['signOutPatientRecoveryAddressed','Sign-Out: Recovery ✓'],
+            ].map(([k,l]) => (
+              <span key={k} style={{ fontSize:11, color: r[k]?'#059669':'#dc2626', fontWeight:600 }}>
+                {r[k] ? '✓' : '✗'} {l.split(': ')[1]||l}
+              </span>
+            ))}
+          </div>
+          {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+          </div>
+          <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+          </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Safety Checklist':'Safety Checklist'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid2}>
           <Fld label="Conducted By"><input style={S.input} value={form.conductedBy} onChange={e=>F('conductedBy',e.target.value)}/></Fld>
           <Fld label="Date"><input type="date" style={S.input} value={form.checklistDate} onChange={e=>F('checklistDate',e.target.value)}/></Fld>
@@ -827,17 +1349,6 @@ function SecChecklist({ admId }) {
         ]}/>
         <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Safety Checklist — {fmtD(r.checklistDate)}</div>
-          <div>By: {r.conductedBy||'—'}</div>
-          <div style={{ marginTop:6, display:'flex', gap:8 }}>
-            {[['signInPatientIdentityConfirmed','Sign-In'],['timeOutTeamIntroduced','Time-Out'],['signOutProcedureRecorded','Sign-Out']].map(([k,l]) =>
-              <Badge key={k} label={l} color={r[k]?'#059669':'#dc2626'} bg={r[k]?'#f0fdf4':'#fef2f2'}/>
-            )}
-          </div>
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -853,12 +1364,56 @@ function SecAnesthesia({ admId }) {
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/anesthesia`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/anesthesia`, form); load(); setForm(empty); } finally { setSaving(false); } };
+  const [editId, setEditId] = useState(null);
+
+  useEffect(() => {
+    if (editId) return;
+    api.get(`/ot/${admId}/pre-anesthesia`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        const p = list[0];
+        setForm(f => ({
+          ...f,
+          anesthesiologist: f.anesthesiologist || p.anesthesiologist || '',
+          anesthesiaType: f.anesthesiaType || p.plannedAnesthesiaType || '',
+          startTime: f.startTime || localNow(),
+        }));
+      }
+    }).catch(()=>{});
+  }, [admId, editId]);
+
+  const startEdit = (r) => { setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/anesthesia/${editId}`, form); } else { await api.post(`/ot/${admId}/anesthesia`, form); } load(); setForm(empty); setEditId(null); } finally { setSaving(false); } };
 
   return (
     <div>
       <SecTitle icon={<Zap size={16}/>} title="Anesthesia Record"/>
-      <CollapseForm title="Anesthesia Administration" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id} extra={[r.anesthesiaType&&<Badge key="t" label={r.anesthesiaType} color="#7c3aed" bg="#f5f3ff"/>]}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div style={{ flex:1 }}>
+          <div style={{ fontWeight:700, marginBottom:6 }}>Anesthesia — {r.anesthesiologist||'—'}</div>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+            <span>Type: <b>{r.anesthesiaType||'—'}</b></span>
+            <span>Airway: <b>{r.airwayManagement||'—'}</b></span>
+            <span>Duration: <b>{r.totalDuration||'—'}</b> min</span>
+            <span>Induction Agent: <b>{r.inductionAgent||'—'}</b></span>
+            <span>Maintenance: <b>{r.maintenanceAgent||'—'}</b></span>
+            <span>Reversal: <b>{r.reversalAgent||'—'}</b></span>
+            <span>Regional Technique: <b>{r.regionalTechnique||'—'}</b></span>
+            <span>Monitoring: <b>{r.monitoring||'—'}</b></span>
+          </div>
+          {r.complications && <div style={{ color:'#dc2626', marginTop:6, fontSize:13, fontWeight:600 }}>⚠ Complications: {r.complications}</div>}
+          {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+          </div>
+          <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+          </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Anesthesia':'Anesthesia Administration'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid3}>
           <Fld label="Anesthesiologist"><input style={S.input} value={form.anesthesiologist} onChange={e=>F('anesthesiologist',e.target.value)}/></Fld>
           <Fld label="Anesthesia Type"><select style={S.select} value={form.anesthesiaType} onChange={e=>F('anesthesiaType',e.target.value)}><option value="">Select…</option><option>GENERAL</option><option>SPINAL</option><option>EPIDURAL</option><option>LOCAL</option><option>REGIONAL</option><option>COMBINED</option><option>SEDATION</option></select></Fld>
@@ -885,13 +1440,6 @@ function SecAnesthesia({ admId }) {
           <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
         </div>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[r.anesthesiaType&&<Badge key="t" label={r.anesthesiaType} color="#7c3aed" bg="#f5f3ff"/>]}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Anesthesia — {r.anesthesiologist||'—'}</div>
-          <div>Type: {r.anesthesiaType||'—'} | Airway: {r.airwayManagement||'—'} | Duration: {r.totalDuration||'—'} min</div>
-          {r.complications && <div style={{ color:'#dc2626', marginTop:4 }}>Complications: {r.complications}</div>}
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -899,22 +1447,87 @@ function SecAnesthesia({ admId }) {
 /* ═══════════════════════════════════════════════════════════
    SEC: SURGICAL PROCEDURE
 ═══════════════════════════════════════════════════════════ */
-function SecProcedure({ admId }) {
+function SecProcedure({ admId, admission }) {
   const empty = { surgeon:'', assistantSurgeon:'', scrubNurse:'', circulatingNurse:'', procedureName:'', approach:'', position:'', startTime:'', endTime:'', skinIncisionTime:'', closureTime:'', drainInserted:false, drainDetails:'', packingDone:false, electrocauteryUsed:false, tourniquet:false, tourniquetTime:'', intraOpFindings:'', complications:'', bloodLossMl:'', urineOutputMl:'', fluidIn:'', fluidOut:'', remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [autoFilled, setAutoFilled] = useState(false);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/procedure`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/procedure`, form); load(); setForm(empty); } finally { setSaving(false); } };
+  const [editId, setEditId] = useState(null);
+
+  useEffect(() => {
+    if (editId) return;
+    // from surgery request
+    api.get(`/ot/${admId}/request`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        const req = list[0];
+        setForm(f => ({
+          ...f,
+          procedureName: f.procedureName || req.proposedProcedure || '',
+          surgeon: f.surgeon || req.surgeonName || '',
+        }));
+        if (req.proposedProcedure || req.surgeonName) setAutoFilled(true);
+      }
+    }).catch(()=>{});
+    // from booking
+    api.get(`/ot/${admId}/booking`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        const b = list[0];
+        setForm(f => ({
+          ...f,
+          surgeon: f.surgeon || b.surgeonName || '',
+          startTime: f.startTime || localNow(),
+        }));
+        if (b.surgeonName) setAutoFilled(true);
+      }
+    }).catch(()=>{});
+  }, [admId, editId]);
+
+  const startEdit = (r) => { setAutoFilled(false); setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); setAutoFilled(false); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/procedure/${editId}`, form); } else { await api.post(`/ot/${admId}/procedure`, form); } load(); setForm(empty); setEditId(null); setAutoFilled(false); } finally { setSaving(false); } };
 
   const checks = [['drainInserted','Drain Inserted'],['packingDone','Packing Done'],['electrocauteryUsed','Electrocautery Used'],['tourniquet','Tourniquet Used']];
 
   return (
     <div>
       <SecTitle icon={<Scissors size={16}/>} title="Surgical Procedure"/>
-      <CollapseForm title="Intra-Operative Record" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div style={{ flex:1 }}>
+          <div style={{ fontWeight:700, marginBottom:6 }}>{r.procedureName||'Surgical Procedure'} — {r.surgeon||'—'}</div>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+            <span>Approach: <b>{r.approach||'—'}</b></span>
+            <span>Position: <b>{r.position||'—'}</b></span>
+            <span>Blood Loss: <b>{r.bloodLossMl||'—'}</b> ml</span>
+            <span>Duration: <b>{r.durationMinutes||'—'}</b> min</span>
+            <span>Assistant Surgeon: <b>{r.assistantSurgeon||'—'}</b></span>
+            <span>Scrub Nurse: <b>{r.scrubNurse||'—'}</b></span>
+            <span>Specimen Sent: <b>{r.specimenSent||'—'}</b></span>
+            <span>Drain Inserted: <b>{r.drainInserted ? 'Yes' : 'No'}</b></span>
+          </div>
+          {r.intraOpFindings && <div style={{ marginTop:6, fontSize:13, color:'#374151' }}>Findings: {r.intraOpFindings}</div>}
+          {r.complications && <div style={{ color:'#dc2626', marginTop:4, fontSize:13, fontWeight:600 }}>⚠ Complications: {r.complications}</div>}
+          {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+          </div>
+          <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+          </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Surgical Procedure':'Intra-Operative Record'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
+        {autoFilled && (
+          <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:6, padding:'6px 12px', marginBottom:10, fontSize:12, color:'#166534' }}>
+            ✓ Some fields auto-filled from existing records. Review and adjust as needed.
+          </div>
+        )}
         <div style={S.grid4}>
           <Fld label="Surgeon"><input style={S.input} value={form.surgeon} onChange={e=>F('surgeon',e.target.value)}/></Fld>
           <Fld label="Assistant Surgeon"><input style={S.input} value={form.assistantSurgeon} onChange={e=>F('assistantSurgeon',e.target.value)}/></Fld>
@@ -953,13 +1566,6 @@ function SecProcedure({ admId }) {
         </div>
         <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>{r.procedureName||'Procedure'} — {r.surgeon||'—'}</div>
-          <div>Approach: {r.approach||'—'} | Position: {r.position||'—'} | Blood Loss: {r.bloodLossMl||'—'} ml</div>
-          {r.complications && <div style={{ color:'#dc2626', marginTop:4 }}>Complications: {r.complications}</div>}
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -972,16 +1578,19 @@ function SecImplants({ admId }) {
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/implant-consumable`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/implant-consumable`, form); load(); setForm(empty); } finally { setSaving(false); } };
+  const startEdit = (r) => { setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/implant-consumable/${editId}`, form); } else { await api.post(`/ot/${admId}/implant-consumable`, form); } load(); setForm(empty); setEditId(null); } finally { setSaving(false); } };
   const del = async (id) => { if (!window.confirm('Delete this item?')) return; await api.delete(`/ot/implant-consumable/${id}`); load(); };
 
   return (
     <div>
       <SecTitle icon={<Box size={16}/>} title="Implants & Consumables"/>
-      <CollapseForm title="Add Item" onSave={save} saving={saving}>
+      <CollapseForm key={editId??'new'} title={editId?'Edit Item':'Add Item'} onSave={save} saving={saving} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid4}>
           <Fld label="Item Type"><select style={S.select} value={form.itemType} onChange={e=>F('itemType',e.target.value)}><option>IMPLANT</option><option>CONSUMABLE</option></select></Fld>
           <Fld label="Item Name"><input style={S.input} value={form.itemName} onChange={e=>F('itemName',e.target.value)}/></Fld>
@@ -1014,7 +1623,12 @@ function SecImplants({ admId }) {
                   <td style={{ padding:'9px 12px' }}>{r.quantity||'—'}</td>
                   <td style={{ padding:'9px 12px' }}>₹{r.totalCost||r.unitCost||'—'}</td>
                   <td style={{ padding:'9px 12px' }}>{r.implantedBy||'—'}</td>
-                  <td style={{ padding:'9px 12px' }}><button onClick={() => del(r.id)} style={{ background:'transparent', border:'none', cursor:'pointer', color:'#ef4444', display:'flex', alignItems:'center' }}><Trash2 size={14}/></button></td>
+                  <td style={{ padding:'9px 12px' }}>
+                    <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+                      <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:5, padding:'2px 8px', fontSize:11, cursor:'pointer' }}>Edit</button>
+                      <button onClick={() => del(r.id)} style={{ background:'transparent', border:'none', cursor:'pointer', color:'#ef4444', display:'flex', alignItems:'center' }}><Trash2 size={14}/></button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -1033,15 +1647,40 @@ function SecRecovery({ admId }) {
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editId, setEditId] = useState(null);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/recovery`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/recovery`, form); load(); setForm({...empty, recordedAt:localNow()}); } finally { setSaving(false); } };
+  const startEdit = (r) => { setForm({ recordedAt:r.recordedAt||localNow(), bloodPressureSystolic:r.bloodPressureSystolic||'', bloodPressureDiastolic:r.bloodPressureDiastolic||'', pulse:r.pulse||'', respiratoryRate:r.respiratoryRate||'', temperature:r.temperature||'', painScore:r.painScore||'', spo2:r.spo2||'', consciousness:r.consciousness||'ALERT', drainStatus:r.drainStatus||'', bleeding:r.bleeding||'NONE', aldretteScore:r.aldretteScore||'', recordedBy:r.recordedBy||'', remarks:r.remarks||'' }); setEditId(r.id); };
+  const cancelEdit = () => { setForm({...empty, recordedAt:localNow()}); setEditId(null); };
+  const deleteRecord = async (id) => { if (!window.confirm('Delete this recovery record?')) return; await api.delete(`/ot/recovery/${id}`); load(); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/recovery/${editId}`, form); } else { await api.post(`/ot/${admId}/recovery`, form); } load(); setForm({...empty, recordedAt:localNow()}); setEditId(null); } finally { setSaving(false); } };
 
   return (
     <div>
       <SecTitle icon={<Heart size={16}/>} title="Recovery (PACU)"/>
-      <CollapseForm title="Add Recovery Record" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id} extra={[r.consciousness&&<Badge key="c" label={r.consciousness} color="#1e3a5f" bg="#eff6ff"/>,r.aldretteScore!=null&&<Badge key="a" label={`Aldrette: ${r.aldretteScore}`} color={r.aldretteScore>=9?'#059669':'#d97706'} bg={r.aldretteScore>=9?'#f0fdf4':'#fffbeb'}/>].filter(Boolean)}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div style={{ flex:1 }}>
+          <div style={{ fontWeight:700, marginBottom:6 }}>PACU Recovery — {fmtDt(r.recordedAt)}</div>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+            <span>BP: <b>{r.bloodPressureSystolic||'—'}/{r.bloodPressureDiastolic||'—'}</b> mmHg | Pulse: <b>{r.pulse||'—'}</b> bpm</span>
+            <span>SpO2: <b>{r.spo2||'—'}</b>% | RR: <b>{r.respiratoryRate||'—'}</b>/min | Temp: <b>{r.temperature||'—'}</b>°C</span>
+            <span>Pain: <b>{r.painScore||'—'}</b>/10 | Aldrette: <b>{r.aldretteScore??'—'}</b>/10</span>
+            <span>Consciousness: <b>{r.consciousness||'—'}</b></span>
+            <span>Drain: <b>{r.drainStatus||'—'}</b></span>
+          </div>
+          {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+          </div>
+          <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            <button onClick={() => deleteRecord(r.id)} style={{ background:'none', border:'1px solid #fca5a5', color:'#dc2626', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Delete</button>
+          </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Recovery Record':'Add Recovery Record'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid4}>
           <Fld label="Recorded At"><input type="datetime-local" style={S.input} value={form.recordedAt} onChange={e=>F('recordedAt',e.target.value)}/></Fld>
           <Fld label="Recorded By"><input style={S.input} value={form.recordedBy} onChange={e=>F('recordedBy',e.target.value)}/></Fld>
@@ -1065,12 +1704,6 @@ function SecRecovery({ admId }) {
           <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
         </div>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[<Badge key="c" label={r.consciousness} color="#1e3a5f" bg="#eff6ff"/>,r.aldretteScore!=null&&<Badge key="a" label={`Aldrette: ${r.aldretteScore}`} color={r.aldretteScore>=9?'#059669':'#d97706'} bg={r.aldretteScore>=9?'#f0fdf4':'#fffbeb'}/>].filter(Boolean)}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Recovery — {fmtDt(r.recordedAt)}</div>
-          <div>BP: {r.bloodPressureSystolic||'—'}/{r.bloodPressureDiastolic||'—'} | Pulse: {r.pulse||'—'} | SpO2: {r.spo2||'—'}% | Pain: {r.painScore||'—'}/10</div>
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -1086,14 +1719,54 @@ function SecPostAnesthesia({ admId }) {
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/post-anesthesia`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/post-anesthesia`, form); load(); setForm({...empty, assessmentTime:localNow()}); } finally { setSaving(false); } };
+  const [editId, setEditId] = useState(null);
+
+  useEffect(() => {
+    if (editId) return;
+    api.get(`/ot/${admId}/anesthesia`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        setForm(f => ({
+          ...f,
+          anesthesiologist: f.anesthesiologist || list[0].anesthesiologist || '',
+        }));
+      }
+    }).catch(()=>{});
+  }, [admId, editId]);
+
+  const startEdit = (r) => { setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm({...empty, assessmentTime:localNow()}); setEditId(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/post-anesthesia/${editId}`, form); } else { await api.post(`/ot/${admId}/post-anesthesia`, form); } load(); setForm({...empty, assessmentTime:localNow()}); setEditId(null); } finally { setSaving(false); } };
 
   const checks = [['nausea','Nausea'],['vomiting','Vomiting'],['shivering','Shivering'],['hypotension','Hypotension'],['desaturation','Desaturation']];
 
   return (
     <div>
       <SecTitle icon={<Activity size={16}/>} title="Post-Anesthesia Care"/>
-      <CollapseForm title="Post-Anesthesia Assessment" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id} extra={[r.decision&&<Badge key="d" label={r.decision.replace(/_/g,' ')} color={r.decision==='FIT_FOR_WARD'?'#059669':'#dc2626'} bg={r.decision==='FIT_FOR_WARD'?'#f0fdf4':'#fef2f2'}/>].filter(Boolean)}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div style={{ flex:1 }}>
+          <div style={{ fontWeight:700, marginBottom:6 }}>Post-Anesthesia — {fmtDt(r.assessmentTime)}</div>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+            <span>By: <b>{r.anesthesiologist||'—'}</b></span>
+            <span>Airway: <b>{r.airwayStatus||'—'}</b></span>
+            <span>Consciousness: <b>{r.consciousnessLevel||'—'}</b></span>
+            <span>Pain Score: <b>{r.painScore??'—'}</b>/10</span>
+          </div>
+          <div style={{ marginTop:6, display:'flex', gap:6, flexWrap:'wrap' }}>
+            {[['oxygenRequired','O₂ Required'],['nausea','Nausea'],['shivering','Shivering'],['urinaryRetention','Urinary Retention']].map(([k,l]) => r[k] && <Badge key={k} label={l} color="#d97706" bg="#fffbeb"/>)}
+          </div>
+          {r.complications && <div style={{ color:'#dc2626', marginTop:6, fontSize:13, fontWeight:600 }}>⚠ Complications: {r.complications}</div>}
+          {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+          </div>
+          <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+          </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Post-Anesthesia':'Post-Anesthesia Assessment'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid3}>
           <Fld label="Anesthesiologist"><input style={S.input} value={form.anesthesiologist} onChange={e=>F('anesthesiologist',e.target.value)}/></Fld>
           <Fld label="Assessment Time"><input type="datetime-local" style={S.input} value={form.assessmentTime} onChange={e=>F('assessmentTime',e.target.value)}/></Fld>
@@ -1116,13 +1789,6 @@ function SecPostAnesthesia({ admId }) {
           <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
         </div>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[<Badge key="d" label={r.decision?.replace(/_/g,' ')} color={r.decision==='FIT_FOR_WARD'?'#059669':'#dc2626'} bg={r.decision==='FIT_FOR_WARD'?'#f0fdf4':'#fef2f2'}/>]}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Post-Anesthesia — {fmtDt(r.assessmentTime)}</div>
-          <div>By: {r.anesthesiologist||'—'} | Airway: {r.airwayStatus||'—'} | Consciousness: {r.consciousnessLevel||'—'}</div>
-          {r.complications && <div style={{ color:'#dc2626', marginTop:4 }}>Complications: {r.complications}</div>}
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -1138,12 +1804,34 @@ function SecReturn({ admId }) {
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/return-transfer`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/return-transfer`, form); load(); setForm({...empty, transferTime:localNow()}); } finally { setSaving(false); } };
+  const [editId, setEditId] = useState(null);
+  const startEdit = (r) => { setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm({...empty, transferTime:localNow()}); setEditId(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/return-transfer/${editId}`, form); } else { await api.post(`/ot/${admId}/return-transfer`, form); } load(); setForm({...empty, transferTime:localNow()}); setEditId(null); } finally { setSaving(false); } };
 
   return (
     <div>
       <SecTitle icon={<ArrowLeft size={16}/>} title="Return Transfer from OT"/>
-      <CollapseForm title="Return Transfer Record" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id} extra={[r.destination&&<Badge key="d" label={r.destination} color="#1e3a5f" bg="#eff6ff"/>,r.patientCondition&&<Badge key="c" label={r.patientCondition} color={r.patientCondition==='STABLE'?'#059669':'#dc2626'} bg={r.patientCondition==='STABLE'?'#f0fdf4':'#fef2f2'}/>].filter(Boolean)}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div style={{ flex:1 }}>
+          <div style={{ fontWeight:700, marginBottom:6 }}>Return Transfer — {fmtDt(r.transferTime)}</div>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'3px 24px', fontSize:13, color:'#374151' }}>
+            <span>Destination: <b>{r.destinationDetail||r.destination||'—'}</b></span>
+            <span>Condition: <b>{r.patientCondition||'—'}</b></span>
+            <span>Transferred By: <b>{r.transferredBy||'—'}</b></span>
+            <span>Received By: <b>{r.receivedBy||'—'}</b></span>
+          </div>
+          {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
+          </div>
+          <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+          </div>
+          </div>
+        </RecCard>
+      ))}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Return Transfer':'Return Transfer Record'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid3}>
           <Fld label="Destination"><select style={S.select} value={form.destination} onChange={e=>F('destination',e.target.value)}><option>WARD</option><option>ICU</option><option>NICU</option><option>PICU</option><option>STEP_DOWN_UNIT</option><option>HDU</option></select></Fld>
           <Fld label="Destination Detail (Ward/Bed)"><input style={S.input} value={form.destinationDetail} onChange={e=>F('destinationDetail',e.target.value)}/></Fld>
@@ -1156,12 +1844,6 @@ function SecReturn({ admId }) {
         </div>
         <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id} extra={[<Badge key="d" label={r.destination} color="#1e3a5f" bg="#eff6ff"/>,<Badge key="c" label={r.patientCondition} color={r.patientCondition==='STABLE'?'#059669':'#dc2626'} bg={r.patientCondition==='STABLE'?'#f0fdf4':'#fef2f2'}/>]}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Transfer — {fmtDt(r.transferTime)}</div>
-          <div>To: {r.destinationDetail||r.destination||'—'} | By: {r.transferredBy||'—'} | Received by: {r.receivedBy||'—'}</div>
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -1174,15 +1856,91 @@ function SecOpNote({ admId }) {
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [autoFilled, setAutoFilled] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiPanel, setAiPanel] = useState(null);
   const F = (k,v) => setForm(f=>({...f,[k]:v}));
   const load = useCallback(() => api.get(`/ot/${admId}/operative-note`).then(r => setRecords(Array.isArray(r.data)?r.data:[r.data].filter(Boolean))).catch(()=>{}), [admId]);
   useEffect(() => { load(); }, [load]);
-  const save = async () => { setSaving(true); try { await api.post(`/ot/${admId}/operative-note`, form); load(); setForm({...empty, completedAt:localNow()}); } finally { setSaving(false); } };
+  const [editId, setEditId] = useState(null);
+
+  useEffect(() => {
+    if (editId) return;
+    api.get(`/ot/${admId}/procedure`).then(r => {
+      const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
+      if (list.length > 0) {
+        const p = list[0];
+        setForm(f => ({
+          ...f,
+          completedBy: f.completedBy || p.surgeon || p.primarySurgeon || '',
+          bloodLossMl: f.bloodLossMl || p.bloodLossMl || '',
+          procedurePerformed: f.procedurePerformed || p.procedureName || '',
+          findings: f.findings || p.intraOpFindings || '',
+          completedAt: f.completedAt || localNow(),
+        }));
+        if (p.surgeon || p.procedureName || p.intraOpFindings) setAutoFilled(true);
+      }
+    }).catch(()=>{});
+  }, [admId, editId]);
+
+  const runAi = async () => {
+    setAiLoading(true);
+    setAiPanel(null);
+    try {
+      const prompt = `Generate a formal operative note for the medical record:
+- Surgeon: ${form.completedBy||'N/A'}
+- Procedure: ${form.procedurePerformed||'N/A'}
+- Operative Findings: ${form.findings||'N/A'}
+- Blood Loss: ${form.bloodLossMl||'N/A'} ml
+- Specimen Details: ${form.specimenDetails||'N/A'}
+- Complications: ${form.complications||'None'}
+Write a professional 4-5 sentence operative note narrative suitable for a hospital medical record.`;
+      const r = await api.post('/ai/suggest', { prompt });
+      setAiPanel(r.data?.text || r.data?.suggestion || '');
+    } catch { setAiPanel('AI suggestion unavailable. Please try again.'); }
+    finally { setAiLoading(false); }
+  };
+  const applyAi = () => { F('operationNote', aiPanel); setAiPanel(null); };
+
+  const startEdit = (r) => { setAutoFilled(false); setAiPanel(null); setForm(Object.fromEntries(Object.keys(empty).map(k => [k, r[k]??'']))); setEditId(r.id); };
+  const cancelEdit = () => { setForm({...empty, completedAt:localNow()}); setEditId(null); setAutoFilled(false); setAiPanel(null); };
+  const save = async () => { setSaving(true); try { if (editId) { await api.put(`/ot/operative-note/${editId}`, form); } else { await api.post(`/ot/${admId}/operative-note`, form); } load(); setForm({...empty, completedAt:localNow()}); setEditId(null); setAutoFilled(false); setAiPanel(null); } finally { setSaving(false); } };
 
   return (
     <div>
       <SecTitle icon={<FileText size={16}/>} title="Operative Notes"/>
-      <CollapseForm title="Operative Note" onSave={save} saving={saving}>
+      {records.map(r => (
+        <RecCard key={r.id}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+          <div style={{ flex:1 }}>
+          <div style={{ fontWeight:700, marginBottom:4 }}>Op Note — {fmtDt(r.completedAt)}</div>
+          <div>By: {r.completedBy||'—'} | Blood Loss: {r.bloodLossMl||'—'} ml</div>
+          {r.procedurePerformed && <div style={{ marginTop:6, color:'#334155' }}><span style={{ fontWeight:600 }}>Procedure:</span> {r.procedurePerformed}</div>}
+          {r.findings && <div style={{ marginTop:4, color:'#334155' }}><span style={{ fontWeight:600 }}>Findings:</span> {r.findings}</div>}
+          {r.postOpOrders && <div style={{ marginTop:4, color:'#334155' }}><span style={{ fontWeight:600 }}>Post-Op Orders:</span> {r.postOpOrders}</div>}
+          </div>
+          <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+          </div>
+          </div>
+        </RecCard>
+      ))}
+      {aiPanel && (
+        <div style={{ background:'#f5f3ff', border:'2px solid #c4b5fd', borderRadius:8, padding:12, marginBottom:10, position:'sticky', top:0, zIndex:10 }}>
+          <div style={{ fontSize:11, fontWeight:700, color:'#7c3aed', marginBottom:6 }}>✦ AI OPERATIVE NOTE — Review before using</div>
+          <div style={{ fontSize:13, color:'#4c1d95', lineHeight:1.6, whiteSpace:'pre-wrap' }}>{aiPanel}</div>
+          <div style={{ marginTop:8, display:'flex', gap:8 }}>
+            <button onClick={applyAi} style={{ background:'#7c3aed', color:'#fff', border:'none', borderRadius:6, padding:'5px 14px', fontSize:12, fontWeight:600, cursor:'pointer' }}>Use this ↓ (fills Narrative)</button>
+            <button onClick={() => setAiPanel(null)} style={{ background:'none', border:'1px solid #c4b5fd', color:'#7c3aed', borderRadius:6, padding:'5px 14px', fontSize:12, cursor:'pointer' }}>Discard</button>
+          </div>
+        </div>
+      )}
+      <CollapseForm key={editId??'new'} title={editId?'Edit Operative Note':'Operative Note'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
+        {autoFilled && (
+          <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:6, padding:'6px 12px', marginBottom:10, fontSize:12, color:'#166534' }}>
+            ✓ Some fields auto-filled from existing records. Review and adjust as needed.
+          </div>
+        )}
         <div style={S.grid3}>
           <Fld label="Completed By (Surgeon)"><input style={S.input} value={form.completedBy} onChange={e=>F('completedBy',e.target.value)}/></Fld>
           <Fld label="Completed At"><input type="datetime-local" style={S.input} value={form.completedAt} onChange={e=>F('completedAt',e.target.value)}/></Fld>
@@ -1193,7 +1951,13 @@ function SecOpNote({ admId }) {
         </div>
         <div style={S.grid2}>
           <Fld label="Operative Findings"><textarea style={{ ...S.textarea, minHeight:80 }} value={form.findings} onChange={e=>F('findings',e.target.value)}/></Fld>
-          <Fld label="Operation Notes (narrative)"><textarea style={{ ...S.textarea, minHeight:80 }} value={form.operationNote} onChange={e=>F('operationNote',e.target.value)}/></Fld>
+          <div>
+            <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:8 }}>
+              <label style={S.label}>OPERATION NOTES (NARRATIVE)</label>
+              <AiBtn label="AI Generate Note" onClick={runAi} loading={aiLoading}/>
+            </div>
+            <textarea style={{ ...S.textarea, minHeight:80 }} value={form.operationNote} onChange={e=>F('operationNote',e.target.value)}/>
+          </div>
         </div>
         <div style={S.grid2}>
           <Fld label="Complications"><textarea style={S.textarea} value={form.complications} onChange={e=>F('complications',e.target.value)}/></Fld>
@@ -1201,15 +1965,6 @@ function SecOpNote({ admId }) {
         </div>
         <Fld label="Post-Op Orders"><textarea style={{ ...S.textarea, minHeight:72 }} value={form.postOpOrders} onChange={e=>F('postOpOrders',e.target.value)}/></Fld>
       </CollapseForm>
-      {records.map(r => (
-        <RecCard key={r.id}>
-          <div style={{ fontWeight:700, marginBottom:4 }}>Op Note — {fmtDt(r.completedAt)}</div>
-          <div>By: {r.completedBy||'—'} | Blood Loss: {r.bloodLossMl||'—'} ml</div>
-          {r.procedurePerformed && <div style={{ marginTop:6, color:'#334155' }}><span style={{ fontWeight:600 }}>Procedure:</span> {r.procedurePerformed}</div>}
-          {r.findings && <div style={{ marginTop:4, color:'#334155' }}><span style={{ fontWeight:600 }}>Findings:</span> {r.findings}</div>}
-          {r.postOpOrders && <div style={{ marginTop:4, color:'#334155' }}><span style={{ fontWeight:600 }}>Post-Op Orders:</span> {r.postOpOrders}</div>}
-        </RecCard>
-      ))}
     </div>
   );
 }
@@ -1233,9 +1988,12 @@ function SecBilling({ admId }) {
     return sum > 0 ? sum.toFixed(2) : '';
   };
 
+  const [editId, setEditId] = useState(null);
+  const startEdit = (r) => { setForm({ billingDate:r.billingDate||new Date().toISOString().slice(0,10), otCharges:r.otCharges||'', surgeonCharges:r.surgeonCharges||'', anesthesiologistCharges:r.anesthesiologistCharges||'', consumableCharges:r.consumableCharges||'', implantCharges:r.implantCharges||'', nursingCharges:r.nursingCharges||'', miscCharges:r.miscCharges||'', totalAmount:r.totalAmount||'', paymentStatus:r.paymentStatus||'PENDING', billedBy:r.billedBy||'', remarks:r.remarks||'' }); setEditId(r.id); };
+  const cancelEdit = () => { setForm(empty); setEditId(null); };
   const save = async () => {
     setSaving(true);
-    try { await api.post(`/ot/${admId}/billing`, form); load(); setForm(empty); }
+    try { if (editId) { await api.put(`/ot/billing/${editId}`, form); } else { await api.post(`/ot/${admId}/billing`, form); } load(); setForm(empty); setEditId(null); }
     finally { setSaving(false); }
   };
 
@@ -1245,7 +2003,30 @@ function SecBilling({ admId }) {
   return (
     <div>
       <SecTitle icon={<Receipt size={16}/>} title="OT Billing & Charges"/>
-      <CollapseForm title="Generate OT Bill" onSave={save} saving={saving}>
+      {records.map(r => {
+        const breakdown = [
+          ['OT', r.otCharges], ['Surgeon', r.surgeonCharges], ['Anest.', r.anesthesiologistCharges],
+          ['Nursing', r.nursingCharges], ['Consumables', r.consumableCharges], ['Implants', r.implantCharges], ['Misc', r.miscCharges]
+        ].filter(([,v]) => v);
+        return (
+          <RecCard key={r.id} extra={[<Badge key="s" label={r.paymentStatus} color={statusColor(r.paymentStatus)} bg={statusBg(r.paymentStatus)}/>]}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+              <div>
+                <div style={{ fontWeight:700, marginBottom:4 }}>OT Bill — {fmtD(r.billingDate)}</div>
+                <div>Billed by: {r.billedBy||'—'}</div>
+                <div style={{ marginTop:6, display:'flex', gap:6, flexWrap:'wrap' }}>
+                  {breakdown.map(([l,v]) => <span key={l} style={{ fontSize:11, color:'#64748b', background:'#f1f5f9', borderRadius:4, padding:'2px 6px' }}>{l}: ₹{v}</span>)}
+                </div>
+              </div>
+              <div style={{ fontSize:22, fontWeight:800, color:'#1e3a5f', textAlign:'right' }}>₹{r.totalAmount||'—'}</div>
+            </div>
+            <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
+              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            </div>
+          </RecCard>
+        );
+      })}
+      <CollapseForm key={editId??'new'} title={editId?'Edit OT Bill':'Generate OT Bill'} onSave={save} saving={saving} defaultOpen={editId!==null||records.length===0} editId={editId} onCancelEdit={cancelEdit}>
         <div style={S.grid3}>
           <Fld label="Billing Date"><input type="date" style={S.input} value={form.billingDate} onChange={e=>F('billingDate',e.target.value)}/></Fld>
           <Fld label="Billed By"><input style={S.input} value={form.billedBy} onChange={e=>F('billedBy',e.target.value)}/></Fld>
@@ -1268,26 +2049,6 @@ function SecBilling({ admId }) {
         </div>
         <Fld label="Remarks"><textarea style={S.textarea} value={form.remarks} onChange={e=>F('remarks',e.target.value)}/></Fld>
       </CollapseForm>
-      {records.map(r => {
-        const breakdown = [
-          ['OT', r.otCharges], ['Surgeon', r.surgeonCharges], ['Anest.', r.anesthesiologistCharges],
-          ['Nursing', r.nursingCharges], ['Consumables', r.consumableCharges], ['Implants', r.implantCharges], ['Misc', r.miscCharges]
-        ].filter(([,v]) => v);
-        return (
-          <RecCard key={r.id} extra={[<Badge key="s" label={r.paymentStatus} color={statusColor(r.paymentStatus)} bg={statusBg(r.paymentStatus)}/>]}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
-              <div>
-                <div style={{ fontWeight:700, marginBottom:4 }}>OT Bill — {fmtD(r.billingDate)}</div>
-                <div>Billed by: {r.billedBy||'—'}</div>
-                <div style={{ marginTop:6, display:'flex', gap:6, flexWrap:'wrap' }}>
-                  {breakdown.map(([l,v]) => <span key={l} style={{ fontSize:11, color:'#64748b', background:'#f1f5f9', borderRadius:4, padding:'2px 6px' }}>{l}: ₹{v}</span>)}
-                </div>
-              </div>
-              <div style={{ fontSize:22, fontWeight:800, color:'#1e3a5f', textAlign:'right' }}>₹{r.totalAmount||'—'}</div>
-            </div>
-          </RecCard>
-        );
-      })}
     </div>
   );
 }
