@@ -1,14 +1,19 @@
 package com.joe.his.controller;
 
+import com.joe.his.entity.radiology.DicomConflict;
 import com.joe.his.entity.radiology.RadiologyOrder;
+import com.joe.his.repository.DicomConflictRepository;
 import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.RadiologyOrderRepository;
+import com.joe.his.service.DicomStorescpService;
+import com.joe.his.service.DicomTagReader;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.File;
@@ -16,13 +21,15 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
  * Handles:
- *   POST /api/radiology/dicom-arrived  — webhook from DICOM-UI when study lands
- *   GET  /api/radiology/wado           — WADO-URI: serves raw DICOM files to OHIF
- *   GET  /api/radiology/studies/{uid}/instances — lists DICOM files in a study (for OHIF)
+ *   POST /api/radiology/dicom-arrived  — webhook from DICOM-UI / PACS
+ *   GET  /api/radiology/wado           — WADO-URI: serves raw DICOM files
+ *   GET  /api/radiology/studies/{uid}/instances — instance list for DWV viewer
+ *   GET  /api/radiology/scp-status     — C-STORE SCP receiver status
  */
 @RestController
 @RequestMapping("/api/radiology")
@@ -31,8 +38,55 @@ public class DicomController {
 
     private static final Logger log = LoggerFactory.getLogger(DicomController.class);
 
+    private static volatile File cachedPythonScript;
+
+    private static final String DCM_PIXELS_PY = """
+import sys, json, base64
+try:
+    import pydicom
+    import numpy as np
+    ds = pydicom.dcmread(sys.argv[1])
+    frame_idx = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+    arr = ds.pixel_array
+    frames = 1
+    if arr.ndim == 3:
+        frames = arr.shape[0]
+        arr = arr[frame_idx]
+    slope = float(getattr(ds, 'RescaleSlope', 1.0))
+    intercept = float(getattr(ds, 'RescaleIntercept', 0.0))
+    def to_f(v):
+        if v is None: return None
+        try: return float(list(v)[0]) if hasattr(v, '__iter__') else float(v)
+        except: return None
+    wc = to_f(getattr(ds, 'WindowCenter', None))
+    ww = to_f(getattr(ds, 'WindowWidth', None))
+    flat = arr.astype('<i2').tobytes()
+    b64 = base64.b64encode(flat).decode()
+    print(json.dumps({'rows':int(arr.shape[0]),'cols':int(arr.shape[1]),
+        'frames':frames,'rescaleSlope':slope,'rescaleIntercept':intercept,
+        'windowCenter':wc,'windowWidth':ww,'pixels':b64}))
+except Exception as e:
+    import traceback
+    print(json.dumps({'error':str(e),'trace':traceback.format_exc()}))
+""";
+
+    private File getPythonScript() throws IOException {
+        if (cachedPythonScript == null || !cachedPythonScript.exists()) {
+            synchronized (DicomController.class) {
+                if (cachedPythonScript == null || !cachedPythonScript.exists()) {
+                    cachedPythonScript = File.createTempFile("dcm_pixels_", ".py");
+                    cachedPythonScript.deleteOnExit();
+                    Files.writeString(cachedPythonScript.toPath(), DCM_PIXELS_PY);
+                }
+            }
+        }
+        return cachedPythonScript;
+    }
+
     private final RadiologyOrderRepository radRepo;
     private final PatientRepository patientRepo;
+    private final DicomConflictRepository conflictRepo;
+    private final DicomStorescpService scpService;
 
     @Value("${dicom.store.dir:D:/dicom-store}")
     private String dicomStoreDir;
@@ -223,6 +277,170 @@ public class DicomController {
                 "modality", order.getModality() != null ? order.getModality() : "",
                 "instances", instances
         ));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // SCP STATUS
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @GetMapping("/scp-status")
+    public ResponseEntity<Map<String, Object>> scpStatus() {
+        return ResponseEntity.ok(Map.of(
+            "running",          scpService.isRunning(),
+            "port",             scpService.getPort(),
+            "aeTitle",          scpService.getAeTitle(),
+            "storeDir",         scpService.getStoreDir(),
+            "pendingConflicts", scpService.getPendingConflicts()
+        ));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // DICOM PIXELS — Python-decoded pixel data for canvas rendering in viewer
+    // GET /api/radiology/dicom-pixels?studyUID=x&objectUID=y&frame=0
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @GetMapping("/dicom-pixels")
+    public ResponseEntity<?> dicomPixels(
+            @RequestParam String studyUID,
+            @RequestParam(required = false) String objectUID,
+            @RequestParam(defaultValue = "0") int frame) {
+
+        // Resolve study path — check linked orders then conflicts
+        String studyPath = null;
+        Optional<RadiologyOrder> orderOpt = radRepo.findByStudyInstanceUid(studyUID);
+        if (orderOpt.isPresent()) {
+            studyPath = orderOpt.get().getStudyPath();
+        } else {
+            Optional<DicomConflict> cOpt = conflictRepo.findFirstByStudyInstanceUidOrderByArrivedAtDesc(studyUID);
+            if (cOpt.isPresent()) studyPath = cOpt.get().getStudyPath();
+        }
+        if (studyPath == null) studyPath = Paths.get(dicomStoreDir, studyUID).toString();
+
+        File dcmFile = findDicomFile(new File(studyPath), objectUID);
+        if (dcmFile == null) return ResponseEntity.notFound().build();
+
+        try {
+            File script = getPythonScript();
+            ProcessBuilder pb = new ProcessBuilder(
+                "python3", script.getAbsolutePath(),
+                dcmFile.getAbsolutePath(), String.valueOf(frame)
+            );
+            pb.redirectErrorStream(true);
+            Process proc = pb.start();
+            String out = new String(proc.getInputStream().readAllBytes());
+            proc.waitFor(30, TimeUnit.SECONDS);
+
+            if (out.isBlank()) return ResponseEntity.status(500).body("{\"error\":\"No output from decoder\"}");
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(out);
+        } catch (Exception e) {
+            log.error("dicom-pixels failed for {}", studyUID, e);
+            return ResponseEntity.status(500).body("{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CONFLICTS — studies that couldn't be auto-linked
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // GET /api/radiology/conflicts?status=PENDING
+    @GetMapping("/conflicts")
+    public ResponseEntity<List<DicomConflict>> listConflicts(
+            @RequestParam(defaultValue = "PENDING") String status) {
+        return ResponseEntity.ok(conflictRepo.findByStatusOrderByArrivedAtDesc(status));
+    }
+
+    // PUT /api/radiology/conflicts/{id}/link?orderId=X&force=false
+    @PutMapping("/conflicts/{id}/link")
+    public ResponseEntity<Map<String, Object>> linkConflict(
+            @PathVariable Long id,
+            @RequestParam Long orderId,
+            @RequestParam(defaultValue = "false") boolean force,
+            Authentication auth) {
+
+        DicomConflict conflict = conflictRepo.findById(id)
+            .orElse(null);
+        if (conflict == null)
+            return ResponseEntity.notFound().build();
+
+        RadiologyOrder order = radRepo.findById(orderId).orElse(null);
+        if (order == null)
+            return ResponseEntity.badRequest().body(Map.of("error", "Order not found"));
+
+        // Cross-check patient identity unless radiologist forces the link
+        if (!force && order.getPatient() != null) {
+            String expectedMrn  = order.getPatient().getMrn();
+            String dicomMrn     = conflict.getDicomPatientId();
+            String dicomName    = conflict.getDicomPatientName();
+            String expectedLast = order.getPatient().getLastName();
+
+            boolean mrnOk  = dicomMrn == null || dicomMrn.isBlank()
+                          || dicomMrn.equalsIgnoreCase(expectedMrn);
+            boolean nameOk = true;
+            if (!mrnOk && dicomName != null) {
+                String clean = dicomName.replace("^", " ").strip().toLowerCase();
+                nameOk = clean.contains(expectedLast.toLowerCase());
+            }
+
+            if (!mrnOk && !nameOk) {
+                // Return 409 so the UI can show the mismatch and ask for confirmation
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "mismatch",       true,
+                    "dicomPatientId", dicomMrn   != null ? dicomMrn  : "",
+                    "dicomName",      dicomName  != null ? dicomName : "",
+                    "orderPatient",   order.getPatient().getFirstName() + " "
+                                      + order.getPatient().getLastName(),
+                    "orderMrn",       expectedMrn,
+                    "message",        "Patient details differ — confirm force-link?"
+                ));
+            }
+        }
+
+        // Perform the link
+        order.setStudyInstanceUid(conflict.getStudyInstanceUid());
+        order.setStudyPath(conflict.getStudyPath());
+        order.setImageCount(conflict.getImageCount());
+        order.setImagesArrivedAt(LocalDateTime.now());
+        if (order.getStatus() == RadiologyOrder.Status.ORDERED
+                || order.getStatus() == RadiologyOrder.Status.SCHEDULED) {
+            order.setStatus(RadiologyOrder.Status.IN_PROGRESS);
+        }
+        if (force) {
+            order.setVerificationNotes("Force-linked from conflict #" + id
+                + " by " + (auth != null ? auth.getName() : "?")
+                + ". DICOM PatientID=" + conflict.getDicomPatientId()
+                + " Name=" + conflict.getDicomPatientName());
+        }
+        radRepo.save(order);
+
+        // Mark conflict resolved
+        conflict.setStatus("RESOLVED");
+        conflict.setLinkedOrder(order);
+        conflict.setResolvedBy(auth != null ? auth.getName() : "manual");
+        conflict.setResolvedAt(LocalDateTime.now());
+        conflictRepo.save(conflict);
+
+        log.info("Conflict #{} resolved — study {} linked to order #{} by {} (force={})",
+            id, conflict.getStudyInstanceUid(), orderId,
+            auth != null ? auth.getName() : "?", force);
+
+        return ResponseEntity.ok(Map.of(
+            "linked", true,
+            "orderId", orderId,
+            "studyInstanceUid", conflict.getStudyInstanceUid()
+        ));
+    }
+
+    // DELETE /api/radiology/conflicts/{id}  — dismiss (keep files, won't auto-retry)
+    @DeleteMapping("/conflicts/{id}")
+    public ResponseEntity<Void> dismissConflict(@PathVariable Long id, Authentication auth) {
+        conflictRepo.findById(id).ifPresent(c -> {
+            c.setStatus("DISMISSED");
+            c.setResolvedBy(auth != null ? auth.getName() : "manual");
+            c.setResolvedAt(LocalDateTime.now());
+            conflictRepo.save(c);
+            log.info("Conflict #{} dismissed by {}", id, auth != null ? auth.getName() : "?");
+        });
+        return ResponseEntity.noContent().build();
     }
 
     // ─────────────────────────────────────────────────────────────────────────

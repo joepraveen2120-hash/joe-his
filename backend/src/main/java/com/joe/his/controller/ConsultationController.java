@@ -98,8 +98,13 @@ public class ConsultationController {
             patientRepo.findById(patientId).ifPresent(c::setPatient);
 
             Doctor doctor = findDoctorForUser(user);
-            if (doctor == null && user.getRole() == AppUser.Role.ADMIN && body.get("doctorId") != null)
+            if (doctor == null && body.get("doctorId") != null)
                 doctor = doctorRepo.findById(Long.valueOf(body.get("doctorId").toString())).orElse(null);
+            // Fall back to the appointment's doctor (e.g. admin acting on behalf of doctor)
+            if (doctor == null && appointmentId != null) {
+                var appt = appointmentRepo.findById(appointmentId).orElse(null);
+                if (appt != null) doctor = appt.getDoctor();
+            }
             if (doctor != null) c.setDoctor(doctor);
 
             if (appointmentId != null)

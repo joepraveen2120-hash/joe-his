@@ -112,6 +112,17 @@ export default function Radiology() {
   const [verifyNotes, setVerifyNotes]   = useState('');
   const [verifying, setVerifying]       = useState(false);
 
+  // Conflicts tab
+  const [activeTab, setActiveTab]           = useState('orders');
+  const [conflicts, setConflicts]           = useState([]);
+  const [conflictsLoading, setConflictsLoading] = useState(false);
+  const [linkModal, setLinkModal]           = useState(false);
+  const [linkConflict, setLinkConflict]     = useState(null);
+  const [linkOrderSearch, setLinkOrderSearch] = useState('');
+  const [linkSelectedOrder, setLinkSelectedOrder] = useState(null);
+  const [linkMismatch, setLinkMismatch]     = useState(null);
+  const [linkLoading, setLinkLoading]       = useState(false);
+
   // Critical finding modal
   const [criticalModal, setCriticalModal]   = useState(false);
   const [criticalInfo, setCriticalInfo]     = useState(null);
@@ -149,6 +160,48 @@ export default function Radiology() {
     api.get('/patients').then(r => setPatients(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     api.get('/doctors').then(r => setDoctors(Array.isArray(r.data) ? r.data : [])).catch(() => {});
   }, []);
+
+  const loadConflicts = useCallback(async () => {
+    setConflictsLoading(true);
+    try {
+      const res = await api.get('/radiology/conflicts?status=PENDING');
+      setConflicts(Array.isArray(res.data) ? res.data : []);
+    } catch { setConflicts([]); }
+    finally { setConflictsLoading(false); }
+  }, []);
+
+  useEffect(() => { loadConflicts(); }, [loadConflicts]);
+
+  const openLinkModal = (conflict) => {
+    setLinkConflict(conflict);
+    setLinkOrderSearch('');
+    setLinkSelectedOrder(null);
+    setLinkMismatch(null);
+    setLinkModal(true);
+  };
+
+  const doLink = async (force = false) => {
+    if (!linkConflict || !linkSelectedOrder) return;
+    setLinkLoading(true);
+    try {
+      await api.put(`/radiology/conflicts/${linkConflict.id}/link?orderId=${linkSelectedOrder.id}&force=${force}`);
+      setLinkModal(false);
+      setLinkMismatch(null);
+      loadConflicts();
+      load();
+    } catch (err) {
+      if (err.response?.status === 409) {
+        setLinkMismatch(err.response.data);
+      }
+    } finally { setLinkLoading(false); }
+  };
+
+  const doDissmiss = async (conflictId) => {
+    try {
+      await api.delete(`/radiology/conflicts/${conflictId}`);
+      loadConflicts();
+    } catch {}
+  };
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const flash = (msg) => { setSaveMsg(msg); setTimeout(() => setSaveMsg(''), 2500); };
@@ -532,8 +585,102 @@ If there are critical/urgent findings that require immediate action, set critica
         ))}
       </div>
 
+      {/* Tab strip */}
+      <div style={{ display:'flex', gap:4, padding:'8px 20px 0', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
+        {[{ key:'orders', label:'Orders' }, { key:'conflicts', label:'Conflicts' }].map(tab => (
+          <button key={tab.key} onClick={() => setActiveTab(tab.key)} style={{
+            background:'none', border:'none', padding:'8px 16px 10px', cursor:'pointer', fontSize:13,
+            fontWeight: activeTab === tab.key ? 700 : 500,
+            color: activeTab === tab.key ? '#1e3a5f' : '#64748b',
+            borderBottom: activeTab === tab.key ? '2px solid #1e3a5f' : '2px solid transparent',
+            display:'flex', alignItems:'center', gap:6, marginBottom:-1,
+          }}>
+            {tab.label}
+            {tab.key === 'conflicts' && conflicts.length > 0 && (
+              <span style={{ background:'#dc2626', color:'#fff', borderRadius:10, fontSize:10, fontWeight:700, padding:'1px 6px', lineHeight:'16px' }}>
+                {conflicts.length}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
       {/* Scrollable content */}
       <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
+      {activeTab === 'conflicts' ? (
+        <div style={{ paddingTop:16 }}>
+          {conflictsLoading ? (
+            <div style={{ textAlign:'center', color:'#94a3b8', padding:40 }}>Loading…</div>
+          ) : conflicts.length === 0 ? (
+            <div style={{ background:'#fff', borderRadius:12, border:'1px solid #e2e8f0', padding:'48px 24px', textAlign:'center' }}>
+              <div style={{ fontSize:32, marginBottom:8 }}>✅</div>
+              <div style={{ color:'#1e293b', fontWeight:600, marginBottom:4 }}>No pending conflicts</div>
+              <div style={{ color:'#94a3b8', fontSize:13 }}>All incoming studies have been matched to orders automatically.</div>
+            </div>
+          ) : (
+            <div style={{ background:'#fff', borderRadius:12, border:'1px solid #e2e8f0', overflow:'auto', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+              <table style={{ width:'100%', borderCollapse:'collapse', minWidth:760 }}>
+                <thead>
+                  <tr>
+                    {['Study UID','DICOM Patient ID','DICOM Patient Name','Modality','Arrived','Reason','Actions'].map(h => (
+                      <th key={h} style={s.th}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {conflicts.map(c => (
+                    <tr key={c.id} style={{ borderBottom:'1px solid #f1f5f9' }}
+                      onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
+                      onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+                      <td style={s.td}>
+                        <span style={{ fontFamily:'monospace', fontSize:11, color:'#64748b' }} title={c.studyInstanceUid}>
+                          {c.studyInstanceUid ? c.studyInstanceUid.slice(-12) : '—'}
+                        </span>
+                      </td>
+                      <td style={s.td}>{c.dicomPatientId || '—'}</td>
+                      <td style={{ ...s.td, fontWeight:600 }}>{c.dicomPatientName ? c.dicomPatientName.replace(/\^/g,' ').trim() : '—'}</td>
+                      <td style={s.td}>
+                        {c.modality && (
+                          <span style={{ padding:'2px 8px', borderRadius:6, fontSize:11, fontWeight:700,
+                            background: (MODALITY_COLOR[c.modality] || {bg:'#f1f5f9'}).bg,
+                            color: (MODALITY_COLOR[c.modality] || {color:'#64748b'}).color }}>
+                            {c.modality}
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ ...s.td, fontSize:12, color:'#64748b' }}>
+                        {c.arrivedAt ? new Date(c.arrivedAt).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '—'}
+                      </td>
+                      <td style={s.td}>
+                        <span style={{
+                          padding:'3px 9px', borderRadius:12, fontSize:11, fontWeight:700,
+                          background: c.conflictReason === 'PATIENT_MISMATCH' ? '#fef3c7' : '#fee2e2',
+                          color: c.conflictReason === 'PATIENT_MISMATCH' ? '#b45309' : '#dc2626',
+                        }} title={c.conflictDetail || ''}>
+                          {c.conflictReason === 'PATIENT_MISMATCH' ? 'ID Mismatch' : 'No Match'}
+                        </span>
+                      </td>
+                      <td style={s.td}>
+                        <div style={{ display:'flex', gap:6 }}>
+                          <button onClick={() => openLinkModal(c)}
+                            style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                            Link
+                          </button>
+                          <button onClick={() => doDissmiss(c.id)}
+                            style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#64748b', borderRadius:6, padding:'5px 10px', fontSize:12, cursor:'pointer' }}>
+                            Dismiss
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : (
+      <>
       {(() => {
         // Group filtered orders by patient id
         const groups = [];
@@ -736,7 +883,132 @@ If there are critical/urgent findings that require immediate action, set critica
           </>
         );
       })()}
+      </>
+      )}
       </div>{/* end scrollable content */}
+
+      {/* Link modal */}
+      {linkModal && linkConflict && (
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center' }}
+          onClick={e => { if (e.target === e.currentTarget) { setLinkModal(false); setLinkMismatch(null); } }}>
+          <div style={{ background:'#fff', borderRadius:14, width:520, maxWidth:'92vw', padding:'24px', boxShadow:'0 20px 60px rgba(0,0,0,0.2)' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
+              <div>
+                <div style={{ color:'#0f172a', fontWeight:700, fontSize:16 }}>Link Study to Order</div>
+                <div style={{ color:'#94a3b8', fontSize:12, marginTop:2 }}>
+                  DICOM: {linkConflict.dicomPatientName?.replace(/\^/g,' ').trim() || '—'} · {linkConflict.modality || '—'} · {linkConflict.studyInstanceUid?.slice(-12)}
+                </div>
+              </div>
+              <button onClick={() => { setLinkModal(false); setLinkMismatch(null); }}
+                style={{ background:'none', border:'none', fontSize:18, color:'#94a3b8', cursor:'pointer', padding:4 }}>✕</button>
+            </div>
+
+            {linkMismatch ? (
+              <div>
+                <div style={{ background:'#fff7ed', border:'1px solid #fed7aa', borderRadius:8, padding:'14px', marginBottom:16 }}>
+                  <div style={{ color:'#b45309', fontWeight:700, fontSize:13, marginBottom:6 }}>Patient identity mismatch detected</div>
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, fontSize:12 }}>
+                    <div>
+                      <div style={{ color:'#94a3b8', marginBottom:2 }}>DICOM Patient ID</div>
+                      <div style={{ color:'#1e293b', fontWeight:600 }}>{linkMismatch.dicomPatientId || '—'}</div>
+                    </div>
+                    <div>
+                      <div style={{ color:'#94a3b8', marginBottom:2 }}>Order Patient MRN</div>
+                      <div style={{ color:'#1e293b', fontWeight:600 }}>{linkMismatch.orderMrn || '—'}</div>
+                    </div>
+                    <div>
+                      <div style={{ color:'#94a3b8', marginBottom:2 }}>DICOM Patient Name</div>
+                      <div style={{ color:'#1e293b', fontWeight:600 }}>{linkMismatch.dicomName?.replace(/\^/g,' ').trim() || '—'}</div>
+                    </div>
+                    <div>
+                      <div style={{ color:'#94a3b8', marginBottom:2 }}>Order Patient Name</div>
+                      <div style={{ color:'#1e293b', fontWeight:600 }}>{linkMismatch.orderPatient || '—'}</div>
+                    </div>
+                  </div>
+                  <div style={{ color:'#b45309', fontSize:12, marginTop:8 }}>Force-linking will be logged. Only proceed if you have verified this is the correct patient.</div>
+                </div>
+                <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+                  <button onClick={() => setLinkMismatch(null)}
+                    style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', borderRadius:8, padding:'8px 18px', cursor:'pointer', fontSize:13 }}>
+                    Cancel
+                  </button>
+                  <button onClick={() => doLink(true)} disabled={linkLoading}
+                    style={{ background:'#d97706', border:'none', color:'#fff', borderRadius:8, padding:'8px 18px', cursor:'pointer', fontSize:13, fontWeight:600 }}>
+                    {linkLoading ? 'Linking…' : 'Force Link Anyway'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div style={{ marginBottom:12 }}>
+                  <div style={{ color:'#374151', fontSize:12, marginBottom:6, fontWeight:500 }}>Search for a radiology order to link this study to:</div>
+                  <input
+                    placeholder="Patient name, MRN, order number…"
+                    value={linkOrderSearch}
+                    onChange={e => setLinkOrderSearch(e.target.value)}
+                    style={{ width:'100%', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'9px 12px', fontSize:13, outline:'none', boxSizing:'border-box' }}
+                    autoFocus
+                  />
+                </div>
+                <div style={{ maxHeight:260, overflowY:'auto', marginBottom:16, border:'1px solid #e2e8f0', borderRadius:8 }}>
+                  {(() => {
+                    const q = linkOrderSearch.toLowerCase().trim();
+                    const candidates = orders.filter(o => {
+                      if (o.studyInstanceUid) return false;
+                      if (!q) return true;
+                      const name = `${o.patient?.firstName||''} ${o.patient?.lastName||''}`.toLowerCase();
+                      const mrn = (o.patient?.mrn||'').toLowerCase();
+                      const num = (o.orderNumber||'').toLowerCase();
+                      const mod = (o.modality||'').toLowerCase();
+                      return name.includes(q)||mrn.includes(q)||num.includes(q)||mod.includes(q);
+                    }).slice(0,20);
+                    if (candidates.length === 0) return (
+                      <div style={{ padding:'16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>
+                        {linkOrderSearch ? 'No matching orders found' : 'Type to search orders without a study'}
+                      </div>
+                    );
+                    return candidates.map(o => {
+                      const si2 = statusInfo(o.status);
+                      const isSelected = linkSelectedOrder?.id === o.id;
+                      return (
+                        <div key={o.id} onClick={() => setLinkSelectedOrder(o)}
+                          style={{ padding:'10px 14px', cursor:'pointer', borderBottom:'1px solid #f1f5f9',
+                            background: isSelected ? '#eff6ff' : 'transparent',
+                            outline: isSelected ? '2px solid #1e3a5f' : 'none' }}>
+                          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                            <div>
+                              <div style={{ fontWeight:600, fontSize:13, color:'#0f172a' }}>
+                                {o.patient?.firstName} {o.patient?.lastName}
+                                <span style={{ color:'#94a3b8', fontWeight:400, fontSize:11, marginLeft:6 }}>MRN: {o.patient?.mrn}</span>
+                              </div>
+                              <div style={{ color:'#64748b', fontSize:12 }}>{o.orderNumber} · {o.modality} · {o.procedure}</div>
+                            </div>
+                            <span style={{ padding:'2px 8px', borderRadius:10, fontSize:10, fontWeight:700, background:si2.bg, color:si2.color, whiteSpace:'nowrap' }}>
+                              {si2.label}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+                <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+                  <button onClick={() => setLinkModal(false)}
+                    style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', borderRadius:8, padding:'8px 18px', cursor:'pointer', fontSize:13 }}>
+                    Cancel
+                  </button>
+                  <button onClick={() => doLink(false)} disabled={!linkSelectedOrder || linkLoading}
+                    style={{ background: linkSelectedOrder ? '#1e3a5f' : '#e2e8f0', border:'none',
+                      color: linkSelectedOrder ? '#fff' : '#94a3b8', borderRadius:8, padding:'8px 18px',
+                      cursor: linkSelectedOrder ? 'pointer' : 'not-allowed', fontSize:13, fontWeight:600 }}>
+                    {linkLoading ? 'Verifying…' : 'Link Study'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 

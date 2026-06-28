@@ -39,9 +39,10 @@ export default function CheckIn() {
 
   const searchRef = useRef();
   const _now = new Date();
+  const todayStr = _now.toISOString().slice(0, 10);
   const todayLabel = _now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate]     = useState('');
+  const [fromDate, setFromDate] = useState(todayStr);
+  const [toDate, setToDate]     = useState(todayStr);
 
   useEffect(() => {
     load(fromDate, toDate);
@@ -186,8 +187,8 @@ export default function CheckIn() {
               load(f.fromDate || '', f.toDate || '');
             }}
             onReset={() => {
-              setQueueSearch(''); setFromDate(''); setToDate('');
-              setQueueFilter('ALL'); load('', '');
+              setQueueSearch(''); setFromDate(todayStr); setToDate(todayStr);
+              setQueueFilter('ALL'); load(todayStr, todayStr);
             }}
             statusOptions={[
               { value: 'BOOKED',      label: 'Waiting / Booked' },

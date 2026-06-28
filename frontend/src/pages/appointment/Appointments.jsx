@@ -8,6 +8,31 @@ const VISIT_TYPES = ['OPD','REVIEW','EMERGENCY','PROCEDURE','FOLLOW_UP'];
 const PRIORITIES  = ['NORMAL','URGENT','EMERGENCY'];
 const DAYS        = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
 
+function makeDefaultSlots() {
+  function f12(hh, mm) {
+    const ap = hh >= 12 ? 'PM' : 'AM';
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${h12}:${String(mm).padStart(2,'0')} ${ap}`;
+  }
+  const result = [];
+  for (let h = 8; h < 18; h++) {
+    for (let m = 0; m < 60; m += 30) {
+      const time = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+      const endTotalMins = h * 60 + m + 30;
+      const eh = Math.floor(endTotalMins / 60);
+      const em = endTotalMins % 60;
+      const endTime = `${String(eh).padStart(2,'0')}:${String(em).padStart(2,'0')}`;
+      result.push({
+        time, endTime,
+        display: `${f12(h, m)} – ${f12(eh, em)}`,
+        available: true, bookedCount: 0, maxPatients: 1,
+        slotDurationMinutes: 30,
+      });
+    }
+  }
+  return result;
+}
+
 const STATUS_STYLE = {
   BOOKED:      { bg:'#dbeafe', color:'#1e3a5f' },
   CHECKED_IN:  { bg:'#dcfce7', color:'#16a34a' },
@@ -345,8 +370,8 @@ export default function Appointments() {
     setLoadingSlots(true); setSlots([]);
     try {
       const r = await api.get(`/doctor-schedules/slots?doctorId=${doctorId}&date=${date}`);
-      setSlots(r.data);
-    } catch { setSlots([]); }
+      setSlots(r.data.length > 0 ? r.data : makeDefaultSlots());
+    } catch { setSlots(makeDefaultSlots()); }
     finally { setLoadingSlots(false); }
   }
   async function loadDoctorAppts(doctorId) {
@@ -1057,11 +1082,10 @@ export default function Appointments() {
                         );
                       })}
 
-                      {/* No schedule message (no free slots and no booked appts) */}
+                      {/* No available slots message */}
                       {freeSlots.length === 0 && dayAppts.length === 0 && (
                         <div style={{ position:'absolute', top:0, left:0, right:0, bottom:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', pointerEvents:'none' }}>
-                          <div style={{ color:'#374151', fontSize:13, fontWeight:600 }}>No schedule configured for this day</div>
-                          <div style={{ color:'#94a3b8', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:4 }}>Configure doctor schedule in Doctor Master <ArrowRight size={12} /> Schedule tab</div>
+                          <div style={{ color:'#94a3b8', fontSize:13 }}>All slots are booked for this day</div>
                         </div>
                       )}
                     </div>

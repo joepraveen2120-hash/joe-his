@@ -156,7 +156,7 @@ public class AppointmentController {
         return appointmentRepo.findById(id).map(a -> {
             a.setStatus(status);
             if (status == Appointment.Status.CHECKED_IN && a.getArrivalTime() == null)
-                a.setArrivalTime(LocalTime.now());
+                a.setArrivalTime(LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
             return ResponseEntity.ok(appointmentRepo.save(a));
         }).orElse(ResponseEntity.notFound().build());
     }

@@ -37,8 +37,9 @@ export default function Triage() {
   const [searchQ, setSearchQ]     = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [tempUnit, setTempUnit]   = useState('C');
-  const [fromDate, setFromDate]   = useState('');
-  const [toDate, setToDate]       = useState('');
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const [fromDate, setFromDate]   = useState(todayStr);
+  const [toDate, setToDate]       = useState(todayStr);
   const [aiResult, setAiResult]   = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError]     = useState('');
@@ -680,8 +681,8 @@ Respond ONLY with this JSON (no markdown, no explanation):
               loadQueue(f.fromDate || '', f.toDate || '');
             }}
             onReset={() => {
-              setSearchQ(''); setFromDate(''); setToDate('');
-              setStatusFilter('ALL'); loadQueue('', '');
+              setSearchQ(''); setFromDate(todayStr); setToDate(todayStr);
+              setStatusFilter('ALL'); loadQueue(todayStr, todayStr);
             }}
             statusOptions={[
               { value: 'CHECKED_IN',  label: 'Checked In' },
