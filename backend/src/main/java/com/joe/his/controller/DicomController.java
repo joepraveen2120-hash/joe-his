@@ -7,6 +7,7 @@ import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.RadiologyOrderRepository;
 import com.joe.his.service.DicomStorescpService;
 import com.joe.his.service.DicomTagReader;
+import com.joe.his.service.DicomTranscoder;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -118,17 +119,15 @@ except Exception as e:
 
         log.info("DICOM arrived: uid={} patientId={} modality={} files={}", studyInstanceUid, patientId, modality, imageCount);
 
-        // 1. Copy study folder into our dicom-store (if path is provided and different)
+        // 1. Copy study folder into our dicom-store (always overwrite — resend may have more files)
         String destPath = studyPath; // default: use where DICOM-UI stored it
         if (studyPath != null && !studyPath.isBlank()) {
             try {
                 Path src  = Paths.get(studyPath);
                 Path dest = Paths.get(dicomStoreDir, studyInstanceUid);
-                if (!dest.toFile().exists()) {
-                    copyFolder(src, dest);
-                    destPath = dest.toString();
-                    log.info("Copied DICOM study to {}", dest);
-                }
+                copyFolder(src, dest);
+                destPath = dest.toString();
+                log.info("Copied DICOM study to {}", dest);
             } catch (Exception e) {
                 log.warn("Could not copy DICOM files (will use original path): {}", e.getMessage());
             }
@@ -141,16 +140,19 @@ except Exception as e:
         if (existing.isPresent()) {
             order = existing.get();
         } else {
+            // Normalize DICOM modality code (e.g. "CT") to the order modality label (e.g. "CT Scan")
+            String normalizedModality = normalizeModality(modality);
+
             // Match by PatientID (MRN) + modality
             List<RadiologyOrder> candidates = patientId != null
-                    ? radRepo.findActiveByMrnAndModality(patientId, modality)
+                    ? radRepo.findActiveByMrnAndModality(patientId, normalizedModality)
                     : List.of();
 
             if (candidates.isEmpty() && patientName != null) {
                 // Fallback: search all active orders, match by name similarity
                 candidates = radRepo.findAllByOrderByIdDesc().stream()
                         .filter(o -> o.getStudyInstanceUid() == null)
-                        .filter(o -> o.getModality() != null && o.getModality().equalsIgnoreCase(modality))
+                        .filter(o -> o.getModality() != null && o.getModality().equalsIgnoreCase(normalizedModality))
                         .filter(o -> {
                             if (o.getPatient() == null) return false;
                             String fullName = (o.getPatient().getFirstName() + " " + o.getPatient().getLastName()).toLowerCase();
@@ -164,12 +166,28 @@ except Exception as e:
             order = candidates.isEmpty() ? null : candidates.get(0);
 
             if (order == null) {
-                // No matching order — create an unlinked record so images aren't lost
-                log.warn("No matching RadiologyOrder for studyUID={}, patientId={} — study stored but unlinked", studyInstanceUid, patientId);
+                log.warn("No matching RadiologyOrder for studyUID={}, patientId={} — saving as conflict", studyInstanceUid, patientId);
+                // Save as a conflict so it appears in the Conflicts tab for manual linking
+                boolean alreadyLogged = conflictRepo.findAllByStudyInstanceUid(studyInstanceUid)
+                        .stream().anyMatch(c -> "PENDING".equals(c.getStatus()));
+                if (!alreadyLogged) {
+                    DicomConflict conflict = new DicomConflict();
+                    conflict.setStudyInstanceUid(studyInstanceUid);
+                    conflict.setStudyPath(destPath);
+                    conflict.setDicomPatientId(patientId);
+                    conflict.setDicomPatientName(patientName);
+                    conflict.setModality(modality);
+                    conflict.setImageCount(imageCount);
+                    conflict.setConflictReason("NO_MATCH");
+                    conflict.setConflictDetail("No RadiologyOrder found for PatientID=" + patientId + " modality=" + modality);
+                    conflict.setArrivedAt(LocalDateTime.now());
+                    conflict.setStatus("PENDING");
+                    conflictRepo.save(conflict);
+                }
                 return ResponseEntity.ok(Map.of(
                         "matched", false,
                         "studyInstanceUid", studyInstanceUid,
-                        "message", "Study stored but no matching order found"
+                        "message", "Study stored but no matching order found — added to Conflicts"
                 ));
             }
         }
@@ -237,7 +255,7 @@ except Exception as e:
     // GET /api/radiology/studies/{uid}/instances
     // ─────────────────────────────────────────────────────────────────────────
 
-    @GetMapping("/studies/{uid}/instances")
+    @GetMapping("/studies/{uid:.+}/instances")
     public ResponseEntity<?> listInstances(@PathVariable("uid") String studyUid) {
         Optional<RadiologyOrder> orderOpt = radRepo.findByStudyInstanceUid(studyUid);
         if (orderOpt.isEmpty()) return ResponseEntity.notFound().build();
@@ -251,11 +269,11 @@ except Exception as e:
 
         List<Map<String, String>> instances = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(studyDir.toPath())) {
-            walk.filter(p -> p.toString().endsWith(".dcm"))
+            walk.filter(p -> p.toFile().isFile() && isDicomFile(p.toFile()))
                 .sorted()
                 .forEach(p -> {
                     String fname = p.getFileName().toString();
-                    String sopUid = fname.replace(".dcm", "");
+                    String sopUid = fname.endsWith(".dcm") ? fname.replace(".dcm", "") : fname;
                     instances.add(Map.of(
                             "url", "/api/radiology/wado?requestType=WADO&studyUID=" + studyUid
                                     + "&objectUID=" + sopUid,
@@ -292,6 +310,37 @@ except Exception as e:
             "storeDir",         scpService.getStoreDir(),
             "pendingConflicts", scpService.getPendingConflicts()
         ));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // WADO-UNCOMPRESSED — serves DICOM transcoded to Little Endian Explicit
+    // (uncompressed). Uses dcm4che3 to decode any transfer syntax including
+    // JPEG2000, and rewrites pixel data as raw uncompressed bytes.
+    // GET /api/radiology/wado-uncompressed?studyUID=x&objectUID=y
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @GetMapping("/wado-uncompressed")
+    public ResponseEntity<?> wadoUncompressed(
+            @RequestParam String studyUID,
+            @RequestParam(required = false) String objectUID) {
+
+        Optional<RadiologyOrder> orderOpt = radRepo.findByStudyInstanceUid(studyUID);
+        String studyPath = orderOpt.map(RadiologyOrder::getStudyPath)
+                .orElse(Paths.get(dicomStoreDir, studyUID).toString());
+
+        File dcmFile = findDicomFile(new File(studyPath), objectUID);
+        if (dcmFile == null) return ResponseEntity.notFound().build();
+
+        try {
+            byte[] out = DicomTranscoder.toUncompressed(dcmFile);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.parseMediaType("application/dicom"));
+            headers.set("Content-Disposition", "inline; filename=\"" + dcmFile.getName() + "\"");
+            return ResponseEntity.ok().headers(headers).body(out);
+        } catch (Exception e) {
+            log.error("wado-uncompressed failed for {}", studyUID, e);
+            return ResponseEntity.status(500).body("Transcode error: " + e.getMessage());
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -451,15 +500,27 @@ except Exception as e:
         if (objectUID != null && !objectUID.isBlank()) {
             try (Stream<Path> walk = Files.walk(dir.toPath())) {
                 return walk.filter(p -> p.getFileName().toString().equals(objectUID + ".dcm")
-                                     || p.getFileName().toString().equals(objectUID))
+                                     || p.getFileName().toString().equals(objectUID)
+                                     || p.getFileName().toString().startsWith(objectUID + "."))
                            .findFirst().map(Path::toFile).orElse(null);
             } catch (IOException e) { return null; }
         }
-        // No objectUID — return first .dcm found
+        // No objectUID — return first DICOM file found (any extension)
         try (Stream<Path> walk = Files.walk(dir.toPath())) {
-            return walk.filter(p -> p.toString().endsWith(".dcm"))
-                       .findFirst().map(Path::toFile).orElse(null);
+            return walk.filter(p -> p.toFile().isFile() && isDicomFile(p.toFile()))
+                .findFirst().map(Path::toFile).orElse(null);
         } catch (IOException e) { return null; }
+    }
+
+    /** Returns true if the file starts with the DICOM magic bytes "DICM" at offset 128. */
+    private boolean isDicomFile(File f) {
+        if (f.length() < 132) return false;
+        try (var raf = new java.io.RandomAccessFile(f, "r")) {
+            raf.seek(128);
+            byte[] magic = new byte[4];
+            raf.readFully(magic);
+            return magic[0] == 'D' && magic[1] == 'I' && magic[2] == 'C' && magic[3] == 'M';
+        } catch (IOException e) { return false; }
     }
 
     private void copyFolder(Path src, Path dest) throws IOException {
@@ -479,5 +540,22 @@ except Exception as e:
 
     private String str(Map<String, Object> body, String key) {
         return body.get(key) != null ? body.get(key).toString() : null;
+    }
+
+    /** Maps DICOM modality codes to the label used in RadiologyOrder.modality */
+    private String normalizeModality(String dicomCode) {
+        if (dicomCode == null) return null;
+        return switch (dicomCode.toUpperCase()) {
+            case "CT"             -> "CT Scan";
+            case "MR", "MRI"     -> "MRI";
+            case "CR", "DX", "DR"-> "X-Ray";
+            case "US"             -> "Ultrasound";
+            case "NM"             -> "Nuclear Medicine";
+            case "PT"             -> "PET";
+            case "XA"             -> "Angiography";
+            case "MG"             -> "Mammography";
+            case "ECG", "EKG"    -> "ECG";
+            default               -> dicomCode; // pass through if no mapping
+        };
     }
 }

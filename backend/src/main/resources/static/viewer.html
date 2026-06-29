@@ -7,63 +7,38 @@
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body { background:#000; color:#fff; font-family:Arial,sans-serif; height:100vh; display:flex; flex-direction:column; overflow:hidden; user-select:none; }
-
-#toolbar {
-  background:#1a1a2e; padding:8px 16px; display:flex; align-items:center; gap:10px;
-  border-bottom:1px solid #333; flex-shrink:0; flex-wrap:wrap;
-}
+#toolbar { background:#1a1a2e; padding:8px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid #333; flex-shrink:0; flex-wrap:wrap; }
 #toolbar h1 { font-size:15px; color:#7c3aed; margin-right:8px; white-space:nowrap; }
-.tbtn {
-  background:#2d2d44; border:1px solid #555; color:#fff;
-  padding:5px 11px; border-radius:4px; cursor:pointer; font-size:12px; white-space:nowrap;
-}
+.tbtn { background:#2d2d44; border:1px solid #555; color:#fff; padding:5px 11px; border-radius:4px; cursor:pointer; font-size:12px; white-space:nowrap; }
 .tbtn:hover { background:#3d3d5c; }
 .tbtn.active { background:#7c3aed; border-color:#9f6af0; }
-
-#info-bar {
-  background:#111; padding:3px 14px; font-size:11px; color:#aaa;
-  flex-shrink:0; display:flex; gap:20px; flex-wrap:wrap;
-}
-
-#viewport {
-  flex:1; position:relative; overflow:hidden; background:#000;
-}
-#canvas { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); image-rendering:pixelated; }
-
-#loading-overlay {
-  position:absolute; inset:0; background:#000;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:20;
-}
-.spinner { width:52px; height:52px; border:4px solid #333; border-top-color:#7c3aed;
-  border-radius:50%; animation:spin .8s linear infinite; margin-bottom:14px; }
+#info-bar { background:#111; padding:3px 14px; font-size:11px; color:#aaa; flex-shrink:0; display:flex; gap:20px; flex-wrap:wrap; }
+#viewport { flex:1; position:relative; overflow:hidden; background:#000; cursor:crosshair; }
+#cs-canvas { width:100%; height:100%; }
+#loading-overlay { position:absolute; inset:0; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:20; }
+.spinner { width:52px; height:52px; border:4px solid #333; border-top-color:#7c3aed; border-radius:50%; animation:spin .8s linear infinite; margin-bottom:14px; }
 @keyframes spin { to { transform:rotate(360deg); } }
 #load-label { color:#aaa; font-size:13px; }
 #prog-wrap { width:240px; height:6px; background:#333; border-radius:3px; margin-top:10px; overflow:hidden; }
-#prog-bar  { height:100%; background:#7c3aed; width:0%; transition:width .3s; }
-
-#error-overlay {
-  position:absolute; inset:0; display:none; align-items:center; justify-content:center;
-  flex-direction:column; background:rgba(0,0,0,.9); z-index:21; text-align:center; padding:32px;
-}
+#prog-bar { height:100%; background:#7c3aed; width:0%; transition:width .3s; }
+#error-overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; background:rgba(0,0,0,.9); z-index:21; text-align:center; padding:32px; }
 #error-overlay .icon { font-size:52px; margin-bottom:12px; }
-#error-text { color:#ef4444; font-size:14px; max-width:520px; line-height:1.6; white-space:pre-wrap; }
-
-#hud-wwwl { position:absolute; bottom:8px; right:12px; background:rgba(0,0,0,.55);
-  color:#aaa; font-size:11px; padding:2px 8px; border-radius:4px; pointer-events:none; }
-#hud-slice { position:absolute; top:8px; right:12px; background:rgba(0,0,0,.55);
-  color:#ddd; font-size:12px; padding:2px 8px; border-radius:4px; pointer-events:none; display:none; }
-#hud-tool  { position:absolute; top:8px; left:12px; background:rgba(0,0,0,.55);
-  color:#7c3aed; font-size:11px; padding:2px 8px; border-radius:4px; pointer-events:none; }
+#error-text { color:#ef4444; font-size:14px; max-width:560px; line-height:1.6; white-space:pre-wrap; }
+#hud-wwwl { position:absolute; bottom:8px; right:12px; background:rgba(0,0,0,.55); color:#aaa; font-size:11px; padding:2px 8px; border-radius:4px; pointer-events:none; }
+#hud-tool { position:absolute; top:8px; left:12px; background:rgba(0,0,0,.55); color:#7c3aed; font-size:11px; padding:2px 8px; border-radius:4px; pointer-events:none; }
+#hud-slice { position:absolute; top:8px; right:12px; background:rgba(0,0,0,.55); color:#ddd; font-size:12px; padding:2px 8px; border-radius:4px; pointer-events:none; display:none; }
 </style>
+<script src="/cornerstone.min.js"></script>
+<script src="/dicomParser.min.js"></script>
+<script src="/cornerstoneWADOImageLoader.bundle.min.js"></script>
 </head>
 <body>
 
 <div id="toolbar">
   <h1>DICOM Viewer</h1>
-  <button class="tbtn active" id="btn-wl"     onclick="setTool('wl')">W/L</button>
-  <button class="tbtn"        id="btn-zoom"   onclick="setTool('zoom')">Zoom</button>
-  <button class="tbtn"        id="btn-pan"    onclick="setTool('pan')">Pan</button>
-  <button class="tbtn"        id="btn-ruler"  onclick="setTool('ruler')">Measure</button>
+  <button class="tbtn active" id="btn-wl"   onclick="setTool('wl')">W/L</button>
+  <button class="tbtn"        id="btn-zoom" onclick="setTool('zoom')">Zoom</button>
+  <button class="tbtn"        id="btn-pan"  onclick="setTool('pan')">Pan</button>
   <span style="width:1px;background:#444;align-self:stretch;margin:0 4px"></span>
   <button class="tbtn" onclick="resetView()">Reset</button>
   <button class="tbtn" onclick="toggleInvert()">Invert</button>
@@ -78,7 +53,7 @@ body { background:#000; color:#fff; font-family:Arial,sans-serif; height:100vh; 
 </div>
 
 <div id="viewport">
-  <canvas id="canvas"></canvas>
+  <div id="cs-div" style="width:100%;height:100%;"></div>
   <div id="loading-overlay">
     <div class="spinner"></div>
     <div id="load-label">Loading DICOM…</div>
@@ -89,45 +64,28 @@ body { background:#000; color:#fff; font-family:Arial,sans-serif; height:100vh; 
     <div id="error-text">Failed to load image.</div>
   </div>
   <div id="hud-wwwl"></div>
-  <div id="hud-slice"></div>
   <div id="hud-tool">W/L</div>
+  <div id="hud-slice"></div>
 </div>
 
 <script>
-// ── State ─────────────────────────────────────────────────────────────────────
 const params   = new URLSearchParams(location.search);
 const studyUID = params.get('StudyInstanceUIDs') || params.get('studyUID') || '';
 
-let pixelData    = null;   // Int16Array, raw stored values
-let imgRows      = 0;
-let imgCols      = 0;
-let slope        = 1.0;
-let intercept    = 0.0;
-let totalFrames  = 1;
-let frameIdx     = 0;
-let instances    = [];     // [{url, sopInstanceUid, filename}]
-let currentWL    = 40;
-let currentWW    = 400;
-let inverted     = false;
-let activeTool   = 'wl';  // 'wl' | 'zoom' | 'pan' | 'ruler'
+const vp    = document.getElementById('viewport');
+let element = null;
+let imageIds = [];
+let frameIdx = 0;
+let inverted = false;
+let activeTool = 'wl';
 
-// Viewport transform
-let scale        = 1.0;
-let panX         = 0;
-let panY         = 0;
+// Drag state
+let dragging = false, lastX = 0, lastY = 0;
 
-// Ruler
-let rulerStart   = null;
-let rulerEnd     = null;
-
-const canvas = document.getElementById('canvas');
-const ctx    = canvas.getContext('2d');
-
-// ── Boot ──────────────────────────────────────────────────────────────────────
 async function main() {
   if (!studyUID) { showError('No StudyInstanceUIDs in URL.'); return; }
 
-  setProgress(5, 'Fetching manifest…');
+  setProgress(10, 'Fetching instance list…');
   let manifest;
   try {
     const r = await fetch(`/api/radiology/studies/${encodeURIComponent(studyUID)}/instances`);
@@ -135,124 +93,98 @@ async function main() {
     manifest = await r.json();
   } catch(e) { showError('Could not fetch study list:\n' + e.message); return; }
 
-  setInfo(manifest.patientName, manifest.modality, studyUID, manifest.instances?.length ?? 0);
-  instances = manifest.instances || [];
+  const instances = manifest.instances || [];
   if (!instances.length) { showError('No DICOM instances found for this study.'); return; }
+  setInfo(manifest.patientName, manifest.modality, studyUID, instances.length);
 
+  // Build wadouri: imageIds for cornerstoneWADOImageLoader
+  imageIds = instances.map(inst => {
+    const url = inst.url.startsWith('http') ? inst.url : (location.origin + inst.url);
+    return 'wadouri:' + url;
+  });
+
+  setProgress(30, 'Initialising viewer…');
+  initCornerstone();
+
+  setProgress(50, 'Loading image…');
   await loadFrame(0);
 }
 
+function initCornerstone() {
+  // Wire up dependencies that cornerstoneWADOImageLoader needs
+  cornerstoneWADOImageLoader.external.cornerstone  = cornerstone;
+  cornerstoneWADOImageLoader.external.dicomParser  = dicomParser;
+
+  // Cornerstone must be enabled on a div — it creates its own canvas inside
+  element = document.getElementById('cs-div');
+  cornerstone.enable(element);
+
+  // Wire up mouse interactions
+  element.addEventListener('mousedown', onMouseDown);
+  document.addEventListener('mousemove', onMouseMove);
+  document.addEventListener('mouseup',   () => { dragging = false; });
+  element.addEventListener('wheel',      onWheel, { passive: false });
+}
+
 async function loadFrame(idx) {
-  if (!instances[idx]) return;
-  const inst = instances[idx];
+  if (!imageIds[idx]) return;
   frameIdx = idx;
 
-  setProgress(20, `Decoding frame ${idx + 1}…`);
-
-  // Extract objectUID from the WADO URL
-  const usp     = new URLSearchParams(inst.url.split('?')[1] || '');
-  const objUID  = usp.get('objectUID') || inst.sopInstanceUid || '';
-  const apiURL  = `/api/radiology/dicom-pixels?studyUID=${encodeURIComponent(studyUID)}`
-                + (objUID ? `&objectUID=${encodeURIComponent(objUID)}` : '')
-                + `&frame=0`;
-
-  let data;
   try {
-    setProgress(40, 'Running JPEG2000 decoder…');
-    const r = await fetch(apiURL);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    data = await r.json();
-  } catch(e) { showError('Pixel fetch failed:\n' + e.message); return; }
+    const image = await cornerstone.loadAndCacheImage(imageIds[idx]);
+    setProgress(90, 'Rendering…');
 
-  if (data.error) { showError('Decoder error:\n' + data.error); return; }
+    cornerstone.displayImage(element, image);
 
-  setProgress(80, 'Rendering…');
+    const vport = cornerstone.getViewport(element);
 
-  imgRows     = data.rows;
-  imgCols     = data.cols;
-  slope       = data.rescaleSlope    ?? 1.0;
-  intercept   = data.rescaleIntercept ?? 0.0;
-  totalFrames = data.frames ?? 1;
+    // Log what cornerstone decoded so we can debug W/L
+    console.log('[DICOM] min=', image.minPixelValue, 'max=', image.maxPixelValue,
+      'ww=', image.windowWidth, 'wc=', image.windowCenter,
+      'slope=', image.slope, 'intercept=', image.intercept);
 
-  // Decode base64 → Int16Array (little-endian)
-  const raw   = atob(data.pixels);
-  const buf   = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
-  pixelData   = new Int16Array(buf.buffer);
+    // Compute W/L from actual stored pixel range (before slope/intercept)
+    const slope     = image.slope     || 1;
+    const intercept = image.intercept || 0;
+    const huMin = image.minPixelValue * slope + intercept;
+    const huMax = image.maxPixelValue * slope + intercept;
+    const autoWW = Math.max(1, huMax - huMin);
+    const autoWC = huMin + autoWW / 2;
 
-  // Default W/L from DICOM header, fallback to auto-range
-  if (data.windowCenter != null && data.windowWidth != null) {
-    currentWL = data.windowCenter;
-    currentWW = data.windowWidth;
-  } else {
-    autoWindow();
+    // For CT: use soft-tissue preset (WW:400 WL:40) — far better default than
+    // the full-range header values which make everything look flat grey/black.
+    // For non-CT: use header W/L if present, otherwise auto-range.
+    let ww, wc;
+    const modality = image.data && image.data.string('x00080060');
+    if (modality === 'CT' || (intercept <= -500)) {
+      // CT soft-tissue default
+      ww = 400; wc = 40;
+    } else if (image.windowWidth && image.windowWidth > 0) {
+      ww = image.windowWidth;
+      wc = image.windowCenter;
+    } else {
+      ww = autoWW; wc = autoWC;
+    }
+
+    console.log('[DICOM] modality=', modality, 'using WW=', ww, 'WL=', wc);
+    vport.voi.windowWidth  = ww;
+    vport.voi.windowCenter = wc;
+
+    // Fit image to viewport
+    const vw = element.clientWidth  || vp.clientWidth;
+    const vh = element.clientHeight || vp.clientHeight;
+    vport.scale = Math.min(vw / image.width, vh / image.height) * 0.95;
+    vport.translation = { x: 0, y: 0 };
+    if (inverted) vport.invert = true;
+    cornerstone.setViewport(element, vport);
+
+    hideLoading();
+    updateHUD();
+    updateSliceHUD();
+  } catch(e) {
+    console.error('Load error:', e);
+    showError('Failed to load image:\n' + (e.message || String(e)));
   }
-
-  resetViewTransform();
-  renderFrame();
-  hideLoading();
-  updateSliceHUD();
-}
-
-// ── Rendering ─────────────────────────────────────────────────────────────────
-function renderFrame() {
-  if (!pixelData) return;
-  canvas.width  = imgCols;
-  canvas.height = imgRows;
-
-  const imgData = ctx.createImageData(imgCols, imgRows);
-  const d       = imgData.data;
-  const lo      = currentWL - currentWW / 2;
-  const scale1  = 255 / currentWW;
-  const n       = imgRows * imgCols;
-
-  for (let i = 0; i < n; i++) {
-    const hu = pixelData[i] * slope + intercept;
-    let   v  = Math.round((hu - lo) * scale1);
-    if (v < 0) v = 0; else if (v > 255) v = 255;
-    if (inverted) v = 255 - v;
-    const p = i << 2;
-    d[p] = d[p+1] = d[p+2] = v;
-    d[p+3] = 255;
-  }
-  ctx.putImageData(imgData, 0, 0);
-  applyTransform();
-  updateHUD();
-  drawRuler();
-}
-
-function applyTransform() {
-  canvas.style.transform = `translate(calc(-50% + ${panX}px), calc(-50% + ${panY}px)) scale(${scale})`;
-}
-
-function autoWindow() {
-  let lo = Infinity, hi = -Infinity;
-  const n = pixelData.length;
-  for (let i = 0; i < n; i++) {
-    const hu = pixelData[i] * slope + intercept;
-    if (hu < lo) lo = hu; if (hu > hi) hi = hu;
-  }
-  currentWW = hi - lo;
-  currentWL = lo + currentWW / 2;
-}
-
-function resetViewTransform() {
-  // Fit image to viewport
-  const vp = document.getElementById('viewport');
-  const fitScale = Math.min(vp.clientWidth / imgCols, vp.clientHeight / imgRows);
-  scale = Math.min(fitScale, 2.0);
-  panX = panY = 0;
-  rulerStart = rulerEnd = null;
-}
-
-function resetView() {
-  resetViewTransform();
-  renderFrame();
-}
-
-function toggleInvert() {
-  inverted = !inverted;
-  renderFrame();
 }
 
 // ── Tools ─────────────────────────────────────────────────────────────────────
@@ -261,160 +193,106 @@ function setTool(name) {
   document.querySelectorAll('.tbtn[id^="btn-"]').forEach(b => b.classList.remove('active'));
   const btn = document.getElementById('btn-' + name);
   if (btn) btn.classList.add('active');
-  document.getElementById('hud-tool').textContent = {wl:'W/L',zoom:'Zoom',pan:'Pan',ruler:'Measure'}[name] || name;
-  document.getElementById('viewport').style.cursor = name === 'ruler' ? 'crosshair' : 'default';
+  document.getElementById('hud-tool').textContent = {wl:'W/L',zoom:'Zoom',pan:'Pan'}[name] || name;
+}
+
+function resetView() {
+  if (!element) return;
+  cornerstone.reset(element);
+  updateHUD();
+}
+
+function toggleInvert() {
+  if (!element) return;
+  inverted = !inverted;
+  const vport = cornerstone.getViewport(element);
+  vport.invert = inverted;
+  cornerstone.setViewport(element, vport);
 }
 
 // ── Mouse interactions ────────────────────────────────────────────────────────
-let dragging = false, lastMX = 0, lastMY = 0;
-
-document.getElementById('viewport').addEventListener('mousedown', e => {
+function onMouseDown(e) {
   e.preventDefault();
   dragging = true;
-  lastMX = e.clientX;
-  lastMY = e.clientY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+}
 
-  if (activeTool === 'ruler') {
-    const pos = viewportToImage(e);
-    rulerStart = pos;
-    rulerEnd   = null;
-  }
-});
+function onMouseMove(e) {
+  if (!dragging || !element) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
 
-document.addEventListener('mousemove', e => {
-  if (!dragging || !pixelData) return;
-  const dx = e.clientX - lastMX;
-  const dy = e.clientY - lastMY;
-  lastMX = e.clientX;
-  lastMY = e.clientY;
-
+  const vport = cornerstone.getViewport(element);
   if (activeTool === 'wl') {
-    currentWW = Math.max(1, currentWW + dx * 3);
-    currentWL = currentWL + dy * 1.5;
-    renderFrame();
+    vport.voi.windowWidth  = Math.max(1, vport.voi.windowWidth  + dx * 3);
+    vport.voi.windowCenter = vport.voi.windowCenter + dy * 1.5;
   } else if (activeTool === 'zoom') {
-    scale = Math.max(0.1, Math.min(20, scale * (1 + dy * 0.01)));
-    applyTransform();
-    updateHUD();
+    vport.scale = Math.max(0.1, Math.min(20, vport.scale * (1 + dy * 0.01)));
   } else if (activeTool === 'pan') {
-    panX += dx; panY += dy;
-    applyTransform();
-  } else if (activeTool === 'ruler') {
-    rulerEnd = viewportToImage(e);
-    renderFrame(); // redraws ruler overlay
+    vport.translation.x += dx / vport.scale;
+    vport.translation.y += dy / vport.scale;
   }
-});
-
-document.addEventListener('mouseup', () => { dragging = false; });
-
-document.getElementById('viewport').addEventListener('wheel', e => {
-  e.preventDefault();
-  const delta = e.deltaY > 0 ? 0.9 : 1.1;
-  scale = Math.max(0.1, Math.min(20, scale * delta));
-  applyTransform();
+  cornerstone.setViewport(element, vport);
   updateHUD();
-}, { passive: false });
-
-// ── Ruler overlay ─────────────────────────────────────────────────────────────
-function viewportToImage(e) {
-  const vp   = document.getElementById('viewport').getBoundingClientRect();
-  const cx   = vp.left + vp.width  / 2 + panX;
-  const cy   = vp.top  + vp.height / 2 + panY;
-  return {
-    x: (e.clientX - cx) / scale + imgCols / 2,
-    y: (e.clientY - cy) / scale + imgRows / 2,
-    sx: e.clientX, sy: e.clientY
-  };
 }
 
-function drawRuler() {
-  if (activeTool !== 'ruler' || !rulerStart || !rulerEnd) return;
-  // Draw on a separate overlay canvas that covers the viewport
-  let ov = document.getElementById('ruler-overlay');
-  if (!ov) {
-    ov = document.createElement('canvas');
-    ov.id = 'ruler-overlay';
-    ov.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:10';
-    document.getElementById('viewport').appendChild(ov);
+function onWheel(e) {
+  e.preventDefault();
+  if (!element) return;
+  if (imageIds.length > 1) {
+    // Scroll through instances
+    const next = frameIdx + (e.deltaY > 0 ? 1 : -1);
+    if (next >= 0 && next < imageIds.length) {
+      showLoadingQuiet();
+      loadFrame(next);
+    }
+  } else {
+    const vport = cornerstone.getViewport(element);
+    vport.scale = Math.max(0.1, Math.min(20, vport.scale * (e.deltaY > 0 ? 0.9 : 1.1)));
+    cornerstone.setViewport(element, vport);
+    updateHUD();
   }
-  const vp = document.getElementById('viewport');
-  ov.width  = vp.clientWidth;
-  ov.height = vp.clientHeight;
-  const oc = ov.getContext('2d');
-  oc.clearRect(0, 0, ov.width, ov.height);
-  oc.strokeStyle = '#fbbf24';
-  oc.lineWidth = 1.5;
-  oc.beginPath();
-  oc.moveTo(rulerStart.sx - vp.getBoundingClientRect().left,
-            rulerStart.sy - vp.getBoundingClientRect().top);
-  oc.lineTo(rulerEnd.sx   - vp.getBoundingClientRect().left,
-            rulerEnd.sy   - vp.getBoundingClientRect().top);
-  oc.stroke();
-  const dx = (rulerEnd.x - rulerStart.x);
-  const dy = (rulerEnd.y - rulerStart.y);
-  const px = Math.sqrt(dx*dx + dy*dy);
-  const tx = (rulerStart.sx + rulerEnd.sx) / 2 - vp.getBoundingClientRect().left;
-  const ty = (rulerStart.sy + rulerEnd.sy) / 2 - vp.getBoundingClientRect().top - 6;
-  oc.fillStyle = '#fbbf24';
-  oc.font = '11px Arial';
-  oc.fillText(px.toFixed(1) + ' px', tx, ty);
 }
 
-// ── Keyboard shortcuts ────────────────────────────────────────────────────────
+// ── Keyboard ──────────────────────────────────────────────────────────────────
 document.addEventListener('keydown', e => {
   if (e.key === 'r' || e.key === 'R') resetView();
   if (e.key === 'i' || e.key === 'I') toggleInvert();
   if (e.key === '1') setTool('wl');
   if (e.key === '2') setTool('zoom');
   if (e.key === '3') setTool('pan');
-  if (e.key === '4') setTool('ruler');
-  if (e.key === 'ArrowDown'  || e.key === 'ArrowRight') scrollFrame(1);
-  if (e.key === 'ArrowUp'    || e.key === 'ArrowLeft')  scrollFrame(-1);
-  if (e.key === '+'  || e.key === '=') { scale = Math.min(20, scale * 1.15); applyTransform(); }
-  if (e.key === '-')                    { scale = Math.max(0.1, scale / 1.15); applyTransform(); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    if (frameIdx < imageIds.length - 1) { showLoadingQuiet(); loadFrame(frameIdx + 1); }
+  }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    if (frameIdx > 0) { showLoadingQuiet(); loadFrame(frameIdx - 1); }
+  }
 });
 
-async function scrollFrame(delta) {
-  const next = frameIdx + delta;
-  if (instances.length > 1) {
-    const ni = Math.max(0, Math.min(instances.length - 1, next));
-    if (ni !== frameIdx) { showLoadingQuiet(); await loadFrame(ni); }
-  } else if (totalFrames > 1) {
-    const ni = Math.max(0, Math.min(totalFrames - 1, next));
-    if (ni !== frameIdx) {
-      frameIdx = ni;
-      // reload same instance with different frame
-      const inst = instances[0];
-      const usp  = new URLSearchParams(inst.url.split('?')[1] || '');
-      const objUID = usp.get('objectUID') || inst.sopInstanceUid || '';
-      const r = await fetch(`/api/radiology/dicom-pixels?studyUID=${encodeURIComponent(studyUID)}&objectUID=${encodeURIComponent(objUID)}&frame=${ni}`);
-      const data = await r.json();
-      if (!data.error) {
-        const raw = atob(data.pixels);
-        const buf = new Uint8Array(raw.length);
-        for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
-        pixelData = new Int16Array(buf.buffer);
-        renderFrame();
-        updateSliceHUD();
-      }
-    }
-  }
-}
-
-// ── HUD helpers ───────────────────────────────────────────────────────────────
+// ── HUD ───────────────────────────────────────────────────────────────────────
 function updateHUD() {
-  const ww = Math.round(currentWW);
-  const wl = Math.round(currentWL);
-  document.getElementById('hud-wwwl').textContent = `WW: ${ww}  WL: ${wl}  Zoom: ${(scale*100).toFixed(0)}%`;
-  document.getElementById('wwwl-tb').textContent  = `WW: ${ww}  WL: ${wl}`;
+  if (!element) return;
+  try {
+    const vport = cornerstone.getViewport(element);
+    const ww = Math.round(vport.voi.windowWidth);
+    const wl = Math.round(vport.voi.windowCenter);
+    const zoom = Math.round(vport.scale * 100);
+    document.getElementById('hud-wwwl').textContent = `WW: ${ww}  WL: ${wl}  Zoom: ${zoom}%`;
+    document.getElementById('wwwl-tb').textContent  = `WW: ${ww}  WL: ${wl}`;
+  } catch(e) {}
 }
 
 function updateSliceHUD() {
-  const total = Math.max(instances.length, totalFrames);
-  const idx   = frameIdx + 1;
-  const sl    = document.getElementById('hud-slice');
-  if (total > 1) { sl.style.display = 'block'; sl.textContent = `${idx} / ${total}`; }
-  else             sl.style.display = 'none';
+  const sl = document.getElementById('hud-slice');
+  if (imageIds.length > 1) {
+    sl.style.display = 'block';
+    sl.textContent   = `${frameIdx + 1} / ${imageIds.length}`;
+  } else {
+    sl.style.display = 'none';
+  }
 }
 
 function setInfo(patient, modality, study, count) {
@@ -425,26 +303,20 @@ function setInfo(patient, modality, study, count) {
 }
 
 function setProgress(pct, label) {
-  document.getElementById('prog-bar').style.width  = pct + '%';
+  document.getElementById('prog-bar').style.width   = pct + '%';
   document.getElementById('load-label').textContent = label;
 }
-
 function hideLoading() {
   document.getElementById('loading-overlay').style.display = 'none';
 }
-
 function showLoadingQuiet() {
-  // show spinner without hiding canvas — just a dim overlay
   const ov = document.getElementById('loading-overlay');
-  ov.style.background = 'rgba(0,0,0,0.6)';
+  ov.style.background = 'rgba(0,0,0,0.5)';
   ov.style.display = 'flex';
-  setProgress(20, 'Loading frame…');
 }
-
 function showError(msg) {
   document.getElementById('loading-overlay').style.display = 'none';
-  const ov = document.getElementById('error-overlay');
-  ov.style.display = 'flex';
+  document.getElementById('error-overlay').style.display   = 'flex';
   document.getElementById('error-text').textContent = msg;
   console.error('[DICOM Viewer]', msg);
 }

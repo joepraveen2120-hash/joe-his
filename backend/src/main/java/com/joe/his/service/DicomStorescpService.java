@@ -51,6 +51,8 @@ public class DicomStorescpService {
 
     private Process scpProcess;
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
+    // Studies already processed (linked or saved as conflict) — skip on future polls
+    private final Set<String> processedStudies = ConcurrentHashMap.newKeySet();
 
     public DicomStorescpService(RadiologyOrderRepository radRepo,
                                 DicomConflictRepository conflictRepo) {
@@ -91,10 +93,14 @@ public class DicomStorescpService {
             return;
         }
 
-        // Kill any orphaned storescp that may still hold the port
+        // Kill any orphaned storescp that may still hold the port (Windows-compatible)
         try {
-            ProcessBuilder pb = new ProcessBuilder("sh", "-c",
-                "lsof -ti:" + scpPort + " | xargs kill -9 2>/dev/null; true");
+            boolean isWindows = System.getProperty("os.name", "").toLowerCase().contains("win");
+            ProcessBuilder pb = isWindows
+                ? new ProcessBuilder("cmd", "/c",
+                    "for /f \"tokens=5\" %a in ('netstat -ano ^| findstr :" + scpPort + "') do taskkill /F /PID %a 2>nul")
+                : new ProcessBuilder("sh", "-c",
+                    "lsof -ti:" + scpPort + " | xargs kill -9 2>/dev/null; true");
             pb.start().waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
             Thread.sleep(500);
         } catch (Exception ignored) {}
@@ -105,9 +111,10 @@ public class DicomStorescpService {
             exec,
             "--aetitle",           aeTitle,
             "--output-directory",  storeDir,
-            "--sort-on-study-uid", "",     // subfolder named by StudyInstanceUID
-            "--filename-extension", ".dcm", // ensure files get .dcm extension
+            "-su",                 "st",    // sort into subfolders by StudyInstanceUID
+            "-fe",                 ".dcm",  // filename extension
             "--accept-all",                 // accept any transfer syntax
+            "-pm",                          // promiscuous: accept unknown SOP classes
             String.valueOf(scpPort)
         );
 
@@ -164,9 +171,13 @@ public class DicomStorescpService {
             String patName        = tags.get(DicomTagReader.TAG_PATIENT_NAME);
             String modality       = tags.get(DicomTagReader.TAG_MODALITY);
 
+            // Skip studies already linked or saved as conflict — avoids repeated processing
+            if (processedStudies.contains(studyUid)) continue;
+
             log.info("New study arrived: uid={} accession={} mrn={} modality={} files={}",
                 studyUid, accessionNumber, mrn, modality, dcmFiles.length);
             doLink(studyUid, studyDir.getAbsolutePath(), accessionNumber, mrn, patName, modality, dcmFiles.length);
+            processedStudies.add(studyUid);
         }
     }
 
@@ -291,19 +302,15 @@ public class DicomStorescpService {
     private void saveConflict(String studyUid, String studyPath, String accessionNumber,
                               String dicomPatientId, String dicomPatientName, String modality,
                               int fileCount, String reason, String detail) {
-        // Each distinct patient identity gets its own conflict row.
-        // Same study + same patientId + same name arriving again → just refresh the timestamp.
-        Optional<DicomConflict> samePatient = conflictRepo.findAllByStudyInstanceUid(studyUid).stream()
+        // If a conflict row already exists for this study + patient identity, keep it as-is.
+        // Never update arrivedAt — the first-seen timestamp must be preserved.
+        boolean alreadyExists = conflictRepo.findAllByStudyInstanceUid(studyUid).stream()
             .filter(c -> java.util.Objects.equals(c.getDicomPatientId(), dicomPatientId))
             .filter(c -> java.util.Objects.equals(c.getDicomPatientName(), dicomPatientName))
             .filter(c -> "PENDING".equals(c.getStatus()))
-            .findFirst();
-        if (samePatient.isPresent()) {
-            DicomConflict c = samePatient.get();
-            c.setArrivedAt(LocalDateTime.now());
-            c.setImageCount(fileCount);
-            conflictRepo.save(c);
-            log.debug("Conflict refreshed for studyUID={} patientId={}", studyUid, dicomPatientId);
+            .findFirst().isPresent();
+        if (alreadyExists) {
+            log.debug("Conflict already recorded for studyUID={} patientId={} — skipping", studyUid, dicomPatientId);
             return;
         }
         DicomConflict c = new DicomConflict();
@@ -345,19 +352,28 @@ public class DicomStorescpService {
     }
 
     private String findExecutable(String name) {
-        if (new File(name).canExecute()) return name;
+        // Direct path (absolute or relative with extension)
+        File direct = new File(name);
+        if (direct.exists()) return direct.getAbsolutePath();
+        // Windows: try with .exe suffix
+        File directExe = new File(name.endsWith(".exe") ? name : name + ".exe");
+        if (directExe.exists()) return directExe.getAbsolutePath();
+        // Search PATH
         String path = System.getenv("PATH");
         if (path != null) {
             for (String dir : path.split(File.pathSeparator)) {
                 File f = new File(dir, name);
-                if (f.canExecute()) return f.getAbsolutePath();
+                if (f.exists()) return f.getAbsolutePath();
+                File fExe = new File(dir, name + ".exe");
+                if (fExe.exists()) return fExe.getAbsolutePath();
             }
         }
+        // Unix fallback paths
         for (String candidate : List.of(
                 "/usr/local/bin/" + name,
                 "/opt/homebrew/bin/" + name,
                 "/usr/bin/" + name)) {
-            if (new File(candidate).canExecute()) return candidate;
+            if (new File(candidate).exists()) return candidate;
         }
         return null;
     }
