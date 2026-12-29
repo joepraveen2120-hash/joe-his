@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { RefreshCw } from 'lucide-react';
 import api from '../../utils/api';
+import { isoDate } from '../../components/module/format';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
 
@@ -17,29 +18,20 @@ const PRIORITY_COLOR = {
   NORMAL:'#6b7280', URGENT:'#f59e0b', EMERGENCY:'#ef4444',
 };
 
-// ── Workflow: 'search' | 'verify' | 'done'
 export default function CheckIn() {
   const { hasPermission } = useAuth();
-  const canEdit = hasPermission('CHECKIN_EDIT');
+  const canCheckIn = hasPermission('CHECKIN_CREATE', 'CHECKIN_EDIT');
+  const canEdit    = hasPermission('CHECKIN_EDIT');
 
   const [appointments, setAppts]   = useState([]);
   const [loading, setLoading]      = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [queueFilter, setQueueFilter] = useState('ALL');
   const [queueSearch, setQueueSearch] = useState('');
+  const [error, setError] = useState('');
 
-  // Search workflow
-  const [searchMode, setSearchMode] = useState('appt');  // 'appt' | 'mrn'
-  const [searchVal, setSearchVal]   = useState('');
-  const [searching, setSearching]   = useState(false);
-  const [searchResult, setSearchResult] = useState(null);  // single appointment
-  const [searchError, setSearchError]   = useState('');
-  const [workflowStep, setWorkflowStep] = useState('search'); // 'search'|'verify'|'done'
-  const [checkedInAppt, setCheckedInAppt] = useState(null);
-
-  const searchRef = useRef();
   const _now = new Date();
-  const todayStr = _now.toISOString().slice(0, 10);
+  const todayStr = isoDate(_now);
   const todayLabel = _now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
   const [fromDate, setFromDate] = useState(todayStr);
   const [toDate, setToDate]     = useState(todayStr);
@@ -49,7 +41,7 @@ export default function CheckIn() {
     let interval;
     if (autoRefresh) interval = setInterval(() => load(fromDate, toDate), 30000);
     return () => clearInterval(interval);
-  }, [autoRefresh]);
+  }, [autoRefresh, fromDate, toDate]);
 
   async function load(from, to) {
     const f = from !== undefined ? from : fromDate;
@@ -63,61 +55,16 @@ export default function CheckIn() {
     finally { setLoading(false); }
   }
 
-  // ── Search appointment ────────────────────────────────────
-  async function doSearch() {
-    if (!searchVal.trim()) return;
-    setSearching(true); setSearchError(''); setSearchResult(null);
-    try {
-      if (searchMode === 'appt') {
-        const r = await api.get(`/appointments/number/${searchVal.trim().toUpperCase()}`);
-        setSearchResult(r.data);
-        setWorkflowStep('verify');
-      } else {
-        // MRN — returns array of today's appointments
-        const r = await api.get(`/appointments/today/mrn/${searchVal.trim().toUpperCase()}`);
-        if (!r.data || r.data.length === 0) {
-          setSearchError('No appointment found for this MRN today.');
-        } else if (r.data.length === 1) {
-          setSearchResult(r.data[0]);
-          setWorkflowStep('verify');
-        } else {
-          // multiple appointments today — pick the first BOOKED one
-          const booked = r.data.find(a => a.status === 'BOOKED') || r.data[0];
-          setSearchResult(booked);
-          setWorkflowStep('verify');
-        }
-      }
-    } catch {
-      setSearchError(searchMode === 'appt'
-        ? 'Appointment not found. Check the appointment number.'
-        : 'No appointment found for this MRN today.');
-    } finally { setSearching(false); }
+  // Shows why the server refused, then the queue as it is now
+  async function save(request) {
+    setError('');
+    try { await request; }
+    catch (e) { setError(typeof e.response?.data === 'string' ? e.response.data : 'This could not be saved. Please try again.'); }
+    load(fromDate, toDate);
   }
-
-  // ── Check in ──────────────────────────────────────────────
-  async function doCheckIn() {
-    if (!searchResult) return;
-    try {
-      const r = await api.post(`/appointments/${searchResult.id}/checkin`);
-      setCheckedInAppt(r.data);
-      setWorkflowStep('done');
-      setQueueFilter('CHECKED_IN');
-      load(fromDate, toDate);
-    } catch { setSearchError('Check-in failed. Please try again.'); }
-  }
-
-  async function markNoShow(id) {
-    try { await api.patch(`/appointments/${id}/status?status=NO_SHOW`); load(fromDate, toDate); } catch {}
-  }
-  async function updateStatus(id, status) {
-    try { await api.patch(`/appointments/${id}/status?status=${status}`); load(fromDate, toDate); } catch {}
-  }
-
-  function resetSearch() {
-    setSearchVal(''); setSearchResult(null); setSearchError('');
-    setWorkflowStep('search'); setCheckedInAppt(null);
-    setTimeout(() => searchRef.current?.focus(), 100);
-  }
+  // The server gives the patient the next token of the day
+  const checkIn    = id => save(api.post(`/appointments/${id}/checkin`));
+  const markNoShow = id => save(api.patch(`/appointments/${id}/status?status=NO_SHOW`));
 
   // ── Derived queue data ────────────────────────────────────
   const queue = appointments.filter(a => !['CANCELLED'].includes(a.status));
@@ -201,7 +148,7 @@ export default function CheckIn() {
         </div>
       </div>
 
-
+      {error && <div role="alert" style={{ margin:'12px 20px 0', padding:'10px 14px', background:'#fee2e2', border:'1px solid #fca5a5', color:'#b91c1c', borderRadius:8, fontSize:13 }}>{error}</div>}
 
       {/* Stats strip */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:12, padding:'12px 20px', flexShrink:0 }}>
@@ -242,8 +189,7 @@ export default function CheckIn() {
               <tr><td colSpan={9} style={s.empty}>
                 {queueFilter === 'ALL' ? 'No appointments found' : `No ${STATUS_CFG[queueFilter]?.label} patients`}
               </td></tr>
-            ) : sorted.map((a, idx) => {
-              const sc = STATUS_CFG[a.status] || {};
+            ) : sorted.map(a => {
               return (
                 <tr key={a.id} style={s.tr}>
                   {/* Token */}
@@ -290,10 +236,10 @@ export default function CheckIn() {
 
                   {/* Actions */}
                   <td style={s.td}>
-                    {canEdit && a.status === 'BOOKED' && (
+                    {a.status === 'BOOKED' && (
                       <div style={{ display:'flex', gap:6 }}>
-                        <button onClick={() => updateStatus(a.id,'CHECKED_IN')} style={s.btnSave}>Check In</button>
-                        <button onClick={() => markNoShow(a.id)} style={s.btnView}>No Show</button>
+                        {canCheckIn && <button onClick={() => checkIn(a.id)} style={s.btnSave}>Check In</button>}
+                        {canEdit && <button onClick={() => markNoShow(a.id)} style={s.btnView}>No Show</button>}
                       </div>
                     )}
                   </td>

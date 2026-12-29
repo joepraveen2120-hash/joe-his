@@ -4,6 +4,7 @@ import com.joe.his.entity.master.Service;
 import com.joe.his.repository.ServiceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,7 +12,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/services")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.signedIn()")
 public class ServiceController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT')";
 
     private final ServiceRepository serviceRepo;
 
@@ -22,6 +27,7 @@ public class ServiceController {
     public List<Service> getActive() { return serviceRepo.findByStatus("ACTIVE"); }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<Service> create(@RequestBody Service service) {
         if (serviceRepo.existsByServiceCode(service.getServiceCode()))
             return ResponseEntity.badRequest().build();
@@ -29,6 +35,7 @@ public class ServiceController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<Service> update(@PathVariable Long id, @RequestBody Service updated) {
         return serviceRepo.findById(id).map(s -> {
             updated.setId(id);

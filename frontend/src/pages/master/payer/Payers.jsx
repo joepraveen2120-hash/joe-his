@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../../utils/api';
+import Can from '../../../components/common/Can';
 import { phoneError, normalizePhone } from '../../../utils/validation';
 
 const onlyDigits = (v) => v.replace(/\D/g, '').slice(0, 10);
@@ -82,7 +83,7 @@ export default function Payers() {
           <option value="ACTIVE">Active</option>
           <option value="INACTIVE">Inactive</option>
         </select>
-        <button style={s.btnPrimary} onClick={openNew}>+ Add Payer</button>
+        <Can any={['MASTERS_CREATE']}><button style={s.btnPrimary} onClick={openNew}>+ Add Payer</button></Can>
       </div>
 
       {/* Stats strip */}
@@ -202,13 +203,13 @@ export default function Payers() {
                   <td style={s.td}>{p.discountPercent != null ? `${p.discountPercent}%` : '—'}</td>
                   <td style={s.td}>{p.creditLimit != null ? `₹${Number(p.creditLimit).toLocaleString()}` : '—'}</td>
                   <td style={s.td}><span style={s.badge(p.status)}>{p.status}</span></td>
-                  <td style={s.td}>
+                  <td style={s.td}><Can any={['MASTERS_EDIT']}>
                     <button style={s.actionBtn} onClick={() => openEdit(p)}>Edit</button>
                     <button style={{ ...s.actionBtn, color: p.status==='ACTIVE'?'#f87171':'#10b981' }}
                       onClick={async () => { await api.put(`/payers/${p.id}`, { ...p, status: p.status==='ACTIVE'?'INACTIVE':'ACTIVE' }); load(); }}>
                       {p.status==='ACTIVE'?'Deactivate':'Activate'}
                     </button>
-                  </td>
+                  </Can></td>
                 </tr>
               ))}
             </tbody>

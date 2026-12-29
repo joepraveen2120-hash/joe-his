@@ -1,10 +1,14 @@
 package com.joe.his.controller.inventory;
 
 import com.joe.his.entity.inventory.StockBatch;
+import com.joe.his.repository.inventory.GoodsReceiptNoteRepository;
 import com.joe.his.repository.inventory.InventoryItemRepository;
 import com.joe.his.repository.inventory.StockBatchRepository;
+import com.joe.his.service.Stock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -14,10 +18,15 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/inventory/batches")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('MASTERS_VIEW')")
 public class StockBatchController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE', 'PHARMACY_CREATE')";
 
     private final StockBatchRepository repo;
     private final InventoryItemRepository itemRepo;
+    private final GoodsReceiptNoteRepository grnRepo;
+    private final Stock stock;
 
     @GetMapping
     public List<StockBatch> getAll() { return repo.findAll(); }
@@ -30,21 +39,10 @@ public class StockBatchController {
         return repo.findExpiringBefore(LocalDate.now().plusDays(days));
     }
 
-    // Recalculate currentStock for all items from their active batches
-    @PostMapping("/sync-stock")
-    public ResponseEntity<?> syncStock() {
-        itemRepo.findAll().forEach(item -> {
-            int total = repo.findByItemId(item.getId()).stream()
-                .filter(b -> "ACTIVE".equals(b.getStatus()))
-                .mapToInt(b -> b.getQuantityAvailable() == null ? 0 : b.getQuantityAvailable())
-                .sum();
-            item.setCurrentStock(total);
-            itemRepo.save(item);
-        });
-        return ResponseEntity.ok(java.util.Map.of("message", "Stock synced"));
-    }
-
+    /** Adds the batch to the stock, unless a goods receipt of the same batch already did. {@link GoodsReceiptNoteController} takes care of a receipt that comes later. */
     @PostMapping
+    @PreAuthorize(CREATE)
+    @Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         StockBatch batch = new StockBatch();
         if (body.get("itemId") != null)
@@ -58,17 +56,16 @@ public class StockBatchController {
         batch.setQuantityAvailable(qty);
         batch.setQuantityReserved(0);
         batch.setQuantityIssued(0);
+        batch.setWithoutReceipt(0);
         batch.setStatus("ACTIVE");
-        StockBatch saved = repo.save(batch);
-        // Sync item currentStock — sum all active batch quantities
-        if (saved.getItem() != null) {
-            int total = repo.findByItemId(saved.getItem().getId()).stream()
-                .filter(b -> "ACTIVE".equals(b.getStatus()))
-                .mapToInt(b -> b.getQuantityAvailable() == null ? 0 : b.getQuantityAvailable())
-                .sum();
-            saved.getItem().setCurrentStock(total);
-            itemRepo.save(saved.getItem());
+        // Issuing and dispensing do not lower the batch quantities, so the stock is not their sum: add only what is new
+        if (batch.getItem() != null) {
+            stock.lock(batch.getItem());
+            if (batch.getBatchNumber() == null || !grnRepo.received(batch.getItem().getId(), batch.getBatchNumber())) {
+                stock.change(batch.getItem(), qty);
+                batch.setWithoutReceipt(qty);
+            }
         }
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(repo.save(batch));
     }
 }

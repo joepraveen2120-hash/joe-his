@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Check, AlertTriangle } from 'lucide-react';
 import api from '../../../utils/api';
+import Can from '../../../components/common/Can';
 
 const MODALITIES = ['X-Ray','CT Scan','MRI','Ultrasound','Mammography','DEXA Scan','Fluoroscopy','Nuclear Medicine','PET-CT','Interventional Radiology'];
 const MODALITY_COLOR = {
@@ -249,7 +250,7 @@ export default function RadiologyProcedureMaster() {
           value={search} placeholder="Search by name or code…"
           onChange={e => setSearch(e.target.value)}
         />
-        <div style={{ display:'flex', gap:10 }}>
+        <Can any={['MASTERS_CREATE']}><div style={{ display:'flex', gap:10 }}>
           {procedures.length === 0 && (
             <button onClick={seed} disabled={seeding}
               style={{ background:'rgba(16,185,129,0.1)', color:'#059669', border:'1px solid rgba(16,185,129,0.3)', borderRadius:8, padding:'10px 18px', fontSize:13, fontWeight:600, cursor:'pointer' }}>
@@ -257,7 +258,7 @@ export default function RadiologyProcedureMaster() {
             </button>
           )}
           <button onClick={openNew} style={s.btnPrimary}>+ New Procedure</button>
-        </div>
+        </div></Can>
       </div>
 
       {/* Modality filter strip */}
@@ -329,10 +330,10 @@ export default function RadiologyProcedureMaster() {
                       color: p.status==='ACTIVE' ? '#059669' : '#64748b' }}>{p.status}</span>
                   </td>
                   <td style={{ ...s.td, textAlign:'right' }}>
-                    <button onClick={() => openEdit(p)}
-                      style={{ background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', marginRight:6 }}>Edit</button>
-                    <button onClick={() => del(p)}
-                      style={{ background:'rgba(239,68,68,0.1)', color:'#dc2626', border:'1px solid rgba(239,68,68,0.3)', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer' }}>Del</button>
+                    <Can any={['MASTERS_EDIT']}><button onClick={() => openEdit(p)}
+                      style={{ background:'#f1f5f9', color:'#374151', border:'1px solid #e2e8f0', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', marginRight:6 }}>Edit</button></Can>
+                    <Can any={['MASTERS_DELETE']}><button onClick={() => del(p)}
+                      style={{ background:'rgba(239,68,68,0.1)', color:'#dc2626', border:'1px solid rgba(239,68,68,0.3)', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer' }}>Del</button></Can>
                   </td>
                 </tr>
               ))}

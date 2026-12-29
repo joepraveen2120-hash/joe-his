@@ -4,6 +4,7 @@ import com.joe.his.entity.inventory.Vendor;
 import com.joe.his.repository.inventory.VendorRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +12,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/inventory/vendors")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('MASTERS_VIEW')")
 public class VendorController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE', 'PHARMACY_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT', 'PHARMACY_EDIT')";
 
     private final VendorRepository repo;
 
@@ -22,6 +27,7 @@ public class VendorController {
     public List<Vendor> getActive() { return repo.findByStatus("ACTIVE"); }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<?> create(@RequestBody Vendor vendor) {
         if (repo.existsByVendorCode(vendor.getVendorCode()))
             return ResponseEntity.badRequest().body(Map.of("message", "Vendor code already exists"));
@@ -29,6 +35,7 @@ public class VendorController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Vendor body) {
         return repo.findById(id).map(v -> {
             v.setVendorName(body.getVendorName());

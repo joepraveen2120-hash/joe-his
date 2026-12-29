@@ -40,14 +40,7 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/radiology/dicom-arrived").permitAll()
-                .requestMatchers("/api/radiology/wado").permitAll()
-                .requestMatchers("/api/radiology/wado-uncompressed").permitAll()
-                .requestMatchers("/api/radiology/studies/**").permitAll()
-                .requestMatchers("/api/radiology/scp-status").permitAll()
-                .requestMatchers("/api/radiology/conflicts/**").permitAll()
-                .requestMatchers("/api/radiology/dicom-pixels").permitAll()
-                .requestMatchers("/viewer.html", "/*.html", "/favicon.ico", "/*.js", "/*.css").permitAll()
+                .requestMatchers("/api/radiology/dicom-arrived").permitAll()  // another program: it sends a secret of its own
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated()
             )

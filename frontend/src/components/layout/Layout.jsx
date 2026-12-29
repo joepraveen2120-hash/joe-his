@@ -45,6 +45,15 @@ function timeAgo(dateStr) {
   return Math.floor(diff / 86400) + 'd ago';
 }
 
+// The record a message is about, by its link type. EMR links carry the patient's id.
+const NOTIFICATION_PAGE = {
+  ICU: id => `/icu?id=${id}`,
+  INSURANCE: id => `/insurance?id=${id}`,
+  DISCHARGE: id => `/discharge?id=${id}`,
+  FOLLOWUP: id => `/followup?id=${id}`,
+  EMR: id => `/emr?id=${id}&section=referrals`,
+};
+
 function NotificationBell({ user }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
@@ -56,7 +65,7 @@ function NotificationBell({ user }) {
 
   const fetchUnreadCount = useCallback(() => {
     if (!userId) return;
-    api.get('/notifications/unread-count', { params: { userId } })
+    api.get('/notifications/unread-count')
       .then(r => setUnreadCount(r.data.count || 0))
       .catch(() => {});
   }, [userId]);
@@ -64,7 +73,7 @@ function NotificationBell({ user }) {
   const fetchNotifications = useCallback(() => {
     if (!userId) return;
     setLoading(true);
-    api.get('/notifications', { params: { userId } })
+    api.get('/notifications')
       .then(r => setNotifications((r.data || []).slice(0, 10)))
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -107,12 +116,14 @@ function NotificationBell({ user }) {
     // Navigate to the linked resource
     if (notif.linkType === 'LAB_ORDER' && notif.linkId) {
       navigate('/lab', { state: { openOrderId: notif.linkId } });
+    } else if (NOTIFICATION_PAGE[notif.linkType] && notif.linkId) {
+      navigate(NOTIFICATION_PAGE[notif.linkType](notif.linkId));
     }
   }
 
   function handleMarkAllRead() {
     if (!userId) return;
-    api.post('/notifications/mark-all-read', null, { params: { userId } })
+    api.post('/notifications/mark-all-read')
       .then(() => {
         setNotifications(prev => prev.map(n => ({ ...n, read: true })));
         setUnreadCount(0);
@@ -312,13 +323,13 @@ function renderMarkdown(text) {
     }
 
     // Bullet list items: • or - or *
-    if (/^[•\-\*]\s/.test(trimmed)) {
+    if (/^[•\-*]\s/.test(trimmed)) {
       const listItems = [];
-      while (i < lines.length && /^[•\-\*]\s/.test(lines[i].trim())) {
+      while (i < lines.length && /^[•\-*]\s/.test(lines[i].trim())) {
         listItems.push(
           <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', marginBottom: 2 }}>
             <span style={{ color: '#3b82f6', flexShrink: 0, marginTop: 1 }}>•</span>
-            <span>{inlineFormat(lines[i].trim().replace(/^[•\-\*]\s/, ''))}</span>
+            <span>{inlineFormat(lines[i].trim().replace(/^[•\-*]\s/, ''))}</span>
           </div>
         );
         i++;
@@ -406,9 +417,9 @@ function markdownToHtml(text) {
       }
       continue;
     }
-    if (/^[•\-\*]\s/.test(t)) {
+    if (/^[•\-*]\s/.test(t)) {
       if (!inList) { out.push('<ul style="margin:6px 0 6px 18px;padding:0">'); inList = true; }
-      out.push(`<li style="margin-bottom:3px;line-height:1.6">${inlineFmt(t.replace(/^[•\-\*]\s/,''))}</li>`);
+      out.push(`<li style="margin-bottom:3px;line-height:1.6">${inlineFmt(t.replace(/^[•\-*]\s/,''))}</li>`);
       continue;
     }
     if (inList) { out.push('</ul>'); inList = false; }
@@ -490,7 +501,7 @@ function ChatBot({ user }) {
   // Load history when first opened
   useEffect(() => {
     if (open && !historyLoaded && userId) {
-      api.get('/chat/history', { params: { userId } })
+      api.get('/chat/history')
         .then(r => {
           setMessages(r.data || []);
           setHistoryLoaded(true);
@@ -665,7 +676,7 @@ function ChatBot({ user }) {
     setMessages(prev => [...prev, userMsg]);
     setSending(true);
     try {
-      const r = await api.post('/chat/send', { userId, message: text });
+      const r = await api.post('/chat/send', { message: text });
       const reply = r.data?.reply || 'No response received.';
       setMessages(prev => [...prev, { role: 'assistant', content: reply, createdAt: new Date().toISOString() }]);
       handleNavTag(reply);
@@ -679,7 +690,7 @@ function ChatBot({ user }) {
 
   async function clearHistory() {
     if (!userId) return;
-    await api.delete('/chat/history', { params: { userId } }).catch(() => {});
+    await api.delete('/chat/history').catch(() => {});
     setMessages([]);
   }
 

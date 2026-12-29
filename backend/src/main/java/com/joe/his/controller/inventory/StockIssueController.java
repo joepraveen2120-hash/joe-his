@@ -1,11 +1,14 @@
 package com.joe.his.controller.inventory;
 
 import com.joe.his.entity.inventory.StockIssue;
-import com.joe.his.repository.MedicineRepository;
 import com.joe.his.repository.inventory.InventoryItemRepository;
 import com.joe.his.repository.inventory.StockIssueRepository;
+import com.joe.his.service.RecordNumbers;
+import com.joe.his.service.Stock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
@@ -14,20 +17,24 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/inventory/issues")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('MASTERS_VIEW')")
 public class StockIssueController {
 
+    private static final String CREATE = "@perm.has('MASTERS_CREATE', 'PHARMACY_CREATE')";
+
     private final StockIssueRepository repo;
+    private final RecordNumbers numbers;
     private final InventoryItemRepository itemRepo;
-    private final MedicineRepository medicineRepo;
+    private final Stock stock;
 
     @GetMapping
     public List<StockIssue> getAll() { return repo.findAllByOrderByIssueDateDesc(); }
 
     @PostMapping
+    @PreAuthorize(CREATE)
+    @Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         StockIssue issue = new StockIssue();
-        issue.setIssueNumber("ISS" + LocalDate.now().toString().replace("-", "") +
-                String.format("%04d", repo.count() + 1));
         issue.setIssueDate(LocalDate.now());
         issue.setDepartment((String) body.get("department"));
         issue.setBatchNumber((String) body.get("batchNumber"));
@@ -37,19 +44,9 @@ public class StockIssueController {
         if (body.get("itemId") != null)
             itemRepo.findById(Long.valueOf(body.get("itemId").toString())).ifPresent(item -> {
                 issue.setItem(item);
-                // Deduct from stock
-                int qty = issue.getQuantity() == null ? 0 : issue.getQuantity();
-                item.setCurrentStock(Math.max(0, (item.getCurrentStock() == null ? 0 : item.getCurrentStock()) - qty));
-                itemRepo.save(item);
-                // Mirror to Medicine master
-                if ("Medicine".equalsIgnoreCase(item.getCategory())) {
-                    medicineRepo.findByMedicineCode(item.getItemCode()).ifPresent(med -> {
-                        med.setStock(Math.max(0, (med.getStock() == null ? 0 : med.getStock()) - qty));
-                        medicineRepo.save(med);
-                    });
-                }
+                stock.change(item, -issue.getQuantity());
             });
         issue.setStatus("ISSUED");
-        return ResponseEntity.ok(repo.save(issue));
+        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.STOCK_ISSUE, issue, StockIssue::setIssueNumber, repo));
     }
 }

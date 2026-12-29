@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../utils/api';
+import Can from '../../components/common/Can';
+import { STOCK_CREATE, STOCK_EDIT } from '../../utils/permissions';
 import { Package, CalendarClock, RefreshCw, PackageCheck, PackageOpen, BarChart2, Undo2, ClipboardCheck } from 'lucide-react';
 
 const TABS = [
@@ -49,6 +51,7 @@ export default function Inventory() {
   const [formData, setFormData] = useState({});
   const [editId, setEditId]     = useState(null);
   const [saving, setSaving]     = useState(false);
+  const [question, setQuestion] = useState('');   // the server needs an answer before it can save the form
   const [search, setSearch]     = useState('');
   const [msg, setMsg]           = useState('');
   const [syncing, setSyncing]   = useState(false);
@@ -107,9 +110,9 @@ export default function Inventory() {
 
   useEffect(() => { load(); }, [load]);
 
-  const openForm = (data = {}, id = null) => { setFormData(data); setEditId(id); setShowForm(true); };
-  const closeForm = () => { setShowForm(false); setFormData({}); setEditId(null); };
-  const setF = (k, v) => setFormData(f => ({ ...f, [k]: v }));
+  const openForm = (data = {}, id = null) => { setFormData(data); setEditId(id); setQuestion(''); setShowForm(true); };
+  const closeForm = () => { setShowForm(false); setFormData({}); setEditId(null); setQuestion(''); };
+  const setF = (k, v) => { setFormData(f => ({ ...f, [k]: v })); setQuestion(''); };
 
   const save = async (endpoint, buildBody, putEndpoint) => {
     setSaving(true);
@@ -120,9 +123,19 @@ export default function Inventory() {
       closeForm();
       load();
     } catch (e) {
-      flash('Error: ' + (e.response?.data?.message || e.message));
+      if (e.response?.data?.question) setQuestion(e.response.data.message);
+      else flash('Error: ' + (e.response?.data?.message || e.message));
     } finally { setSaving(false); }
   };
+
+  // sameGoods answers the question whether the goods are already in the stock, because their batch was entered before
+  const saveGrn = (sameGoods) => save('/inventory/grn', () => ({
+    vendorId: formData.vendorId, poId: formData.poId || null, itemId: formData.itemId,
+    batchNumber: formData.batchNumber, manufacturingDate: formData.manufacturingDate,
+    expiryDate: formData.expiryDate, receivedQuantity: formData.receivedQuantity,
+    acceptedQuantity: formData.acceptedQuantity, rejectedQuantity: formData.rejectedQuantity || 0,
+    remarks: formData.remarks, sameGoods,
+  }));
 
   const patchStatus = async (endpoint, id, status) => {
     try { await api.patch(`${endpoint}/${id}/status?status=${status}`); load(); }
@@ -208,12 +221,12 @@ export default function Inventory() {
       {tab === 'items' && (
         <Section title="Item Master" onAdd={() => openForm({ status:'ACTIVE' })}
           extra={
-            <button onClick={syncFromPharmacy} disabled={syncing}
+            <Can any={STOCK_EDIT}><button onClick={syncFromPharmacy} disabled={syncing}
               style={{ padding:'6px 14px', borderRadius:8, border:'1px solid #1e3a5f',
                 background: syncing ? '#eff6ff' : '#fff', color:'#1e3a5f',
                 fontWeight:600, fontSize:13, cursor: syncing ? 'default' : 'pointer' }}>
               {syncing ? 'Syncing…' : '⟳ Sync from Pharmacy'}
-            </button>
+            </button></Can>
           }>
           <SearchBar value={search} onChange={setSearch} placeholder="Search items..." />
           <Table cols={['Code','Name','Category','Sub-Cat','UOM','Stock','Reorder','Location','Status','']}>
@@ -240,7 +253,7 @@ export default function Inventory() {
                 <td style={{ ...s.td, color:'#94a3b8' }}>{item.storageLocation || '—'}</td>
                 <td style={s.td}><StatusBadge status={item.status} /></td>
                 <td style={s.td}>
-                  <button style={s.btnEdit} onClick={() => openForm(item, item.id)}>Edit</button>
+                  <Can any={STOCK_EDIT}><button style={s.btnEdit} onClick={() => openForm(item, item.id)}>Edit</button></Can>
                 </td>
               </tr>
             ))}
@@ -248,7 +261,7 @@ export default function Inventory() {
           {showForm && (
             <Modal title={editId ? 'Edit Item' : 'Add Item'} onClose={closeForm}>
               <Grid3>
-                <LabelInput label="Item Code" value={formData.itemCode || ''} onChange={v => setF('itemCode', v)} required disabled={!!editId} />
+                <LabelInput label="Item Code" value={formData.itemCode || ''} onChange={v => setF('itemCode', v.toUpperCase())} required disabled={!!editId} />
                 <LabelInput label="Item Name" value={formData.itemName || ''} onChange={v => setF('itemName', v)} required />
                 <LabelInput label="Generic Name" value={formData.genericName || ''} onChange={v => setF('genericName', v)} />
               </Grid3>
@@ -276,6 +289,7 @@ export default function Inventory() {
                 <LabelInput label="Storage Location" value={formData.storageLocation || ''} onChange={v => setF('storageLocation', v)} />
                 <LabelSelect label="Status" value={formData.status || 'ACTIVE'} onChange={v => setF('status', v)} options={['ACTIVE','INACTIVE','DISCONTINUED']} />
               </Grid3>
+              {question && <div role="alert" style={s.question}>{question}</div>}
               <ModalActions saving={saving} onCancel={closeForm}
                 onSave={() => save('/inventory/items', () => ({
                   itemCode: formData.itemCode, itemName: formData.itemName,
@@ -302,7 +316,7 @@ export default function Inventory() {
                 <td style={{ ...s.td, fontWeight:600, color:'#0f172a' }}>{c.categoryName}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{c.description || '—'}</td>
                 <td style={s.td}><StatusBadge status={c.status} /></td>
-                <td style={s.td}><button style={s.btnEdit} onClick={() => openForm(c, c.id)}>Edit</button></td>
+                <td style={s.td}><Can any={STOCK_EDIT}><button style={s.btnEdit} onClick={() => openForm(c, c.id)}>Edit</button></Can></td>
               </tr>
             ))}
           </Table>
@@ -338,7 +352,7 @@ export default function Inventory() {
                 <td style={{ ...s.td, color:'#94a3b8' }}>{v.gstNumber || '—'}</td>
                 <td style={{ ...s.td, color:'#94a3b8' }}>{v.paymentTerms || '—'}</td>
                 <td style={s.td}><StatusBadge status={v.status} /></td>
-                <td style={s.td}><button style={s.btnEdit} onClick={() => openForm(v, v.id)}>Edit</button></td>
+                <td style={s.td}><Can any={STOCK_EDIT}><button style={s.btnEdit} onClick={() => openForm(v, v.id)}>Edit</button></Can></td>
               </tr>
             ))}
           </Table>
@@ -387,12 +401,12 @@ export default function Inventory() {
                 <td style={s.td}><PriorityBadge p={pr.priority} /></td>
                 <td style={s.td}><StatusBadge status={pr.status} /></td>
                 <td style={s.td}>
-                  {pr.status === 'PENDING' && <>
+                  {pr.status === 'PENDING' && <Can any={STOCK_EDIT}>
                     <button style={{ ...s.btnSmall, background:'rgba(16,185,129,0.1)', color:'#059669', border:'1px solid rgba(16,185,129,0.3)' }}
                       onClick={() => patchStatus('/inventory/purchase-requisitions', pr.id, 'APPROVED')}>Approve</button>
                     <button style={{ ...s.btnSmall, background:'rgba(239,68,68,0.1)', color:'#dc2626', border:'1px solid rgba(239,68,68,0.3)', marginLeft:4 }}
                       onClick={() => patchStatus('/inventory/purchase-requisitions', pr.id, 'REJECTED')}>Reject</button>
-                  </>}
+                  </Can>}
                 </td>
               </tr>
             ))}
@@ -439,8 +453,8 @@ export default function Inventory() {
                 <td style={s.td}><StatusBadge status={po.status} /></td>
                 <td style={s.td}>
                   {po.status === 'PENDING' &&
-                    <button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1e3a5f', border:'1px solid rgba(29,78,216,0.3)' }}
-                      onClick={() => patchStatus('/inventory/purchase-orders', po.id, 'SENT')}>Send to Vendor</button>}
+                    <Can any={STOCK_EDIT}><button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1e3a5f', border:'1px solid rgba(29,78,216,0.3)' }}
+                      onClick={() => patchStatus('/inventory/purchase-orders', po.id, 'SENT')}>Send to Vendor</button></Can>}
                 </td>
               </tr>
             ))}
@@ -518,14 +532,17 @@ export default function Inventory() {
                 <LabelInput label="Rejected Qty" type="number" value={formData.rejectedQuantity || '0'} onChange={v => setF('rejectedQuantity', v)} />
               </Grid3>
               <LabelInput label="Remarks" value={formData.remarks || ''} onChange={v => setF('remarks', v)} />
-              <ModalActions saving={saving} onCancel={closeForm}
-                onSave={() => save('/inventory/grn', () => ({
-                  vendorId: formData.vendorId, poId: formData.poId || null, itemId: formData.itemId,
-                  batchNumber: formData.batchNumber, manufacturingDate: formData.manufacturingDate,
-                  expiryDate: formData.expiryDate, receivedQuantity: formData.receivedQuantity,
-                  acceptedQuantity: formData.acceptedQuantity, rejectedQuantity: formData.rejectedQuantity || 0,
-                  remarks: formData.remarks,
-                }))} />
+              {question ? (
+                <div role="alert" style={s.question}>
+                  <strong>{question}</strong>
+                  <div style={{ margin:'6px 0 14px' }}>If yes, they are counted once, with the accepted quantity. If no, the accepted quantity is added to the stock.</div>
+                  <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
+                    <button onClick={closeForm} style={s.btnCancel}>Cancel</button>
+                    <button onClick={() => saveGrn(false)} disabled={saving} style={s.btnSave}>No, another delivery</button>
+                    <button onClick={() => saveGrn(true)} disabled={saving} style={s.btnSave}>Yes, the same goods</button>
+                  </div>
+                </div>
+              ) : <ModalActions saving={saving} onCancel={closeForm} onSave={() => saveGrn()} />}
             </Modal>
           )}
         </Section>
@@ -799,10 +816,10 @@ export default function Inventory() {
                 <td style={s.td}><StatusBadge status={a.status} /></td>
                 <td style={s.td}>
                   {a.status === 'PENDING' && a.difference !== 0 && (
-                    <button style={{ ...s.btnSmall, background:'rgba(16,185,129,0.1)', color:'#059669', border:'1px solid rgba(16,185,129,0.3)' }}
+                    <Can any={STOCK_EDIT}><button style={{ ...s.btnSmall, background:'rgba(16,185,129,0.1)', color:'#059669', border:'1px solid rgba(16,185,129,0.3)' }}
                       onClick={async () => { await api.patch(`/inventory/audits/${a.id}/adjust`); load(); }}>
                       Adjust Stock
-                    </button>
+                    </button></Can>
                   )}
                 </td>
               </tr>
@@ -849,7 +866,7 @@ export default function Inventory() {
                   <td style={{ ...s.td, color:'#d97706' }}>{item.reorderLevel ?? '—'}</td>
                   <td style={{ ...s.td, color:'#059669', fontWeight:700 }}>{Math.max(0, suggested)}</td>
                   <td style={s.td}>
-                    <button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1e3a5f', border:'1px solid rgba(29,78,216,0.3)' }}
+                    <Can any={STOCK_CREATE}><button style={{ ...s.btnSmall, background:'rgba(29,78,216,0.1)', color:'#1e3a5f', border:'1px solid rgba(29,78,216,0.3)' }}
                       onClick={async () => {
                         try {
                           await api.post('/inventory/purchase-requisitions', {
@@ -860,7 +877,7 @@ export default function Inventory() {
                           flash(`PR created for ${item.itemName}`);
                           load();
                         } catch { flash('Error creating PR'); }
-                      }}>Generate PR</button>
+                      }}>Generate PR</button></Can>
                   </td>
                 </tr>
               );
@@ -937,7 +954,7 @@ function Section({ title, onAdd, extra, children }) {
         <h3 style={{ color:'#0f172a', fontSize:16, fontWeight:700, margin:0 }}>{title}</h3>
         <div style={{ display:'flex', gap:8 }}>
           {extra}
-          {onAdd && <button onClick={onAdd} style={s.btnAdd}>+ Add New</button>}
+          {onAdd && <Can any={STOCK_CREATE}><button onClick={onAdd} style={s.btnAdd}>+ Add New</button></Can>}
         </div>
       </div>
       {children}
@@ -959,7 +976,7 @@ function Table({ cols, children }) {
       <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
         <thead>
           <tr style={{ background:'#f8fafc' }}>
-            {cols.map(c => <th key={c} style={{ padding:'10px 12px', textAlign:'left', color:'#374151',
+            {cols.map((c, i) => <th key={i} style={{ padding:'10px 12px', textAlign:'left', color:'#374151',
               fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:0.5,
               borderBottom:'1px solid #e2e8f0', whiteSpace:'nowrap' }}>{c}</th>)}
           </tr>
@@ -1066,6 +1083,7 @@ const s = {
   btnSmall:   { padding:'3px 10px', borderRadius:6, cursor:'pointer', fontSize:11, fontWeight:600 },
   btnCancel:  { background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#374151', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14 },
   btnSave:    { background:'#0d9488', border:'none', color:'#fff', padding:'9px 20px', borderRadius:8, cursor:'pointer', fontSize:14, fontWeight:700 },
+  question:   { marginTop:20, padding:14, background:'#fffbeb', border:'1px solid #fcd34d', borderRadius:10, color:'#78350f', fontSize:13 },
   label:      { display:'block', color:'#64748b', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:0.5, marginBottom:4 },
   input:      { background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:7, color:'#0f172a', fontSize:13, padding:'8px 10px', width:'100%', outline:'none', boxSizing:'border-box' },
 };

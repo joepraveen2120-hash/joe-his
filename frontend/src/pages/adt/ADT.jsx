@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import api from '../../utils/api';
-import { useAuth } from '../../context/AuthContext';
+import Can from '../../components/common/Can';
 
 const ADMISSION_TYPES = ['Elective','Emergency','Urgent','Observation','Daycare','Transfer from OPD','Transfer from ER','Transfer from Facility'];
 const DISCHARGE_TYPES = ['Recovered','Referred','Against Medical Advice','Absconded','Expired','Transfer'];
@@ -52,10 +52,8 @@ const patientName = p => p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() :
 const doctorName  = d => d ? `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() : '—';
 
 export default function ADT() {
-  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'active';
-  const setTab = (key) => setSearchParams({ tab: key });
 
   const [admissions, setAdmissions]   = useState([]);
   const [doctors, setDoctors]         = useState([]);
@@ -63,6 +61,7 @@ export default function ADT() {
   const [wards, setWards]             = useState([]);
   const [beds, setBeds]               = useState([]);
   const [stats, setStats]             = useState({});
+  const [payers, setPayers]           = useState([]);
   const [msg, setMsg]                 = useState(null);
   const [saving, setSaving]           = useState(false);
   const [search, setSearch]           = useState('');
@@ -113,6 +112,9 @@ export default function ADT() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // Names for the insurance and company fields: only a known payer opens an insurance case
+  useEffect(() => { api.get('/payers/active').then(r => setPayers(r.data || [])).catch(() => {}); }, []);
 
   // Patient live search
   useEffect(() => {
@@ -306,10 +308,10 @@ export default function ADT() {
                           <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{a.admissionType || '—'}</td>
                           <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>{a.payer || '—'}</td>
                           <td style={s.td}>
-                            <div style={{ display:'flex', gap:6 }}>
+                            <Can any={['ADT_EDIT']}><div style={{ display:'flex', gap:6 }}>
                               <button style={s.btnDanger} onClick={() => { setDischargeModal(a); setDischargeForm({}); }}>Discharge</button>
                               <button style={s.btnBlue}   onClick={() => { setTransferModal(a); setTransferForm({}); }}>Transfer</button>
-                            </div>
+                            </div></Can>
                           </td>
                         </tr>
                       ))}
@@ -364,7 +366,7 @@ export default function ADT() {
                               <div style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{a.admissionReason || '—'}</div>
                             </td>
                             <td style={s.td}>
-                              <button style={s.btnSave}
+                              <Can any={['ADT_CREATE', 'ADT_EDIT']}><button style={s.btnSave}
                                 onClick={() => {
                                   const pt = a.patient || {};
                                   // Derive payer from patient record: insurancePayer object or payerType string
@@ -390,7 +392,7 @@ export default function ADT() {
                                   setConfirmFilteredBeds(beds.filter(b => b.status === 'AVAILABLE'));
                                 }}>
                                 Assign Bed & Admit
-                              </button>
+                              </button></Can>
                             </td>
                           </tr>
                         ))}
@@ -503,7 +505,7 @@ export default function ADT() {
                 </div>
                 <div style={{ display:'flex', justifyContent:'flex-end', gap:10 }}>
                   <button style={s.btnSecondary} onClick={() => { setForm({ admissionType:'Elective', payer:'Cash' }); setSelPatient(null); setPatSearch(''); }}>Reset</button>
-                  <button style={s.btnPrimary} onClick={handleAdmit} disabled={saving}>{saving ? 'Admitting…' : 'Admit Patient'}</button>
+                  <Can any={['ADT_CREATE']}><button style={s.btnPrimary} onClick={handleAdmit} disabled={saving}>{saving ? 'Admitting…' : 'Admit Patient'}</button></Can>
                 </div>
               </div>
             </div>
@@ -530,7 +532,7 @@ export default function ADT() {
                         <td style={s.td}>{a.ward?.wardName || '—'}{a.bed ? ` · Bed ${a.bed.bedNumber}` : ''}</td>
                         <td style={{ ...s.td, fontSize:12 }}>{doctorName(a.doctor)}</td>
                         <td style={s.td}><span style={{ background:'rgba(29,78,216,0.1)', color:'#1e3a5f', padding:'2px 8px', borderRadius:10, fontSize:12, fontWeight:700 }}>{daysSince(a.admissionDate)}d</span></td>
-                        <td style={s.td}><button style={s.btnDanger} onClick={() => { setDischargeModal(a); setDischargeForm({}); }}>Discharge</button></td>
+                        <td style={s.td}><Can any={['ADT_EDIT']}><button style={s.btnDanger} onClick={() => { setDischargeModal(a); setDischargeForm({}); }}>Discharge</button></Can></td>
                       </tr>
                     ))}
                   </tbody>
@@ -559,7 +561,7 @@ export default function ADT() {
                         </td>
                         <td style={s.td}>{a.ward?.wardName || '—'}{a.bed ? ` · Bed ${a.bed.bedNumber}` : ''}</td>
                         <td style={{ ...s.td, fontSize:12 }}>{doctorName(a.doctor)}</td>
-                        <td style={s.td}><button style={s.btnBlue} onClick={() => { setTransferModal(a); setTransferForm({}); }}>Transfer</button></td>
+                        <td style={s.td}><Can any={['ADT_EDIT']}><button style={s.btnBlue} onClick={() => { setTransferModal(a); setTransferForm({}); }}>Transfer</button></Can></td>
                       </tr>
                     ))}
                   </tbody>
@@ -850,6 +852,7 @@ export default function ADT() {
                       </select>
                     </div>
 
+                    <datalist id="adt-payers">{payers.map(p => <option key={p.id} value={p.payerName} />)}</datalist>
                     {/* INSURANCE / TPA fields */}
                     {isInsurance && (
                       <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:10, padding:14, display:'flex', flexDirection:'column', gap:12 }}>
@@ -857,7 +860,7 @@ export default function ADT() {
                         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                           <div>
                             <label style={s.label}>Insurance Provider <span style={{ color:'#dc2626' }}>*</span></label>
-                            <input style={s.input} placeholder="e.g. Star Health, HDFC ERGO" value={confirmForm.insuranceProvider} onChange={e => cfSet('insuranceProvider', e.target.value)} />
+                            <input style={s.input} list="adt-payers" placeholder="Choose or type a name" value={confirmForm.insuranceProvider} onChange={e => cfSet('insuranceProvider', e.target.value)} />
                           </div>
                           <div>
                             <label style={s.label}>Policy Number <span style={{ color:'#dc2626' }}>*</span></label>
@@ -921,7 +924,7 @@ export default function ADT() {
                         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                           <div>
                             <label style={s.label}>Company / Department <span style={{ color:'#dc2626' }}>*</span></label>
-                            <input style={s.input} placeholder="Employer / Govt dept name" value={confirmForm.insuranceProvider} onChange={e => cfSet('insuranceProvider', e.target.value)} />
+                            <input style={s.input} list="adt-payers" placeholder="Employer / Govt dept name" value={confirmForm.insuranceProvider} onChange={e => cfSet('insuranceProvider', e.target.value)} />
                           </div>
                           <div>
                             <label style={s.label}>Authorization Reference <span style={{ color:'#dc2626' }}>*</span></label>
@@ -1054,6 +1057,11 @@ export default function ADT() {
                             wardId: confirmForm.wardId || null,
                             bedId:  confirmForm.bedId  || null,
                             payer:  confirmForm.payer  || null,
+                            // Becomes the advance on the bill and the insurance case
+                            ...(isCash
+                              ? { depositCollected: confirmForm.depositCollected, depositAmount: confirmForm.depositAmount || null, depositReceiptNo: confirmForm.depositReceiptNo || null }
+                              : { insuranceProvider: confirmForm.insuranceProvider || null, insurancePolicyNumber: isInsurance ? confirmForm.insurancePolicyNumber || null : null, insuranceApprovalCode: isInsurance ? confirmForm.insuranceApprovalCode || null : null, authorizationRef: isCorporate ? confirmForm.authorizationRef || null : null, coverageLimit: confirmForm.coverageLimit || null }),
+                            payerNotes: confirmForm.payerNotes || null,
                           });
                           const encNo = res.data?.ipdEncounterNumber;
                           flash(`${patientName(confirmModal.patient)} admitted${encNo ? ` · IP# ${encNo}` : ''}`);

@@ -1,9 +1,6 @@
 package com.joe.his.service;
 
-import com.joe.his.entity.radiology.DicomConflict;
-import com.joe.his.entity.radiology.RadiologyOrder;
 import com.joe.his.repository.DicomConflictRepository;
-import com.joe.his.repository.RadiologyOrderRepository;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -13,14 +10,13 @@ import org.springframework.stereotype.Service;
 
 import java.io.*;
 import java.nio.file.*;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 
 /**
  * Starts a DCMTK storescp process to receive DICOM C-STORE requests.
- * Polls the store directory every 15 s and auto-links arrived studies
- * to open RadiologyOrders by StudyInstanceUID or MRN + modality.
+ * Polls the store directory every 15 s and hands arrived studies to
+ * {@link DicomStudyLinker}, which links them to their RadiologyOrder.
  *
  * Requires DCMTK installed (brew install dcmtk on Mac).
  * If storescp is not found, the service logs a warning and skips SCP startup
@@ -46,7 +42,7 @@ public class DicomStorescpService {
     @Value("${dcmtk.storescp.path:storescp}")
     private String storescpPath;
 
-    private final RadiologyOrderRepository radRepo;
+    private final DicomStudyLinker studyLinker;
     private final DicomConflictRepository conflictRepo;
 
     private Process scpProcess;
@@ -54,9 +50,9 @@ public class DicomStorescpService {
     // Studies already processed (linked or saved as conflict) — skip on future polls
     private final Set<String> processedStudies = ConcurrentHashMap.newKeySet();
 
-    public DicomStorescpService(RadiologyOrderRepository radRepo,
+    public DicomStorescpService(DicomStudyLinker studyLinker,
                                 DicomConflictRepository conflictRepo) {
-        this.radRepo      = radRepo;
+        this.studyLinker  = studyLinker;
         this.conflictRepo = conflictRepo;
     }
 
@@ -176,157 +172,15 @@ public class DicomStorescpService {
 
             log.info("New study arrived: uid={} accession={} mrn={} modality={} files={}",
                 studyUid, accessionNumber, mrn, modality, dcmFiles.length);
-            doLink(studyUid, studyDir.getAbsolutePath(), accessionNumber, mrn, patName, modality, dcmFiles.length);
-            processedStudies.add(studyUid);
-        }
-    }
-
-    private void doLink(String studyUid, String studyPath, String accessionNumber,
-                        String mrn, String patName, String modality, int fileCount) {
-        RadiologyOrder order;
-
-        // 1. Exact match by StudyInstanceUID (already pre-linked or re-arrived)
-        Optional<RadiologyOrder> exact = radRepo.findByStudyInstanceUid(studyUid);
-        if (exact.isPresent()) {
-            order = exact.get();
-        } else {
-            List<RadiologyOrder> candidates = List.of();
-
-            // 2. AccessionNumber → orderNumber (strongest: scanner got it from DICOM Worklist)
-            if (accessionNumber != null && !accessionNumber.isBlank()) {
-                candidates = radRepo.findByOrderNumber(accessionNumber)
-                    .map(List::of).orElse(List.of());
-                if (!candidates.isEmpty())
-                    log.info("Matched study {} by AccessionNumber={}", studyUid, accessionNumber);
-            }
-
-            // 3. MRN + modality (good when no worklist; may return multiple orders)
-            //    Normalise modality: DICOM sends "CT" but order may say "CT Scan" — match if
-            //    either string starts with the other (case-insensitive).
-            if (candidates.isEmpty() && mrn != null && modality != null) {
-                List<RadiologyOrder> byMrn = radRepo.findAllByOrderByIdDesc().stream()
-                    .filter(o -> o.getStudyInstanceUid() == null)
-                    .filter(o -> o.getPatient() != null && mrn.equalsIgnoreCase(o.getPatient().getMrn()))
-                    .filter(o -> o.getModality() != null && modalityMatches(modality, o.getModality()))
-                    .filter(o -> o.getStatus() != RadiologyOrder.Status.DELIVERED)
-                    .collect(java.util.stream.Collectors.toList());
-                if (!byMrn.isEmpty()) {
-                    candidates = List.of(byMrn.get(byMrn.size() - 1)); // oldest first (FIFO)
-                    log.info("Matched study {} by MRN={} modality={}", studyUid, mrn, modality);
-                }
-            }
-
-            // 4. Patient name similarity (last resort)
-            if (candidates.isEmpty() && patName != null) {
-                String clean = patName.replace("^", " ").strip().toLowerCase();
-                candidates = radRepo.findAllByOrderByIdDesc().stream()
-                    .filter(o -> o.getStudyInstanceUid() == null)
-                    .filter(o -> modality == null || o.getModality() == null
-                              || modalityMatches(modality, o.getModality()))
-                    .filter(o -> {
-                        if (o.getPatient() == null) return false;
-                        String ln = o.getPatient().getLastName();
-                        return ln != null && clean.contains(ln.toLowerCase());
-                    })
-                    .limit(1).toList();
-                if (!candidates.isEmpty())
-                    log.info("Matched study {} by patient name similarity ({})", studyUid, patName);
-            }
-
-            if (candidates.isEmpty()) {
-                log.warn("No matching order — saving conflict: studyUID={} accession={} mrn={}",
-                    studyUid, accessionNumber, mrn);
-                saveConflict(studyUid, studyPath, accessionNumber, mrn, patName, modality,
-                    fileCount, "NO_MATCH",
-                    "No open RadiologyOrder found for AccessionNumber=" + accessionNumber
-                    + " MRN=" + mrn + " Modality=" + modality);
-                return;
-            }
-            order = candidates.get(0);
-        }
-
-        // ── Patient identity cross-check ──────────────────────────────────────
-        if (order.getPatient() != null) {
-            String expectedMrn   = order.getPatient().getMrn();
-            String expectedFirst = order.getPatient().getFirstName();
-            String expectedLast  = order.getPatient().getLastName();
-            String detail        = null;
-
-            if (mrn != null && !mrn.isBlank() && !mrn.equalsIgnoreCase(expectedMrn)) {
-                // MRN provided but wrong
-                detail = String.format(
-                    "AccessionNumber=%s matched order #%s (patient %s %s / MRN %s) " +
-                    "but DICOM PatientID=%s PatientName=%s",
-                    accessionNumber, order.getOrderNumber(),
-                    expectedFirst, expectedLast, expectedMrn, mrn, patName);
-            } else if (patName != null) {
-                // MRN matches (or absent) — name must also match
-                String dicomClean    = patName.replace("^", " ").strip().toLowerCase();
-                String expectedClean = (expectedFirst + " " + expectedLast).strip().toLowerCase();
-                boolean nameOk = dicomClean.contains(expectedLast.toLowerCase())
-                              || expectedClean.contains(dicomClean);
-                if (!nameOk) {
-                    detail = String.format(
-                        "AccessionNumber=%s matched order #%s (patient %s %s / MRN %s) " +
-                        "but DICOM PatientName=%s does not match",
-                        accessionNumber, order.getOrderNumber(),
-                        expectedFirst, expectedLast, expectedMrn, patName);
-                }
-            }
-
-            if (detail != null) {
-                log.error("PATIENT MISMATCH — saving conflict: {}", detail);
-                saveConflict(studyUid, studyPath, accessionNumber, mrn, patName, modality,
-                    fileCount, "PATIENT_MISMATCH", detail);
-                return;
+            try {
+                studyLinker.arrived(new DicomStudyLinker.Study(
+                    studyUid, studyDir.getAbsolutePath(), accessionNumber, mrn, patName, modality, dcmFiles.length));
+                processedStudies.add(studyUid);
+            } catch (Exception e) {
+                // Tried again at the next poll; an exception that gets out of here would end the polling for good
+                log.error("Could not process study {}", studyUid, e);
             }
         }
-
-        order.setStudyInstanceUid(studyUid);
-        order.setStudyPath(studyPath);
-        order.setImageCount(fileCount);
-        order.setImagesArrivedAt(LocalDateTime.now());
-
-        if (order.getStatus() == RadiologyOrder.Status.ORDERED
-                || order.getStatus() == RadiologyOrder.Status.SCHEDULED) {
-            order.setStatus(RadiologyOrder.Status.IN_PROGRESS);
-        }
-
-        radRepo.save(order);
-        log.info("Study {} linked to order #{} ({})", studyUid, order.getId(),
-            order.getPatient() != null ? order.getPatient().getMrn() : "?");
-    }
-
-    // ── Conflict helpers ──────────────────────────────────────────────────────
-
-    private void saveConflict(String studyUid, String studyPath, String accessionNumber,
-                              String dicomPatientId, String dicomPatientName, String modality,
-                              int fileCount, String reason, String detail) {
-        // If a conflict row already exists for this study + patient identity, keep it as-is.
-        // Never update arrivedAt — the first-seen timestamp must be preserved.
-        boolean alreadyExists = conflictRepo.findAllByStudyInstanceUid(studyUid).stream()
-            .filter(c -> java.util.Objects.equals(c.getDicomPatientId(), dicomPatientId))
-            .filter(c -> java.util.Objects.equals(c.getDicomPatientName(), dicomPatientName))
-            .filter(c -> "PENDING".equals(c.getStatus()))
-            .findFirst().isPresent();
-        if (alreadyExists) {
-            log.debug("Conflict already recorded for studyUID={} patientId={} — skipping", studyUid, dicomPatientId);
-            return;
-        }
-        DicomConflict c = new DicomConflict();
-        c.setStudyInstanceUid(studyUid);
-        c.setStudyPath(studyPath);
-        c.setAccessionNumber(accessionNumber);
-        c.setDicomPatientId(dicomPatientId);
-        c.setDicomPatientName(dicomPatientName);
-        c.setModality(modality);
-        c.setImageCount(fileCount);
-        c.setConflictReason(reason);
-        c.setConflictDetail(detail);
-        c.setArrivedAt(LocalDateTime.now());
-        c.setStatus("PENDING");
-        conflictRepo.save(c);
-        log.info("Conflict saved: studyUID={} reason={}", studyUid, reason);
     }
 
     // ── Status ────────────────────────────────────────────────────────────────
@@ -338,18 +192,6 @@ public class DicomStorescpService {
     public long   getPendingConflicts() { return conflictRepo.countByStatus("PENDING"); }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-
-    /**
-     * Returns true when the DICOM modality code (e.g. "CT") matches an order modality
-     * that may be a longer label (e.g. "CT Scan", "MRI Brain").
-     * Rule: either string starts with the other, case-insensitively.
-     */
-    private boolean modalityMatches(String dicomModality, String orderModality) {
-        if (dicomModality == null || orderModality == null) return false;
-        String d = dicomModality.trim().toUpperCase();
-        String o = orderModality.trim().toUpperCase();
-        return o.startsWith(d) || d.startsWith(o);
-    }
 
     private String findExecutable(String name) {
         // Direct path (absolute or relative with extension)

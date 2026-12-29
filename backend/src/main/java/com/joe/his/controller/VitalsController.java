@@ -8,6 +8,7 @@ import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.VitalsRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -19,6 +20,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/vitals")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.seesVitals()")
 public class VitalsController {
 
     private final VitalsRepository vitalsRepo;
@@ -29,7 +31,7 @@ public class VitalsController {
     public ResponseEntity<Vitals> getByAppointment(@PathVariable Long appointmentId) {
         return vitalsRepo.findTopByAppointmentIdOrderByRecordedAtDesc(appointmentId)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElse(ResponseEntity.noContent().build()); // not measured yet: that is no error
     }
 
     @GetMapping("/patient/{patientId}")
@@ -38,6 +40,7 @@ public class VitalsController {
     }
 
     @PostMapping
+    @PreAuthorize("@perm.has('TRIAGE_CREATE', 'TRIAGE_EDIT')")
     public ResponseEntity<?> save(@RequestBody Map<String, Object> body) {
         Long patientId = Long.valueOf(body.get("patientId").toString());
         Patient patient = patientRepo.findById(patientId).orElse(null);

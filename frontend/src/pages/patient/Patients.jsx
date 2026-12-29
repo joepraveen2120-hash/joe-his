@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import api from '../../utils/api';
+import { isoDate } from '../../components/module/format';
 import { useAuth } from '../../context/AuthContext';
 import { phoneError, normalizePhone } from '../../utils/validation';
 
@@ -27,6 +28,7 @@ export default function Patients() {
   const { hasPermission } = useAuth();
   const canCreate = hasPermission('PATIENTS_CREATE');
   const canEdit   = hasPermission('PATIENTS_EDIT');
+  const canSeeHistory = hasPermission('EMR_VIEW', 'OPD_VIEW');   // the snapshot reads results, visits and vitals
   const [view, setView]         = useState('list');
   const [patients, setPatients] = useState([]);
   const [payers, setPayers]     = useState([]);
@@ -228,7 +230,7 @@ Return only valid JSON, no markdown, no explanation.`;
       } else {
         setAiSnapError('AI response could not be parsed');
       }
-    } catch (e) {
+    } catch {
       setAiSnapError('Failed to generate clinical snapshot');
     } finally {
       setAiSnapLoading(false);
@@ -270,7 +272,7 @@ Return only valid JSON, no markdown, no explanation.`;
           </div>
           <div style={{ display:'flex', gap: 10 }}>
             <button style={{ ...s.btnSec, display:'flex', alignItems:'center', gap:6 }} onClick={() => { setView('list'); setAiSnapshot(null); setAiSnapError(''); }}><ArrowLeft size={14} /> Back</button>
-            <button
+            {canSeeHistory && <button
               style={{ ...s.btnPrimary, background: aiSnapLoading ? '#64748b' : '#1e3a5f', display:'flex', alignItems:'center', gap: 6 }}
               onClick={() => generateClinicalSnapshot(p)}
               disabled={aiSnapLoading}
@@ -279,7 +281,7 @@ Return only valid JSON, no markdown, no explanation.`;
                 <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><circle cx="18" cy="6" r="3" fill="currentColor" stroke="none"/>
               </svg>
               {aiSnapLoading ? 'Generating...' : 'AI Clinical Snapshot'}
-            </button>
+            </button>}
             {canEdit && <button style={s.btnPrimary} onClick={() => openEdit(p)}>Edit Patient</button>}
           </div>
         </div>
@@ -688,7 +690,7 @@ Return only valid JSON, no markdown, no explanation.`;
                   <div style={{ color:'#16a34a', fontWeight: 600, fontSize: 14, display:'flex', alignItems:'center', gap:5 }}>
                     <Check size={13} /> {searchResults.length} patient{searchResults.length > 1 ? 's' : ''} found
                   </div>
-                  <button style={s.btnPrimary} onClick={startNewRegistration}>+ Register New Instead</button>
+                  {canCreate && <button style={s.btnPrimary} onClick={startNewRegistration}>+ Register New Instead</button>}
                 </div>
                 {searchResults.map(p => {
                   const age = calcAge(p.dateOfBirth);
@@ -743,7 +745,7 @@ Return only valid JSON, no markdown, no explanation.`;
   const today = new Date();
   const stats = {
     total:    patients.length,
-    today:    patients.filter(p => p.createdDate?.startsWith(today.toISOString().slice(0, 10))).length,
+    today:    patients.filter(p => p.createdDate?.startsWith(isoDate(today))).length,
     insured:  patients.filter(p => p.insurancePayer).length,
     active:   patients.filter(p => p.status === 'ACTIVE').length,
   };

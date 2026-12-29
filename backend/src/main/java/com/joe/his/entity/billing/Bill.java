@@ -1,6 +1,8 @@
 package com.joe.his.entity.billing;
 
 import com.joe.his.entity.BaseEntity;
+import com.joe.his.entity.adt.Admission;
+import com.joe.his.entity.appointment.Appointment;
 import com.joe.his.entity.patient.Patient;
 import jakarta.persistence.*;
 import lombok.*;
@@ -51,6 +53,53 @@ public class Bill extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.PENDING;
+
+    // ── Billing workflow ──────────────────────────────────────────────────────
+    // New columns stay nullable: ddl-auto=update cannot add NOT NULL columns to a table that has rows.
+
+    @Column(length = 20)
+    private String billType;            // OPD, IPD
+
+    // OPEN = charges still being captured, FINALIZED = locked and ready to settle
+    @Column(length = 20)
+    private String stage;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "admission_id")
+    private Admission admission;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "appointment_id")
+    private Appointment appointment;
+
+    @Column(length = 50)
+    private String payer;
+
+    // Bill-level discount; "discount" above is this plus the line discounts
+    private BigDecimal concession;
+
+    @Column(length = 255)
+    private String concessionReason;
+
+    @Column(length = 100)
+    private String concessionApprovedBy;
+
+    // Net amount splits into what the insurer owes and what the patient owes
+    private BigDecimal insuranceAmount;
+    private BigDecimal patientPayable;
+    private BigDecimal patientPaid;
+    private BigDecimal patientBalance;  // negative = refund due to the patient
+
+    private LocalDateTime finalizedAt;
+
+    @Column(length = 100)
+    private String finalizedBy;
+
+    @Column(length = 255)
+    private String cancelReason;
+
+    @Column(columnDefinition = "TEXT")
+    private String remarks;
 
     public enum Status { PENDING, PARTIAL, PAID, CANCELLED }
 }

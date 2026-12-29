@@ -6,6 +6,7 @@ import com.joe.his.repository.DicomConflictRepository;
 import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.RadiologyOrderRepository;
 import com.joe.his.service.DicomStorescpService;
+import com.joe.his.service.DicomStudyLinker;
 import com.joe.his.service.DicomTagReader;
 import com.joe.his.service.DicomTranscoder;
 import lombok.RequiredArgsConstructor;
@@ -14,12 +15,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -35,7 +39,10 @@ import java.util.stream.Stream;
 @RestController
 @RequestMapping("/api/radiology")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('RADIOLOGY_VIEW')")
 public class DicomController {
+
+    private static final String EDIT = "@perm.has('RADIOLOGY_EDIT')";
 
     private static final Logger log = LoggerFactory.getLogger(DicomController.class);
 
@@ -88,11 +95,12 @@ except Exception as e:
     private final PatientRepository patientRepo;
     private final DicomConflictRepository conflictRepo;
     private final DicomStorescpService scpService;
+    private final DicomStudyLinker studyLinker;
 
     @Value("${dicom.store.dir:D:/dicom-store}")
     private String dicomStoreDir;
 
-    @Value("${dicom.webhook.secret:joe-his-pacs-secret}")
+    @Value("${dicom.webhook.secret}")
     private String webhookSecret;
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -100,11 +108,12 @@ except Exception as e:
     // ─────────────────────────────────────────────────────────────────────────
 
     @PostMapping("/dicom-arrived")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<?> dicomArrived(
             @RequestHeader(value = "X-Webhook-Secret", required = false) String secret,
             @RequestBody Map<String, Object> body) {
 
-        if (!webhookSecret.equals(secret)) {
+        if (secret == null || !MessageDigest.isEqual(webhookSecret.getBytes(StandardCharsets.UTF_8), secret.getBytes(StandardCharsets.UTF_8))) {
             log.warn("DICOM webhook rejected — bad secret");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Bad secret");
         }
@@ -116,96 +125,39 @@ except Exception as e:
         String studyPath        = str(body, "studyPath");    // local folder where DCM files sit
         int    imageCount       = body.get("imageCount") != null
                                   ? Integer.parseInt(body.get("imageCount").toString()) : 0;
+        if (studyInstanceUid == null || studyInstanceUid.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "studyInstanceUid is required"));
+        }
 
         log.info("DICOM arrived: uid={} patientId={} modality={} files={}", studyInstanceUid, patientId, modality, imageCount);
 
         // 1. Copy study folder into our dicom-store (always overwrite — resend may have more files)
         String destPath = studyPath; // default: use where DICOM-UI stored it
+        String accessionNumber = str(body, "accessionNumber");
         if (studyPath != null && !studyPath.isBlank()) {
             try {
                 Path src  = Paths.get(studyPath);
-                Path dest = Paths.get(dicomStoreDir, studyInstanceUid);
+                Path dest = folderFor(studyInstanceUid, patientId);
                 copyFolder(src, dest);
                 destPath = dest.toString();
                 log.info("Copied DICOM study to {}", dest);
             } catch (Exception e) {
                 log.warn("Could not copy DICOM files (will use original path): {}", e.getMessage());
             }
+            if (accessionNumber == null) accessionNumber = readTag(destPath, DicomTagReader.TAG_ACCESSION_NUMBER);
         }
 
-        // 2. Find matching RadiologyOrder — try by MRN + modality first, then by studyUID
-        Optional<RadiologyOrder> existing = radRepo.findByStudyInstanceUid(studyInstanceUid);
-        RadiologyOrder order;
-
-        if (existing.isPresent()) {
-            order = existing.get();
-        } else {
-            // Normalize DICOM modality code (e.g. "CT") to the order modality label (e.g. "CT Scan")
-            String normalizedModality = normalizeModality(modality);
-
-            // Match by PatientID (MRN) + modality
-            List<RadiologyOrder> candidates = patientId != null
-                    ? radRepo.findActiveByMrnAndModality(patientId, normalizedModality)
-                    : List.of();
-
-            if (candidates.isEmpty() && patientName != null) {
-                // Fallback: search all active orders, match by name similarity
-                candidates = radRepo.findAllByOrderByIdDesc().stream()
-                        .filter(o -> o.getStudyInstanceUid() == null)
-                        .filter(o -> o.getModality() != null && o.getModality().equalsIgnoreCase(normalizedModality))
-                        .filter(o -> {
-                            if (o.getPatient() == null) return false;
-                            String fullName = (o.getPatient().getFirstName() + " " + o.getPatient().getLastName()).toLowerCase();
-                            return patientName.toLowerCase().contains(o.getPatient().getLastName().toLowerCase())
-                                    || fullName.contains(patientName.toLowerCase().replace("^", " ").strip());
-                        })
-                        .limit(1)
-                        .toList();
-            }
-
-            order = candidates.isEmpty() ? null : candidates.get(0);
-
-            if (order == null) {
-                log.warn("No matching RadiologyOrder for studyUID={}, patientId={} — saving as conflict", studyInstanceUid, patientId);
-                // Save as a conflict so it appears in the Conflicts tab for manual linking
-                boolean alreadyLogged = conflictRepo.findAllByStudyInstanceUid(studyInstanceUid)
-                        .stream().anyMatch(c -> "PENDING".equals(c.getStatus()));
-                if (!alreadyLogged) {
-                    DicomConflict conflict = new DicomConflict();
-                    conflict.setStudyInstanceUid(studyInstanceUid);
-                    conflict.setStudyPath(destPath);
-                    conflict.setDicomPatientId(patientId);
-                    conflict.setDicomPatientName(patientName);
-                    conflict.setModality(modality);
-                    conflict.setImageCount(imageCount);
-                    conflict.setConflictReason("NO_MATCH");
-                    conflict.setConflictDetail("No RadiologyOrder found for PatientID=" + patientId + " modality=" + modality);
-                    conflict.setArrivedAt(LocalDateTime.now());
-                    conflict.setStatus("PENDING");
-                    conflictRepo.save(conflict);
-                }
-                return ResponseEntity.ok(Map.of(
-                        "matched", false,
-                        "studyInstanceUid", studyInstanceUid,
-                        "message", "Study stored but no matching order found — added to Conflicts"
-                ));
-            }
+        // 2. Link it to its order, or let it wait in the Conflicts tab for manual linking
+        Optional<RadiologyOrder> linked = studyLinker.arrived(new DicomStudyLinker.Study(
+                studyInstanceUid, destPath, accessionNumber, patientId, patientName, modality, imageCount));
+        if (linked.isEmpty()) {
+            return ResponseEntity.ok(Map.of(
+                    "matched", false,
+                    "studyInstanceUid", studyInstanceUid,
+                    "message", "Study stored but no matching order found — added to Conflicts"
+            ));
         }
-
-        // 3. Update the order
-        order.setStudyInstanceUid(studyInstanceUid);
-        order.setStudyPath(destPath);
-        order.setImageCount(imageCount);
-        order.setImagesArrivedAt(LocalDateTime.now());
-
-        // Auto-advance status: ORDERED→IN_PROGRESS, SCHEDULED→IN_PROGRESS
-        if (order.getStatus() == RadiologyOrder.Status.ORDERED
-                || order.getStatus() == RadiologyOrder.Status.SCHEDULED) {
-            order.setStatus(RadiologyOrder.Status.IN_PROGRESS);
-        }
-
-        radRepo.save(order);
-        log.info("Linked study {} to RadiologyOrder #{}", studyInstanceUid, order.getId());
+        RadiologyOrder order = linked.get();
 
         return ResponseEntity.ok(Map.of(
                 "matched", true,
@@ -400,78 +352,27 @@ except Exception as e:
 
     // PUT /api/radiology/conflicts/{id}/link?orderId=X&force=false
     @PutMapping("/conflicts/{id}/link")
+    @PreAuthorize(EDIT)
     public ResponseEntity<Map<String, Object>> linkConflict(
             @PathVariable Long id,
             @RequestParam Long orderId,
             @RequestParam(defaultValue = "false") boolean force,
             Authentication auth) {
 
-        DicomConflict conflict = conflictRepo.findById(id)
-            .orElse(null);
-        if (conflict == null)
-            return ResponseEntity.notFound().build();
-
-        RadiologyOrder order = radRepo.findById(orderId).orElse(null);
-        if (order == null)
-            return ResponseEntity.badRequest().body(Map.of("error", "Order not found"));
-
-        // Cross-check patient identity unless radiologist forces the link
-        if (!force && order.getPatient() != null) {
-            String expectedMrn  = order.getPatient().getMrn();
-            String dicomMrn     = conflict.getDicomPatientId();
-            String dicomName    = conflict.getDicomPatientName();
-            String expectedLast = order.getPatient().getLastName();
-
-            boolean mrnOk  = dicomMrn == null || dicomMrn.isBlank()
-                          || dicomMrn.equalsIgnoreCase(expectedMrn);
-            boolean nameOk = true;
-            if (!mrnOk && dicomName != null) {
-                String clean = dicomName.replace("^", " ").strip().toLowerCase();
-                nameOk = clean.contains(expectedLast.toLowerCase());
-            }
-
-            if (!mrnOk && !nameOk) {
-                // Return 409 so the UI can show the mismatch and ask for confirmation
-                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
-                    "mismatch",       true,
-                    "dicomPatientId", dicomMrn   != null ? dicomMrn  : "",
-                    "dicomName",      dicomName  != null ? dicomName : "",
-                    "orderPatient",   order.getPatient().getFirstName() + " "
-                                      + order.getPatient().getLastName(),
-                    "orderMrn",       expectedMrn,
-                    "message",        "Patient details differ — confirm force-link?"
-                ));
-            }
+        DicomStudyLinker.ByHand result = studyLinker.linkByHand(id, orderId, force, auth != null ? auth.getName() : "manual");
+        DicomConflict conflict = result.study();
+        RadiologyOrder order = result.order();
+        if (!result.doubts().isEmpty()) {
+            // Return 409 so the UI can show what does not fit and ask for confirmation
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "mismatch",       true,
+                "dicomPatientId", conflict.getDicomPatientId()   != null ? conflict.getDicomPatientId()   : "",
+                "dicomName",      conflict.getDicomPatientName() != null ? conflict.getDicomPatientName() : "",
+                "orderPatient",   order.getPatient().getFirstName() + " " + order.getPatient().getLastName(),
+                "orderMrn",       order.getPatient().getMrn(),
+                "message",        String.join(" ", result.doubts())
+            ));
         }
-
-        // Perform the link
-        order.setStudyInstanceUid(conflict.getStudyInstanceUid());
-        order.setStudyPath(conflict.getStudyPath());
-        order.setImageCount(conflict.getImageCount());
-        order.setImagesArrivedAt(LocalDateTime.now());
-        if (order.getStatus() == RadiologyOrder.Status.ORDERED
-                || order.getStatus() == RadiologyOrder.Status.SCHEDULED) {
-            order.setStatus(RadiologyOrder.Status.IN_PROGRESS);
-        }
-        if (force) {
-            order.setVerificationNotes("Force-linked from conflict #" + id
-                + " by " + (auth != null ? auth.getName() : "?")
-                + ". DICOM PatientID=" + conflict.getDicomPatientId()
-                + " Name=" + conflict.getDicomPatientName());
-        }
-        radRepo.save(order);
-
-        // Mark conflict resolved
-        conflict.setStatus("RESOLVED");
-        conflict.setLinkedOrder(order);
-        conflict.setResolvedBy(auth != null ? auth.getName() : "manual");
-        conflict.setResolvedAt(LocalDateTime.now());
-        conflictRepo.save(conflict);
-
-        log.info("Conflict #{} resolved — study {} linked to order #{} by {} (force={})",
-            id, conflict.getStudyInstanceUid(), orderId,
-            auth != null ? auth.getName() : "?", force);
-
         return ResponseEntity.ok(Map.of(
             "linked", true,
             "orderId", orderId,
@@ -481,8 +382,9 @@ except Exception as e:
 
     // DELETE /api/radiology/conflicts/{id}  — dismiss (keep files, won't auto-retry)
     @DeleteMapping("/conflicts/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<Void> dismissConflict(@PathVariable Long id, Authentication auth) {
-        conflictRepo.findById(id).ifPresent(c -> {
+        conflictRepo.findById(id).filter(c -> "PENDING".equals(c.getStatus())).ifPresent(c -> {
             c.setStatus("DISMISSED");
             c.setResolvedBy(auth != null ? auth.getName() : "manual");
             c.setResolvedAt(LocalDateTime.now());
@@ -523,6 +425,26 @@ except Exception as e:
         } catch (IOException e) { return false; }
     }
 
+    /** A study can be sent again for another patient, when the number was corrected at the scanner: keep the first one's files. */
+    private Path folderFor(String studyUid, String patientId) {
+        Path folder = Paths.get(dicomStoreDir, studyUid);
+        String owner  = readTag(folder.toString(), DicomTagReader.TAG_PATIENT_ID);
+        String number = patientId == null ? "" : patientId.trim();
+        if (owner == null || owner.equalsIgnoreCase(number)) return folder;
+        return Paths.get(dicomStoreDir, studyUid + "_" + number.replaceAll("[^A-Za-z0-9-]", "_"));
+    }
+
+    /** @return the value in the first image of the folder, or null when there is none */
+    private String readTag(String folder, int tag) {
+        try {
+            File image = findDicomFile(new File(folder), null);
+            return image == null ? null : DicomTagReader.readTags(image.toPath(), tag).get(tag);
+        } catch (RuntimeException e) {
+            log.warn("Could not read {}: {}", folder, e.getMessage());
+            return null;
+        }
+    }
+
     private void copyFolder(Path src, Path dest) throws IOException {
         Files.createDirectories(dest);
         try (Stream<Path> walk = Files.walk(src)) {
@@ -540,22 +462,5 @@ except Exception as e:
 
     private String str(Map<String, Object> body, String key) {
         return body.get(key) != null ? body.get(key).toString() : null;
-    }
-
-    /** Maps DICOM modality codes to the label used in RadiologyOrder.modality */
-    private String normalizeModality(String dicomCode) {
-        if (dicomCode == null) return null;
-        return switch (dicomCode.toUpperCase()) {
-            case "CT"             -> "CT Scan";
-            case "MR", "MRI"     -> "MRI";
-            case "CR", "DX", "DR"-> "X-Ray";
-            case "US"             -> "Ultrasound";
-            case "NM"             -> "Nuclear Medicine";
-            case "PT"             -> "PET";
-            case "XA"             -> "Angiography";
-            case "MG"             -> "Mammography";
-            case "ECG", "EKG"    -> "ECG";
-            default               -> dicomCode; // pass through if no mapping
-        };
     }
 }

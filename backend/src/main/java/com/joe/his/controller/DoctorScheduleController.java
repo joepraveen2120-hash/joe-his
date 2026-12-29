@@ -8,6 +8,7 @@ import com.joe.his.repository.DoctorScheduleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -18,7 +19,11 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/doctor-schedules")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.signedIn()")
 public class DoctorScheduleController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT')";
 
     private final DoctorScheduleRepository scheduleRepo;
     private final DoctorRepository doctorRepo;
@@ -30,6 +35,7 @@ public class DoctorScheduleController {
     }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<?> create(@RequestBody DoctorSchedule schedule) {
         if (schedule.getDoctor() != null && schedule.getDoctor().getId() != null)
             doctorRepo.findById(schedule.getDoctor().getId()).ifPresent(schedule::setDoctor);
@@ -37,6 +43,7 @@ public class DoctorScheduleController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody DoctorSchedule updated) {
         return scheduleRepo.findById(id).map(s -> {
             if (updated.getDoctor() != null && updated.getDoctor().getId() != null)
@@ -52,6 +59,7 @@ public class DoctorScheduleController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has('MASTERS_DELETE')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         scheduleRepo.deleteById(id);
         return ResponseEntity.ok().build();

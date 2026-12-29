@@ -26,15 +26,13 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  // ADMIN bypasses all permission checks
-  const hasPermission = (key) => {
+  // True when the user holds at least one of the given permissions, like @perm.has(...) on the server.
+  // ADMIN bypasses all permission checks. This only decides what a page shows: the server checks again.
+  const hasPermission = (...keys) => {
     if (!user) return false;
     if (user.role === 'ADMIN') return true;
-    return Array.isArray(user.permissions)
-      ? user.permissions.includes(key)
-      : (user.permissions instanceof Set
-          ? user.permissions.has(key)
-          : false);
+    const own = user.permissions instanceof Set ? [...user.permissions] : user.permissions;
+    return Array.isArray(own) && keys.some(key => own.includes(key));
   };
 
   return (

@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Sparkles, RefreshCw, AlertTriangle, Check, Pencil } from 'lucide-react';
 import api from '../../utils/api';
+import { isoDate } from '../../components/module/format';
 import FilterPanel from '../../components/common/FilterPanel';
+import { useAuth } from '../../context/AuthContext';
 
 const RISK_OPTIONS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const PAIN_LABELS  = ['0','1','2','3','4','5','6','7','8','9','10'];
@@ -27,6 +29,8 @@ const empty = () => ({
 });
 
 export default function Triage() {
+  const { hasPermission } = useAuth();
+  const canSave = hasPermission('TRIAGE_CREATE', 'TRIAGE_EDIT');
   const [view, setView]           = useState('queue');   // 'queue' | 'vitals'
   const [queue, setQueue]         = useState([]);
   const [selected, setSelected]   = useState(null);      // appointment object
@@ -37,7 +41,7 @@ export default function Triage() {
   const [searchQ, setSearchQ]     = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [tempUnit, setTempUnit]   = useState('C');
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = isoDate();
   const [fromDate, setFromDate]   = useState(todayStr);
   const [toDate, setToDate]       = useState(todayStr);
   const [aiResult, setAiResult]   = useState(null);
@@ -271,12 +275,6 @@ Respond ONLY with this JSON (no markdown, no explanation):
     return matchStatus && matchSearch;
   });
 
-  const stats = {
-    CHECKED_IN:  queue.filter(a => a.status === 'CHECKED_IN').length,
-    IN_PROGRESS: queue.filter(a => a.status === 'IN_PROGRESS').length,
-    COMPLETED:   queue.filter(a => a.status === 'COMPLETED').length,
-  };
-
   if (view === 'vitals' && selected) {
     const bmi = bmiCategory(form.bmi);
     const pain = form.painScore !== '' ? parseInt(form.painScore) : null;
@@ -330,7 +328,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
         <div style={{ flex:1, overflowY:'auto', padding:'16px 20px 24px' }}>
 
         {/* ── COMBINED VITALS + RISK GRAPH — top of page ── */}
-        <VitalsOverviewChart form={form} bmi={bmiCategory(form.bmi)} tempUnit={tempUnit} />
+        <VitalsOverviewChart form={form} tempUnit={tempUnit} />
 
         <div style={s.formGrid}>
           {/* ── ANTHROPOMETRICS ── */}
@@ -640,9 +638,9 @@ Respond ONLY with this JSON (no markdown, no explanation):
         {/* ── ACTIONS ── */}
         <div style={s.actions}>
           <button onClick={() => setView('queue')} style={s.btnCancel}>Cancel</button>
-          <button onClick={save} disabled={saving || saved} style={{ ...s.btnSave, opacity: saving ? 0.7 : 1, display:'flex', alignItems:'center', gap:6 }}>
+          {canSave && <button onClick={save} disabled={saving || saved} style={{ ...s.btnSave, opacity: saving ? 0.7 : 1, display:'flex', alignItems:'center', gap:6 }}>
             {saving ? 'Saving...' : saved ? <><Check size={14} /> Saved</> : 'Save & Send to Doctor'}
-          </button>
+          </button>}
         </div>
 
         </div>{/* end scrollable body */}
@@ -746,7 +744,7 @@ Respond ONLY with this JSON (no markdown, no explanation):
                   <td style={s.td}>{a.arrivalTime ? a.arrivalTime.slice(0, 8) : '—'}</td>
                   <td style={s.td}><StatusBadge status={a.status} /></td>
                   <td style={s.td}>
-                    {(a.status === 'CHECKED_IN' || a.status === 'IN_PROGRESS') ? (
+                    {canSave && (a.status === 'CHECKED_IN' || a.status === 'IN_PROGRESS') ? (
                       <button onClick={() => openVitals(a)} style={{ ...s.btnCapture, display:'flex', alignItems:'center', gap:6 }}>
                         {hasvitals ? <><Pencil size={13} /> Edit Vitals</> : '+ Capture Vitals'}
                       </button>
@@ -784,7 +782,7 @@ function vSmoothPath(pts) {
 }
 
 // ── Combined multi-line vitals chart ─────────────────────────────────────
-function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
+function VitalsOverviewChart({ form, tempUnit = 'C' }) {
   const [hover, setHover] = useState(null);
   const RISK_COLOR = { LOW:'#0891b2', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
 
@@ -961,7 +959,7 @@ function VitalsOverviewChart({ form, bmi, tempUnit = 'C' }) {
 }
 
 // ── Semicircular gauge for a single vital ─────────────────────────────────
-function VitalGauge({ label, value, unit, min, max, low, high, display, invertWarn }) {
+function VitalGauge({ label, value, min, max, low, high, display, invertWarn }) {
   const W = 130, H = 80, CX = 65, CY = 78, R = 56;
   // Arc from 180° to 0° (left to right) across the top semicircle
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -1085,7 +1083,7 @@ function RiskMeter({ risk }) {
       </div>
       {/* Level labels */}
       <div style={{ display:'flex', justifyContent:'space-between', marginBottom:14 }}>
-        {levels.map((l, i) => (
+        {levels.map(l => (
           <div key={l.key} style={{ textAlign:'center', flex:1 }}>
             <div style={{ width:10, height:10, borderRadius:'50%', background:l.color,
                           margin:'0 auto 3px',

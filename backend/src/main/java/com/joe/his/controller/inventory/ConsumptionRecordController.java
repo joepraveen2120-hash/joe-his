@@ -3,8 +3,11 @@ package com.joe.his.controller.inventory;
 import com.joe.his.entity.inventory.ConsumptionRecord;
 import com.joe.his.repository.inventory.ConsumptionRecordRepository;
 import com.joe.his.repository.inventory.InventoryItemRepository;
+import com.joe.his.service.Stock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
@@ -13,15 +16,21 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/inventory/consumption")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('MASTERS_VIEW')")
 public class ConsumptionRecordController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE', 'PHARMACY_CREATE')";
 
     private final ConsumptionRecordRepository repo;
     private final InventoryItemRepository itemRepo;
+    private final Stock stock;
 
     @GetMapping
     public List<ConsumptionRecord> getAll() { return repo.findAllByOrderByConsumptionDateDesc(); }
 
     @PostMapping
+    @PreAuthorize(CREATE)
+    @Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         ConsumptionRecord rec = new ConsumptionRecord();
         rec.setConsumptionDate(LocalDate.now());
@@ -33,9 +42,7 @@ public class ConsumptionRecordController {
         if (body.get("itemId") != null)
             itemRepo.findById(Long.valueOf(body.get("itemId").toString())).ifPresent(item -> {
                 rec.setItem(item);
-                int qty = rec.getQuantityUsed() == null ? 0 : rec.getQuantityUsed();
-                item.setCurrentStock(Math.max(0, (item.getCurrentStock() == null ? 0 : item.getCurrentStock()) - qty));
-                itemRepo.save(item);
+                stock.change(item, -rec.getQuantityUsed());
             });
         return ResponseEntity.ok(repo.save(rec));
     }

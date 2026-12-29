@@ -18,8 +18,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query("SELECT a FROM Appointment a WHERE a.patient.id = :patientId AND a.appointmentDate = :date")
     List<Appointment> findByPatientIdAndDate(@Param("patientId") Long patientId, @Param("date") LocalDate date);
 
-    @Query("SELECT COUNT(a) FROM Appointment a WHERE a.appointmentDate = :date AND a.status IN ('CHECKED_IN','IN_PROGRESS','COMPLETED')")
-    long countCheckedInToday(@Param("date") LocalDate date);
+    // The highest token given out for that day, 0 when there is none yet
+    @Query(value = "SELECT COALESCE(MAX(CAST(substring(token_number FROM '^[0-9]{1,6}$') AS integer)), 0) FROM appointments WHERE appointment_date = :date", nativeQuery = true)
+    int highestToken(@Param("date") LocalDate date);
 
     @Query("SELECT CAST(a.appointmentTime AS string) FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentDate = :date AND a.status NOT IN ('CANCELLED', 'NO_SHOW')")
     List<String> findByDoctorIdAndDateAndNotCancelled(@Param("doctorId") Long doctorId, @Param("date") LocalDate date);

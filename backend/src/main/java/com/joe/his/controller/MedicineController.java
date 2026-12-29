@@ -4,40 +4,65 @@ import com.joe.his.entity.inventory.InventoryItem;
 import com.joe.his.entity.pharmacy.Medicine;
 import com.joe.his.repository.MedicineRepository;
 import com.joe.his.repository.inventory.InventoryItemRepository;
+import com.joe.his.service.Stock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/medicines")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('PHARMACY_VIEW', 'MASTERS_VIEW')")
 public class MedicineController {
+
+    private static final String ADMIN = "@perm.isAdmin()";
 
     private final MedicineRepository medicineRepo;
     private final InventoryItemRepository inventoryItemRepo;
+    private final Stock stock;
 
     @GetMapping
     public List<Medicine> getAll() { return medicineRepo.findAll(); }
 
     @GetMapping("/active")
+    @PreAuthorize("@perm.has('PHARMACY_VIEW', 'MASTERS_VIEW', 'OPD_VIEW')")
     public List<Medicine> getActive() { return medicineRepo.findByStatus("ACTIVE"); }
 
+    /** Without a stock the medicine starts with the one in the inventory, or with 0. */
     @PostMapping
+    @PreAuthorize("@perm.has('PHARMACY_CREATE', 'MASTERS_CREATE')")
+    @Transactional
     public ResponseEntity<?> create(@RequestBody Medicine medicine) {
+        medicine.setMedicineCode(Stock.code(medicine.getMedicineCode()));
+        if (medicine.getMedicineCode().isEmpty())
+            return ResponseEntity.badRequest().body("Medicine code is required");
+        stock.lock(List.of(medicine.getMedicineCode()));
         if (medicineRepo.existsByMedicineCode(medicine.getMedicineCode()))
             return ResponseEntity.badRequest().body("Medicine code already exists");
+        String problem = stock.start(medicine);
+        if (problem != null) return ResponseEntity.badRequest().body(problem);
+        if (medicine.getStock() == null) medicine.setStock(0);
         return ResponseEntity.ok(medicineRepo.save(medicine));
     }
 
+    /** @param stockSeen the stock the user's screen showed; if they left it as it was, what changed since then is kept */
     @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Medicine updated) {
+    @PreAuthorize("@perm.has('PHARMACY_EDIT', 'MASTERS_EDIT')")
+    @Transactional
+    public ResponseEntity<?> update(@PathVariable Long id, @RequestParam(required = false) Integer stockSeen, @RequestBody Medicine updated) {
         return medicineRepo.findById(id).map(m -> {
+            Integer typed = updated.getStock();
+            if (typed == null || typed.equals(stockSeen)) stock.lock(m);
+            else stock.set(m, typed);
             m.setMedicineName(updated.getMedicineName());
             m.setGenericName(updated.getGenericName());
             m.setCategory(updated.getCategory());
@@ -46,7 +71,6 @@ public class MedicineController {
             m.setManufacturer(updated.getManufacturer());
             m.setBatchNumber(updated.getBatchNumber());
             m.setExpiryDate(updated.getExpiryDate());
-            m.setStock(updated.getStock());
             m.setReorderLevel(updated.getReorderLevel());
             m.setUnitPrice(updated.getUnitPrice());
             m.setSellingPrice(updated.getSellingPrice());
@@ -57,6 +81,7 @@ public class MedicineController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has('PHARMACY_DELETE', 'MASTERS_DELETE')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         if (!medicineRepo.existsById(id)) return ResponseEntity.notFound().build();
         medicineRepo.deleteById(id);
@@ -81,7 +106,10 @@ public class MedicineController {
      * Updates currentStock on existing items to match Medicine.stock.
      */
     @PostMapping("/sync-to-inventory")
+    @PreAuthorize("@perm.has('PHARMACY_EDIT', 'MASTERS_EDIT')")
+    @Transactional
     public ResponseEntity<?> syncToInventory() {
+        stock.lock(medicineRepo.findAllCodes());
         List<Medicine> medicines = medicineRepo.findAll();
         int created = 0, updated = 0;
         for (Medicine m : medicines) {
@@ -107,6 +135,8 @@ public class MedicineController {
 
     /** Seed common drugs — skips any code that already exists. */
     @PostMapping("/seed")
+    @PreAuthorize(ADMIN)
+    @Transactional
     public ResponseEntity<?> seed() {
         // code, name, generic, category, strength, form
         Object[][] drugs = {
@@ -321,20 +351,21 @@ public class MedicineController {
             {"ERGOMETRINE","Ergometrine 0.5","Ergometrine","Other","0.5mg/ml","Injection"},
         };
 
+        stock.lock(Arrays.stream(drugs).map(d -> (String) d[0]).toList());
         int added = 0;
         List<String> skipped = new ArrayList<>();
         int idx = 0;
         for (Object[] d : drugs) {
             String code = (String) d[0];
-            if (medicineRepo.existsByMedicineCode(code)) { skipped.add(code); continue; }
             Medicine m = new Medicine();
             m.setMedicineCode(code);
+            if (medicineRepo.existsByMedicineCode(code) || stock.start(m) != null) { skipped.add(code); continue; }
             m.setMedicineName((String) d[1]);
             m.setGenericName((String) d[2]);
             m.setCategory((String) d[3]);
             m.setStrength((String) d[4]);
             m.setDosageForm((String) d[5]);
-            m.setStock(100);
+            if (m.getStock() == null) m.setStock(100);
             m.setReorderLevel(20);
             m.setUnitPrice(new BigDecimal("10.00"));
             m.setSellingPrice(new BigDecimal("15.00"));
@@ -350,6 +381,8 @@ public class MedicineController {
 
     /** Patch manufacturer, unitPrice, sellingPrice, reorderLevel on seeded medicines missing them. */
     @PostMapping("/patch-details")
+    @PreAuthorize(ADMIN)
+    @Transactional
     public ResponseEntity<?> patchDetails() {
         // code → { manufacturer, unitPrice, sellingPrice }
         Map<String, Object[]> details = Map.ofEntries(
@@ -555,6 +588,7 @@ public class MedicineController {
         details2.put("OXYTOCIN",    new Object[]{"Novartis India", 25.00, 38.00});
         details2.put("ERGOMETRINE", new Object[]{"Sun Pharma", 18.00, 27.00});
 
+        stock.lock(medicineRepo.findAllCodes());
         List<Medicine> all = medicineRepo.findAll();
         int patched = 0;
         for (Medicine m : all) {
@@ -577,7 +611,10 @@ public class MedicineController {
 
     /** Patch batch + expiry on all medicines that are missing them. */
     @PostMapping("/patch-batch-expiry")
+    @PreAuthorize(ADMIN)
+    @Transactional
     public ResponseEntity<?> patchBatchExpiry() {
+        stock.lock(medicineRepo.findAllCodes());
         List<Medicine> all = medicineRepo.findAll();
         int patched = 0;
         int i = 0;

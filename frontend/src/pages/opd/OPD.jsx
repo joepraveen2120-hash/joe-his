@@ -41,8 +41,9 @@ const empty = () => ({
 });
 
 export default function OPD() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const isAdmin  = user?.role === 'ADMIN';
+  const canWrite = hasPermission('OPD_CREATE', 'OPD_EDIT');
 
   const [admitModal, setAdmitModal]   = useState(false);
   const [admitForm, setAdmitForm]     = useState({ admissionType:'Transfer from OPD', admissionReason:'' });
@@ -89,7 +90,6 @@ export default function OPD() {
   const [radModal, setRadModal]   = useState(null);  // { items:[{procedure,modality,priority,clinicalHistory}] }
   // Radiology procedure master
   const [radProcs, setRadProcs]   = useState([]);    // all active procedures from master
-  const [radModality, setRadModality] = useState(''); // selected modality in orders section
 
   const loadQueue = useCallback(async (from, to) => {
     setLoading(true);
@@ -161,7 +161,7 @@ export default function OPD() {
     setLabResults([]);
     setEncounters([]);
     // Automatically advance to IN_PROGRESS when doctor opens the consultation
-    if (appt.status === 'CHECKED_IN') {
+    if (canWrite && appt.status === 'CHECKED_IN') {
       api.patch(`/appointments/${appt.id}/status?status=IN_PROGRESS`).catch(() => {});
     }
     // Restore orders from session if same appointment was open before
@@ -190,8 +190,8 @@ export default function OPD() {
       api.get(`/radiology/orders/patient/${appt.patient.id}`),
     ]);
 
-    if (consultRes.status === 'fulfilled') {
-      const c = consultRes.value.data;
+    const c = consultRes.status === 'fulfilled' && consultRes.value.data; // empty: nothing written for this visit yet
+    if (c) {
       setForm({
         subjective:          c.subjective          || '',
         pastMedicalHistory:  c.pastMedicalHistory  || '',
@@ -217,10 +217,10 @@ export default function OPD() {
     }
 
     if (vitalsRes.status === 'fulfilled') {
-      const v = vitalsRes.value.data;
+      const v = vitalsRes.value.data || null;
       setVitals(v);
       // Pre-fill history fields from Triage vitals only when no consultation draft exists
-      if (consultRes.status !== 'fulfilled' && v) {
+      if (!c && v) {
         setForm(f => ({
           ...f,
           subjective:         v.chiefComplaint       || f.subjective,
@@ -542,17 +542,16 @@ IMPORTANT INSTRUCTIONS:
               <div style={{ color:'#94a3b8', fontSize:11 }}>{selected.department?.name} · {selected.visitType}</div>
             </div>
             {saved && <span style={{ color:'#1e3a5f', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={13} /> Saved</span>}
-            {consultOutcome !== 'ADMITTED_TO_IPD' && <button onClick={() => saveConsult('DRAFT')} disabled={saving}
+            {!canWrite && <span style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#64748b', padding:'7px 14px', borderRadius:7, fontSize:12, fontWeight:600 }}>View only</span>}
+            {canWrite && consultOutcome !== 'ADMITTED_TO_IPD' && <button onClick={() => saveConsult('DRAFT')} disabled={saving}
               style={{ background:'#f1f5f9', border:'none', color:'#0f172a', padding:'8px 16px', borderRadius:7, cursor:'pointer', fontSize:13 }}>
               {saving ? 'Saving…' : 'Save Draft'}
             </button>}
-            {consultOutcome !== 'ADMITTED_TO_IPD' && (() => {
+            {canWrite && consultOutcome !== 'ADMITTED_TO_IPD' && (() => {
               // Lab: done when APPROVED or RELEASED
               const LAB_DONE = new Set(['APPROVED','RELEASED']);
               // Radiology: done when REPORTED, VERIFIED, APPROVED, or DELIVERED
               const RAD_DONE = new Set(['REPORTED','VERIFIED','APPROVED','DELIVERED']);
-
-              const today = new Date().toISOString().slice(0,10);
 
               // Filter to orders placed today for this patient (from labSent / radSent this visit)
               const pendingLab = labSent.length > 0
@@ -1352,7 +1351,7 @@ IMPORTANT INSTRUCTIONS:
                         <span style={{ fontSize:12, color:'#065f46', fontWeight:600 }}>Admitted to IPD</span>
                         {ipdEncounterNo && <span style={{ fontSize:11, color:'#047857', marginLeft:'auto' }}>{ipdEncounterNo}</span>}
                       </div>
-                    ) : (
+                    ) : canWrite && (
                       <button
                         onClick={() => { setAdmitMsg(null); setAdmitForm({ admissionType:'Transfer from OPD', admissionReason:'' }); setAdmitModal(true); }}
                         style={{ display:'flex', alignItems:'center', gap:6, width:'100%', background:'rgba(29,78,216,0.07)', border:'1px solid #bfdbfe',
@@ -1373,7 +1372,7 @@ IMPORTANT INSTRUCTIONS:
                 orderMeta={orderMeta} setOrderMeta={setOrderMeta}
                 labSent={labSent} setLabSent={setLabSent}
                 radSent={radSent} setRadSent={setRadSent}
-                radProcs={radProcs} radModality={radModality} setRadModality={setRadModality}
+                radProcs={radProcs}
                 form={form} set={set} selected={selected}
                 labSending={labSending} setLabSending={setLabSending}
                 radSending={radSending} setRadSending={setRadSending}
@@ -2103,7 +2102,7 @@ IMPORTANT INSTRUCTIONS:
             style={{ ...s.btnRefresh, color:'#1e3a5f', border:'1px solid #bfdbfe' }}>
             Patient History
           </button>
-          <button onClick={loadQueue} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }} disabled={loading}>
+          <button onClick={() => loadQueue()} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }} disabled={loading}>
             {loading ? 'Loading...' : <><RefreshCw size={14} /> Refresh</>}
           </button>
         </div>
@@ -2624,8 +2623,7 @@ function Field({ label, value, onChange, placeholder, type = 'text' }) {
     <div style={{ marginBottom: 16 }}>
       <label style={s.label}>{label}</label>
       <input style={s.input} type={type} value={value} placeholder={placeholder}
-        onChange={e => onChange(e.target.value)}
-        {...(type === 'date' ? { colorScheme: 'dark' } : {})} />
+        onChange={e => onChange(e.target.value)} />
     </div>
   );
 }
@@ -3023,9 +3021,12 @@ function PriorityBtns({ value, onChange }) {
 
 function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                        labSent, radSent, setLabSent, setRadSent,
-                       radProcs, radModality, setRadModality,
+                       radProcs,
                        form, set, selected, labSending, setLabSending, radSending, setRadSending,
                        onOrderSent }) {
+  const { hasPermission } = useAuth();
+  const canOrderLab = hasPermission('LAB_CREATE');
+  const canOrderRad = hasPermission('RADIOLOGY_CREATE');
   const [activeTab, setActiveTab] = useState('lab');
   const defaultNote = form.diagnosisDescription
     ? `OPD consult. Dx: ${form.diagnosisDescription}`
@@ -3235,7 +3236,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                   );
                 })
             }
-            {unsent.length > 0 && (
+            {canOrderLab && unsent.length > 0 && (
               <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
                 <button disabled={labSending} onClick={sendLabOrders}
                   style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'11px 28px',
@@ -3334,7 +3335,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                   );
                 })
             }
-            {unsent.length > 0 && (
+            {canOrderRad && unsent.length > 0 && (
               <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
                 <button disabled={radSending} onClick={sendRadOrders}
                   style={{ background:'#7c3aed', border:'none', color:'#fff', padding:'11px 28px',
@@ -3401,7 +3402,7 @@ function OrdersPanel({ orderedTests, setOrderedTests, orderMeta, setOrderMeta,
                   );
                 })
             }
-            {unsent.length > 0 && (
+            {canOrderLab && unsent.length > 0 && (
               <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
                 <button disabled={labSending} onClick={sendProcOrders}
                   style={{ background:'#0d9488', border:'none', color:'#fff', padding:'11px 28px',

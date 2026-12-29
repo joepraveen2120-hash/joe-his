@@ -21,8 +21,6 @@ public interface RadiologyOrderRepository extends JpaRepository<RadiologyOrder, 
     List<RadiologyOrder> findActiveByPatientAndModality(@Param("pid") Long patientId, @Param("modality") String modality);
 
     Optional<RadiologyOrder> findByStudyInstanceUid(String studyInstanceUid);
-
-    @Query("SELECT o FROM RadiologyOrder o WHERE o.patient.mrn = :mrn AND o.modality = :modality AND o.status NOT IN ('DELIVERED') ORDER BY o.id DESC")
-    List<RadiologyOrder> findActiveByMrnAndModality(@Param("mrn") String mrn, @Param("modality") String modality);
-
+    List<RadiologyOrder> findByStudyInstanceUidOrderById(String studyInstanceUid);
+    List<RadiologyOrder> findByPatientMrnIgnoreCaseOrderByIdDesc(String mrn);
 }

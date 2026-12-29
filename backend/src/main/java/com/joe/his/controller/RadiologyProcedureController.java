@@ -4,6 +4,7 @@ import com.joe.his.entity.radiology.RadiologyProcedure;
 import com.joe.his.repository.RadiologyProcedureRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -13,7 +14,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/radiology/procedures")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.signedIn()")
 public class RadiologyProcedureController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT')";
 
     private final RadiologyProcedureRepository repo;
 
@@ -39,6 +44,7 @@ public class RadiologyProcedureController {
     }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         String code = str(body, "procedureCode");
         if (code == null || code.isBlank()) return ResponseEntity.badRequest().body("procedureCode required");
@@ -50,6 +56,7 @@ public class RadiologyProcedureController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return repo.findById(id).map(p -> {
             applyFields(p, body);
@@ -58,6 +65,7 @@ public class RadiologyProcedureController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has('MASTERS_DELETE')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
         repo.deleteById(id);
@@ -65,6 +73,7 @@ public class RadiologyProcedureController {
     }
 
     @PostMapping("/seed")
+    @PreAuthorize(CREATE)
     public ResponseEntity<?> seed() {
         if (repo.count() > 0) return ResponseEntity.badRequest().body("Master already has data. Use update instead.");
         seedData().forEach(repo::save);

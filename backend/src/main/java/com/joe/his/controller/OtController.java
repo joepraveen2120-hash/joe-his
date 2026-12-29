@@ -5,6 +5,7 @@ import com.joe.his.repository.AdmissionRepository;
 import com.joe.his.repository.ot.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -13,12 +14,17 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 @RestController
 @RequestMapping("/api/ot")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+@PreAuthorize("@perm.has('OT_VIEW')")
 public class OtController {
+
+    private static final String WRITE = "@perm.has('OT_CREATE', 'OT_EDIT')";
+    private static final String EDIT = "@perm.has('OT_EDIT')";
+    private static final String DELETE = "@perm.has('OT_EDIT', 'OT_DELETE')";
 
     private final AdmissionRepository admissionRepo;
     private final OtSurgeryRequestRepository requestRepo;
@@ -39,6 +45,9 @@ public class OtController {
     private final OtOperativeNoteRepository opNoteRepo;
     private final OtBillingRepository billingRepo;
 
+    /** A request number is a time stamp. Two requests in the same millisecond still get different ones. */
+    private final AtomicLong lastRequestNumber = new AtomicLong();
+
     // ── Surgery List (all requests) ───────────────────────────────────────────
     @GetMapping("/requests")
     public ResponseEntity<?> getAllRequests() {
@@ -47,16 +56,18 @@ public class OtController {
 
     // ── Surgery Request ───────────────────────────────────────────────────────
     @GetMapping("/{admId}/request")
+    @PreAuthorize("@perm.has('OT_VIEW', 'IPD_VIEW')")
     public ResponseEntity<?> getRequests(@PathVariable Long admId) {
         return ResponseEntity.ok(requestRepo.findByAdmissionIdOrderByCreatedDateDesc(admId));
     }
 
     @PostMapping("/{admId}/request")
+    @PreAuthorize("@perm.has('OT_CREATE', 'OT_EDIT', 'IPD_CREATE', 'IPD_EDIT', 'EMR_CREATE', 'EMR_EDIT')")
     public ResponseEntity<?> createRequest(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtSurgeryRequest r = new OtSurgeryRequest();
             r.setAdmission(adm);
-            r.setRequestNumber("OTR-" + System.currentTimeMillis());
+            r.setRequestNumber("OTR-" + lastRequestNumber.updateAndGet(last -> Math.max(last + 1, System.currentTimeMillis())));
             r.setProposedProcedure(str(body, "proposedProcedure"));
             r.setSurgeryType(str(body, "surgeryType"));
             r.setRequestingDoctor(str(body, "requestingDoctor"));
@@ -72,6 +83,7 @@ public class OtController {
     }
 
     @PutMapping("/request/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateRequest(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return requestRepo.findById(id).map(r -> {
             r.setProposedProcedure(str(body, "proposedProcedure"));
@@ -95,6 +107,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/schedule")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createSchedule(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtSchedule s = new OtSchedule();
@@ -123,6 +136,7 @@ public class OtController {
     }
 
     @PutMapping("/schedule/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateSchedule(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return scheduleRepo.findById(id).map(s -> {
             s.setOtCoordinator(str(body, "otCoordinator"));
@@ -149,6 +163,7 @@ public class OtController {
     }
 
     @DeleteMapping("/schedule/{id}")
+    @PreAuthorize(DELETE)
     public ResponseEntity<?> deleteSchedule(@PathVariable Long id) {
         if (!scheduleRepo.existsById(id)) return ResponseEntity.notFound().build();
         scheduleRepo.deleteById(id);
@@ -209,6 +224,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/booking")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createBooking(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtBooking b = new OtBooking();
@@ -235,6 +251,7 @@ public class OtController {
     }
 
     @PutMapping("/booking/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateBooking(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return bookingRepo.findById(id).map(b -> {
             b.setOtRoom(str(body, "otRoom"));
@@ -265,6 +282,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/pre-op-assessment")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createPreOp(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtPreOpAssessment a = new OtPreOpAssessment();
@@ -310,6 +328,7 @@ public class OtController {
     }
 
     @PutMapping("/pre-op-assessment/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updatePreOp(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return preOpRepo.findById(id).map(a -> {
             a.setAssessmentDate(date(body, "assessmentDate"));
@@ -359,6 +378,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/pre-anesthesia")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createPreAnesthesia(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtPreAnesthesia p = new OtPreAnesthesia();
@@ -392,6 +412,7 @@ public class OtController {
     }
 
     @PutMapping("/pre-anesthesia/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updatePreAnesthesia(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return preAnesthesiaRepo.findById(id).map(p -> {
             p.setAnesthesiologist(str(body, "anesthesiologist"));
@@ -429,6 +450,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/consent")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createConsent(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtConsent c = new OtConsent();
@@ -459,6 +481,7 @@ public class OtController {
     }
 
     @PutMapping("/consent/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateConsent(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return consentRepo.findById(id).map(c -> {
             c.setConsentType(str(body, "consentType"));
@@ -493,6 +516,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/preparation")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createPreparation(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtPatientPreparation p = new OtPatientPreparation();
@@ -531,6 +555,7 @@ public class OtController {
     }
 
     @PutMapping("/preparation/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updatePreparation(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return prepRepo.findById(id).map(p -> {
             p.setIvLineInserted(bool(body, "ivLineInserted"));
@@ -573,6 +598,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/patient-shift")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createShift(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtPatientShift s = new OtPatientShift();
@@ -599,6 +625,7 @@ public class OtController {
     }
 
     @PutMapping("/patient-shift/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateShift(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return shiftRepo.findById(id).map(s -> {
             s.setShiftTime(dt(body, "shiftTime"));
@@ -629,6 +656,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/safety-checklist")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createChecklist(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtSafetyChecklist c = new OtSafetyChecklist();
@@ -682,6 +710,7 @@ public class OtController {
     }
 
     @PutMapping("/safety-checklist/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateChecklist(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return checklistRepo.findById(id).map(c -> {
             c.setCorrectPatient(bool(body, "correctPatient"));
@@ -739,6 +768,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/anesthesia")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createAnesthesia(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtAnesthesia a = new OtAnesthesia();
@@ -768,6 +798,7 @@ public class OtController {
     }
 
     @PutMapping("/anesthesia/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateAnesthesia(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return anesthesiaRepo.findById(id).map(a -> {
             a.setAnesthesiaType(str(body, "anesthesiaType"));
@@ -801,6 +832,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/procedure")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createProcedure(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtProcedure p = new OtProcedure();
@@ -843,6 +875,7 @@ public class OtController {
     }
 
     @PutMapping("/procedure/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateProcedure(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return procedureRepo.findById(id).map(p -> {
             p.setProcedureName(str(body, "procedureName"));
@@ -889,6 +922,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/implant-consumable")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createImplant(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtImplantConsumable ic = new OtImplantConsumable();
@@ -906,6 +940,7 @@ public class OtController {
     }
 
     @PutMapping("/implant-consumable/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateImplant(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return implantRepo.findById(id).map(ic -> {
             ic.setItemType(str(body, "itemType"));
@@ -921,6 +956,7 @@ public class OtController {
     }
 
     @DeleteMapping("/implant-consumable/{id}")
+    @PreAuthorize(DELETE)
     public ResponseEntity<?> deleteImplant(@PathVariable Long id) {
         return implantRepo.findById(id).map(ic -> { implantRepo.delete(ic); return ResponseEntity.ok().build(); })
                 .orElse(ResponseEntity.notFound().build());
@@ -933,6 +969,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/recovery")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createRecovery(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtRecovery r = new OtRecovery();
@@ -956,6 +993,7 @@ public class OtController {
     }
 
     @PutMapping("/recovery/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateRecovery(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return recoveryRepo.findById(id).map(r -> {
             r.setRecordedAt(dt(body, "recordedAt") != null ? dt(body, "recordedAt") : LocalDateTime.now());
@@ -977,6 +1015,7 @@ public class OtController {
     }
 
     @DeleteMapping("/recovery/{id}")
+    @PreAuthorize(DELETE)
     public ResponseEntity<?> deleteRecovery(@PathVariable Long id) {
         return recoveryRepo.findById(id).map(r -> { recoveryRepo.delete(r); return ResponseEntity.ok().build(); })
                 .orElse(ResponseEntity.notFound().build());
@@ -989,6 +1028,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/post-anesthesia")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createPostAnesthesia(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtPostAnesthesia p = new OtPostAnesthesia();
@@ -1011,6 +1051,7 @@ public class OtController {
     }
 
     @PutMapping("/post-anesthesia/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updatePostAnesthesia(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return postAnesthesiaRepo.findById(id).map(p -> {
             p.setAnesthesiologist(str(body, "anesthesiologist"));
@@ -1037,6 +1078,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/return-transfer")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createReturn(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtReturnTransfer r = new OtReturnTransfer();
@@ -1053,6 +1095,7 @@ public class OtController {
     }
 
     @PutMapping("/return-transfer/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateReturn(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return returnRepo.findById(id).map(r -> {
             r.setDestination(str(body, "destination"));
@@ -1073,6 +1116,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/operative-note")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createOpNote(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtOperativeNote n = new OtOperativeNote();
@@ -1091,6 +1135,7 @@ public class OtController {
     }
 
     @PutMapping("/operative-note/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateOpNote(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return opNoteRepo.findById(id).map(n -> {
             n.setOperationNote(str(body, "operationNote"));
@@ -1113,6 +1158,7 @@ public class OtController {
     }
 
     @PostMapping("/{admId}/billing")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> createBilling(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtBilling b = new OtBilling();
@@ -1134,6 +1180,7 @@ public class OtController {
     }
 
     @PutMapping("/billing/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateBillingStatus(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return billingRepo.findById(id).map(b -> {
             if (body.containsKey("paymentStatus")) b.setPaymentStatus(str(body, "paymentStatus"));

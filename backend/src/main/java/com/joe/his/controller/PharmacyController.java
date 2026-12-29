@@ -7,29 +7,39 @@ import com.joe.his.repository.DoctorRepository;
 import com.joe.his.repository.MedicineRepository;
 import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.PharmacyOrderRepository;
-import com.joe.his.repository.inventory.InventoryItemRepository;
+import com.joe.his.service.Locks;
+import com.joe.his.service.RecordNumbers;
+import com.joe.his.service.Stock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/pharmacy")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('PHARMACY_VIEW')")
 public class PharmacyController {
+
+    private static final String EDIT = "@perm.has('PHARMACY_EDIT')";
+    private static final String CANCELLED = "This order has been cancelled. It can no longer be verified or dispensed.";
 
     private final PharmacyOrderRepository orderRepo;
     private final MedicineRepository      medicineRepo;
     private final PatientRepository       patientRepo;
     private final DoctorRepository        doctorRepo;
-    private final InventoryItemRepository inventoryItemRepo;
+    private final Stock stock;
+    private final Locks locks;
+    private final RecordNumbers numbers;
 
     // ── Orders ────────────────────────────────────────────────────────────────
 
@@ -63,12 +73,9 @@ public class PharmacyController {
     }
 
     @PostMapping("/orders")
+    @PreAuthorize("@perm.has('PHARMACY_CREATE')")
     public ResponseEntity<?> createOrder(@RequestBody Map<String, Object> body) {
         PharmacyOrder o = new PharmacyOrder();
-
-        String date  = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        long   count = orderRepo.count() + 1;
-        o.setOrderNumber(String.format("RX-%s-%04d", date, count));
 
         Long patientId = body.get("patientId") != null ? Long.valueOf(body.get("patientId").toString()) : null;
         if (patientId == null) return ResponseEntity.badRequest().body("patientId required");
@@ -111,12 +118,17 @@ public class PharmacyController {
                 o.getItems().add(item);
             }
         }
-        return ResponseEntity.ok(orderRepo.save(o));
+        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.PHARMACY_ORDER, o, PharmacyOrder::setOrderNumber, orderRepo));
     }
 
     @PutMapping("/orders/{id}")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> updateOrder(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        locks.pharmacyOrder(id);
         return orderRepo.findById(id).map(o -> {
+            if (o.getStatus() == PharmacyOrder.Status.DISPENSED)
+                return ResponseEntity.badRequest().body("Already dispensed");
             if (body.get("notes") != null) o.setNotes(str(body, "notes"));
 
             // Replace items if provided
@@ -154,8 +166,15 @@ public class PharmacyController {
     // ── Verify ────────────────────────────────────────────────────────────────
 
     @PostMapping("/orders/{id}/verify")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> verify(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        locks.pharmacyOrder(id);
         return orderRepo.findById(id).map(o -> {
+            if (o.getStatus() == PharmacyOrder.Status.DISPENSED)
+                return ResponseEntity.badRequest().body("Already dispensed");
+            if (o.getStatus() == PharmacyOrder.Status.CANCELLED)
+                return ResponseEntity.badRequest().body(CANCELLED);
             // Link medicines to items if medicineId provided
             for (PharmacyOrderItem item : o.getItems()) {
                 if (item.getMedicine() == null && item.getMedicineName() != null) {
@@ -176,10 +195,17 @@ public class PharmacyController {
     // ── Dispense ──────────────────────────────────────────────────────────────
 
     @PostMapping("/orders/{id}/dispense")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> dispense(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        locks.pharmacyOrder(id);
         return orderRepo.findById(id).map(o -> {
             if (o.getStatus() == PharmacyOrder.Status.DISPENSED)
                 return ResponseEntity.badRequest().body("Already dispensed");
+            if (o.getStatus() == PharmacyOrder.Status.CANCELLED)
+                return ResponseEntity.badRequest().body(CANCELLED);
+
+            stock.lock(o.getItems().stream().map(PharmacyOrderItem::getMedicine).filter(Objects::nonNull).map(Medicine::getMedicineCode).toList());
 
             BigDecimal total = BigDecimal.ZERO;
 
@@ -209,17 +235,7 @@ public class PharmacyController {
                 // Deduct stock from medicine and mirror to Inventory
                 if (item.getMedicine() != null) {
                     Medicine med = item.getMedicine();
-                    final int finalQty = qtyToDispense;
-                    int newStock = Math.max(0, (med.getStock() != null ? med.getStock() : 0) - finalQty);
-                    med.setStock(newStock);
-                    medicineRepo.save(med);
-
-                    // Mirror stock deduction to Inventory Item Master
-                    inventoryItemRepo.findByItemCode(med.getMedicineCode()).ifPresent(invItem -> {
-                        int invStock = Math.max(0, (invItem.getCurrentStock() != null ? invItem.getCurrentStock() : 0) - finalQty);
-                        invItem.setCurrentStock(invStock);
-                        inventoryItemRepo.save(invItem);
-                    });
+                    stock.change(med, -qtyToDispense);
 
                     // Calculate line total
                     BigDecimal price = med.getSellingPrice() != null ? med.getSellingPrice()
@@ -241,8 +257,13 @@ public class PharmacyController {
     // ── Cancel ────────────────────────────────────────────────────────────────
 
     @PostMapping("/orders/{id}/cancel")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> cancel(@PathVariable Long id) {
+        locks.pharmacyOrder(id);
         return orderRepo.findById(id).map(o -> {
+            if (o.getStatus() == PharmacyOrder.Status.DISPENSED)
+                return ResponseEntity.badRequest().body("Already dispensed");
             o.setStatus(PharmacyOrder.Status.CANCELLED);
             return ResponseEntity.ok(orderRepo.save(o));
         }).orElse(ResponseEntity.notFound().build());
@@ -251,16 +272,17 @@ public class PharmacyController {
     // ── Stock adjust ──────────────────────────────────────────────────────────
 
     @PostMapping("/medicines/{id}/adjust-stock")
+    @PreAuthorize("@perm.has('PHARMACY_EDIT', 'MASTERS_EDIT')")
+    @Transactional
     public ResponseEntity<?> adjustStock(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return medicineRepo.findById(id).map(m -> {
             int adjustment = Integer.parseInt(body.get("adjustment").toString());
-            int newStock = Math.max(0, (m.getStock() != null ? m.getStock() : 0) + adjustment);
-            m.setStock(newStock);
+            stock.change(m, adjustment);
             if (body.get("batchNumber") != null) m.setBatchNumber(body.get("batchNumber").toString());
             if (body.get("expiryDate") != null && !body.get("expiryDate").toString().isBlank()) {
                 try { m.setExpiryDate(LocalDate.parse(body.get("expiryDate").toString())); } catch (Exception ignored) {}
             }
-            return ResponseEntity.ok(medicineRepo.save(m));
+            return ResponseEntity.ok(m);
         }).orElse(ResponseEntity.notFound().build());
     }
 

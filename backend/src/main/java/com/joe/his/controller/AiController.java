@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -19,6 +20,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/ai")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('TRIAGE_VIEW', 'OPD_VIEW', 'EMR_VIEW', 'LAB_VIEW', 'RADIOLOGY_VIEW', 'PHARMACY_VIEW', 'IPD_VIEW', 'OT_VIEW', 'MASTERS_VIEW')")
 public class AiController {
 
     @Value("${aws.accessKeyId}")
@@ -37,6 +39,7 @@ public class AiController {
 
     // Probe which model IDs are valid in the configured region
     @GetMapping("/probe")
+    @PreAuthorize("@perm.isAdmin()")
     public ResponseEntity<?> probe() {
         List<String> candidates = List.of(
             "anthropic.claude-3-haiku-20240307-v1:0",

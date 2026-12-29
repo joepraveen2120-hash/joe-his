@@ -1,5 +1,6 @@
 package com.joe.his.entity.user;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.joe.his.entity.BaseEntity;
 import com.joe.his.entity.master.Department;
 import jakarta.persistence.*;
@@ -20,6 +21,8 @@ public class AppUser extends BaseEntity {
     @Column(unique = true, nullable = false, length = 50)
     private String username;
 
+    /** Accepted from the browser, never sent to it. */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false)
     private String password;
 

@@ -2,8 +2,12 @@ package com.joe.his.controller.inventory;
 
 import com.joe.his.entity.inventory.InventoryItem;
 import com.joe.his.repository.inventory.InventoryItemRepository;
+import com.joe.his.service.Stock;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
@@ -11,9 +15,14 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/inventory/items")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('MASTERS_VIEW')")
 public class InventoryItemController {
 
+    private static final String CREATE = "@perm.has('MASTERS_CREATE', 'PHARMACY_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT', 'PHARMACY_EDIT')";
+
     private final InventoryItemRepository repo;
+    private final Stock stock;
 
     @GetMapping
     public List<InventoryItem> getAll() { return repo.findAll(); }
@@ -27,17 +36,27 @@ public class InventoryItemController {
     @GetMapping("/reorder")
     public List<InventoryItem> getReorderItems() { return repo.findReorderItems(); }
 
+    /** What the pharmacy already has under this code starts with the stock there. */
     @PostMapping
+    @PreAuthorize(CREATE)
+    @Transactional
     public ResponseEntity<?> create(@RequestBody InventoryItem item) {
-        if (repo.existsByItemCode(item.getItemCode()))
-            return ResponseEntity.badRequest().body(Map.of("message", "Item code already exists"));
+        item.setItemCode(Stock.code(item.getItemCode()));
+        if (item.getItemCode().isEmpty()) return refuse("Item code is required");
+        stock.lock(List.of(item.getItemCode()));
+        if (repo.existsByItemCode(item.getItemCode())) return refuse("Item code already exists");
         if (item.getCurrentStock() == null) item.setCurrentStock(0);
+        String problem = stock.start(item);
+        if (problem != null) return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("question", "sameGoods", "message", problem));
         return ResponseEntity.ok(repo.save(item));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody InventoryItem body) {
         return repo.findById(id).map(i -> {
+            stock.lock(i);
             i.setItemName(body.getItemName());
             i.setGenericName(body.getGenericName());
             i.setCategory(body.getCategory());
@@ -57,10 +76,14 @@ public class InventoryItemController {
     }
 
     @PatchMapping("/{id}/stock")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> adjustStock(@PathVariable Long id, @RequestParam int delta) {
         return repo.findById(id).map(i -> {
-            i.setCurrentStock(Math.max(0, (i.getCurrentStock() == null ? 0 : i.getCurrentStock()) + delta));
-            return ResponseEntity.ok(repo.save(i));
+            stock.change(i, delta);
+            return ResponseEntity.ok(i);
         }).orElse(ResponseEntity.notFound().build());
     }
+
+    private static ResponseEntity<?> refuse(String why) { return ResponseEntity.badRequest().body(Map.of("message", why)); }
 }

@@ -1,0 +1,348 @@
+{
+  "templates": {
+    "htn": {
+      "dept": "CARD", "reason": "High blood pressure review", "dx": "Essential hypertension", "icd": "I10", "risk": "MEDIUM", "review": 30,
+      "s": "Occasional headache in the morning. No chest pain or breathlessness. Missed a few tablets last month.",
+      "o": "Heart sounds normal, no murmur. Lungs clear. No ankle swelling.",
+      "a": "Essential hypertension, control needs improvement.",
+      "p": "Continue medicines, home BP chart twice a week, repeat kidney function in 3 months.",
+      "advice": "Low-salt diet, 30 minutes of walking daily, take tablets at the same time each day.",
+      "rx": ["AMLODIP5|Once daily (OD)|1 month|High blood pressure", "TELMISARTAN|Once daily (OD)|1 month|High blood pressure"],
+      "labs": ["Serum Creatinine|0.9"]
+    },
+    "angina": {
+      "dept": "CARD", "reason": "Chest tightness on climbing stairs", "dx": "Stable angina", "icd": "I20.8", "risk": "HIGH", "review": 14,
+      "s": "Chest tightness after two flights of stairs for one month, settles with rest in 3 to 4 minutes.",
+      "o": "BP raised, pulse regular. No signs of heart failure. ECG: ST flattening in V4 to V6.",
+      "a": "Stable angina, intermediate risk.",
+      "p": "Start antiplatelet, statin and beta blocker. Echo and lipid profile. Plan stress test.",
+      "advice": "Stop smoking. Come to emergency at once if pain comes at rest or lasts more than 10 minutes.",
+      "rx": ["ASPIRIN|Once daily (OD)|1 month|Heart protection", "ATORVAST40|At bedtime (HS)|1 month|Cholesterol", "METOPROLOL|Once daily (OD)|1 month|Angina"],
+      "labs": ["Lipid Profile Panel|Total 238, LDL 158, HDL 36, TG 220"],
+      "scans": ["Echocardiography (2D Echo)|Normal chamber size. LVEF 58%. No regional wall motion abnormality at rest. Mild concentric LVH.|Normal systolic function, mild LVH."]
+    },
+    "diabetes": {
+      "dept": "ENDO", "reason": "Diabetes review", "dx": "Type 2 diabetes mellitus", "icd": "E11.9", "risk": "MEDIUM", "review": 30,
+      "s": "Feels tired in the afternoon. Checks sugar at home twice a week. No low sugar episodes.",
+      "o": "Feet: pulses felt, sensation normal on monofilament. No wounds.",
+      "a": "Type 2 diabetes, above target.",
+      "p": "Adjust oral medicines, repeat HbA1c in 3 months, yearly eye check.",
+      "advice": "Avoid sugary drinks, eat small frequent meals, check feet every night.",
+      "rx": ["METFORMIN|Twice daily (BD)|1 month|Diabetes", "GLIMEPIRIDE|Once daily (OD)|1 month|Diabetes"],
+      "labs": ["Blood Glucose (Fasting)|168", "HbA1c|8.4"]
+    },
+    "thyroid": {
+      "dept": "ENDO", "reason": "Weight gain and tiredness", "dx": "Primary hypothyroidism", "icd": "E03.9", "risk": "LOW", "review": 45,
+      "s": "Weight gain of 5 kg in 6 months, dry skin, hair fall and constipation.",
+      "o": "Mild facial puffiness. Thyroid not enlarged. Slow ankle reflex.",
+      "a": "Primary hypothyroidism.",
+      "p": "Start thyroid hormone replacement, repeat TSH after 6 weeks.",
+      "advice": "Take the thyroid tablet on an empty stomach with water, 30 minutes before breakfast.",
+      "rx": ["CALCIUM500|Once daily (OD)|1 month|Supplement at night"],
+      "labs": ["TSH|14.6"],
+      "scans": ["USG Thyroid|Both lobes normal in size with coarse echotexture. No focal nodule. No enlarged nodes.|Features suggest chronic thyroiditis."]
+    },
+    "fever": {
+      "dept": "GMED", "reason": "Fever with body ache for 3 days", "dx": "Acute viral fever", "icd": "B34.9", "risk": "LOW", "review": null,
+      "s": "Fever for 3 days with body ache and headache. No cough, rash or bleeding.",
+      "o": "Throat mildly red. Chest clear. Abdomen soft, no organ enlargement.",
+      "a": "Acute viral fever. No warning signs.",
+      "p": "Symptomatic treatment, blood count today, review if fever lasts beyond 5 days.",
+      "advice": "Drink 3 litres of fluids a day. Return at once for bleeding, vomiting or breathlessness.",
+      "rx": ["PCM500|Three times daily (TID)|5 days|Fever"],
+      "labs": ["Complete Blood Count (CBC)|WBC 5.2, Hb 13.9, Platelets 186"]
+    },
+    "gastritis": {
+      "dept": "GMED", "reason": "Burning pain in the upper abdomen", "dx": "Acute gastritis", "icd": "K29.1", "risk": "LOW", "review": 14,
+      "s": "Burning pain after spicy meals for 2 weeks, sour belching. No black stools.",
+      "o": "Mild tenderness in the epigastrium. No guarding.",
+      "a": "Acute gastritis.",
+      "p": "Acid suppression for 2 weeks. Endoscopy if symptoms persist.",
+      "advice": "Avoid painkillers, spicy food, tea on an empty stomach and late dinners.",
+      "rx": ["PANTOPRAZ|Once daily (OD)|14 days|Acidity", "MAALOX|Three times daily (TID)|7 days|Burning pain"]
+    },
+    "bronchitis": {
+      "dept": "PULM", "reason": "Cough with phlegm for a week", "dx": "Acute bronchitis", "icd": "J20.9", "risk": "MEDIUM", "review": 7,
+      "s": "Productive cough with yellow phlegm for 7 days, worse at night. Mild wheeze.",
+      "o": "Scattered rhonchi on both sides. No crackles.",
+      "a": "Acute bronchitis with airway spasm.",
+      "p": "Bronchodilator and short antibiotic course. Chest X-ray to rule out pneumonia.",
+      "advice": "Steam inhalation twice a day. Avoid dust and smoke.",
+      "rx": ["AZITHRO|Once daily (OD)|3 days|Chest infection", "AMBROXOL|Three times daily (TID)|5 days|Phlegm", "SALBUTAMOL|As needed (SOS/PRN)|1 month|Wheeze"],
+      "scans": ["Chest X-Ray (PA)|Lung fields clear. Prominent bronchovascular markings. Heart size normal. Costophrenic angles clear.|No consolidation. Bronchitic changes."]
+    },
+    "asthma": {
+      "dept": "PULM", "reason": "Asthma review", "dx": "Moderate persistent asthma", "icd": "J45.9", "risk": "MEDIUM", "review": 30,
+      "s": "Night cough twice a week. Uses reliever 3 times a week.",
+      "o": "Occasional expiratory wheeze. Speaks full sentences.",
+      "a": "Asthma, partly controlled.",
+      "p": "Step up inhaled steroid, inhaler technique checked, written action plan given.",
+      "advice": "Rinse mouth after the inhaler. Keep the reliever with you at all times.",
+      "rx": ["BUDESONIDE|Twice daily (BD)|1 month|Asthma controller", "SALBUTAMOL|As needed (SOS/PRN)|1 month|Asthma reliever", "MONTELUKAST|At bedtime (HS)|1 month|Asthma"]
+    },
+    "backpain": {
+      "dept": "ORTH", "reason": "Low back pain for 2 weeks", "dx": "Mechanical low back pain", "icd": "M54.5", "risk": "LOW", "review": 14,
+      "s": "Pain after lifting a heavy box, worse on bending. No leg numbness, no bladder symptoms.",
+      "o": "Paraspinal spasm. Straight leg raise negative. Power and reflexes normal.",
+      "a": "Mechanical low back pain.",
+      "p": "Pain relief, physiotherapy, posture correction. MRI only if warning signs appear.",
+      "advice": "Avoid lifting weights for 3 weeks. Use a firm mattress. Do the exercises shown.",
+      "rx": ["ETORICOXIB|Once daily (OD)|5 days|Back pain", "PANTOPRAZ|Once daily (OD)|5 days|Stomach protection"],
+      "scans": ["Lumbar Spine X-Ray|Vertebral alignment and heights maintained. Loss of lumbar lordosis. Disc spaces preserved.|Muscle spasm. No fracture."]
+    },
+    "kneeoa": {
+      "dept": "ORTH", "reason": "Knee pain on walking", "dx": "Osteoarthritis of both knees", "icd": "M17.0", "risk": "LOW", "review": 45,
+      "s": "Pain in both knees for 2 years, worse on stairs and after sitting. Morning stiffness 10 minutes.",
+      "o": "Crepitus in both knees, mild varus. Range 0 to 115 degrees.",
+      "a": "Osteoarthritis of both knees, grade 2 to 3.",
+      "p": "Weight reduction, quadriceps strengthening, pain relief as needed.",
+      "advice": "Avoid squatting and sitting on the floor. Use a walking stick for long distances.",
+      "rx": ["PCM1G|Twice daily (BD)|10 days|Knee pain", "CALCIUM500|Once daily (OD)|1 month|Bone health"],
+      "scans": ["Knee X-Ray|Reduced medial joint space with marginal osteophytes in both knees. No loose body.|Grade 3 osteoarthritis, more on the right."]
+    },
+    "wrist": {
+      "dept": "ORTH", "reason": "Wrist pain after a fall", "dx": "Undisplaced fracture of distal radius", "icd": "S52.5", "risk": "MEDIUM", "review": 14, "type": "EMERGENCY",
+      "s": "Fell on the outstretched hand yesterday. Pain and swelling of the wrist.",
+      "o": "Tender distal radius, no deformity. Finger movement and sensation normal.",
+      "a": "Undisplaced distal radius fracture.",
+      "p": "Below-elbow plaster cast for 5 weeks, check X-ray in 2 weeks.",
+      "advice": "Keep the arm raised, move the fingers often, keep the plaster dry.",
+      "rx": ["PCM500|Three times daily (TID)|5 days|Pain", "CALCIUM500|Once daily (OD)|1 month|Bone healing"],
+      "scans": ["Hand / Wrist X-Ray|Undisplaced transverse fracture of the distal radius. Joint surface intact.|Undisplaced distal radius fracture."]
+    },
+    "anc": {
+      "dept": "OBGY", "reason": "Antenatal check-up", "dx": "Supervision of normal pregnancy", "icd": "Z34.9", "risk": "LOW", "review": 28,
+      "s": "No bleeding or leaking. Feels the baby move well.",
+      "o": "Fundal height corresponds to dates. Fetal heart 144 per minute.",
+      "a": "Normal ongoing pregnancy.",
+      "p": "Continue iron and calcium. Growth scan at the next visit. Tetanus dose given.",
+      "advice": "Sleep on the left side. Come at once for bleeding, leaking, headache or reduced baby movement.",
+      "rx": ["FERROUSSULPH|Once daily (OD)|1 month|Iron supplement", "CALCIUM500|Twice daily (BD)|1 month|Calcium supplement", "FOLICACID|Once daily (OD)|1 month|Folic acid"],
+      "labs": ["Haemoglobin|10.9"],
+      "scans": ["USG Obstetrics|Single live fetus, cephalic. Growth matches dates. Liquor normal. Placenta posterior, clear of the os.|Normal growth scan."]
+    },
+    "pcos": {
+      "dept": "OBGY", "reason": "Irregular periods", "dx": "Polycystic ovarian syndrome", "icd": "E28.2", "risk": "LOW", "review": 60,
+      "s": "Periods every 45 to 60 days for one year. Weight gain and acne.",
+      "o": "BMI raised. Mild facial hair. Abdomen soft.",
+      "a": "Polycystic ovarian syndrome.",
+      "p": "Lifestyle change, insulin sensitiser, thyroid check.",
+      "advice": "Aim to lose 5 kg in 3 months. 45 minutes of exercise five days a week.",
+      "rx": ["METFORMIN|Twice daily (BD)|2 months|Insulin resistance", "VITD3|Once daily (OD)|5 days|Vitamin D"],
+      "labs": ["TSH|2.8"],
+      "scans": ["USG Pelvis|Both ovaries enlarged with multiple small peripheral follicles. Uterus normal.|Polycystic ovarian morphology."]
+    },
+    "childfever": {
+      "dept": "PAED", "reason": "Fever and cold", "dx": "Upper respiratory tract infection", "icd": "J06.9", "risk": "LOW", "review": null, "child": true,
+      "s": "Fever for 2 days with runny nose and cough. Drinking fluids well, playful between fevers.",
+      "o": "Throat red, ears normal. Chest clear. No rash.",
+      "a": "Viral upper respiratory infection.",
+      "p": "Fever control and saline nose drops. No antibiotic needed.",
+      "advice": "Give fluids often. Come back if there is fast breathing, no urine for 8 hours or fever beyond 3 days.",
+      "rx": ["PCM125S|Four times daily (QID)|3 days|Fever", "CETIRIZINE|At bedtime (HS)|3 days|Runny nose"]
+    },
+    "childvaccine": {
+      "dept": "PAED", "reason": "Growth check and vaccination", "dx": "Routine child health examination", "icd": "Z00.1", "risk": "LOW", "review": null, "child": true,
+      "s": "No complaints. Eats well, sleeps well.",
+      "o": "Weight and height on the 50th percentile. Development right for age.",
+      "a": "Healthy child.",
+      "p": "Vaccines given as per schedule. Next visit as per card.",
+      "advice": "Mild fever for a day is common after vaccination. Give paracetamol if needed.",
+      "rx": ["PCM125S|As needed (SOS/PRN)|2 days|Fever after vaccine"]
+    },
+    "ckd": {
+      "dept": "NEPH", "reason": "Kidney disease review", "dx": "Chronic kidney disease stage 3", "icd": "N18.3", "risk": "HIGH", "review": 30,
+      "s": "Mild ankle swelling in the evening. Urine output normal.",
+      "o": "Trace pedal oedema. Lungs clear.",
+      "a": "Chronic kidney disease stage 3, stable.",
+      "p": "Control BP and sugar, avoid painkillers, repeat kidney function monthly.",
+      "advice": "Limit salt to 1 teaspoon a day. Avoid painkiller tablets without asking us.",
+      "rx": ["TELMISARTAN|Once daily (OD)|1 month|Kidney protection", "FUROSEMIDE|Once daily (OD)|1 month|Swelling"],
+      "labs": ["Serum Creatinine|2.1", "Serum Potassium|4.9"]
+    },
+    "gerd": {
+      "dept": "GAST", "reason": "Heartburn and sour taste", "dx": "Gastro-oesophageal reflux disease", "icd": "K21.9", "risk": "LOW", "review": 30,
+      "s": "Heartburn after dinner for 3 months, worse on lying down.",
+      "o": "Abdomen soft. No lump, no tenderness.",
+      "a": "Reflux disease without warning signs.",
+      "p": "Acid suppression for 4 weeks, endoscopy if no relief.",
+      "advice": "Finish dinner 3 hours before bed. Raise the head end of the bed.",
+      "rx": ["ESOMEPRAZOLE|Once daily (OD)|1 month|Reflux", "DOMPERIDONE|Before meals (AC)|7 days|Fullness"]
+    },
+    "liver": {
+      "dept": "GAST", "reason": "Raised liver enzymes on health check", "dx": "Fatty liver disease", "icd": "K76.0", "risk": "MEDIUM", "review": 60,
+      "s": "No symptoms. Works at a desk, little exercise. No alcohol.",
+      "o": "BMI 29. Liver just palpable, soft.",
+      "a": "Non-alcoholic fatty liver disease.",
+      "p": "Weight loss of 7 percent, repeat liver tests in 3 months.",
+      "advice": "Cut sugar and fried food. Walk 45 minutes a day.",
+      "rx": ["VITBCOMPLEX|Once daily (OD)|1 month|Supplement"],
+      "labs": ["LFT Panel|Bilirubin 0.8, AST 62, ALT 88, Albumin 4.2"],
+      "scans": ["USG Abdomen|Liver enlarged with increased echotexture. Gallbladder, pancreas, spleen and kidneys normal.|Grade 2 fatty liver."]
+    },
+    "stone": {
+      "dept": "UROL", "reason": "Pain in the flank with burning urine", "dx": "Renal calculus", "icd": "N20.0", "risk": "MEDIUM", "review": 14,
+      "s": "Colicky pain from the right flank to the groin since yesterday. Burning urine.",
+      "o": "Right renal angle tenderness. No fever.",
+      "a": "Right renal colic, small stone.",
+      "p": "Pain relief, fluids, medical expulsion therapy for 2 weeks.",
+      "advice": "Drink at least 3 litres of water a day. Strain the urine and keep any stone passed.",
+      "rx": ["DICLO50|Twice daily (BD)|5 days|Pain", "PRAZOSIN|At bedtime (HS)|14 days|Help the stone pass"],
+      "labs": ["Urine Routine & Microscopy|RBC 15-20/hpf, pus cells 2-4/hpf"],
+      "scans": ["CT KUB|5 mm calculus in the lower pole of the right kidney. No hydronephrosis. Left kidney normal.|Right lower pole renal calculus, 5 mm."]
+    },
+    "sinusitis": {
+      "dept": "ENTS", "reason": "Blocked nose and facial pain", "dx": "Chronic sinusitis", "icd": "J32.9", "risk": "LOW", "review": 21,
+      "s": "Blocked nose, thick discharge and facial heaviness for 2 months.",
+      "o": "Deviated nasal septum to the left. Mucopus in the middle meatus.",
+      "a": "Chronic sinusitis with deviated septum.",
+      "p": "Antibiotic, nasal wash. CT of the sinuses if it does not settle.",
+      "advice": "Steam inhalation and saline nose wash twice a day.",
+      "rx": ["AMOXCLAV|Twice daily (BD)|7 days|Sinus infection", "XYLOMETA|Twice daily (BD)|5 days|Blocked nose", "LEVOCETRIZINE|At bedtime (HS)|10 days|Allergy"]
+    },
+    "earwax": {
+      "dept": "ENTS", "reason": "Ear block and reduced hearing", "dx": "Impacted ear wax", "icd": "H61.2", "risk": "LOW", "review": null,
+      "s": "Blocked feeling in the right ear for a week after swimming.",
+      "o": "Hard wax filling the right ear canal. Left drum normal.",
+      "a": "Impacted wax, right ear.",
+      "p": "Wax removed by suction. Drum intact.",
+      "advice": "Do not use cotton buds. Keep the ear dry for 3 days.",
+      "rx": ["CIPROEYEDROPS|Twice daily (BD)|5 days|Ear drops after wax removal"]
+    },
+    "cataract": {
+      "dept": "OPHT", "reason": "Blurred vision in both eyes", "dx": "Senile cataract", "icd": "H25.9", "risk": "LOW", "review": 30,
+      "s": "Gradual blurring for one year, glare while driving at night.",
+      "o": "Vision 6/36 right, 6/18 left. Nuclear sclerosis grade 3 right, grade 2 left. Eye pressure 14 in both.",
+      "a": "Cataract, right more than left.",
+      "p": "Plan right cataract surgery with lens implant after sugar and heart check.",
+      "advice": "Avoid driving at night until the surgery.",
+      "rx": ["TOBRAMYCIN|Four times daily (QID)|3 days|Before surgery"]
+    },
+    "refraction": {
+      "dept": "OPHT", "reason": "Headache while reading", "dx": "Refractive error", "icd": "H52.7", "risk": "LOW", "review": null,
+      "s": "Eye strain and headache after computer work.",
+      "o": "Vision 6/12 in both, 6/6 with glasses. Fundus normal.",
+      "a": "Refractive error, screen-related eye strain.",
+      "p": "Glasses prescribed.",
+      "advice": "Every 20 minutes look at something 20 feet away for 20 seconds."
+    },
+    "eczema": {
+      "dept": "DERM", "reason": "Itchy rash on both elbows", "dx": "Atopic dermatitis", "icd": "L20.9", "risk": "LOW", "review": 21,
+      "s": "Itchy dry patches for 2 months, worse in cold weather.",
+      "o": "Dry scaly plaques in both elbow folds. No infection.",
+      "a": "Atopic dermatitis.",
+      "p": "Topical steroid for 10 days, then moisturiser only.",
+      "advice": "Use a mild soap. Apply moisturiser within 3 minutes of bathing.",
+      "rx": ["BETAMETHASONE|Twice daily (BD)|10 days|Rash", "LEVOCETRIZINE|At bedtime (HS)|10 days|Itching"]
+    },
+    "acne": {
+      "dept": "DERM", "reason": "Pimples on the face", "dx": "Acne vulgaris", "icd": "L70.0", "risk": "LOW", "review": 45,
+      "s": "Pimples on the cheeks and forehead for a year, worse before periods.",
+      "o": "Comedones and inflamed papules, no scars.",
+      "a": "Moderate acne.",
+      "p": "Topical and oral treatment for 6 weeks.",
+      "advice": "Do not squeeze pimples. Wash the face twice a day. Use sunscreen.",
+      "rx": ["BENZOYLPEROX|At bedtime (HS)|2 months|Acne", "DOXY100|Once daily (OD)|1 month|Acne"]
+    },
+    "migraine": {
+      "dept": "NEUR", "reason": "Repeated one-sided headache", "dx": "Migraine without aura", "icd": "G43.0", "risk": "LOW", "review": 30,
+      "s": "Throbbing right-sided headache 5 times a month with nausea, needs a dark room.",
+      "o": "Neurological examination normal. No neck stiffness.",
+      "a": "Migraine without aura.",
+      "p": "Preventive treatment for 3 months. Headache diary.",
+      "advice": "Regular sleep and meals. Avoid cheese, chocolate and long screen hours.",
+      "rx": ["AMITRIPTYLINE|At bedtime (HS)|1 month|Migraine prevention", "NAPROX|As needed (SOS/PRN)|1 month|Headache"]
+    },
+    "seizure": {
+      "dept": "NEUR", "reason": "Epilepsy review", "dx": "Epilepsy, well controlled", "icd": "G40.9", "risk": "MEDIUM", "review": 60,
+      "s": "No fits for 8 months. No side effects from medicine.",
+      "o": "Normal examination. No unsteadiness.",
+      "a": "Epilepsy, controlled on one medicine.",
+      "p": "Continue the same dose.",
+      "advice": "Never stop the medicine suddenly. No driving or swimming alone.",
+      "rx": ["LEVETIRACETAM|Twice daily (BD)|2 months|Epilepsy"]
+    },
+    "hernia": {
+      "dept": "GSUR", "reason": "Swelling in the groin", "dx": "Inguinal hernia, right", "icd": "K40.9", "risk": "LOW", "review": 21,
+      "s": "Swelling in the right groin for 6 months, appears on standing, goes back on lying down.",
+      "o": "Reducible right inguinal hernia with cough impulse.",
+      "a": "Uncomplicated right inguinal hernia.",
+      "p": "Plan laparoscopic repair. Pre-operative tests.",
+      "advice": "Avoid lifting weights. Come at once if the swelling becomes painful or does not go back.",
+      "labs": ["Complete Blood Count (CBC)|WBC 7.1, Hb 14.2, Platelets 254", "Blood Glucose (Fasting)|94"]
+    },
+    "breastlump": {
+      "dept": "ONCO", "reason": "Review after chemotherapy", "dx": "Carcinoma breast, on adjuvant chemotherapy", "icd": "C50.9", "risk": "MEDIUM", "review": 21,
+      "s": "Completed the last cycle 2 weeks ago. Mild tiredness, no fever, appetite fair.",
+      "o": "Scar healthy. No lump in the other breast. No enlarged nodes.",
+      "a": "Carcinoma breast after surgery, tolerating chemotherapy.",
+      "p": "Blood count before the next cycle. Continue supportive care.",
+      "advice": "Avoid crowded places. Call us at once for fever above 38 degrees.",
+      "rx": ["ONDANSETRON|As needed (SOS/PRN)|5 days|Nausea", "FOLICACID|Once daily (OD)|1 month|Supplement"],
+      "labs": ["Complete Blood Count (CBC)|WBC 3.9, Hb 10.8, Platelets 172"]
+    }
+  },
+
+  "regulars": [
+    { "title": "Mr", "first": "Raghunath", "last": "Acharya", "gender": "MALE", "age": 57, "blood": "O+", "marital": "MARRIED", "city": "Bengaluru", "state": "Karnataka", "address": "22, 5th Main, Malleshwaram", "contact": ["Sudha Acharya", "Spouse"], "payer": "PAY-BLH",
+      "problems": ["Essential hypertension|I10|Cardiology|1500", "Dyslipidaemia|E78.5|Cardiology|900"], "allergies": ["Sulfa drugs|DRUG|Skin rash|MODERATE"],
+      "visits": [ { "t": "htn", "day": 86, "bp": [164, 102], "pulse": 88, "weight": 84.5, "labs": ["Serum Creatinine|1.0", "Total Cholesterol|246"] }, { "t": "htn", "day": 57, "bp": [152, 96], "pulse": 84, "weight": 83.2, "labs": ["Total Cholesterol|218"] }, { "t": "htn", "day": 29, "bp": [140, 88], "pulse": 80, "weight": 81.6, "labs": ["Serum Creatinine|0.9", "Total Cholesterol|189"], "a": "Hypertension, improving. Target is below 130/80." }, { "t": "htn", "day": 1, "bp": [132, 82], "pulse": 76, "weight": 80.4, "labs": ["Total Cholesterol|176"], "a": "Hypertension, now close to target." } ] },
+    { "title": "Mrs", "first": "Sharada", "last": "Kamath", "gender": "FEMALE", "age": 52, "blood": "A+", "marital": "MARRIED", "city": "Mangaluru", "state": "Karnataka", "address": "8, Car Street", "contact": ["Prakash Kamath", "Spouse"], "payer": "PAY-DSG",
+      "problems": ["Type 2 diabetes mellitus|E11.9|Endocrinology|2600", "Obesity|E66.9|Endocrinology|1800"], "allergies": [],
+      "visits": [ { "t": "diabetes", "day": 84, "bp": [138, 86], "pulse": 86, "weight": 82.0, "sugar": 214, "labs": ["Blood Glucose (Fasting)|212", "HbA1c|9.6"] }, { "t": "diabetes", "day": 54, "bp": [134, 84], "pulse": 82, "weight": 80.6, "sugar": 176, "labs": ["Blood Glucose (Fasting)|174"] }, { "t": "diabetes", "day": 25, "bp": [130, 82], "pulse": 80, "weight": 78.9, "sugar": 148, "labs": ["Blood Glucose (Fasting)|142", "HbA1c|8.1"], "a": "Type 2 diabetes, improving on current treatment." }, { "t": "diabetes", "day": 0, "slot": 1, "bp": [128, 80], "pulse": 78, "weight": 77.8, "sugar": 132, "labs": ["Blood Glucose (Fasting)|126", "HbA1c|7.3"], "a": "Type 2 diabetes, close to target." } ] },
+    { "title": "Mr", "first": "Dominic", "last": "Pereira", "gender": "MALE", "age": 63, "blood": "B+", "marital": "MARRIED", "city": "Panaji", "state": "Goa", "address": "41, Fontainhas", "contact": ["Rita Pereira", "Spouse"], "payer": "PAY-BLH",
+      "problems": ["Chronic kidney disease stage 3|N18.3|Nephrology|1100", "Essential hypertension|I10|Cardiology|4000"], "allergies": ["Ibuprofen|DRUG|Swelling of the lips|SEVERE"],
+      "visits": [ { "t": "ckd", "day": 80, "bp": [154, 92], "pulse": 78, "weight": 71.4, "labs": ["Serum Creatinine|2.4", "Serum Potassium|5.3"] }, { "t": "ckd", "day": 50, "bp": [146, 88], "pulse": 76, "weight": 70.8, "labs": ["Serum Creatinine|2.2", "Serum Potassium|4.9"] }, { "t": "ckd", "day": 20, "bp": [138, 84], "pulse": 74, "weight": 70.1, "labs": ["Serum Creatinine|2.0", "Serum Potassium|4.6"] } ] },
+    { "title": "Ms", "first": "Ananya", "last": "Bhat", "gender": "FEMALE", "age": 28, "blood": "AB+", "marital": "MARRIED", "city": "Bengaluru", "state": "Karnataka", "address": "17, HSR Layout Sector 2", "contact": ["Karan Bhat", "Spouse"], "payer": "PAY-ZEN",
+      "problems": ["Pregnancy, first|Z34.0|Obstetrics & Gynaecology|210"], "allergies": [],
+      "visits": [ { "t": "anc", "day": 85, "bp": [108, 68], "pulse": 84, "weight": 58.2, "labs": ["Haemoglobin|10.2"] }, { "t": "anc", "day": 57, "bp": [110, 70], "pulse": 86, "weight": 60.1, "labs": ["Haemoglobin|10.8"] }, { "t": "anc", "day": 29, "bp": [112, 72], "pulse": 88, "weight": 62.4, "labs": ["Haemoglobin|11.2"] }, { "t": "anc", "day": 0, "slot": 2, "bp": [116, 74], "pulse": 88, "weight": 64.3, "labs": ["Haemoglobin|11.6"] } ] },
+    { "title": "Mr", "first": "Venkatesh", "last": "Prabhu", "gender": "MALE", "age": 49, "blood": "O-", "marital": "MARRIED", "city": "Mysuru", "state": "Karnataka", "address": "3, Saraswathipuram", "contact": ["Usha Prabhu", "Spouse"], "payer": null,
+      "problems": ["Stable angina|I20.8|Cardiology|45", "Tobacco use|F17.2|Cardiology|7000"], "allergies": [],
+      "visits": [ { "t": "angina", "day": 44, "bp": [148, 94], "pulse": 92, "weight": 78.6, "labs": ["Lipid Profile Panel|Total 252, LDL 172, HDL 34, TG 240"] }, { "t": "angina", "day": 28, "bp": [136, 86], "pulse": 74, "weight": 77.5, "noScan": true, "s": "Chest tightness less often, once in the last week.", "labs": ["LDL Cholesterol|118"] }, { "t": "angina", "day": 0, "slot": 3, "bp": [130, 82], "pulse": 68, "weight": 76.2, "noScan": true, "s": "No chest pain for 10 days. Stopped smoking 3 weeks ago.", "labs": ["LDL Cholesterol|84"], "a": "Stable angina, good response to treatment." } ] },
+    { "title": "Mrs", "first": "Philomena", "last": "Kurian", "gender": "FEMALE", "age": 54, "blood": "A-", "marital": "MARRIED", "city": "Kochi", "state": "Kerala", "address": "12, Panampilly Nagar", "contact": ["Mathew Kurian", "Spouse"], "payer": "PAY-CHA",
+      "problems": ["Carcinoma breast, left, after surgery|C50.9|Oncology|160"], "allergies": ["Adhesive tape|OTHER|Skin redness|MILD"],
+      "visits": [ { "t": "breastlump", "day": 63, "bp": [122, 76], "pulse": 88, "weight": 59.8, "labs": ["Complete Blood Count (CBC)|WBC 3.2, Hb 9.8, Platelets 148"] }, { "t": "breastlump", "day": 42, "bp": [120, 78], "pulse": 86, "weight": 59.2, "labs": ["Complete Blood Count (CBC)|WBC 3.6, Hb 10.2, Platelets 160"] }, { "t": "breastlump", "day": 21, "bp": [118, 74], "pulse": 84, "weight": 59.9, "labs": ["Complete Blood Count (CBC)|WBC 4.4, Hb 10.9, Platelets 188"] } ] },
+    { "title": "Master", "first": "Vihaan", "last": "Rao", "gender": "MALE", "age": 7, "blood": "B+", "marital": "SINGLE", "city": "Bengaluru", "state": "Karnataka", "address": "9, Basavanagudi", "contact": ["Smitha Rao", "Parent"], "payer": null,
+      "problems": ["Childhood asthma|J45.0|Pulmonology|700"], "allergies": ["Peanuts|FOOD|Hives and swelling|SEVERE", "House dust|ENVIRONMENT|Sneezing|MILD"],
+      "visits": [ { "t": "asthma", "day": 70, "bp": [98, 62], "pulse": 104, "weight": 22.4 }, { "t": "childfever", "day": 33, "bp": [96, 60], "pulse": 112, "temp": 38.6, "weight": 22.9 }, { "t": "asthma", "day": 12, "bp": [98, 64], "pulse": 98, "weight": 23.1, "a": "Asthma, well controlled." } ] },
+    { "title": "Mr", "first": "Basavaraj", "last": "Patil", "gender": "MALE", "age": 66, "blood": "O+", "marital": "MARRIED", "city": "Hubballi", "state": "Karnataka", "address": "55, Vidyanagar", "contact": ["Manjula Patil", "Child"], "payer": "PAY-SEH",
+      "problems": ["Osteoarthritis of both knees|M17.0|Orthopaedics|1900"], "allergies": [],
+      "visits": [ { "t": "kneeoa", "day": 66, "bp": [138, 84], "pulse": 76, "weight": 79.0, "pain": 6 }, { "t": "kneeoa", "day": 14, "bp": [136, 82], "pulse": 74, "weight": 77.4, "pain": 4, "noScan": true, "s": "Pain is less with exercises. Walks 20 minutes a day." } ] },
+    { "title": "Mrs", "first": "Noor", "last": "Jahan", "gender": "FEMALE", "age": 61, "blood": "B-", "marital": "WIDOWED", "city": "Hyderabad", "state": "Telangana", "address": "88, Tolichowki", "contact": ["Sameer Jahan", "Child"], "payer": null,
+      "problems": ["Senile cataract|H25.9|Ophthalmology|300", "Type 2 diabetes mellitus|E11.9|Endocrinology|3000"], "allergies": [],
+      "visits": [ { "t": "diabetes", "day": 60, "bp": [142, 86], "pulse": 82, "weight": 66.5, "sugar": 196, "labs": ["HbA1c|8.8"] }, { "t": "cataract", "day": 18, "bp": [138, 84], "pulse": 80, "weight": 66.0 }, { "t": "diabetes", "day": 0, "slot": 4, "bp": [134, 82], "pulse": 78, "weight": 65.4, "sugar": 150, "labs": ["HbA1c|7.8"] } ] },
+    { "title": "Mr", "first": "Naresh", "last": "Choudhary", "gender": "MALE", "age": 35, "blood": "A+", "marital": "MARRIED", "city": "Pune", "state": "Maharashtra", "address": "6, Kothrud", "contact": ["Pallavi Choudhary", "Spouse"], "payer": "PAY-KAV",
+      "problems": ["Epilepsy|G40.9|Neurology|2400"], "allergies": [],
+      "visits": [ { "t": "seizure", "day": 75, "bp": [122, 78], "pulse": 74, "weight": 70.2 }, { "t": "seizure", "day": 15, "bp": [120, 76], "pulse": 72, "weight": 70.8 } ] }
+  ],
+
+  "walkinNames": {
+    "male": ["Ashok", "Bharath", "Chetan", "Dilip", "Eshwar", "Firoz", "Girish", "Hemant", "Jagdish", "Kunal", "Lokesh", "Manish", "Nikhil", "Omkar", "Pavan", "Rohan", "Sachin", "Tarun"],
+    "female": ["Aparna", "Bhavana", "Chitra", "Deepika", "Esther", "Gayathri", "Hema", "Ishita", "Jayanthi", "Komal", "Leela", "Mamta", "Neelam", "Pallavi", "Radhika", "Sangeeta", "Tejaswini", "Vidya"],
+    "last": ["Agarwal", "Bansal", "Chavan", "D'Souza", "Gowda", "Hegde", "Jain", "Kulkarni", "Lobo", "Mishra", "Naik", "Pillai", "Reddy", "Saxena", "Tiwari", "Yadav"],
+    "boys": ["Arnav", "Dhruv", "Ishaan", "Kabir", "Reyansh", "Vivaan"], "girls": ["Aarohi", "Anvi", "Ira", "Myra", "Saanvi", "Zoya"]
+  },
+
+  "walkins": 44,
+
+  "admissionRequests": [
+    { "t": "stone", "type": "EMERGENCY", "minutesAgo": 185,
+      "p": { "title": "Mr", "first": "Pradeep", "last": "Chawla", "gender": "MALE", "age": 38, "blood": "A+", "marital": "MARRIED", "city": "Bengaluru", "state": "Karnataka", "address": "304, Electronic City Phase 1", "contact": ["Monika Chawla", "Spouse"], "payer": null, "allergies": [], "problems": [] },
+      "reason": "Severe right flank pain with vomiting", "dx": "Right ureteric calculus with hydronephrosis", "icd": "N13.2", "bp": [148, 92], "pulse": 102, "weight": 77, "pain": 8,
+      "s": "Severe pain from the right flank to the groin for 12 hours, vomited three times. Pain returns within 2 hours of each injection.",
+      "o": "Restless with pain. Marked right renal angle tenderness. No fever.",
+      "a": "Right ureteric stone of 11 mm blocking the kidney. Will not pass on its own.",
+      "plan": "Admit for ureteroscopy and stent tomorrow. IV fluids, pain relief, antibiotics.",
+      "labs": ["Serum Creatinine|1.5", "Urine Routine & Microscopy|RBC 30-40/hpf, pus cells 6-8/hpf"],
+      "scans": ["CT KUB|11 mm stone at the right pelviureteric junction with moderate hydronephrosis. Left kidney normal.|Obstructing right ureteric stone."],
+      "admissionReason": "Obstructing right ureteric stone, for ureteroscopy and stent" },
+    { "t": "breastlump", "minutesAgo": 100,
+      "p": { "title": "Mrs", "first": "Shobha", "last": "Kulkarni", "gender": "FEMALE", "age": 59, "blood": "O+", "marital": "MARRIED", "city": "Hubballi", "state": "Karnataka", "address": "19, Vidyanagar", "contact": ["Prakash Kulkarni", "Spouse"], "payer": "PAY-SEH", "allergies": [], "problems": ["Carcinoma breast, on chemotherapy|C50.9|Oncology|150"] },
+      "reason": "Due for the fifth chemotherapy cycle", "bp": [124, 78], "pulse": 84, "weight": 56,
+      "s": "Finished the fourth cycle 3 weeks ago. Eating well. No fever.",
+      "a": "Carcinoma breast, fit for the fifth cycle.",
+      "plan": "Admit for one day for the fifth cycle. Blood count before the infusion.",
+      "labs": ["Complete Blood Count (CBC)|WBC 5.2, Hb 10.9, Platelets 210"],
+      "admissionReason": "Fifth cycle of chemotherapy, one-day stay" }
+  ]
+}

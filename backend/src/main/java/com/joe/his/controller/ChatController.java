@@ -10,10 +10,14 @@ import com.joe.his.entity.master.Doctor;
 import com.joe.his.entity.patient.Patient;
 import com.joe.his.entity.radiology.RadiologyOrder;
 import com.joe.his.repository.*;
+import com.joe.his.security.PermissionGuard;
+import com.joe.his.service.CheckInService;
+import com.joe.his.service.RecordNumbers;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -34,6 +38,7 @@ import java.util.regex.Pattern;
 @RestController
 @RequestMapping("/api/chat")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.signedIn()")
 public class ChatController {
 
     private final ChatMessageRepository    chatRepo;
@@ -44,7 +49,9 @@ public class ChatController {
     private final ConsultationRepository   consultationRepo;
     private final VitalsRepository         vitalsRepo;
     private final DoctorRepository         doctorRepo;
-    private final AppUserRepository        appUserRepo;
+    private final PermissionGuard          perm;
+    private final RecordNumbers numbers;
+    private final CheckInService checkIns;
 
     @Value("${aws.accessKeyId}")     private String accessKeyId;
     @Value("${aws.secretAccessKey}") private String secretAccessKey;
@@ -55,26 +62,26 @@ public class ChatController {
 
     // ── GET history ───────────────────────────────────────────
     @GetMapping("/history")
-    public List<ChatMessage> history(@RequestParam Long userId) {
-        return chatRepo.findByUserIdOrderByCreatedAtAsc(userId);
+    public List<ChatMessage> history() {
+        return chatRepo.findByUserIdOrderByCreatedAtAsc(perm.currentId());
     }
 
     // ── DELETE clear history ──────────────────────────────────
     @DeleteMapping("/history")
     @Transactional
-    public ResponseEntity<?> clear(@RequestParam Long userId) {
-        chatRepo.deleteByUserId(userId);
+    public ResponseEntity<?> clear() {
+        chatRepo.deleteByUserId(perm.currentId());
         return ResponseEntity.ok(Map.of("cleared", true));
     }
 
     // ── POST send message ─────────────────────────────────────
     @PostMapping("/send")
     public ResponseEntity<?> send(@RequestBody Map<String, Object> body) {
-        Long userId = body.get("userId") != null ? Long.valueOf(body.get("userId").toString()) : null;
+        Long userId = perm.currentId();
         String userMessage = body.get("message") != null ? body.get("message").toString().trim() : null;
 
-        if (userId == null || userMessage == null || userMessage.isBlank())
-            return ResponseEntity.badRequest().body(Map.of("error", "userId and message are required"));
+        if (userMessage == null || userMessage.isBlank())
+            return ResponseEntity.badRequest().body(Map.of("error", "message is required"));
 
         // Save user message
         chatRepo.save(ChatMessage.builder()
@@ -110,7 +117,7 @@ public class ChatController {
 
         // DELETE patient
         if (lower.matches(".*\\b(delete|remove|deactivate|disable)\\b.*\\bpatient\\b.*")) {
-            permErr = checkPerm(userId, "PATIENTS_DELETE");
+            permErr = checkPerm("PATIENTS_DELETE");
             String reply = permErr != null ? permErr : handleDeletePatient(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -119,7 +126,7 @@ public class ChatController {
         // UPDATE patient
         if (lower.matches(".*\\b(edit|update|change|modify|rename|correct)\\b.*\\b(patient|name|gender|phone|email|dob|address)\\b.*") ||
             lower.matches(".*\\bpatient\\b.*\\b(edit|update|change|modify)\\b.*")) {
-            permErr = checkPerm(userId, "PATIENTS_EDIT");
+            permErr = checkPerm("PATIENTS_EDIT");
             String reply = permErr != null ? permErr : handleUpdatePatient(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -128,7 +135,7 @@ public class ChatController {
         // REGISTER patient
         if (lower.matches(".*\\b(register|add|create|new)\\b.*\\b(patient|patient record)\\b.*") ||
             lower.matches(".*\\bnew patient\\b.*") || registrationInProgress) {
-            permErr = checkPerm(userId, "PATIENTS_CREATE");
+            permErr = checkPerm("PATIENTS_CREATE");
             String fullContext = registrationInProgress && !lower.matches(".*\\bnew patient\\b.*")
                 ? reconstructRegistrationContext(allHistory, userMessage) : userMessage;
             String reply = permErr != null ? permErr : handleRegisterPatient(fullContext);
@@ -138,7 +145,7 @@ public class ChatController {
 
         // CANCEL appointment
         if (lower.matches(".*\\b(cancel|delete|remove)\\b.*\\b(appointment|appt)\\b.*")) {
-            permErr = checkPerm(userId, "APPOINTMENTS_DELETE");
+            permErr = checkPerm("APPOINTMENTS_DELETE");
             String reply = permErr != null ? permErr : handleCancelAppointment(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -148,7 +155,7 @@ public class ChatController {
         boolean freshBooking = lower.matches(".*\\b(book|schedule|create|make)\\b.*\\b(appointment|appt|visit|slot)\\b.*") ||
                                lower.matches(".*\\b(appointment|appt)\\b.*\\b(book|schedule|for|with)\\b.*");
         if (freshBooking || bookingInProgress) {
-            permErr = checkPerm(userId, "APPOINTMENTS_CREATE");
+            permErr = checkPerm("APPOINTMENTS_CREATE");
             String fullContext = freshBooking ? userMessage : reconstructBookingContext(allHistory, userMessage);
             String reply = permErr != null ? permErr : handleBookAppointment(fullContext);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
@@ -158,7 +165,7 @@ public class ChatController {
         // CHECK-IN patient
         if (lower.matches(".*\\bcheck.?in\\b.*\\b(patient|mrn|him|her)\\b.*") ||
             lower.matches(".*\\b(patient|mrn)\\b.*\\bcheck.?in\\b.*")) {
-            permErr = checkPerm(userId, "CHECKIN_EDIT");
+            permErr = checkPerm("CHECKIN_EDIT", "CHECKIN_CREATE");
             String reply = permErr != null ? permErr : handleCheckInPatient(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -166,7 +173,7 @@ public class ChatController {
 
         // RECORD vitals / triage
         if (lower.matches(".*\\b(record|add|enter|take|update)\\b.*\\b(vital|vitals|bp|blood pressure|temperature|pulse|weight|height|spo2|oxygen)\\b.*")) {
-            permErr = checkPerm(userId, "TRIAGE_CREATE");
+            permErr = checkPerm("TRIAGE_CREATE", "TRIAGE_EDIT");
             String reply = permErr != null ? permErr : handleRecordVitals(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -175,7 +182,7 @@ public class ChatController {
         // ORDER lab test
         if (lower.matches(".*\\b(order|request|create|add)\\b.*\\b(lab|blood test|cbc|urine|culture|hba1c|lipid|thyroid|creatinine|bilirubin|ecg|x.ray)\\b.*") ||
             lower.matches(".*\\blab order\\b.*")) {
-            permErr = checkPerm(userId, "LAB_CREATE");
+            permErr = checkPerm("LAB_CREATE");
             String reply = permErr != null ? permErr : handleCreateLabOrder(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -184,7 +191,7 @@ public class ChatController {
         // GENERATE prescription (OPD)
         if (lower.matches(".*\\b(generate|create|print|write|show)\\b.*\\b(prescription|rx)\\b.*") ||
             lower.matches(".*\\bprescription\\b.*\\b(for|patient|generate|create)\\b.*")) {
-            permErr = checkPerm(userId, "OPD_CREATE");
+            permErr = checkPerm("OPD_CREATE");
             String reply = permErr != null ? permErr : handleGeneratePrescription(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -193,7 +200,7 @@ public class ChatController {
         // GENERATE discharge summary
         if (lower.matches(".*\\b(generate|create|print|write|show)\\b.*\\b(discharge|summary|discharge summary)\\b.*") ||
             lower.matches(".*\\bdischarge summary\\b.*\\b(for|patient|generate|create)\\b.*")) {
-            permErr = checkPerm(userId, "DISCHARGE_CREATE");
+            permErr = checkPerm("DISCHARGE_CREATE");
             String reply = permErr != null ? permErr : handleGenerateDischargeSummary(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -202,7 +209,7 @@ public class ChatController {
         // GENERATE lab report
         if (lower.matches(".*\\b(generate|create|write|produce)\\b.*\\b(lab|laboratory)\\b.*\\b(report|result|summary)\\b.*") ||
             lower.matches(".*\\blab report\\b.*\\b(generate|for|order|number)\\b.*")) {
-            permErr = checkPerm(userId, "LAB_VIEW");
+            permErr = checkPerm("LAB_EDIT");
             String reply = permErr != null ? permErr : handleGenerateLabReport(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -211,7 +218,7 @@ public class ChatController {
         // GENERATE radiology report
         if (lower.matches(".*\\b(generate|create|write|produce)\\b.*\\b(radiology|xray|x-ray|mri|ct|scan|imaging)\\b.*\\b(report|impression|summary)\\b.*") ||
             lower.matches(".*\\bradiology report\\b.*\\b(generate|for|order|number)\\b.*")) {
-            permErr = checkPerm(userId, "RADIOLOGY_VIEW");
+            permErr = checkPerm("RADIOLOGY_EDIT");
             String reply = permErr != null ? permErr : handleGenerateRadiologyReport(userMessage);
             chatRepo.save(ChatMessage.builder().userId(userId).role("assistant").content(reply).build());
             return ResponseEntity.ok(Map.of("reply", reply));
@@ -277,14 +284,11 @@ public class ChatController {
     }
 
     // ── Permission check ──────────────────────────────────────
-    private String checkPerm(Long userId, String permission) {
-        com.joe.his.entity.user.AppUser user = appUserRepo.findById(userId).orElse(null);
-        if (user == null) return "❌ User session not found. Please log in again.";
-        if (user.getPermissions() == null || !user.getPermissions().contains(permission)) {
-            String action = permission.replace("_", " ").toLowerCase();
-            return "❌ You don't have permission to **" + action + "**. Please contact your administrator to request access.";
-        }
-        return null; // granted
+    /** The assistant may do no more than the user can do on the pages: any one of the permissions is enough. */
+    private String checkPerm(String... anyOf) {
+        if (perm.has(anyOf)) return null; // granted
+        String action = anyOf[0].replace("_", " ").toLowerCase();
+        return "❌ You don't have permission to **" + action + "**. Please contact your administrator to request access.";
     }
 
     // ── ACTION: Delete Patient (soft delete) ──────────────────
@@ -350,13 +354,7 @@ public class ChatController {
                 .filter(a -> today.equals(a.getAppointmentDate()) && a.getStatus() == Appointment.Status.BOOKED)
                 .toList();
             if (todayAppts.isEmpty()) return "No booked appointment found for **" + patient.getFirstName() + " " + patient.getLastName() + "** today.";
-            Appointment appt = todayAppts.get(0);
-            appt.setStatus(Appointment.Status.CHECKED_IN);
-            appt.setArrivalTime(LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
-            long checkedInToday = appointmentRepo.findAll().stream()
-                .filter(a -> today.equals(a.getAppointmentDate()) && a.getStatus() == Appointment.Status.CHECKED_IN).count();
-            appt.setTokenNumber(String.valueOf(checkedInToday + 1));
-            appointmentRepo.save(appt);
+            Appointment appt = checkIns.checkIn(todayAppts.get(0).getId()).orElseThrow();
             return "✅ **Patient Checked In**\n\n• **Patient:** " + patient.getFirstName() + " " + patient.getLastName()
                 + " (MRN: " + patient.getMrn() + ")\n• **Token #:** " + appt.getTokenNumber()
                 + "\n• **Arrival Time:** " + appt.getArrivalTime()
@@ -437,11 +435,7 @@ public class ChatController {
                 if (lm.contains(t.toLowerCase())) { testName = t; break; }
             }
 
-            // Generate order number
-            String orderNum = "LAB-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + String.format("%04d", labRepo.count() + 1);
-
             LabOrder order = new LabOrder();
-            order.setOrderNumber(orderNum);
             order.setPatient(patient);
             order.setTestName(testName);
             order.setTestCategory("General");
@@ -449,9 +443,9 @@ public class ChatController {
             order.setCollectionDate(java.time.LocalDateTime.now());
             Doctor doc = extractDoctor(message);
             if (doc != null) order.setDoctor(doc);
-            labRepo.save(order);
+            order = numbers.save(RecordNumbers.Kind.LAB_ORDER, order, LabOrder::setOrderNumber, labRepo);
 
-            return "🧪 **Lab Order Created**\n\n• **Order #:** " + orderNum + "\n• **Patient:** " + patient.getFirstName() + " " + patient.getLastName() + " (MRN: " + patient.getMrn() + ")\n• **Test:** " + testName + "\n• **Priority:** ROUTINE\n\nThe lab order is now visible in the Laboratory module. [NAV:/lab]";
+            return "🧪 **Lab Order Created**\n\n• **Order #:** " + order.getOrderNumber() + "\n• **Patient:** " + patient.getFirstName() + " " + patient.getLastName() + " (MRN: " + patient.getMrn() + ")\n• **Test:** " + testName + "\n• **Priority:** ROUTINE\n\nThe lab order is now visible in the Laboratory module. [NAV:/lab]";
         } catch (Exception e) {
             return "Could not create lab order: " + e.getMessage();
         }
@@ -557,12 +551,7 @@ public class ChatController {
             if (emailMatcher.find()) email = emailMatcher.group();
 
             // All required info collected — create the patient
-            String date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-            long count = patientRepo.count() + 1;
-            String mrn = "MRN" + date + String.format("%04d", count);
-
             Patient patient = new Patient();
-            patient.setMrn(mrn);
             patient.setFirstName(firstName);
             patient.setLastName(lastName);
             patient.setGender(gender);
@@ -570,7 +559,7 @@ public class ChatController {
             patient.setPhone(phone);
             patient.setEmail(email);
             patient.setStatus("ACTIVE");
-            Patient saved = patientRepo.save(patient);
+            Patient saved = numbers.save(RecordNumbers.Kind.PATIENT, patient, Patient::setMrn, patientRepo);
 
             int age = LocalDate.now().getYear() - dob.getYear();
             return "✅ **New Patient Registered Successfully!**\n\n" +
@@ -737,9 +726,6 @@ public class ChatController {
 
             // Create appointment via repo
             Appointment appt = new Appointment();
-            String dateStr = date.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-            long count = appointmentRepo.count() + 1;
-            appt.setAppointmentNumber(String.format("APT-%s-%04d", dateStr, count));
             appt.setPatient(patient);
             appt.setDoctor(doctor);
             if (doctor.getDepartment() != null) appt.setDepartment(doctor.getDepartment());
@@ -749,7 +735,7 @@ public class ChatController {
             appt.setPriority("NORMAL");
             appt.setReasonForVisit(extractReason(message));
             appt.setStatus(Appointment.Status.BOOKED);
-            Appointment saved = appointmentRepo.save(appt);
+            Appointment saved = numbers.save(RecordNumbers.Kind.CHAT_APPOINTMENT, date, appt, Appointment::setAppointmentNumber, appointmentRepo);
 
             return "✅ **Appointment Booked Successfully!**\n\n"
                 + "• **Appointment #:** " + saved.getAppointmentNumber() + "\n"
@@ -1147,6 +1133,7 @@ public class ChatController {
                "Triage: record vitals (BP, temperature, pulse, SpO2, weight, height) | Lab: create lab orders | " +
                "OPD: generate prescriptions | IPD: generate discharge summaries | Reports: generate lab/radiology reports.\n" +
                "Each action checks the user's permissions. If they lack access, say so and redirect with [NAV:/path].\n" +
+               "Data marked HIDDEN exists but this user may not see it: say that their account has no permission for it, and do not guess.\n" +
                "NEVER generate fake MRNs, appointment numbers, or IDs — the system generates these automatically.\n" +
                "For actions not handled above (pharmacy, billing, IPD admission, inventory), direct user to the right module.\n\n" +
                "=== NAVIGATION ===\n" +
@@ -1169,9 +1156,18 @@ public class ChatController {
                "  /ipd           — IPD / Inpatient\n" +
                "  /nursing       — Nursing Station\n" +
                "  /emr           — Electronic Medical Records\n" +
+               "  /ot            — Operation Theatre\n" +
+               "  /icu           — ICU / Critical Care\n" +
+               "  /insurance     — Insurance Approvals & Claims\n" +
+               "  /discharge     — Discharge\n" +
+               "  /mrd           — Medical Records Department (files, coding, archive)\n" +
+               "  /followup      — Follow-Up Calls & Reviews\n" +
                "Example: if user says 'open lab', respond with your answer then append [NAV:/lab]\n\n" +
                "=== LIVE HOSPITAL DATA (fetched right now) ===\n" + context;
     }
+
+    /** Told to the assistant instead of data this user may not see, so that it does not answer that there is none. */
+    private static final String HIDDEN = ": HIDDEN, this user has no permission to see it\n";
 
     // ── Fetch relevant live data based on message keywords ────
     private String buildContext(String message) {
@@ -1188,7 +1184,7 @@ public class ChatController {
         // Try to find a specific patient by name or MRN in the message
         String searchTerm = extractSearchTerm(message);
         List<Patient> matchedPatients = Collections.emptyList();
-        if (searchTerm != null) {
+        if (searchTerm != null && perm.seesPatients()) {
             try {
                 matchedPatients = patientRepo.search(searchTerm);
                 // If multi-word term returned nothing, try each word separately and merge
@@ -1219,7 +1215,8 @@ public class ChatController {
                .append(" | Status: ").append(safe(p.getStatus())).append("\n\n");
 
             // Lab history for this patient
-            try {
+            if (!perm.seesLabResults()) ctx.append("LAB HISTORY").append(HIDDEN);
+            else try {
                 List<LabOrder> labs = labRepo.findByPatientIdOrderByIdDesc(p.getId());
                 ctx.append("LAB HISTORY (").append(labs.size()).append(" orders):\n");
                 labs.stream().limit(10).forEach(o -> ctx
@@ -1233,7 +1230,8 @@ public class ChatController {
             } catch (Exception e) { ctx.append("  Lab data unavailable\n"); }
 
             // Radiology history
-            try {
+            if (!perm.seesImaging()) ctx.append("RADIOLOGY HISTORY").append(HIDDEN);
+            else try {
                 List<RadiologyOrder> rads = radiologyRepo.findByPatientIdOrderByIdDesc(p.getId());
                 ctx.append("RADIOLOGY HISTORY (").append(rads.size()).append(" orders):\n");
                 rads.stream().limit(5).forEach(o -> ctx
@@ -1243,7 +1241,8 @@ public class ChatController {
             } catch (Exception e) { ctx.append("  Radiology data unavailable\n"); }
 
             // Consultation history
-            try {
+            if (!perm.seesConsultations()) ctx.append("CONSULTATION HISTORY").append(HIDDEN);
+            else try {
                 List<Consultation> consults = consultationRepo.findByPatientIdOrderByConsultedAtDesc(p.getId());
                 ctx.append("CONSULTATION HISTORY (").append(consults.size()).append(" visits):\n");
                 consults.stream().limit(5).forEach(c -> ctx
@@ -1254,7 +1253,8 @@ public class ChatController {
             } catch (Exception e) { ctx.append("  Consultation data unavailable\n"); }
 
             // Latest vitals
-            try {
+            if (!perm.seesVitals()) ctx.append("LATEST VITALS").append(HIDDEN);
+            else try {
                 List<Vitals> vitals = vitalsRepo.findByPatientIdOrderByRecordedAtDesc(p.getId());
                 if (!vitals.isEmpty()) {
                     Vitals v = vitals.get(0);
@@ -1269,7 +1269,8 @@ public class ChatController {
             } catch (Exception e) { ctx.append("  Vitals data unavailable\n"); }
 
             // Appointments for this patient
-            try {
+            if (!perm.seesAppointments()) ctx.append("APPOINTMENTS").append(HIDDEN);
+            else try {
                 List<Appointment> appts = appointmentRepo.findByPatientId(p.getId());
                 ctx.append("APPOINTMENTS (").append(appts.size()).append(" total):\n");
                 appts.stream().limit(5).forEach(a -> {
@@ -1288,7 +1289,8 @@ public class ChatController {
 
         // PATIENTS summary
         if (hasPatient || loadAll) {
-            try {
+            if (!perm.seesPatients()) ctx.append("PATIENTS").append(HIDDEN);
+            else try {
                 long total = patientRepo.count();
                 ctx.append("PATIENTS: Total registered = ").append(total).append("\n");
                 if (searchTerm != null && !matchedPatients.isEmpty()) {
@@ -1310,7 +1312,8 @@ public class ChatController {
 
         // APPOINTMENTS TODAY
         if (hasAppoint || loadAll) {
-            try {
+            if (!perm.seesAppointments()) ctx.append("APPOINTMENTS TODAY").append(HIDDEN);
+            else try {
                 LocalDate today = LocalDate.now();
                 List<Appointment> appts = appointmentRepo.findByAppointmentDate(today);
                 ctx.append("APPOINTMENTS TODAY (").append(today).append("): ").append(appts.size()).append(" total\n");
@@ -1331,7 +1334,8 @@ public class ChatController {
 
         // LAB ORDERS
         if (hasLab || loadAll) {
-            try {
+            if (!perm.seesLabResults()) ctx.append("LAB ORDERS").append(HIDDEN);
+            else try {
                 List<LabOrder> orders = labRepo.findAllByOrderByIdDesc();
                 int limit = loadAll ? 5 : 15;
                 ctx.append("RECENT LAB ORDERS (").append(Math.min(orders.size(), limit)).append(" shown):\n");
@@ -1353,7 +1357,8 @@ public class ChatController {
 
         // RADIOLOGY
         if (hasRadiology || loadAll) {
-            try {
+            if (!perm.seesImaging()) ctx.append("RADIOLOGY").append(HIDDEN);
+            else try {
                 List<RadiologyOrder> orders = radiologyRepo.findAllByOrderByIdDesc();
                 int limit = loadAll ? 5 : 10;
                 ctx.append("RECENT RADIOLOGY (").append(Math.min(orders.size(), limit)).append(" shown):\n");

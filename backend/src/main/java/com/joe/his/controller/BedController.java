@@ -6,6 +6,7 @@ import com.joe.his.repository.BedRepository;
 import com.joe.his.repository.WardRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -17,7 +18,11 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/beds")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.signedIn()")
 public class BedController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT')";
 
     private final BedRepository bedRepo;
     private final WardRepository wardRepo;
@@ -32,11 +37,13 @@ public class BedController {
     public List<Bed> getByWard(@PathVariable Long wardId) { return bedRepo.findByWardId(wardId); }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<Bed> create(@RequestBody Bed bed) {
         return ResponseEntity.ok(bedRepo.save(bed));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<Bed> update(@PathVariable Long id, @RequestBody Bed updated) {
         return bedRepo.findById(id).map(b -> {
             updated.setId(id);
@@ -46,6 +53,7 @@ public class BedController {
 
     // Bulk-generate beds up to ward capacity — only creates as many as are still missing
     @PostMapping("/generate/{wardId}")
+    @PreAuthorize(CREATE)
     public ResponseEntity<?> generate(@PathVariable Long wardId) {
         Ward ward = wardRepo.findById(wardId).orElse(null);
         if (ward == null) return ResponseEntity.notFound().build();

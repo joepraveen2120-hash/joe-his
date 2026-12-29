@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Check, ArrowLeft, ArrowRight } from 'lucide-react';
 import api from '../../utils/api';
+import { fmtDate } from '../../components/module/format';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
 
@@ -91,14 +92,6 @@ function fmtLongDate(dateStr) {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-GB', {
     weekday:'long', day:'2-digit', month:'short', year:'numeric'
   });
-}
-
-// Format ISO date → "Mon 19"
-function fmtShortDate(dateStr) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr + 'T00:00:00');
-  const wd = d.toLocaleDateString('en-GB', { weekday:'short' });
-  return `${wd} ${d.getDate()}`;
 }
 
 // "08:30" → pixel offset from top of grid (grid starts at 08:00, each 30min = 48px)
@@ -291,7 +284,6 @@ export default function Appointments() {
   const canEdit   = hasPermission('APPOINTMENTS_EDIT');
 
   const [view, setView]           = useState('list');   // 'list' | 'book'
-  const [step, setStep]           = useState(0);
 
   // Reference data
   const [doctors, setDoctors]     = useState([]);
@@ -311,11 +303,7 @@ export default function Appointments() {
 
   // Booking form
   const [form, setForm]           = useState(emptyForm);
-  const [selectedDoctor, setSelDoctor] = useState(null);
   const [patientInfo, setPatientInfo]  = useState(null);
-  const [mrnLookup, setMrnLookup]  = useState('');
-  const [mrnLoading, setMrnLoading] = useState(false);
-  const [mrnError, setMrnError]    = useState('');
   const [saving, setSaving]        = useState(false);
   const [error, setError]          = useState('');
   const [bookedAppt, setBookedAppt] = useState(null);   // confirmation
@@ -382,44 +370,13 @@ export default function Appointments() {
     } catch { setDoctorAppts([]); }
   }
 
-  // ── MRN lookup ────────────────────────────────────────────
-  async function lookupMrn() {
-    if (!mrnLookup.trim()) return;
-    setMrnLoading(true); setMrnError(''); setPatientInfo(null);
-    try {
-      const r = await api.get(`/patients/mrn/${mrnLookup.trim().toUpperCase()}`);
-      setPatientInfo(r.data);
-      set('patientMrn', r.data.mrn);
-    } catch {
-      setMrnError('Patient not found. Check MRN or register first.');
-    } finally { setMrnLoading(false); }
-  }
-
   function set(f, v) { setForm(x => ({ ...x, [f]: v })); }
-
-  // ── Step navigation ────────────────────────────────────────
-  function nextStep() {
-    if (step === 0) {
-      if (!form.doctorId) return setError('Please select a doctor');
-    }
-    if (step === 1) {
-      if (!form.appointmentDate) return setError('Please select a date');
-      if (!form.appointmentTime) return setError('Please select a time slot');
-    }
-    if (step === 2) {
-      if (!patientInfo) return setError('Please verify patient MRN');
-      if (!form.reasonForVisit.trim()) return setError('Reason for Visit is required');
-    }
-    setError('');
-    setStep(s => s + 1);
-  }
-  function prevStep() { setError(''); setStep(s => s - 1); }
 
   function startBook() {
     if (!canCreate) return;
     const t = today();
-    setForm(emptyForm); setStep(0); setSelDoctor(null);
-    setPatientInfo(null); setMrnLookup(''); setMrnError('');
+    setForm(emptyForm);
+    setPatientInfo(null);
     setSlots([]); setError(''); setBookedAppt(null); setDoctorAppts([]);
     setCalDate(t); setWeekDates(getWeekDates(t));
     setDeptFilter(''); setTooltip(null); setHoveredSlot(null);
@@ -755,7 +712,6 @@ export default function Appointments() {
                     <button key={d.id}
                       onClick={() => {
                         set('doctorId', String(d.id));
-                        setSelDoctor(d);
                         set('departmentId', String(d.department?.id || ''));
                         set('appointmentTime', '');
                       }}
@@ -1284,7 +1240,7 @@ export default function Appointments() {
         <table style={s.table}>
           <thead>
             <tr>
-              {['Appt. No','Patient / MRN','Doctor','Time','Visit','Priority','Status','Actions'].map(h => (
+              {['Appt. No','Patient / MRN','Doctor','Date / Time','Visit','Priority','Status','Actions'].map(h => (
                 <th key={h} style={s.th}>{h}</th>
               ))}
             </tr>
@@ -1315,7 +1271,8 @@ export default function Appointments() {
                     <div style={{ color:'#64748b', fontSize:11 }}>{a.doctor?.specialization}</div>
                   </td>
                   <td style={s.td}>
-                    <div style={{ color:'#0f172a', fontWeight:600 }}>{a.appointmentTime}</div>
+                    <div style={{ color:'#0f172a', fontWeight:600, whiteSpace:'nowrap' }}>{fmtDate(a.appointmentDate)}</div>
+                    <div style={{ color:'#374151' }}>{a.appointmentTime?.slice(0, 5)}</div>
                     {a.tokenNumber && <div style={{ color:'#64748b', fontSize:11 }}>Token #{a.tokenNumber}</div>}
                   </td>
                   <td style={s.td}>{a.visitType}</td>

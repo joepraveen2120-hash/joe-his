@@ -6,14 +6,16 @@ import com.joe.his.repository.DoctorRepository;
 import com.joe.his.repository.DoctorScheduleRepository;
 import com.joe.his.repository.DepartmentRepository;
 import com.joe.his.repository.PatientRepository;
+import com.joe.his.service.CheckInService;
+import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
@@ -22,13 +24,19 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/appointments")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.seesAppointments()")
 public class AppointmentController {
+
+    /** Whoever calls patients for a follow-up also books the visit, see FollowUpController. */
+    private static final String FOLLOW_UP = "@perm.has('APPOINTMENTS_CREATE', 'APPOINTMENTS_EDIT', 'DISCHARGE_CREATE', 'DISCHARGE_EDIT', 'NURSING_EDIT')";
 
     private final AppointmentRepository  appointmentRepo;
     private final PatientRepository      patientRepo;
     private final DoctorRepository       doctorRepo;
     private final DepartmentRepository   deptRepo;
     private final DoctorScheduleRepository scheduleRepo;
+    private final RecordNumbers numbers;
+    private final CheckInService checkIns;
 
     @GetMapping
     public List<Appointment> getByDate(
@@ -61,6 +69,7 @@ public class AppointmentController {
     }
 
     @GetMapping("/patient/{patientId}")
+    @PreAuthorize("@perm.seesAppointments() or @perm.has('EMR_VIEW', 'DISCHARGE_VIEW')")
     public List<Appointment> getByPatient(@PathVariable Long patientId) {
         return appointmentRepo.findByPatientId(patientId);
     }
@@ -71,15 +80,17 @@ public class AppointmentController {
     }
 
     @PostMapping
+    @PreAuthorize(FOLLOW_UP)
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         Appointment appt = new Appointment();
-        appt.setAppointmentNumber(generateApptNumber());
 
         String mrn = (String) body.get("patientMrn");
         if (mrn != null) {
             var patient = patientRepo.findByMrn(mrn);
             if (patient.isEmpty())
                 return ResponseEntity.badRequest().body("Patient not found: " + mrn);
+            if ("DECEASED".equals(patient.get().getStatus()))
+                return ResponseEntity.badRequest().body(Map.of("message", "This patient is recorded as deceased"));
             appt.setPatient(patient.get());
         }
 
@@ -132,38 +143,26 @@ public class AppointmentController {
         appt.setRemarks((String) body.get("remarks"));
         appt.setStatus(Appointment.Status.BOOKED);
 
-        return ResponseEntity.ok(appointmentRepo.save(appt));
+        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.APPOINTMENT, appt, Appointment::setAppointmentNumber, appointmentRepo));
     }
 
     // Dedicated check-in endpoint — sets arrival time + token number
     @PostMapping("/{id}/checkin")
+    @PreAuthorize("@perm.has('CHECKIN_CREATE', 'CHECKIN_EDIT')")
     public ResponseEntity<Appointment> checkIn(@PathVariable Long id) {
-        return appointmentRepo.findById(id).map(a -> {
-            if (a.getStatus() != Appointment.Status.BOOKED)
-                return ResponseEntity.ok(a);   // idempotent
-            a.setStatus(Appointment.Status.CHECKED_IN);
-            a.setArrivalTime(LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
-            // Token = count of today's checked-in appointments + 1
-            long todayCheckedIn = appointmentRepo.countCheckedInToday(LocalDate.now());
-            a.setTokenNumber(String.format("%03d", todayCheckedIn + 1));
-            return ResponseEntity.ok(appointmentRepo.save(a));
-        }).orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.of(checkIns.checkIn(id));
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("@perm.has('APPOINTMENTS_EDIT', 'CHECKIN_EDIT', 'OPD_CREATE', 'OPD_EDIT')")
     public ResponseEntity<Appointment> updateStatus(@PathVariable Long id,
                                                      @RequestParam Appointment.Status status) {
+        if (status == Appointment.Status.CHECKED_IN) checkIns.checkIn(id); // a booked patient gets the token this way too
         return appointmentRepo.findById(id).map(a -> {
             a.setStatus(status);
             if (status == Appointment.Status.CHECKED_IN && a.getArrivalTime() == null)
                 a.setArrivalTime(LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
             return ResponseEntity.ok(appointmentRepo.save(a));
         }).orElse(ResponseEntity.notFound().build());
-    }
-
-    private String generateApptNumber() {
-        String date  = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        long   count = appointmentRepo.count() + 1;
-        return "APT" + date + String.format("%04d", count);
     }
 }

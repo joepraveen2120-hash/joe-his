@@ -9,20 +9,24 @@ import com.joe.his.entity.pharmacy.PharmacyOrder;
 import com.joe.his.entity.pharmacy.PharmacyOrderItem;
 import com.joe.his.entity.user.AppUser;
 import com.joe.his.repository.*;
+import com.joe.his.service.Locks;
+import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/consultations")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('OPD_VIEW')")
 public class ConsultationController {
 
     private final ConsultationRepository   consultationRepo;
@@ -33,6 +37,9 @@ public class ConsultationController {
     private final VitalsRepository         vitalsRepo;
     private final PharmacyOrderRepository  pharmacyOrderRepo;
     private final MedicineRepository       medicineRepo;
+    private final RecordNumbers numbers;
+    private final Locks                    locks;
+    private final TransactionTemplate      transaction;
     private final ObjectMapper             objectMapper;
 
     // ── Queue: today's patients this doctor can see ───────────────────────────
@@ -62,24 +69,27 @@ public class ConsultationController {
     public ResponseEntity<?> getByAppointment(@PathVariable Long appointmentId) {
         return consultationRepo.findByAppointmentId(appointmentId)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElse(ResponseEntity.noContent().build()); // not started yet: that is no error
     }
 
     // ── Patient history (all past consultations) ──────────────────────────────
     @GetMapping("/patient/{patientId}/history")
+    @PreAuthorize("@perm.seesConsultations()")
     public List<Consultation> getHistory(@PathVariable Long patientId) {
         return consultationRepo.findByPatientIdOrderByConsultedAtDesc(patientId);
     }
 
     // ── Latest vitals for a patient ───────────────────────────────────────────
     @GetMapping("/patient/{patientId}/vitals")
+    @PreAuthorize("@perm.seesVitals()")
     public ResponseEntity<?> getLatestVitals(@PathVariable Long patientId) {
         var list = vitalsRepo.findByPatientIdOrderByRecordedAtDesc(patientId);
-        return list.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(list.get(0));
+        return list.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(list.get(0));
     }
 
     // ── Save / update consultation ────────────────────────────────────────────
     @PostMapping
+    @PreAuthorize("@perm.has('OPD_CREATE', 'OPD_EDIT')")
     public ResponseEntity<?> save(@RequestBody Map<String, Object> body, Authentication auth) {
         AppUser user = userRepo.findByUsername(auth.getName()).orElse(null);
         if (user == null) return ResponseEntity.status(403).build();
@@ -143,7 +153,7 @@ public class ConsultationController {
         Consultation saved = consultationRepo.save(c);
 
         // Sync prescription → Pharmacy queue
-        syncPharmacyOrder(saved);
+        transaction.executeWithoutResult(t -> syncPharmacyOrder(saved));
 
         return ResponseEntity.ok(saved);
     }
@@ -162,8 +172,10 @@ public class ConsultationController {
         String consultationKey = "CONSULT-" + c.getId();
 
         // Find or create PharmacyOrder for this consultation
-        PharmacyOrder order = pharmacyOrderRepo.findByConsultationId(consultationKey)
-                .orElse(null);
+        // Locked, so that an order being dispensed right now is not set back to PENDING
+        Long orderId = pharmacyOrderRepo.findIdByConsultationId(consultationKey).orElse(null);
+        if (orderId != null) locks.pharmacyOrder(orderId);
+        PharmacyOrder order = orderId == null ? null : pharmacyOrderRepo.findById(orderId).orElse(null);
 
         boolean isNew = order == null;
 
@@ -171,9 +183,6 @@ public class ConsultationController {
             if (c.getStatus() != Consultation.Status.COMPLETED &&
                 c.getStatus() != Consultation.Status.DRAFT) return; // only DRAFT or COMPLETED
             order = new PharmacyOrder();
-            String date  = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-            long   count = pharmacyOrderRepo.count() + 1;
-            order.setOrderNumber(String.format("RX-%s-%04d", date, count));
             order.setStatus(PharmacyOrder.Status.PENDING);
             order.setConsultationId(consultationKey);
             if (c.getPatient() != null) order.setPatient(c.getPatient());
@@ -230,7 +239,8 @@ public class ConsultationController {
             order.getItems().add(item);
         }
 
-        pharmacyOrderRepo.save(order);
+        if (isNew) numbers.save(RecordNumbers.Kind.PHARMACY_ORDER, order, PharmacyOrder::setOrderNumber, pharmacyOrderRepo);
+        else pharmacyOrderRepo.save(order);
     }
 
     // ── All appointments history (for history view, not queue) ───────────────

@@ -5,8 +5,10 @@ import com.joe.his.repository.inventory.InventoryItemRepository;
 import com.joe.his.repository.inventory.PurchaseOrderRepository;
 import com.joe.his.repository.inventory.PurchaseRequisitionRepository;
 import com.joe.his.repository.inventory.VendorRepository;
+import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -16,9 +18,14 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/inventory/purchase-orders")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('MASTERS_VIEW')")
 public class PurchaseOrderController {
 
+    private static final String CREATE = "@perm.has('MASTERS_CREATE', 'PHARMACY_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT', 'PHARMACY_EDIT')";
+
     private final PurchaseOrderRepository repo;
+    private final RecordNumbers numbers;
     private final VendorRepository vendorRepo;
     private final InventoryItemRepository itemRepo;
     private final PurchaseRequisitionRepository prRepo;
@@ -27,10 +34,9 @@ public class PurchaseOrderController {
     public List<PurchaseOrder> getAll() { return repo.findAllByOrderByPoDateDesc(); }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         PurchaseOrder po = new PurchaseOrder();
-        po.setPoNumber("PO" + LocalDate.now().toString().replace("-", "") +
-                String.format("%04d", repo.count() + 1));
         po.setPoDate(LocalDate.now());
         if (body.get("vendorId") != null)
             vendorRepo.findById(Long.valueOf(body.get("vendorId").toString())).ifPresent(po::setVendor);
@@ -52,10 +58,11 @@ public class PurchaseOrderController {
             po.setTotalAmount(total.setScale(2, java.math.RoundingMode.HALF_UP));
         }
         po.setStatus("PENDING");
-        return ResponseEntity.ok(repo.save(po));
+        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.PURCHASE_ORDER, po, PurchaseOrder::setPoNumber, repo));
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> updateStatus(@PathVariable Long id, @RequestParam String status) {
         return repo.findById(id).map(po -> {
             po.setStatus(status);

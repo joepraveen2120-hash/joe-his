@@ -5,6 +5,9 @@ import api from '../../utils/api';
 
 export default function Login() {
   const [form, setForm] = useState({ username: '', password: '' });
+  // The server asks for a new password while the account still has the first one
+  const [choosing, setChoosing] = useState(false);
+  const [chosen, setChosen] = useState({ password: '', again: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
@@ -12,13 +15,22 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (choosing && chosen.password !== chosen.again) {
+      setError('The two new passwords are not the same');
+      return;
+    }
     setLoading(true); setError('');
     try {
-      const res = await api.post('/auth/login', form);
+      const res = await api.post('/auth/login', choosing ? { ...form, newPassword: chosen.password } : form);
       login(res.data);
       navigate('/');
-    } catch {
-      setError('Invalid username or password');
+    } catch (err) {
+      if (err.response?.status === 409) setChoosing(true);
+      else if (choosing && err.response?.status === 400) setError(err.response.data);
+      else {
+        setChoosing(false);
+        setError('Invalid username or password');
+      }
     } finally {
       setLoading(false);
     }
@@ -51,24 +63,38 @@ export default function Login() {
       </div>
       <div style={s.right}>
         <div style={s.card}>
-          <h1 style={s.cardTitle}>Welcome back</h1>
-          <p style={s.cardSub}>Sign in to your account</p>
+          <h1 style={s.cardTitle}>{choosing ? 'Choose a new password' : 'Welcome back'}</h1>
+          <p style={s.cardSub}>{choosing ? 'This account still has its first password, which is public.' : 'Sign in to your account'}</p>
           <form onSubmit={handleSubmit} style={s.form}>
-            <div style={s.field}>
-              <label style={s.label}>Username</label>
-              <input style={s.input} placeholder="Enter your username"
-                value={form.username} onChange={e => setForm({...form, username: e.target.value})} required />
-            </div>
-            <div style={s.field}>
-              <label style={s.label}>Password</label>
-              <input style={s.input} type="password" placeholder="Enter your password"
-                value={form.password} onChange={e => setForm({...form, password: e.target.value})} required />
-            </div>
+            {!choosing && <>
+              <div style={s.field}>
+                <label style={s.label}>Username</label>
+                <input style={s.input} placeholder="Enter your username"
+                  value={form.username} onChange={e => setForm({...form, username: e.target.value})} required />
+              </div>
+              <div style={s.field}>
+                <label style={s.label}>Password</label>
+                <input style={s.input} type="password" placeholder="Enter your password"
+                  value={form.password} onChange={e => setForm({...form, password: e.target.value})} required />
+              </div>
+            </>}
+            {choosing && <>
+              <div style={s.field}>
+                <label style={s.label} htmlFor="new-password">New password</label>
+                <input style={s.input} id="new-password" type="password" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" autoFocus
+                  value={chosen.password} onChange={e => setChosen({...chosen, password: e.target.value})} required />
+              </div>
+              <div style={s.field}>
+                <label style={s.label} htmlFor="new-password-again">New password again</label>
+                <input style={s.input} id="new-password-again" type="password" autoComplete="new-password"
+                  value={chosen.again} onChange={e => setChosen({...chosen, again: e.target.value})} required />
+              </div>
+            </>}
             {error && (
               <div style={s.error}>{error}</div>
             )}
             <button style={s.btn} type="submit" disabled={loading}>
-              {loading ? 'Signing in…' : 'Sign In'}
+              {loading ? 'Signing in…' : choosing ? 'Save and Sign In' : 'Sign In'}
             </button>
           </form>
         </div>

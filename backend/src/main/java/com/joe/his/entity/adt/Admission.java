@@ -1,5 +1,6 @@
 package com.joe.his.entity.adt;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.joe.his.entity.BaseEntity;
 import com.joe.his.entity.master.Bed;
 import com.joe.his.entity.master.Department;
@@ -64,7 +65,7 @@ public class Admission extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String dischargeSummary;
 
-    @Column(length = 20)
+    @Column(columnDefinition = "TEXT")
     private String finalDiagnosis;
 
     // Appointment that triggered this admission request (optional)
@@ -77,5 +78,11 @@ public class Admission extends BaseEntity {
     private Status status = Status.ADMITTED;
 
     public enum Status { PENDING, ADMITTED, DISCHARGED, TRANSFERRED, ABSCONDED }
+
+    /** Still in a bed. TRANSFERRED counts: older ward transfers were saved with that status. */
+    @JsonIgnore
+    public boolean isInHouse() {
+        return status == Status.ADMITTED || status == Status.TRANSFERRED;
+    }
 }
 

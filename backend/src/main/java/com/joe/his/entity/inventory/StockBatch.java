@@ -34,6 +34,9 @@ public class StockBatch extends BaseEntity {
     private Integer quantityReserved  = 0;
     private Integer quantityIssued    = 0;
 
+    /** How much of this batch went into the stock without a goods receipt. The receipt of the same goods takes it off, so they count once. */
+    private Integer withoutReceipt;
+
     @Column(nullable = false, length = 20)
     private String status = "ACTIVE";    // ACTIVE, EXPIRED, EXHAUSTED
 }

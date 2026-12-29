@@ -6,8 +6,11 @@ import com.joe.his.repository.AdmissionRepository;
 import com.joe.his.repository.BedRepository;
 import com.joe.his.repository.DoctorRepository;
 import com.joe.his.repository.ipd.*;
+import com.joe.his.service.AfterDischargeService;
+import com.joe.his.service.Locks;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,8 +23,12 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/ipd")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+@PreAuthorize("@perm.has('IPD_VIEW', 'NURSING_VIEW')")
 public class IpdController {
+
+    /** Doctors and nurses usually only have the IPD view: they write with the rights of their own work, records or nursing. */
+    private static final String WARD = "@perm.has('IPD_CREATE', 'IPD_EDIT', 'NURSING_CREATE', 'NURSING_EDIT', 'EMR_CREATE', 'EMR_EDIT')";
+    private static final String DOCTOR = "@perm.has('IPD_CREATE', 'IPD_EDIT', 'EMR_CREATE', 'EMR_EDIT')";
 
     private final AdmissionRepository admissionRepo;
     private final DoctorRepository doctorRepo;
@@ -32,6 +39,8 @@ public class IpdController {
     private final MedicationAdministrationRepository marRepo;
     private final DischargeSummaryRepository dischargeSummaryRepo;
     private final BedRepository bedRepo;
+    private final AfterDischargeService afterDischargeService;
+    private final Locks locks;
 
     // ── Vitals ────────────────────────────────────────────────────────────────
 
@@ -42,6 +51,7 @@ public class IpdController {
     }
 
     @PostMapping("/{admissionId}/vitals")
+    @PreAuthorize(WARD)
     public ResponseEntity<?> createVitals(@PathVariable Long admissionId,
                                           @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -71,6 +81,7 @@ public class IpdController {
     }
 
     @PostMapping("/{admissionId}/nursing-assessment")
+    @PreAuthorize(WARD)
     public ResponseEntity<?> createNursingAssessment(@PathVariable Long admissionId,
                                                      @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -118,6 +129,7 @@ public class IpdController {
     }
 
     @PostMapping("/{admissionId}/rounds")
+    @PreAuthorize(DOCTOR)
     public ResponseEntity<?> createRound(@PathVariable Long admissionId,
                                          @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -153,6 +165,7 @@ public class IpdController {
     }
 
     @PostMapping("/{admissionId}/notes")
+    @PreAuthorize(WARD)
     public ResponseEntity<?> createNote(@PathVariable Long admissionId,
                                         @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -181,6 +194,7 @@ public class IpdController {
     }
 
     @PostMapping("/{admissionId}/mar")
+    @PreAuthorize(WARD)
     public ResponseEntity<?> createMAR(@PathVariable Long admissionId,
                                        @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -202,6 +216,7 @@ public class IpdController {
     }
 
     @PutMapping("/mar/{id}")
+    @PreAuthorize(WARD)
     public ResponseEntity<?> updateMAR(@PathVariable Long id,
                                        @RequestBody Map<String, Object> body) {
         return marRepo.findById(id).map(m -> {
@@ -246,14 +261,16 @@ public class IpdController {
     public ResponseEntity<?> getDischargeSummary(@PathVariable Long admissionId) {
         return dischargeSummaryRepo.findByAdmissionId(admissionId)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElse(ResponseEntity.noContent().build()); // not written yet: that is no error
     }
 
     @PostMapping("/{admissionId}/discharge-summary")
+    @PreAuthorize(DOCTOR)
     @Transactional
     public ResponseEntity<?> saveDischargeSummary(@PathVariable Long admissionId,
                                                    @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
+            locks.patient(admission.getPatient().getId(), admission);
             // Prevent double-discharge
             if (admission.getStatus() == Admission.Status.DISCHARGED) {
                 DischargeSummary existing = dischargeSummaryRepo.findByAdmissionId(admissionId).orElse(null);
@@ -261,6 +278,8 @@ public class IpdController {
                         "dischargeSummary", existing,
                         "message", "Already discharged"));
             }
+
+            afterDischargeService.requireNoOpenCase(admission);
 
             // Build or update summary record
             DischargeSummary ds = dischargeSummaryRepo.findByAdmissionId(admissionId)
@@ -302,6 +321,8 @@ public class IpdController {
                     bedRepo.save(bed);
                 });
             }
+
+            afterDischargeService.run(admission, false);
 
             return ResponseEntity.ok((Object) Map.of(
                     "dischargeSummary", saved,

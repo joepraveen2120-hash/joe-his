@@ -8,27 +8,37 @@ import com.joe.his.repository.DoctorRepository;
 import com.joe.his.repository.LabOrderRepository;
 import com.joe.his.repository.NotificationRepository;
 import com.joe.his.repository.PatientRepository;
+import com.joe.his.security.PermissionGuard;
+import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/lab")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('LAB_VIEW')")
 public class LabController {
+
+    private static final String EDIT = "@perm.has('LAB_EDIT')";
+    /** The laboratory enters and checks a result, a doctor approves it. */
+    private static final String DOCTOR = "@perm.doctorWith('LAB_VIEW')";
 
     private final LabOrderRepository   labRepo;
     private final PatientRepository    patientRepo;
     private final DoctorRepository     doctorRepo;
     private final NotificationRepository notifRepo;
     private final AppUserRepository    userRepo;
+    private final RecordNumbers numbers;
+    private final PermissionGuard perm;
 
     // ── List / filter ─────────────────────────────────────────────────────────
 
@@ -55,6 +65,7 @@ public class LabController {
     }
 
     @GetMapping("/orders/patient/{patientId}")
+    @PreAuthorize("@perm.seesLabResults()")
     public List<LabOrder> getByPatient(@PathVariable Long patientId) {
         return labRepo.findByPatientIdOrderByIdDesc(patientId);
     }
@@ -73,12 +84,9 @@ public class LabController {
     // ── Create order ──────────────────────────────────────────────────────────
 
     @PostMapping("/orders")
+    @PreAuthorize("@perm.has('LAB_CREATE')")
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         LabOrder o = new LabOrder();
-
-        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        long count  = labRepo.count() + 1;
-        o.setOrderNumber(String.format("LAB-%s-%04d", date, count));
 
         Long patientId = body.get("patientId") != null ? Long.valueOf(body.get("patientId").toString()) : null;
         if (patientId == null) return ResponseEntity.badRequest().body("patientId required");
@@ -104,13 +112,16 @@ public class LabController {
             o.setStatus(LabOrder.Status.COLLECTION_PENDING);
         }
 
-        return ResponseEntity.ok(labRepo.save(o));
+        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.LAB_ORDER, o, LabOrder::setOrderNumber, labRepo));
     }
 
     // ── Update (generic field + status transitions) ───────────────────────────
 
     @PutMapping("/orders/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        if (List.of("VALIDATED", "APPROVED").contains(String.valueOf(body.get("status"))) && !perm.doctorWith("LAB_VIEW"))
+            throw new AccessDeniedException("Only a doctor validates and approves results");
         return labRepo.findById(id).map(o -> {
             // Basic fields
             if (body.get("testCategory")     != null) o.setTestCategory(str(body, "testCategory"));
@@ -194,6 +205,7 @@ public class LabController {
     // ── Dedicated action endpoints ────────────────────────────────────────────
 
     @PostMapping("/orders/{id}/authorize")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> authorize(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return labRepo.findById(id).map(o -> {
             o.setAuthorizationCode(str(body, "authorizationCode"));
@@ -203,6 +215,7 @@ public class LabController {
     }
 
     @PostMapping("/orders/{id}/collect")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> collect(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return labRepo.findById(id).map(o -> {
             o.setSampleType(str(body, "sampleType"));
@@ -218,6 +231,7 @@ public class LabController {
     }
 
     @PostMapping("/orders/{id}/receive")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> receive(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return labRepo.findById(id).map(o -> {
             String condition = str(body, "sampleCondition");
@@ -238,6 +252,7 @@ public class LabController {
     }
 
     @PostMapping("/orders/{id}/verify")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> verify(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return labRepo.findById(id).map(o -> {
             o.setTechnician(str(body, "technician"));
@@ -293,6 +308,7 @@ public class LabController {
     }
 
     @PostMapping("/orders/{id}/validate")
+    @PreAuthorize(DOCTOR)
     public ResponseEntity<?> validate(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return labRepo.findById(id).map(o -> {
             o.setPathologist(str(body, "pathologist"));
@@ -304,6 +320,7 @@ public class LabController {
     }
 
     @PostMapping("/orders/{id}/approve")
+    @PreAuthorize(DOCTOR)
     public ResponseEntity<?> approve(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return labRepo.findById(id).map(o -> {
             o.setApprovedBy(str(body, "approvedBy"));
@@ -314,9 +331,11 @@ public class LabController {
     }
 
     @PostMapping("/orders/{id}/release")
+    @PreAuthorize("@perm.has('LAB_EDIT') or @perm.doctorWith('LAB_VIEW')")
     public ResponseEntity<?> release(@PathVariable Long id) {
         return labRepo.findById(id).map(o -> {
             o.setReleasedAt(LocalDateTime.now());
+            o.setDoctorReviewedAt(LocalDateTime.now());
             o.setStatus(LabOrder.Status.RELEASED);
             return ResponseEntity.ok(labRepo.save(o));
         }).orElse(ResponseEntity.notFound().build());
@@ -334,6 +353,7 @@ public class LabController {
     // ── Delete ────────────────────────────────────────────────────────────────
 
     @DeleteMapping("/orders/{id}")
+    @PreAuthorize("@perm.has('LAB_DELETE')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         if (!labRepo.existsById(id)) return ResponseEntity.notFound().build();
         labRepo.deleteById(id);

@@ -4,6 +4,7 @@ import com.joe.his.entity.master.Department;
 import com.joe.his.repository.DepartmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,7 +12,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/departments")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.signedIn()")
 public class DepartmentController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT')";
 
     private final DepartmentRepository deptRepo;
 
@@ -22,6 +27,7 @@ public class DepartmentController {
     public List<Department> getActive() { return deptRepo.findByStatus("ACTIVE"); }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<Department> create(@RequestBody Department dept) {
         if (deptRepo.existsByCode(dept.getCode()))
             return ResponseEntity.badRequest().build();
@@ -29,6 +35,7 @@ public class DepartmentController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<Department> update(@PathVariable Long id, @RequestBody Department updated) {
         return deptRepo.findById(id).map(d -> {
             d.setName(updated.getName());

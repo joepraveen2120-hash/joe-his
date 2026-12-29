@@ -1,7 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, ArrowLeft, Check, X, ArrowRight, LayoutDashboard, Building2, ShieldCheck, ClipboardList, Heart, Activity, Thermometer, Droplets, Pill, Syringe, Eye, AlertTriangle, ArrowLeftRight, FileText, Stethoscope } from 'lucide-react';
 import api from '../../utils/api';
+import { isoDate } from '../../components/module/format';
 import FilterPanel from '../../components/common/FilterPanel';
+import Can from '../../components/common/Can';
+import { WARD_WRITE, NURSING_WRITE } from '../../utils/permissions';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 const fmt = d => d ? new Date(d).toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
@@ -11,7 +14,7 @@ const patientName = p => p ? `${p.firstName||''} ${p.lastName||''}`.trim() : '�
 const doctorName  = d => d ? `Dr. ${d.firstName||''} ${d.lastName||''}`.trim() : '—';
 const calcAge     = dob => dob ? Math.floor((Date.now() - new Date(dob)) / 31557600000) : '—';
 const localNow    = () => { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset()*60000).toISOString().slice(0,16); };
-const localToday  = () => new Date().toISOString().slice(0,10);
+const localToday  = () => isoDate();
 
 // ─── sidebar sections ─────────────────────────────────────────────────────────
 const SECTIONS = [
@@ -193,7 +196,7 @@ function NursingList({ admissions, loading, onOpen, wards, search, setSearch, fr
 // ═══════════════════════════════════════════════════════════════════════════════
 // NURSING CHART
 // ═══════════════════════════════════════════════════════════════════════════════
-function NursingChart({ admission, onBack, flash, setFlash }) {
+function NursingChart({ admission, onBack, setFlash }) {
   const [section, setSection] = useState('overview');
   const [data, setData] = useState({
     reception:[], verification:[], assessment:[], carePlan:[],
@@ -431,7 +434,7 @@ function SecReception({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Patient Reception</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Reception'}</button>
+        <Can any={WARD_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Reception'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -504,7 +507,7 @@ function SecVerification({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Identity Verification</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Verification'}</button>
+        <Can any={NURSING_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Verification'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -565,7 +568,7 @@ function SecAssessment({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Initial Nursing Assessment</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Assessment'}</button>
+        <Can any={WARD_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Assessment'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -657,7 +660,7 @@ function SecCarePlan({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Nursing Care Plan</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Care Plan'}</button>
+        <Can any={NURSING_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Care Plan'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -718,7 +721,7 @@ function SecVitals({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Vitals Monitoring</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record Vitals'}</button>
+        <Can any={WARD_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record Vitals'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -780,7 +783,7 @@ function SecPain({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Pain Assessment</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record Pain'}</button>
+        <Can any={NURSING_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record Pain'}</button></Can>
       </div>
       <div style={{ display:'flex', gap:6, marginBottom:16, flexWrap:'wrap' }}>
         {[[0,'No Pain','#059669'],[1,'Mild (1-3)','#84cc16'],[4,'Moderate (4-6)','#d97706'],[7,'Severe (7-10)','#dc2626']].map(([n,l,c]) => (
@@ -868,7 +871,7 @@ function SecFluidIO({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Fluid Intake / Output</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record'}</button>
+        <Can any={NURSING_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record'}</button></Can>
       </div>
       <div style={{ display:'flex', gap:12, marginBottom:16 }}>
         {[['Total Intake',`${totalIn} mL`,'#059669'],['Total Output',`${totalOut} mL`,'#d97706'],['Balance',`${balance>=0?'+':''}${balance} mL`,balance>=0?'#1e3a5f':'#dc2626']].map(([l,v,c]) => (
@@ -959,7 +962,7 @@ function SecMAR({ admId, items, push, replace, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Medication Administration Record</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Add Medication'}</button>
+        <Can any={WARD_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Add Medication'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -1002,7 +1005,7 @@ function SecMAR({ admId, items, push, replace, showFlash }) {
                 <td style={s.td}>{m.administeredTime?fmt(m.administeredTime):'—'}</td>
                 <td style={s.td}>{m.administeredBy||'—'}</td>
                 <td style={s.td}><Badge label={m.status} color={marCol[m.status]||'gray'} /></td>
-                <td style={s.td}>{m.status==='DUE' && <button style={s.btnView} onClick={() => markAdmin(m.id)}>Mark Admin</button>}</td>
+                <td style={s.td}>{m.status==='DUE' && <Can any={WARD_WRITE}><button style={s.btnView} onClick={() => markAdmin(m.id)}>Mark Admin</button></Can>}</td>
               </tr>
             ))}
           </tbody>
@@ -1031,7 +1034,7 @@ function SecProcedures({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Nursing Procedures / Bedside Care</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record Procedure'}</button>
+        <Can any={NURSING_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Record Procedure'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -1102,7 +1105,7 @@ function SecObsNotes({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Observation Notes</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Add Note'}</button>
+        <Can any={NURSING_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Add Note'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>
@@ -1175,7 +1178,7 @@ function SecEscalation({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Escalation / Critical Finding</h3>
-        <button style={{ ...s.btnPrimary, background:'#dc2626' }} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Report Critical Finding'}</button>
+        <Can any={NURSING_WRITE}><button style={{ ...s.btnPrimary, background:'#dc2626' }} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ Report Critical Finding'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, border:'1px solid #fecaca', marginBottom:20 }}>
@@ -1238,7 +1241,7 @@ function SecHandover({ admId, items, push, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Shift Handover</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Handover'}</button>
+        <Can any={NURSING_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show?'Cancel':'+ New Handover'}</button></Can>
       </div>
       {show && (
         <div style={{ ...s.formCard, marginBottom:20 }}>

@@ -2,6 +2,7 @@ package com.joe.his.repository;
 
 import com.joe.his.entity.pharmacy.PharmacyOrder;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -12,5 +13,6 @@ public interface PharmacyOrderRepository extends JpaRepository<PharmacyOrder, Lo
     List<PharmacyOrder> findByStatus(PharmacyOrder.Status status);
     List<PharmacyOrder> findByCreatedDateBetween(LocalDateTime from, LocalDateTime to);
     List<PharmacyOrder> findByPatientIdOrderByIdDesc(Long patientId);
-    Optional<PharmacyOrder> findByConsultationId(String consultationId);
+    @Query("SELECT o.id FROM PharmacyOrder o WHERE o.consultationId = :consultationId")
+    Optional<Long> findIdByConsultationId(String consultationId);
 }

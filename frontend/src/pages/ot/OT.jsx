@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
+import { isoDate } from '../../components/module/format';
+import { useAuth } from '../../context/AuthContext';
+import { OT_WRITE } from '../../utils/permissions';
 import {
   LayoutDashboard, ClipboardList, Calendar, BookOpen, Stethoscope,
   Wind, FileCheck, Package, ArrowRight, ShieldCheck, Zap, Scissors,
@@ -197,18 +200,18 @@ function OtChart({ admission, onBack }) {
 
         {/* Content */}
         <div style={{ flex:1, overflowY:'auto', padding:20, background:'#f1f5f9' }}>
-          {section === 'overview'       && <SecOverview admId={admId} admission={admission} setSection={setSection}/>}
+          {section === 'overview'       && <SecOverview admId={admId} setSection={setSection}/>}
           {section === 'request'        && <SecRequest admId={admId}/>}
           {section === 'schedule'       && <SecSchedule admId={admId}/>}
           {section === 'booking'        && <SecBooking admId={admId}/>}
           {section === 'preop'          && <SecPreOp admId={admId} admission={admission}/>}
-          {section === 'preanesthesia'  && <SecPreAnesthesia admId={admId} admission={admission}/>}
+          {section === 'preanesthesia'  && <SecPreAnesthesia admId={admId}/>}
           {section === 'consent'        && <SecConsent admId={admId} admission={admission}/>}
           {section === 'preparation'    && <SecPreparation admId={admId}/>}
           {section === 'shift'          && <SecShift admId={admId} admission={admission}/>}
           {section === 'checklist'      && <SecChecklist admId={admId}/>}
           {section === 'anesthesia'     && <SecAnesthesia admId={admId}/>}
-          {section === 'procedure'      && <SecProcedure admId={admId} admission={admission}/>}
+          {section === 'procedure'      && <SecProcedure admId={admId}/>}
           {section === 'implants'       && <SecImplants admId={admId}/>}
           {section === 'recovery'       && <SecRecovery admId={admId}/>}
           {section === 'postanesthesia' && <SecPostAnesthesia admId={admId}/>}
@@ -233,7 +236,9 @@ function SecTitle({ icon, title }) {
 
 /* ─── Collapsible form wrapper ────────────────────────────── */
 function CollapseForm({ title, children, onSave, saving, defaultOpen = true, editId, onCancelEdit }) {
+  const { hasPermission } = useAuth();
   const [open, setOpen] = useState(defaultOpen);
+  if (!hasPermission(...OT_WRITE)) return <div style={{ color:'#94a3b8', fontSize:12.5 }}>View only: your account cannot add or change theatre records.</div>;
   return (
     <div style={S.formCard}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: open?12:0, cursor:'pointer' }} onClick={() => setOpen(o=>!o)}>
@@ -251,6 +256,12 @@ function CollapseForm({ title, children, onSave, saving, defaultOpen = true, edi
       )}
     </div>
   );
+}
+
+/* ─── Edit, cancel and delete buttons of a record ─────────── */
+function RowButton({ remove, ...button }) {
+  const { hasPermission } = useAuth();
+  return hasPermission('OT_EDIT') || (remove && hasPermission('OT_DELETE')) ? <button {...button}/> : null;
 }
 
 /* ─── Record card ─────────────────────────────────────────── */
@@ -290,7 +301,7 @@ function AiBtn({ label, onClick, loading }) {
 /* ═══════════════════════════════════════════════════════════
    SEC: OVERVIEW
 ═══════════════════════════════════════════════════════════ */
-function SecOverview({ admId, admission, setSection }) {
+function SecOverview({ admId, setSection }) {
   const steps = [
     { key:'request', label:'Surgery Request', group:'Workflow' },
     { key:'schedule', label:'OT Scheduling', group:'Pre-Op' },
@@ -313,7 +324,7 @@ function SecOverview({ admId, admission, setSection }) {
   const [statuses, setStatuses] = useState({});
 
   useEffect(() => {
-    const endpoints = { request:'request', schedule:'schedule', booking:'booking', preop:'pre-op-assessment', preanesthesia:'pre-anesthesia', consent:'consent', preparation:'preparation', shift:'patient-shift', checklist:'safety-checklist', anesthesia:'anesthesia', procedure:'procedure', implants:'implant-consumable', recovery:'recovery', postanesthesia:'post-anesthesia', return:'return-transfer', opnote:'operative-note' };
+    const endpoints = { request:'request', schedule:'schedule', booking:'booking', preop:'pre-op-assessment', preanesthesia:'pre-anesthesia', consent:'consent', preparation:'preparation', shift:'patient-shift', checklist:'safety-checklist', anesthesia:'anesthesia', procedure:'procedure', implants:'implant-consumable', recovery:'recovery', postanesthesia:'post-anesthesia', return:'return-transfer', opnote:'operative-note', billing:'billing' };
     const map = {};
     Promise.allSettled(steps.map(s => api.get(`/ot/${admId}/${endpoints[s.key]}`).then(r => { const d = Array.isArray(r.data) ? r.data : [r.data]; map[s.key] = d.filter(Boolean).length > 0; })))
       .then(() => setStatuses({...map}));
@@ -396,8 +407,8 @@ function SecRequest({ admId }) {
               {r.specialRequirements && <div style={{ color:'#64748b', marginTop:4 }}>Special: {r.specialRequirements}</div>}
             </div>
             <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
-              <button onClick={() => cancelRecord(r.id)} disabled={r.status==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.status==='CANCELLED'?0.4:1 }}>Cancel</button>
+              <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
+              <RowButton onClick={() => cancelRecord(r.id)} disabled={r.status==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.status==='CANCELLED'?0.4:1 }}>Cancel</RowButton>
             </div>
           </div>
         </RecCard>
@@ -486,9 +497,9 @@ function SecSchedule({ admId }) {
               <div>Scrub: {r.scrubNurse||'—'} | Circulating: {r.circulatingNurse||'—'}</div>
             </div>
             <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
-              <button onClick={() => deleteSchedule(r.id)} disabled={deletingId===r.id} style={{ background:'none', border:'1px solid #fca5a5', color:'#dc2626', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>{deletingId===r.id?'Deleting…':'Delete'}</button>
-              <button onClick={() => cancelRecord(r.id)} disabled={r.status==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.status==='CANCELLED'?0.4:1 }}>Cancel</button>
+              <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
+              <RowButton remove onClick={() => deleteSchedule(r.id)} disabled={deletingId===r.id} style={{ background:'none', border:'1px solid #fca5a5', color:'#dc2626', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>{deletingId===r.id?'Deleting…':'Delete'}</RowButton>
+              <RowButton onClick={() => cancelRecord(r.id)} disabled={r.status==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.status==='CANCELLED'?0.4:1 }}>Cancel</RowButton>
             </div>
           </div>
         </RecCard>
@@ -593,8 +604,8 @@ function SecBooking({ admId }) {
               <div>Confirmed by: {r.confirmedBy||'—'}</div>
             </div>
             <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
-              <button onClick={() => cancelRecord(r.id)} disabled={r.bookingStatus==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.bookingStatus==='CANCELLED'?0.4:1 }}>Cancel</button>
+              <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
+              <RowButton onClick={() => cancelRecord(r.id)} disabled={r.bookingStatus==='CANCELLED'} style={{ background:'none', border:'1px solid #fed7aa', color:'#d97706', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer', opacity:r.bookingStatus==='CANCELLED'?0.4:1 }}>Cancel</RowButton>
             </div>
           </div>
         </RecCard>
@@ -655,7 +666,7 @@ function SecPreOp({ admId, admission }) {
   useEffect(() => {
     if (editId) return;
     if (!admission) return;
-    const today = new Date().toISOString().slice(0,10);
+    const today = isoDate();
     const pt = admission.patient || {};
     let filled = false;
     setForm(f => {
@@ -727,7 +738,7 @@ Write a concise pre-operative clinical risk summary and anesthesia fitness remar
               {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
             </div>
             <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+              <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
             </div>
           </div>
         </RecCard>
@@ -806,7 +817,7 @@ Write a concise pre-operative clinical risk summary and anesthesia fitness remar
 /* ═══════════════════════════════════════════════════════════
    SEC: PRE-ANESTHESIA
 ═══════════════════════════════════════════════════════════ */
-function SecPreAnesthesia({ admId, admission }) {
+function SecPreAnesthesia({ admId }) {
   const empty = { assessmentDate:'', anesthesiologist:'', plannedAnesthesiaType:'', anesthesiaPlan:'', asaClassification:'', alternativePlan:'', premedication:'', fastingStatus:'', fastingDuration:'', ivAccess:'', ivAccessSite:'', anticipatedDifficultAirway:false, rapidSequenceInduction:false, airwayAssessment:'', regionalAnesthesiaPlan:'', equipmentChecked:false, machineChecked:false, drugsChecked:false, remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
@@ -826,7 +837,7 @@ function SecPreAnesthesia({ admId, admission }) {
       const list = Array.isArray(r.data) ? r.data : [r.data].filter(Boolean);
       if (list.length > 0) {
         const p = list[0];
-        const today = new Date().toISOString().slice(0,10);
+        const today = isoDate();
         setForm(f => ({
           ...f,
           assessmentDate: f.assessmentDate || today,
@@ -910,7 +921,7 @@ Suggest the most appropriate anesthesia plan (type, induction approach, maintena
               {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
             </div>
             <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+              <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
             </div>
           </div>
         </RecCard>
@@ -989,7 +1000,7 @@ function SecConsent({ admId, admission }) {
     if (editId) return;
     if (!admission) return;
     const pt = admission.patient || {};
-    const today = new Date().toISOString().slice(0,10);
+    const today = isoDate();
     const patName = `${pt.firstName||''} ${pt.lastName||''}`.trim();
     setForm(f => ({
       ...f,
@@ -1039,7 +1050,7 @@ function SecConsent({ admId, admission }) {
               {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
             </div>
             <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+              <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
             </div>
           </div>
         </RecCard>
@@ -1133,7 +1144,7 @@ function SecPreparation({ admId }) {
           {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
           </div>
           <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
           </div>
           </div>
         </RecCard>
@@ -1177,7 +1188,7 @@ function SecShift({ admId, admission }) {
   useEffect(() => {
     if (editId) return;
     if (!admission) return;
-    const wardName = admission.wardName || admission.ward || '';
+    const wardName = admission.ward?.wardName || '';
     setForm(f => ({
       ...f,
       shiftDateTime: f.shiftDateTime || localNow(),
@@ -1214,7 +1225,7 @@ function SecShift({ admId, admission }) {
               {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
             </div>
             <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+              <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
             </div>
           </div>
         </RecCard>
@@ -1272,7 +1283,7 @@ function SecChecklist({ admId }) {
 
   useEffect(() => {
     if (editId) return;
-    const today = new Date().toISOString().slice(0,10);
+    const today = isoDate();
     setForm(f => ({
       ...f,
       checklistDate: f.checklistDate || today,
@@ -1321,7 +1332,7 @@ function SecChecklist({ admId }) {
           {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
           </div>
           <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
           </div>
           </div>
         </RecCard>
@@ -1408,7 +1419,7 @@ function SecAnesthesia({ admId }) {
           {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
           </div>
           <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
           </div>
           </div>
         </RecCard>
@@ -1447,7 +1458,7 @@ function SecAnesthesia({ admId }) {
 /* ═══════════════════════════════════════════════════════════
    SEC: SURGICAL PROCEDURE
 ═══════════════════════════════════════════════════════════ */
-function SecProcedure({ admId, admission }) {
+function SecProcedure({ admId }) {
   const empty = { surgeon:'', assistantSurgeon:'', scrubNurse:'', circulatingNurse:'', procedureName:'', approach:'', position:'', startTime:'', endTime:'', skinIncisionTime:'', closureTime:'', drainInserted:false, drainDetails:'', packingDone:false, electrocauteryUsed:false, tourniquet:false, tourniquetTime:'', intraOpFindings:'', complications:'', bloodLossMl:'', urineOutputMl:'', fluidIn:'', fluidOut:'', remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
@@ -1517,7 +1528,7 @@ function SecProcedure({ admId, admission }) {
           {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
           </div>
           <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
           </div>
           </div>
         </RecCard>
@@ -1625,8 +1636,8 @@ function SecImplants({ admId }) {
                   <td style={{ padding:'9px 12px' }}>{r.implantedBy||'—'}</td>
                   <td style={{ padding:'9px 12px' }}>
                     <div style={{ display:'flex', gap:6, alignItems:'center' }}>
-                      <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:5, padding:'2px 8px', fontSize:11, cursor:'pointer' }}>Edit</button>
-                      <button onClick={() => del(r.id)} style={{ background:'transparent', border:'none', cursor:'pointer', color:'#ef4444', display:'flex', alignItems:'center' }}><Trash2 size={14}/></button>
+                      <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:5, padding:'2px 8px', fontSize:11, cursor:'pointer' }}>Edit</RowButton>
+                      <RowButton remove onClick={() => del(r.id)} style={{ background:'transparent', border:'none', cursor:'pointer', color:'#ef4444', display:'flex', alignItems:'center' }}><Trash2 size={14}/></RowButton>
                     </div>
                   </td>
                 </tr>
@@ -1674,8 +1685,8 @@ function SecRecovery({ admId }) {
           {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
           </div>
           <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
-            <button onClick={() => deleteRecord(r.id)} style={{ background:'none', border:'1px solid #fca5a5', color:'#dc2626', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Delete</button>
+            <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
+            <RowButton remove onClick={() => deleteRecord(r.id)} style={{ background:'none', border:'1px solid #fca5a5', color:'#dc2626', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Delete</RowButton>
           </div>
           </div>
         </RecCard>
@@ -1761,7 +1772,7 @@ function SecPostAnesthesia({ admId }) {
           {r.remarks && <div style={{ marginTop:4, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
           </div>
           <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
           </div>
           </div>
         </RecCard>
@@ -1826,7 +1837,7 @@ function SecReturn({ admId }) {
           {r.remarks && <div style={{ marginTop:6, fontSize:13, color:'#64748b', fontStyle:'italic' }}>Remarks: {r.remarks}</div>}
           </div>
           <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
           </div>
           </div>
         </RecCard>
@@ -1920,7 +1931,7 @@ Write a professional 4-5 sentence operative note narrative suitable for a hospit
           {r.postOpOrders && <div style={{ marginTop:4, color:'#334155' }}><span style={{ fontWeight:600 }}>Post-Op Orders:</span> {r.postOpOrders}</div>}
           </div>
           <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-            <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+            <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
           </div>
           </div>
         </RecCard>
@@ -1973,7 +1984,7 @@ Write a professional 4-5 sentence operative note narrative suitable for a hospit
    SEC: OT BILLING
 ═══════════════════════════════════════════════════════════ */
 function SecBilling({ admId }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoDate();
   const empty = { billingDate: today, otCharges:'', surgeonCharges:'', anesthesiologistCharges:'', consumableCharges:'', implantCharges:'', nursingCharges:'', miscCharges:'', totalAmount:'', paymentStatus:'PENDING', billedBy:'', remarks:'' };
   const [form, setForm] = useState(empty);
   const [records, setRecords] = useState([]);
@@ -1989,7 +2000,7 @@ function SecBilling({ admId }) {
   };
 
   const [editId, setEditId] = useState(null);
-  const startEdit = (r) => { setForm({ billingDate:r.billingDate||new Date().toISOString().slice(0,10), otCharges:r.otCharges||'', surgeonCharges:r.surgeonCharges||'', anesthesiologistCharges:r.anesthesiologistCharges||'', consumableCharges:r.consumableCharges||'', implantCharges:r.implantCharges||'', nursingCharges:r.nursingCharges||'', miscCharges:r.miscCharges||'', totalAmount:r.totalAmount||'', paymentStatus:r.paymentStatus||'PENDING', billedBy:r.billedBy||'', remarks:r.remarks||'' }); setEditId(r.id); };
+  const startEdit = (r) => { setForm({ billingDate:r.billingDate||isoDate(), otCharges:r.otCharges||'', surgeonCharges:r.surgeonCharges||'', anesthesiologistCharges:r.anesthesiologistCharges||'', consumableCharges:r.consumableCharges||'', implantCharges:r.implantCharges||'', nursingCharges:r.nursingCharges||'', miscCharges:r.miscCharges||'', totalAmount:r.totalAmount||'', paymentStatus:r.paymentStatus||'PENDING', billedBy:r.billedBy||'', remarks:r.remarks||'' }); setEditId(r.id); };
   const cancelEdit = () => { setForm(empty); setEditId(null); };
   const save = async () => {
     setSaving(true);
@@ -2021,7 +2032,7 @@ function SecBilling({ admId }) {
               <div style={{ fontSize:22, fontWeight:800, color:'#1e3a5f', textAlign:'right' }}>₹{r.totalAmount||'—'}</div>
             </div>
             <div style={{ display:'flex', gap:6, flexShrink:0, marginLeft:12 }}>
-              <button onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</button>
+              <RowButton onClick={() => startEdit(r)} style={{ background:'none', border:'1px solid #bfdbfe', color:'#1e3a5f', borderRadius:6, padding:'3px 10px', fontSize:12, cursor:'pointer' }}>Edit</RowButton>
             </div>
           </RecCard>
         );

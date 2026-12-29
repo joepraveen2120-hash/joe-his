@@ -5,9 +5,9 @@ import { useAuth } from '../../context/AuthContext';
 const ADT_CHILDREN = [
   { tab: 'active',    label: 'Active Patients'   },
   { tab: 'pending',   label: 'Pending Requests'  },
-  { tab: 'admit',     label: 'New Admission'     },
-  { tab: 'discharge', label: 'Discharge'         },
-  { tab: 'transfer',  label: 'Transfer'          },
+  { tab: 'admit',     label: 'New Admission',    perm: 'ADT_CREATE' },
+  { tab: 'discharge', label: 'Discharge',        perm: 'ADT_EDIT'   },
+  { tab: 'transfer',  label: 'Transfer',         perm: 'ADT_EDIT'   },
   { tab: 'beds',      label: 'Bed Status'        },
   { tab: 'history',   label: 'History'           },
 ];
@@ -106,7 +106,9 @@ export default function Sidebar() {
   const visibleMenu = menu
     .map(group => ({
       ...group,
-      items: group.items.filter(item => item.path === '/' || hasPermission(item.perm)),
+      items: group.items
+        .filter(item => item.path === '/' || hasPermission(item.perm))
+        .map(item => ({ ...item, children: item.children?.filter(child => !child.perm || hasPermission(child.perm)) })),
     }))
     .filter(group => group.items.length > 0);
 
@@ -141,11 +143,6 @@ export default function Sidebar() {
               const isOpen = expanded.has(item.path);
 
               if (hasChildren) {
-                // Determine active child
-                const activeChild = isParentActive && currentTab
-                  ? item.children.find(c => c.tab === currentTab)
-                  : null;
-
                 return (
                   <div key={item.path}>
                     {/* Parent button (toggles sub-menu) */}

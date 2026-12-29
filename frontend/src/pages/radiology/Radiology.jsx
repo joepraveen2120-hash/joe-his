@@ -1,7 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import { RefreshCw, ArrowLeft, ArrowRight, Check, ChevronRight } from 'lucide-react';
-import api from '../../utils/api';
+import api, { openDicomViewer } from '../../utils/api';
+import { isoDate } from '../../components/module/format';
+import { intoView } from '../../components/module/hooks';
 import FilterPanel from '../../components/common/FilterPanel';
+import { useAuth } from '../../context/AuthContext';
 
 const STATUS_FLOW = [
   { key: 'ORDERED',     label: 'Ordered',          color: '#1e3a5f', bg: '#dbeafe',  icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
@@ -41,14 +44,16 @@ const MODALITY_COLOR = {
   'Angiography':     { color:'#dc2626', bg:'#fee2e2',  icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg> },
 };
 
+// Why a study waits in the Conflicts tab
+const CONFLICT_REASON = {
+  NO_MATCH:         { label:'No Match',       color:'#dc2626', bg:'#fee2e2' },
+  PATIENT_MISMATCH: { label:'ID Mismatch',    color:'#b45309', bg:'#fef3c7' },
+  SEVERAL_ORDERS:   { label:'Several Orders', color:'#1e3a5f', bg:'#dbeafe' },
+};
+
 const ROOMS = ['Radiology Room 1', 'Radiology Room 2', 'CT Suite', 'MRI Suite', 'USG Room 1', 'USG Room 2', 'Mammography Suite', 'Nuclear Medicine Suite'];
 
 const statusInfo = (key) => STATUS_FLOW.find(s => s.key === key) || STATUS_FLOW[0];
-
-const openDicomViewer = (studyInstanceUid) => {
-  const url = `http://localhost:8081/viewer.html?StudyInstanceUIDs=${encodeURIComponent(studyInstanceUid)}`;
-  window.open(url, '_blank', 'noopener');
-};
 
 const emptyForm = () => ({
   patientId: '', patientName: '',
@@ -118,6 +123,7 @@ export default function Radiology() {
   const [conflictsLoading, setConflictsLoading] = useState(false);
   const [linkModal, setLinkModal]           = useState(false);
   const [linkConflict, setLinkConflict]     = useState(null);
+  const [linkOrders, setLinkOrders]         = useState([]);
   const [linkOrderSearch, setLinkOrderSearch] = useState('');
   const [linkSelectedOrder, setLinkSelectedOrder] = useState(null);
   const [linkMismatch, setLinkMismatch]     = useState(null);
@@ -129,10 +135,11 @@ export default function Radiology() {
   const [criticalStep, setCriticalStep]     = useState(1);
   const [criticalAckName, setCriticalAckName] = useState('');
 
-  // User from auth context (for role checks) — read from localStorage token
-  const userRole = (() => { try { const t = localStorage.getItem('token'); if (!t) return ''; const p = JSON.parse(atob(t.split('.')[1])); return p.role || ''; } catch { return ''; } })();
-  const canVerify  = ['ADMIN','RADIOLOGIST','LAB_TECHNICIAN','DOCTOR'].includes(userRole);
-  const canApprove = ['ADMIN','DOCTOR','RADIOLOGIST'].includes(userRole);
+  // The same rules as on the server: doctors sign reports, the rest needs the radiology permissions
+  const { user, hasPermission } = useAuth();
+  const canCreate = hasPermission('RADIOLOGY_CREATE');
+  const canEdit   = hasPermission('RADIOLOGY_EDIT');
+  const canSign   = canEdit || user?.role === 'DOCTOR';
 
   const [search, setSearch] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -178,6 +185,9 @@ export default function Radiology() {
     setLinkSelectedOrder(null);
     setLinkMismatch(null);
     setLinkModal(true);
+    // The list may be filtered by date, or older than the order this study belongs to
+    setLinkOrders(orders);
+    api.get('/radiology/orders').then(r => { if (Array.isArray(r.data)) setLinkOrders(r.data); }).catch(() => {});
   };
 
   const doLink = async (force = false) => {
@@ -192,7 +202,7 @@ export default function Radiology() {
     } catch (err) {
       if (err.response?.status === 409) {
         setLinkMismatch(err.response.data);
-      }
+      } else alert('Failed: ' + (err.response?.data?.message || err.message));
     } finally { setLinkLoading(false); }
   };
 
@@ -327,7 +337,8 @@ If there are critical/urgent findings that require immediate action, set critica
         findings:         form.findings,
         impression:       form.impression,
         recommendation:   form.recommendation,
-        studyInstanceUid: form.studyInstanceUid,
+        // only if it was edited here: images can arrive while this page is open
+        ...(form.studyUidEdited && { studyInstanceUid: form.studyInstanceUid }),
       });
       setSelected(res.data);
       await load();
@@ -523,7 +534,7 @@ If there are critical/urgent findings that require immediate action, set critica
           />
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center', marginLeft:'auto' }}>
-          <button onClick={load} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }} disabled={loading}>{loading ? '…' : <><RefreshCw size={14} /> Refresh</>}</button>
+          <button onClick={() => { load(fromDate, toDate); loadConflicts(); }} style={{ ...s.btnRefresh, display:'flex', alignItems:'center', gap:6 }} disabled={loading}>{loading ? '…' : <><RefreshCw size={14} /> Refresh</>}</button>
           <FilterPanel
             filters={{ search, fromDate, toDate, status: filterStatus }}
             onApply={f => {
@@ -559,7 +570,7 @@ If there are critical/urgent findings that require immediate action, set critica
               </>
             )}
           />
-          <button onClick={openNew} style={s.btnPrimary}>+ New Order</button>
+          {canCreate && <button onClick={openNew} style={s.btnPrimary}>+ New Order</button>}
         </div>
       </div>
 
@@ -572,7 +583,7 @@ If there are critical/urgent findings that require immediate action, set critica
             icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg> },
           { label:'Reported / Verified', value: orders.filter(o => ['REPORTED','VERIFIED','APPROVED'].includes(o.status)).length, color:'#15803d', bg:'#f0fdf4',
             icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="20,6 9,17 4,12"/></svg> },
-          { label:'Delivered Today', value: orders.filter(o => o.status === 'DELIVERED' && o.updatedDate?.startsWith(new Date().toISOString().slice(0,10))).length, color:'#475569', bg:'#f1f5f9',
+          { label:'Delivered Today', value: orders.filter(o => o.status === 'DELIVERED' && o.updatedDate?.startsWith(isoDate())).length, color:'#475569', bg:'#f1f5f9',
             icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 2L11 13"/><polygon points="22,2 15,22 11,13 2,9"/></svg> },
         ].map(st => (
           <div key={st.label} style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:'14px 16px', display:'flex', alignItems:'center', gap:12 }}>
@@ -628,7 +639,9 @@ If there are critical/urgent findings that require immediate action, set critica
                   </tr>
                 </thead>
                 <tbody>
-                  {conflicts.map(c => (
+                  {conflicts.map(c => {
+                    const reason = CONFLICT_REASON[c.conflictReason] || CONFLICT_REASON.NO_MATCH;
+                    return (
                     <tr key={c.id} style={{ borderBottom:'1px solid #f1f5f9' }}
                       onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background='transparent'}>
@@ -651,17 +664,14 @@ If there are critical/urgent findings that require immediate action, set critica
                       <td style={{ ...s.td, fontSize:12, color:'#64748b' }}>
                         {c.arrivedAt ? new Date(c.arrivedAt).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '—'}
                       </td>
-                      <td style={s.td}>
-                        <span style={{
-                          padding:'3px 9px', borderRadius:12, fontSize:11, fontWeight:700,
-                          background: c.conflictReason === 'PATIENT_MISMATCH' ? '#fef3c7' : '#fee2e2',
-                          color: c.conflictReason === 'PATIENT_MISMATCH' ? '#b45309' : '#dc2626',
-                        }} title={c.conflictDetail || ''}>
-                          {c.conflictReason === 'PATIENT_MISMATCH' ? 'ID Mismatch' : 'No Match'}
+                      <td style={{ ...s.td, minWidth:240 }}>
+                        <span style={{ padding:'3px 9px', borderRadius:12, fontSize:11, fontWeight:700, whiteSpace:'nowrap', background:reason.bg, color:reason.color }}>
+                          {reason.label}
                         </span>
+                        {c.conflictDetail && <div style={{ color:'#64748b', fontSize:11, lineHeight:1.45, marginTop:5 }}>{c.conflictDetail}</div>}
                       </td>
                       <td style={s.td}>
-                        <div style={{ display:'flex', gap:6 }}>
+                        {canEdit && <div style={{ display:'flex', gap:6 }}>
                           <button onClick={() => openLinkModal(c)}
                             style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                             Link
@@ -670,10 +680,11 @@ If there are critical/urgent findings that require immediate action, set critica
                             style={{ background:'#f1f5f9', border:'1px solid #e2e8f0', color:'#64748b', borderRadius:6, padding:'5px 10px', fontSize:12, cursor:'pointer' }}>
                             Dismiss
                           </button>
-                        </div>
+                        </div>}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -696,6 +707,87 @@ If there are critical/urgent findings that require immediate action, set critica
 
         const PRIO_RANK   = { STAT: 0, URGENT: 1, ROUTINE: 2 };
         const STATUS_RANK = { ORDERED:0, SCHEDULED:1, IN_PROGRESS:2, REPORTED:3, VERIFIED:4, APPROVED:5, DELIVERED:6 };
+
+        // The orders of one patient, right below the row that was opened
+        const ordersPanel = g => (
+          <div ref={intoView} style={{ background:'#fff', borderRadius:12, border:'1px solid #bfdbfe',
+            boxShadow:'0 4px 12px rgba(29,78,216,0.08)', marginTop:2, overflow:'hidden' }}>
+            <div style={{ background:'#1e3a5f', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+              <div>
+                <div style={{ color:'#fff', fontWeight:700, fontSize:14 }}>
+                  {g.patient?.firstName} {g.patient?.lastName}
+                  <span style={{ marginLeft:10, fontFamily:'monospace', fontSize:12, color:'#bfdbfe' }}>{g.patient?.mrn}</span>
+                </div>
+                <div style={{ color:'#93c5fd', fontSize:12, marginTop:2 }}>
+                  {g.orders.length} radiology order{g.orders.length !== 1 ? 's' : ''}
+                  {g.doctor ? ` · Dr. ${g.doctor.firstName} ${g.doctor.lastName}` : ''}
+                </div>
+              </div>
+              <button onClick={() => setPatientView(null)}
+                style={{ background:'rgba(255,255,255,0.15)', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer' }}>
+                ✕ Close
+              </button>
+            </div>
+            <table style={{ width:'100%', borderCollapse:'collapse' }}>
+              <thead>
+                <tr>
+                  {['Order #','Procedure','Modality','Priority','Status','Action'].map(h => (
+                    <th key={h} style={{ ...s.th, background:'#f0f7ff' }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {g.orders.map(o => {
+                  const si3 = statusInfo(o.status);
+                  const mc = MODALITY_COLOR[o.modality] || { color:'#64748b', bg:'#f1f5f9' };
+                  return (
+                    <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
+                      onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
+                      onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+                      <td style={s.td}>
+                        <span style={{ fontFamily:'monospace', color:'#1e3a5f', fontSize:12 }}>{o.orderNumber}</span>
+                      </td>
+                      <td style={{ ...s.td, fontWeight:600, color:'#1e293b' }}>
+                        <div style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:220 }}>{o.procedure}</div>
+                      </td>
+                      <td style={s.td}>
+                        <span style={{ padding:'2px 8px', borderRadius:6, fontSize:11, fontWeight:700, background:mc.bg, color:mc.color }}>
+                          {o.modality || '—'}
+                        </span>
+                      </td>
+                      <td style={s.td}>
+                        <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
+                          background: o.priority==='STAT'?'#fee2e2':o.priority==='URGENT'?'#fef3c7':'#f1f5f9',
+                          color: o.priority==='STAT'?'#dc2626':o.priority==='URGENT'?'#d97706':'#64748b' }}>
+                          {o.priority}
+                        </span>
+                      </td>
+                      <td style={s.td}>
+                        <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, background:si3.bg, color:si3.color, whiteSpace:'nowrap' }}>
+                          {si3.icon} {si3.label}
+                        </span>
+                      </td>
+                      <td style={s.td}>
+                        <div style={{ display:'flex', gap:6, flexWrap:'wrap', alignItems:'center' }}>
+                          <button onClick={() => { setPatientView(null); openDetail(o); }}
+                            style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                            Open
+                          </button>
+                          {o.studyInstanceUid && (
+                            <button onClick={() => openDicomViewer(o.studyInstanceUid)}
+                              style={{ background:'#059669', border:'none', color:'#fff', borderRadius:6, padding:'5px 10px', fontSize:11, cursor:'pointer', fontWeight:700 }}>
+                              🖼 DICOM Viewer
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        );
 
         return (
           <>
@@ -729,157 +821,78 @@ If there are critical/urgent findings that require immediate action, set critica
                       const dicomOrders = g.orders.filter(o => o.studyInstanceUid);
 
                       return (
-                        <tr key={g.patient?.id ?? g.patient?.mrn}
-                          style={{ borderBottom:'1px solid #f1f5f9', background: isOpen ? '#eff6ff' : 'transparent' }}
-                          onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background='#f8fafc'; }}
-                          onMouseLeave={e => { if (!isOpen) e.currentTarget.style.background='transparent'; }}>
-                          <td style={s.td}>
-                            <div style={{ fontWeight:700, color:'#0f172a' }}>{g.patient?.firstName} {g.patient?.lastName}</div>
-                            <div style={{ color:'#64748b', fontSize:11, fontFamily:'monospace' }}>{g.patient?.mrn}</div>
-                          </td>
-                          <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>
-                            {g.doctor ? `Dr. ${g.doctor.firstName} ${g.doctor.lastName}` : '—'}
-                          </td>
-                          <td style={s.td}>
-                            <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:12, padding:'2px 9px', fontSize:12, fontWeight:700 }}>
-                              {g.orders.length} scan{g.orders.length !== 1 ? 's' : ''}
-                            </span>
-                          </td>
-                          <td style={s.td}>
-                            <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
-                              {modalities.map(m => {
-                                const mc = MODALITY_COLOR[m] || { color:'#64748b', bg:'#f1f5f9' };
-                                return (
-                                  <span key={m} style={{ padding:'2px 7px', borderRadius:6, fontSize:10, fontWeight:700, background:mc.bg, color:mc.color, whiteSpace:'nowrap' }}>
-                                    {m}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          </td>
-                          <td style={s.td}>
-                            <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
-                              background: worstPriority==='STAT'?'#fee2e2':worstPriority==='URGENT'?'#fef3c7':'#f1f5f9',
-                              color: worstPriority==='STAT'?'#dc2626':worstPriority==='URGENT'?'#d97706':'#64748b' }}>
-                              {worstPriority}
-                            </span>
-                          </td>
-                          <td style={s.td}>
-                            <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
-                              <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, background:si2.bg, color:si2.color, whiteSpace:'nowrap' }}>
-                                {si2.icon} {si2.label}
+                        <Fragment key={g.patient?.id ?? g.patient?.mrn}>
+                          <tr style={{ borderBottom:'1px solid #f1f5f9', background: isOpen ? '#eff6ff' : 'transparent' }}
+                            onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background='#f8fafc'; }}
+                            onMouseLeave={e => { if (!isOpen) e.currentTarget.style.background='transparent'; }}>
+                            <td style={s.td}>
+                              <div style={{ fontWeight:700, color:'#0f172a' }}>{g.patient?.firstName} {g.patient?.lastName}</div>
+                              <div style={{ color:'#64748b', fontSize:11, fontFamily:'monospace' }}>{g.patient?.mrn}</div>
+                            </td>
+                            <td style={{ ...s.td, color:'#64748b', fontSize:12 }}>
+                              {g.doctor ? `Dr. ${g.doctor.firstName} ${g.doctor.lastName}` : '—'}
+                            </td>
+                            <td style={s.td}>
+                              <span style={{ background:'#dbeafe', color:'#1e3a5f', borderRadius:12, padding:'2px 9px', fontSize:12, fontWeight:700 }}>
+                                {g.orders.length} scan{g.orders.length !== 1 ? 's' : ''}
                               </span>
-                              {dicomOrders.length > 0 && (
-                                <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'2px 8px', borderRadius:20, fontSize:10, fontWeight:700, background:'#ecfdf5', color:'#059669', whiteSpace:'nowrap', border:'1px solid #a7f3d0' }}>
-                                  🖼 {dicomOrders.length} image set{dicomOrders.length > 1 ? 's' : ''} ready
+                            </td>
+                            <td style={s.td}>
+                              <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
+                                {modalities.map(m => {
+                                  const mc = MODALITY_COLOR[m] || { color:'#64748b', bg:'#f1f5f9' };
+                                  return (
+                                    <span key={m} style={{ padding:'2px 7px', borderRadius:6, fontSize:10, fontWeight:700, background:mc.bg, color:mc.color, whiteSpace:'nowrap' }}>
+                                      {m}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                            <td style={s.td}>
+                              <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
+                                background: worstPriority==='STAT'?'#fee2e2':worstPriority==='URGENT'?'#fef3c7':'#f1f5f9',
+                                color: worstPriority==='STAT'?'#dc2626':worstPriority==='URGENT'?'#d97706':'#64748b' }}>
+                                {worstPriority}
+                              </span>
+                            </td>
+                            <td style={s.td}>
+                              <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+                                <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, background:si2.bg, color:si2.color, whiteSpace:'nowrap' }}>
+                                  {si2.icon} {si2.label}
                                 </span>
-                              )}
-                            </div>
-                          </td>
-                          <td style={s.td}>
-                            <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
-                              <button onClick={() => setPatientView(isOpen ? null : g)}
-                                style={{ background: isOpen ? '#1e3a5f' : '#dbeafe', border:'none',
-                                  color: isOpen ? '#fff' : '#1e3a5f',
-                                  borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                                {isOpen ? 'Close' : 'Open'}
-                              </button>
-                              {dicomOrders.length > 0 && (
-                                <button onClick={() => openDicomViewer(dicomOrders[0].studyInstanceUid)}
-                                  style={{ background:'#059669', border:'none', color:'#fff', borderRadius:6, padding:'5px 10px', fontSize:11, cursor:'pointer', fontWeight:600 }}>
-                                  🖼 View
+                                {dicomOrders.length > 0 && (
+                                  <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'2px 8px', borderRadius:20, fontSize:10, fontWeight:700, background:'#ecfdf5', color:'#059669', whiteSpace:'nowrap', border:'1px solid #a7f3d0' }}>
+                                    🖼 {dicomOrders.length} image set{dicomOrders.length > 1 ? 's' : ''} ready
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td style={s.td}>
+                              <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+                                <button onClick={() => setPatientView(isOpen ? null : g)}
+                                  style={{ background: isOpen ? '#1e3a5f' : '#dbeafe', border:'none',
+                                    color: isOpen ? '#fff' : '#1e3a5f',
+                                    borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                                  {isOpen ? 'Close' : 'Open'}
                                 </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
+                                {dicomOrders.length > 0 && (
+                                  <button onClick={() => openDicomViewer(dicomOrders[0].studyInstanceUid)}
+                                    style={{ background:'#059669', border:'none', color:'#fff', borderRadius:6, padding:'5px 10px', fontSize:11, cursor:'pointer', fontWeight:600 }}>
+                                    🖼 View
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                          {isOpen && <tr><td colSpan={7} style={{ padding:'0 12px 14px', background:'#eff6ff' }}>{ordersPanel(g)}</td></tr>}
+                        </Fragment>
                       );
                     })
                   }
                 </tbody>
               </table>
             </div>
-
-            {/* Patient orders panel */}
-            {patientView && (
-              <div style={{ background:'#fff', borderRadius:12, border:'1px solid #bfdbfe',
-                boxShadow:'0 4px 12px rgba(29,78,216,0.08)', marginTop:2, overflow:'hidden' }}>
-                <div style={{ background:'#1e3a5f', padding:'12px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                  <div>
-                    <div style={{ color:'#fff', fontWeight:700, fontSize:14 }}>
-                      {patientView.patient?.firstName} {patientView.patient?.lastName}
-                      <span style={{ marginLeft:10, fontFamily:'monospace', fontSize:12, color:'#bfdbfe' }}>{patientView.patient?.mrn}</span>
-                    </div>
-                    <div style={{ color:'#93c5fd', fontSize:12, marginTop:2 }}>
-                      {patientView.orders.length} radiology order{patientView.orders.length !== 1 ? 's' : ''}
-                      {patientView.doctor ? ` · Dr. ${patientView.doctor.firstName} ${patientView.doctor.lastName}` : ''}
-                    </div>
-                  </div>
-                  <button onClick={() => setPatientView(null)}
-                    style={{ background:'rgba(255,255,255,0.15)', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer' }}>
-                    ✕ Close
-                  </button>
-                </div>
-                <table style={{ width:'100%', borderCollapse:'collapse' }}>
-                  <thead>
-                    <tr>
-                      {['Order #','Procedure','Modality','Priority','Status','Action'].map(h => (
-                        <th key={h} style={{ ...s.th, background:'#f0f7ff' }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {patientView.orders.map(o => {
-                      const si3 = statusInfo(o.status);
-                      const mc = MODALITY_COLOR[o.modality] || { color:'#64748b', bg:'#f1f5f9' };
-                      return (
-                        <tr key={o.id} style={{ borderBottom:'1px solid #f1f5f9' }}
-                          onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
-                          onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-                          <td style={s.td}>
-                            <span style={{ fontFamily:'monospace', color:'#1e3a5f', fontSize:12 }}>{o.orderNumber}</span>
-                          </td>
-                          <td style={{ ...s.td, fontWeight:600, color:'#1e293b' }}>
-                            <div style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:220 }}>{o.procedure}</div>
-                          </td>
-                          <td style={s.td}>
-                            <span style={{ padding:'2px 8px', borderRadius:6, fontSize:11, fontWeight:700, background:mc.bg, color:mc.color }}>
-                              {o.modality || '—'}
-                            </span>
-                          </td>
-                          <td style={s.td}>
-                            <span style={{ padding:'2px 7px', borderRadius:12, fontSize:10, fontWeight:700,
-                              background: o.priority==='STAT'?'#fee2e2':o.priority==='URGENT'?'#fef3c7':'#f1f5f9',
-                              color: o.priority==='STAT'?'#dc2626':o.priority==='URGENT'?'#d97706':'#64748b' }}>
-                              {o.priority}
-                            </span>
-                          </td>
-                          <td style={s.td}>
-                            <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:600, background:si3.bg, color:si3.color, whiteSpace:'nowrap' }}>
-                              {si3.icon} {si3.label}
-                            </span>
-                          </td>
-                          <td style={s.td}>
-                            <div style={{ display:'flex', gap:6, flexWrap:'wrap', alignItems:'center' }}>
-                              <button onClick={() => { setPatientView(null); openDetail(o); }}
-                                style={{ background:'#1e3a5f', border:'none', color:'#fff', borderRadius:6, padding:'5px 12px', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                                Open
-                              </button>
-                              {o.studyInstanceUid && (
-                                <button onClick={() => openDicomViewer(o.studyInstanceUid)}
-                                  style={{ background:'#059669', border:'none', color:'#fff', borderRadius:6, padding:'5px 10px', fontSize:11, cursor:'pointer', fontWeight:700 }}>
-                                  🖼 DICOM Viewer
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </>
         );
       })()}
@@ -896,8 +909,9 @@ If there are critical/urgent findings that require immediate action, set critica
               <div>
                 <div style={{ color:'#0f172a', fontWeight:700, fontSize:16 }}>Link Study to Order</div>
                 <div style={{ color:'#94a3b8', fontSize:12, marginTop:2 }}>
-                  DICOM: {linkConflict.dicomPatientName?.replace(/\^/g,' ').trim() || '—'} · {linkConflict.modality || '—'} · {linkConflict.studyInstanceUid?.slice(-12)}
+                  DICOM: {linkConflict.dicomPatientName?.replace(/\^/g,' ').trim() || '—'} · {linkConflict.dicomPatientId || 'no number'} · {linkConflict.modality || '—'} · {linkConflict.studyInstanceUid?.slice(-12)}
                 </div>
+                {linkConflict.conflictDetail && <div style={{ color:'#475569', fontSize:12, marginTop:6 }}>{linkConflict.conflictDetail}</div>}
               </div>
               <button onClick={() => { setLinkModal(false); setLinkMismatch(null); }}
                 style={{ background:'none', border:'none', fontSize:18, color:'#94a3b8', cursor:'pointer', padding:4 }}>✕</button>
@@ -906,7 +920,7 @@ If there are critical/urgent findings that require immediate action, set critica
             {linkMismatch ? (
               <div>
                 <div style={{ background:'#fff7ed', border:'1px solid #fed7aa', borderRadius:8, padding:'14px', marginBottom:16 }}>
-                  <div style={{ color:'#b45309', fontWeight:700, fontSize:13, marginBottom:6 }}>Patient identity mismatch detected</div>
+                  <div style={{ color:'#b45309', fontWeight:700, fontSize:13, marginBottom:8 }}>{linkMismatch.message}</div>
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, fontSize:12 }}>
                     <div>
                       <div style={{ color:'#94a3b8', marginBottom:2 }}>DICOM Patient ID</div>
@@ -953,15 +967,18 @@ If there are critical/urgent findings that require immediate action, set critica
                 <div style={{ maxHeight:260, overflowY:'auto', marginBottom:16, border:'1px solid #e2e8f0', borderRadius:8 }}>
                   {(() => {
                     const q = linkOrderSearch.toLowerCase().trim();
-                    const candidates = orders.filter(o => {
-                      if (o.studyInstanceUid) return false;
-                      if (!q) return true;
+                    const number = (linkConflict.dicomPatientId || '').trim().toLowerCase();
+                    // 2 = the order the scanner named, 1 = the same patient number
+                    const fit = o => linkConflict.accessionNumber && o.orderNumber === linkConflict.accessionNumber ? 2
+                      : number && (o.patient?.mrn||'').toLowerCase() === number ? 1 : 0;
+                    const candidates = linkOrders.filter(o => {
+                      if (!q) return !o.studyInstanceUid || fit(o) > 0;
                       const name = `${o.patient?.firstName||''} ${o.patient?.lastName||''}`.toLowerCase();
                       const mrn = (o.patient?.mrn||'').toLowerCase();
                       const num = (o.orderNumber||'').toLowerCase();
                       const mod = (o.modality||'').toLowerCase();
                       return name.includes(q)||mrn.includes(q)||num.includes(q)||mod.includes(q);
-                    }).slice(0,20);
+                    }).sort((x, y) => fit(y) - fit(x)).slice(0,20);
                     if (candidates.length === 0) return (
                       <div style={{ padding:'16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>
                         {linkOrderSearch ? 'No matching orders found' : 'Type to search orders without a study'}
@@ -982,6 +999,7 @@ If there are critical/urgent findings that require immediate action, set critica
                                 <span style={{ color:'#94a3b8', fontWeight:400, fontSize:11, marginLeft:6 }}>MRN: {o.patient?.mrn}</span>
                               </div>
                               <div style={{ color:'#64748b', fontSize:12 }}>{o.orderNumber} · {o.modality} · {o.procedure}</div>
+                              {o.studyInstanceUid && <div style={{ color:'#b45309', fontSize:11, fontWeight:600 }}>already has images</div>}
                             </div>
                             <span style={{ padding:'2px 8px', borderRadius:10, fontSize:10, fontWeight:700, background:si2.bg, color:si2.color, whiteSpace:'nowrap' }}>
                               {si2.label}
@@ -1015,6 +1033,7 @@ If there are critical/urgent findings that require immediate action, set critica
   // ── DETAIL / NEW VIEW ──────────────────────────────────────────────────────
   const isEdit = view === 'detail';
   const si = selected ? statusInfo(selected.status) : null;
+  const studyUid = form.studyUidEdited ? form.studyInstanceUid : (selected?.studyInstanceUid || '');
   const wfIdx = selected ? STATUS_FLOW.findIndex(sf => sf.key === selected.status) : -1;
 
   return (
@@ -1040,42 +1059,42 @@ If there are critical/urgent findings that require immediate action, set critica
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
           {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {saveMsg}</span>}
-          {!isEdit && (
+          {!isEdit && canCreate && (
             <button onClick={createOrder} disabled={saving} style={s.btnPrimary}>
               {saving ? 'Creating…' : 'Create Order'}
             </button>
           )}
-          {isEdit && selected?.status === 'ORDERED' && (
+          {isEdit && selected?.status === 'ORDERED' && canEdit && (
             <button onClick={scheduleOrder} disabled={saving}
               style={{ background:'#ede9fe', border:'1px solid #c4b5fd', color:'#6d28d9', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Confirm Schedule'}
             </button>
           )}
-          {isEdit && selected?.status === 'SCHEDULED' && (
+          {isEdit && selected?.status === 'SCHEDULED' && canEdit && (
             <button onClick={startScan} disabled={saving}
               style={{ background:'#fef3c7', border:'1px solid #fde68a', color:'#92400e', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Start Scan'}
             </button>
           )}
-          {isEdit && selected?.status === 'IN_PROGRESS' && (
+          {isEdit && selected?.status === 'IN_PROGRESS' && canEdit && (
             <button onClick={submitReport} disabled={saving}
               style={{ background:'#cffafe', border:'1px solid #67e8f9', color:'#0e7490', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Submit Report'}
             </button>
           )}
-          {isEdit && selected?.status === 'REPORTED' && canVerify && (
+          {isEdit && selected?.status === 'REPORTED' && canSign && (
             <button onClick={openVerifyModal} disabled={saving}
               style={{ background:'#e0f2fe', border:'1px solid #7dd3fc', color:'#0369a1', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               Verify Report
             </button>
           )}
-          {isEdit && selected?.status === 'VERIFIED' && canApprove && (
+          {isEdit && selected?.status === 'VERIFIED' && canSign && (
             <button onClick={approveReport} disabled={saving}
               style={{ background:'#cffafe', border:'1px solid #67e8f9', color:'#0e7490', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Approve Report'}
             </button>
           )}
-          {isEdit && selected?.status === 'APPROVED' && (
+          {isEdit && selected?.status === 'APPROVED' && canSign && (
             <button onClick={deliverAndPrint} disabled={saving}
               style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'8px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               {saving ? '…' : 'Deliver & Print'}
@@ -1629,11 +1648,11 @@ If there are critical/urgent findings that require immediate action, set critica
                   <label style={s.label}>DICOM Study UID <span style={{ color:'#94a3b8', fontWeight:400, textTransform:'none' }}>(optional — auto-filled when images arrive)</span></label>
                   <div style={{ display:'flex', gap:8, alignItems:'center' }}>
                     <input style={{ ...s.input, flex:1 }} placeholder="1.2.840.10008… (auto-populated when scanner sends study)"
-                      value={form.studyInstanceUid}
-                      onChange={e => set('studyInstanceUid', e.target.value)}
+                      value={studyUid}
+                      onChange={e => setForm(f => ({ ...f, studyInstanceUid: e.target.value, studyUidEdited: true }))}
                       disabled={LOCKED_STATUSES.includes(selected?.status)} />
-                    {form.studyInstanceUid && (
-                      <button onClick={() => openDicomViewer(form.studyInstanceUid)}
+                    {studyUid && (
+                      <button onClick={() => openDicomViewer(studyUid)}
                         style={{ background:'#059669', border:'none', color:'#fff', borderRadius:8, padding:'8px 14px', fontSize:13, cursor:'pointer', fontWeight:700, whiteSpace:'nowrap', flexShrink:0 }}>
                         🖼 Open DICOM Viewer
                       </button>

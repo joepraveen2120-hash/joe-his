@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
+import { Bars } from '../../components/module/charts';
+import { isoDate, moneyShort, plural } from '../../components/module/format';
 
 // ── Icons (white, for KPI icon boxes) ─────────────────────────────────────────
 const IcoUsers    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>;
@@ -11,30 +14,25 @@ const IcoUser     = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="
 const IcoFlask    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/></svg>;
 const IcoPen      = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>;
 const IcoClock    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>;
-const IcoTrendUp  = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg>;
-const IcoTrendDn  = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23,18 13.5,8.5 8.5,13.5 1,6"/><polyline points="17,18 23,18 23,12"/></svg>;
 const IcoDownload = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
 
-// ── KPI card data ──────────────────────────────────────────────────────────────
-const KPI_DATA = [
-  { key:'patientsToday',    icon:IcoUsers,    color:'#2563eb', trend:'+7.8%',  up:true,  label:'Total Patients Today',  foot:'↑ 18 vs yesterday',    footColor:'#16a34a' },
-  { key:'bedsOccupied',     icon:IcoBed,      color:'#9333ea', trend:'-2.1%',  up:false, label:'Beds Occupied',         foot:'79% occupancy rate',   footColor:null },
-  { key:'opdConsultations', icon:IcoActivity, color:'#14b8a6', trend:'+12.4%', up:true,  label:'OPD Consultations',     foot:'14 currently waiting', footColor:null },
-  { key:'revenue',          icon:IcoDollar,   color:'#f59e0b', trend:'+5.3%',  up:true,  label:'Revenue (Jun)',         foot:'Target: ₹340K — 105%', footColor:null },
-  { key:'myPatientsToday',  icon:IcoUser,     color:'#2563eb', trend:null,     up:true,  label:'My Patients Today',     foot:'6 seen, 8 remaining',  footColor:null },
-  { key:'labOrders',        icon:IcoFlask,    color:'#f59e0b', trend:null,     up:false, label:'Pending Lab Results',   foot:'2 STAT outstanding',   footColor:null },
-  { key:'prescriptions',    icon:IcoPen,      color:'#9333ea', trend:null,     up:true,  label:'Prescriptions Written', foot:'Since 08:00 today',    footColor:null },
-  { key:'avgConsultTime',   icon:IcoClock,    color:'#16a34a', trend:null,     up:true,  label:'Avg. Consult Time',     foot:'Target: 20 min ✓',     footColor:null },
-];
-
-// ── Bed data comes from admissions count, ward breakdown is static config ─────
-const WARD_CONFIG = [
-  { ward:'General',   total:80  },
-  { ward:'ICU',       total:20  },
-  { ward:'Maternity', total:30  },
-  { ward:'Pediatric', total:25  },
-  { ward:'Surgical',  total:35  },
-];
+// ── KPI cards, all from /dashboard/stats ───────────────────────────────────────
+function kpiCards(st, isDoctor) {
+  const occupancy = st.totalBeds ? Math.round((st.bedsOccupied / st.totalBeds) * 100) : 0;
+  const month = new Date().toLocaleDateString('en-IN', { month:'short' });
+  return [
+    { icon:IcoUsers,    color:'#2563eb', label:'New Patients Today', value:st.patientsToday, foot:`${st.patientsYesterday} yesterday, ${st.totalPatients} in all` },
+    { icon:IcoBed,      color:'#9333ea', label:'Beds Occupied', value:`${st.bedsOccupied}/${st.totalBeds}`, foot:`${occupancy}% occupancy rate` },
+    { icon:IcoActivity, color:'#14b8a6', label:'OPD Consultations', value:st.opdConsultations, foot:`${st.waiting} currently waiting` },
+    st.revenue !== undefined
+      ? { icon:IcoDollar, color:'#f59e0b', label:`Revenue (${month})`, value:moneyShort(st.revenue), foot:`${moneyShort(st.revenueLastMonth)} last month` }
+      : { icon:IcoBed, color:'#f59e0b', label:'Admitted Today', value:st.admittedToday, foot:`${st.admissions} in the wards now` },
+    { icon:IcoUser,     color:'#2563eb', label:isDoctor ? 'My Patients Today' : 'Appointments Today', value:st.myAppointments, foot:`${st.mySeen} seen, ${st.myAppointments - st.mySeen} remaining` },
+    { icon:IcoFlask,    color:'#f59e0b', label:'Pending Lab Results', value:st.labOrders, foot:st.labCritical ? `${plural(st.labCritical, 'critical result')} to confirm` : 'No critical result open', footColor:st.labCritical ? '#dc2626' : null },
+    { icon:IcoPen,      color:'#9333ea', label:'Prescriptions Written', value:st.prescriptions, foot:'Today, in the OPD' },
+    { icon:IcoClock,    color:'#16a34a', label:'Avg. Waiting Time', value:st.averageWait === null ? '—' : `${st.averageWait} min`, foot:'From arrival to the doctor' },
+  ];
+}
 
 // ── Catmull-Rom → cubic Bezier smooth path ────────────────────────────────────
 function smoothPath(pts) {
@@ -67,8 +65,9 @@ function VolumeTrendChart({ trendData }) {
 
   const allVals = [...opd, ...ipd, ...emg];
   const dataMax = Math.max(...allVals, 1);
-  const step = 600;
-  const yMax = Math.ceil(dataMax / step) * step || step;
+  const rough = dataMax / 4, power = 10 ** Math.floor(Math.log10(rough));
+  const step = Math.max(1, [1, 2, 5, 10].map(k => k * power).find(x => x >= rough * 0.999));
+  const yMax = Math.ceil(dataMax / step) * step;
   const yTicks = Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step);
 
   const xf = i => m.l + (pw * i) / (months.length - 1);
@@ -152,59 +151,27 @@ function VolumeTrendChart({ trendData }) {
   );
 }
 
-// ── Dept bars (pure SVG, matches reference exactly) ───────────────────────────
-const DEPTS = [
-  { label:'Cardiology',  v:148, c:'#2563eb' },
-  { label:'Orthopedics', v:112, c:'#10b981' },
-  { label:'Neurology',   v:88,  c:'#f59e0b' },
-  { label:'OB-GYN',      v:104, c:'#8b5cf6' },
-  { label:'Oncology',    v:71,  c:'#ef4444' },
-  { label:'Pediatrics',  v:92,  c:'#06b6d4' },
-];
-
-function DeptBars() {
-  const W = 520, rowH = 34, gap = 13, top = 8, bot = 30;
-  const H = top + DEPTS.length * (rowH + gap) - gap + bot;
-  const ml = 86, mr = 16;
-  const pw = W - ml - mr;
-  const xMax = 160;
-  const ticks = [0, 40, 80, 120, 160];
-  const bx = v => ml + (pw * v) / xMax;
-  const baseY = top + DEPTS.length * (rowH + gap) - gap;
-
+// ── Department load: patients in the wards and in the OPD today ────────────────
+function DeptBars({ departments }) {
+  const rows = departments.map(d => ({ name:d.name, value:d.admitted + d.opd, detail:`${d.admitted} in the wards, ${d.opd} in the OPD` }));
+  const others = rows.slice(9);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block' }}>
-      {ticks.map(t => (
-        <line key={t} x1={bx(t)} y1={top} x2={bx(t)} y2={baseY} stroke="#f1f5f9" strokeWidth="1"/>
-      ))}
-      {DEPTS.map((d, i) => {
-        const yy = top + i * (rowH + gap);
-        return (
-          <g key={d.label}>
-            <text x={ml - 12} y={yy + rowH / 2 + 4} textAnchor="end"
-              fontSize="12.5" fill="#475569"
-              fontFamily="'JetBrains Mono',monospace">{d.label}</text>
-            <rect x={ml} y={yy} width={bx(d.v) - ml} height={rowH} rx="5" fill={d.c}/>
-          </g>
-        );
-      })}
-      {ticks.map(t => (
-        <text key={t} x={bx(t)} y={baseY + 20} textAnchor="middle"
-          fontSize="12.5" fill="#94a3b8"
-          fontFamily="'JetBrains Mono',monospace">{t}</text>
-      ))}
-    </svg>
+    <>
+      <Bars label="Patients of each department today" rows={rows.slice(0, 9)} nameWidth={158} />
+      {others.length > 0 && (
+        <div style={{ marginTop:8, fontSize:11.5, lineHeight:1.5, color:'#64748b' }}>
+          And {plural(others.reduce((n, d) => n + d.value, 0), 'patient')} in {others.map(d => d.name).join(', ')}
+        </div>
+      )}
+    </>
   );
 }
 
 // ── Bed Occupancy ──────────────────────────────────────────────────────────────
-function BedOccupancy({ admittedCount }) {
-  const total = WARD_CONFIG.reduce((s, w) => s + w.total, 0);
-  // Distribute admitted count across wards proportionally
-  const beds = WARD_CONFIG.map(w => ({
-    ...w,
-    occ: Math.min(w.total, Math.round((admittedCount ?? 0) * w.total / total)),
-  }));
+function BedOccupancy({ wards }) {
+  const total = wards.reduce((s, w) => s + w.total, 0);
+  const beds = wards.map(w => ({ ...w, occ: w.occupied }));
+  if (!total) return <div style={{ padding:32, textAlign:'center', color:'#94a3b8', fontSize:13 }}>No beds yet. Add wards and beds in the Ward master.</div>;
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
@@ -248,19 +215,22 @@ const AVATAR_COLORS = ['#2563eb','#16a34a','#f59e0b','#8b5cf6','#ef4444','#06b6d
 
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 export default function Dashboard() {
-  const [stats,     setStats]     = useState({});
+  const { user, hasPermission } = useAuth();
+  const seesFigures      = hasPermission('DASHBOARD_VIEW');
+  const seesAppointments = hasPermission('APPOINTMENTS_VIEW', 'CHECKIN_VIEW', 'TRIAGE_VIEW', 'OPD_VIEW');
+  const [stats,     setStats]     = useState(null);
   const [appts,     setAppts]     = useState([]);
   const [trendData, setTrendData] = useState([]);
   const [loading,   setLoading]   = useState(true);
 
   useEffect(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = isoDate();
     Promise.all([
-      api.get('/dashboard/stats').catch(() => ({ data: {} })),
-      api.get('/appointments').catch(() => ({ data: [] })),
-      api.get('/dashboard/monthly-trend').catch(() => ({ data: [] })),
+      seesFigures      ? api.get('/dashboard/stats').catch(() => ({ data: null }))       : { data: null },
+      seesAppointments ? api.get('/appointments').catch(() => ({ data: [] }))            : { data: [] },
+      seesFigures      ? api.get('/dashboard/monthly-trend').catch(() => ({ data: [] })) : { data: [] },
     ]).then(([s, a, t]) => {
-      setStats(s.data || {});
+      setStats(s.data);
       setTrendData(Array.isArray(t.data) ? t.data : []);
       setAppts(
         (Array.isArray(a.data) ? a.data : [])
@@ -269,73 +239,50 @@ export default function Dashboard() {
           .slice(0, 8)
       );
     }).finally(() => setLoading(false));
-  }, []);
+  }, [seesFigures, seesAppointments]);
 
-  const totalBeds   = WARD_CONFIG.reduce((s, w) => s + w.total, 0);
-  const bedsOccStr  = loading ? '—' : `${stats.bedsOccupied ?? 0}/${totalBeds}`;
-  const occupancyPct = loading ? 0 : Math.round(((stats.bedsOccupied ?? 0) / totalBeds) * 100);
-
-  const val = {
-    patientsToday:    loading ? '—' : (stats.patientsToday    ?? 0),
-    bedsOccupied:     bedsOccStr,
-    opdConsultations: loading ? '—' : (stats.opdConsultations ?? 0),
-    revenue:          loading ? '—' : (stats.revenue ? `₹${Math.round(stats.revenue / 1000)}K` : '—'),
-    myPatientsToday:  loading ? '—' : (stats.patientsToday    ?? 0),
-    labOrders:        loading ? '—' : (stats.labOrders        ?? 0),
-    prescriptions:    loading ? '—' : (stats.prescriptions    ?? 0),
-    avgConsultTime:   '—',
+  const exportTrend = () => {
+    const csv = ['Month,OPD,IPD,Emergency', ...trendData.map(d => [d.month, d.opd, d.ipd, d.emer].join(','))].join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' }));
+    link.download = `patient-volume-${isoDate()}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
   };
-
-  const kpiFootOverrides = {
-    bedsOccupied: loading ? '' : `${occupancyPct}% occupancy rate`,
-    labOrders:    loading ? '' : (stats.labCritical > 0 ? `${stats.labCritical} STAT outstanding` : '0 STAT outstanding'),
-  };
-
-  const dateStr = new Date().toLocaleDateString('en-US',
-    { weekday:'long', year:'numeric', month:'long', day:'numeric' });
 
   return (
     <div style={{ background:'#eef1f6', minHeight:'100%', padding:'6px 26px 30px', display:'flex', flexDirection:'column', gap:18 }}>
 
       {/* ── KPI grid — 8 cards, 4 per row ── */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16 }}>
-        {KPI_DATA.map(k => {
+        {(stats ? kpiCards(stats, user?.role === 'DOCTOR') : []).map(k => {
           const Icon = k.icon;
           return (
-            <div key={k.key} style={cs.card}>
+            <div key={k.label} style={cs.card}>
               <div style={{ padding:'10px 14px 10px' }}>
-                <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
-                  <div style={{ width:32, height:32, borderRadius:8, background:k.color,
-                    display:'grid', placeItems:'center',
-                    boxShadow:'0 3px 8px rgba(15,23,42,0.12)' }}>
-                    <Icon />
-                  </div>
-                  {k.trend && (
-                    <span style={{ display:'inline-flex', alignItems:'center', gap:3,
-                      fontSize:11, fontWeight:600,
-                      color: k.up ? '#16a34a' : '#dc2626' }}>
-                      {k.up ? <IcoTrendUp/> : <IcoTrendDn/>}
-                      <span style={{ fontFamily:"'JetBrains Mono',monospace" }}>{k.trend}</span>
-                    </span>
-                  )}
+                <div style={{ width:32, height:32, borderRadius:8, background:k.color,
+                  display:'grid', placeItems:'center',
+                  boxShadow:'0 3px 8px rgba(15,23,42,0.12)' }}>
+                  <Icon />
                 </div>
                 <div style={{ fontSize:22, fontWeight:800, color:'#0f172a', marginTop:8, letterSpacing:'-0.5px' }}>
-                  {val[k.key]}
+                  {k.value}
                 </div>
                 <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>{k.label}</div>
                 <div style={{ height:1, background:'#e7ebf1', margin:'8px 0 6px' }}/>
-                <div style={{ fontSize:10.5, color: k.footColor || '#94a3b8',
+                <div style={{ fontSize:10.5, color: k.footColor || '#64748b',
                   fontFamily:"'JetBrains Mono',monospace" }}>
-                  {kpiFootOverrides[k.key] ?? k.foot}
+                  {k.foot}
                 </div>
               </div>
             </div>
           );
         })}
+        {!stats && <div style={{ ...cs.card, gridColumn:'1 / -1', padding:32, textAlign:'center', color:'#64748b', fontSize:13 }}>{loading ? 'Loading…' : seesFigures ? 'The figures could not be loaded.' : 'Welcome. Choose a page in the menu on the left.'}</div>}
       </div>
 
       {/* ── Charts row ── */}
-      <div style={{ display:'grid', gridTemplateColumns:'1.62fr 1fr', gap:18, alignItems:'start' }}>
+      {seesFigures && <div style={{ display:'grid', gridTemplateColumns:'1.62fr 1fr', gap:18, alignItems:'start' }}>
 
         {/* Trend chart */}
         <div style={cs.card}>
@@ -345,10 +292,10 @@ export default function Dashboard() {
                 <div style={cs.panelTitle}>Patient Volume Trend</div>
                 <div style={cs.panelSub}>
                   OPD · IPD · Emergency
-                  {trendData.length > 0 ? ` — ${trendData[0].month}–${trendData[trendData.length-1].month} ${new Date().getFullYear()}` : ''}
+                  {trendData.length > 0 ? ` · ${trendData[0].month} to ${trendData[trendData.length-1].month} ${new Date().getFullYear()}` : ''}
                 </div>
               </div>
-              <button style={cs.ghostBtn}><IcoDownload /> &nbsp;Export</button>
+              <button style={cs.ghostBtn} disabled={!trendData.length} onClick={exportTrend}><IcoDownload /> &nbsp;Export</button>
             </div>
             {trendData.length > 0
               ? <VolumeTrendChart trendData={trendData} />
@@ -378,17 +325,17 @@ export default function Dashboard() {
         <div style={cs.card}>
           <div style={{ padding:'16px 20px 16px' }}>
             <div style={cs.panelTitle}>Dept. Patient Load</div>
-            <div style={cs.panelSub}>Current active patients</div>
-            <div style={{ marginTop:16 }}><DeptBars /></div>
+            <div style={cs.panelSub}>In the wards now and in the OPD today</div>
+            <div style={{ marginTop:16 }}><DeptBars departments={stats?.departments ?? []} /></div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* ── Bottom row ── */}
-      <div style={{ display:'grid', gridTemplateColumns:'1.62fr 1fr', gap:18, alignItems:'start' }}>
+      <div style={{ display:'grid', gridTemplateColumns:seesFigures && seesAppointments ? '1.62fr 1fr' : '1fr', gap:18, alignItems:'start' }}>
 
         {/* Appointments */}
-        <div style={cs.card}>
+        {seesAppointments && <div style={cs.card}>
           <div style={{ padding:'16px 20px 14px' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
               <div>
@@ -397,7 +344,7 @@ export default function Dashboard() {
                   {new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}
                 </div>
               </div>
-              <a href="/appointments" style={{ ...cs.viewAllBtn, display:'flex', alignItems:'center', gap:4 }}><ArrowRight size={12} /> View All</a>
+              {hasPermission('APPOINTMENTS_VIEW') && <a href="/appointments" style={{ ...cs.viewAllBtn, display:'flex', alignItems:'center', gap:4 }}><ArrowRight size={12} /> View All</a>}
             </div>
             <div>
               {loading ? (
@@ -443,16 +390,16 @@ export default function Dashboard() {
               })}
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* Bed Occupancy */}
-        <div style={cs.card}>
+        {seesFigures && <div style={cs.card}>
           <div style={{ padding:'16px 20px 16px' }}>
             <div style={cs.panelTitle}>Bed Occupancy</div>
             <div style={cs.panelSub}>Live ward status</div>
-            <div style={{ marginTop:16 }}><BedOccupancy admittedCount={stats.admissions ?? 0} /></div>
+            <div style={{ marginTop:16 }}><BedOccupancy wards={stats?.wards ?? []} /></div>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

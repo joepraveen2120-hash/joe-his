@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=com.joe.his.config.LocalSettings
+org.springframework.boot.diagnostics.FailureAnalyzer=com.joe.his.config.LocalSettings$Explainer

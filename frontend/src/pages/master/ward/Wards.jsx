@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import api from '../../../utils/api';
+import Can from '../../../components/common/Can';
 
 const emptyWard = { wardCode:'', wardName:'', wardType:'GENERAL', floor:'', capacity:'', status:'ACTIVE' };
 const emptyBed  = { bedNumber:'', wardId:'', roomNumber:'', bedType:'GENERAL', chargePerDay:'', status:'AVAILABLE' };
@@ -106,7 +107,7 @@ export default function Wards() {
           placeholder={`Search ${tab==='ward'?'wards':'beds'}...`}
           value={search} onChange={e => setSearch(e.target.value)}
         />
-        <button style={s.btnPrimary} onClick={openAdd}>+ Add {tab==='ward'?'Ward':'Bed'}</button>
+        <Can any={['MASTERS_CREATE']}><button style={s.btnPrimary} onClick={openAdd}>+ Add {tab==='ward'?'Ward':'Bed'}</button></Can>
       </div>
 
       {/* Stats strip */}
@@ -139,8 +140,8 @@ export default function Wards() {
                 {loading ? <tr><td colSpan={7} style={s.empty}>Loading...</td></tr>
                 : filteredW.length===0 ? <tr><td colSpan={7} style={s.empty}>No wards found</td></tr>
                 : filteredW.map(w=>(
-                  <>
-                  <tr key={w.id} style={s.tr}>
+                  <Fragment key={w.id}>
+                  <tr style={s.tr}>
                     <td style={s.td}><span style={s.code}>{w.wardCode}</span></td>
                     <td style={s.td}><strong style={{color:'#0f172a'}}>{w.wardName}</strong></td>
                     <td style={s.td}>{w.wardType}</td>
@@ -155,16 +156,16 @@ export default function Wards() {
                     </td>
                     <td style={s.td}><span style={{...s.badge,...(w.status==='ACTIVE'?s.green:s.red)}}>{w.status}</span></td>
                     <td style={s.td}>
-                      <button style={s.act} onClick={()=>openEditWard(w)}>Edit</button>
-                      <button style={{ ...s.act, color:'#0891b2', borderColor:'#bae6fd', background:'#f0f9ff' }}
+                      <Can any={['MASTERS_EDIT']}><button style={s.act} onClick={()=>openEditWard(w)}>Edit</button></Can>
+                      <Can any={['MASTERS_CREATE']}><button style={{ ...s.act, color:'#0891b2', borderColor:'#bae6fd', background:'#f0f9ff' }}
                         disabled={generating===w.id}
                         onClick={()=>generateBeds(w)}>
                         {generating===w.id ? 'Generating…' : '⚡ Generate Beds'}
-                      </button>
+                      </button></Can>
                     </td>
                   </tr>
                   {genMsg?.wardId===w.id && (
-                    <tr key={`${w.id}-msg`}>
+                    <tr>
                       <td colSpan={7} style={{ padding:'6px 16px' }}>
                         <div style={{ fontSize:12, color: genMsg.ok ? '#059669' : '#dc2626', background: genMsg.ok ? '#f0fdf4' : '#fef2f2', border:`1px solid ${genMsg.ok?'#bbf7d0':'#fecaca'}`, borderRadius:6, padding:'6px 12px' }}>
                           {genMsg.text}
@@ -172,7 +173,7 @@ export default function Wards() {
                       </td>
                     </tr>
                   )}
-                  </>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -191,7 +192,7 @@ export default function Wards() {
                     <td style={s.td}>{b.bedType}</td>
                     <td style={s.td}>{b.chargePerDay?`₹${b.chargePerDay}`:'—'}</td>
                     <td style={s.td}><span style={{...s.badge,...(b.status==='AVAILABLE'?s.green:b.status==='OCCUPIED'?s.red:s.yellow)}}>{b.status}</span></td>
-                    <td style={s.td}><button style={s.act} onClick={()=>openEditBed(b)}>Edit</button></td>
+                    <td style={s.td}><Can any={['MASTERS_EDIT']}><button style={s.act} onClick={()=>openEditBed(b)}>Edit</button></Can></td>
                   </tr>
                 ))}
               </tbody>

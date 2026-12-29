@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../../utils/api';
+import Can from '../../../components/common/Can';
 
 const empty = { serviceCode:'', serviceName:'', departmentId:'', serviceCategory:'', costPrice:'', sellingPrice:'', taxPercent:'', status:'ACTIVE' };
 const categories = ['Consultation','Investigation','Procedure','Radiology','Surgery','Pharmacy','Room Charges','Other'];
@@ -68,7 +69,7 @@ export default function Services() {
           placeholder="Search by name, code, category..."
           value={search} onChange={e => setSearch(e.target.value)}
         />
-        <button style={s.btnPrimary} onClick={openAdd}>+ Add Service</button>
+        <Can any={['MASTERS_CREATE']}><button style={s.btnPrimary} onClick={openAdd}>+ Add Service</button></Can>
       </div>
 
       {/* Stats strip */}
@@ -109,7 +110,7 @@ export default function Services() {
                   <td style={s.td}>{d.sellingPrice?`₹${d.sellingPrice}`:'—'}</td>
                   <td style={s.td}>{d.taxPercent?`${d.taxPercent}%`:'—'}</td>
                   <td style={s.td}><span style={{...s.badge,...(d.status==='ACTIVE'?s.green:s.red)}}>{d.status}</span></td>
-                  <td style={s.td}><button style={s.act} onClick={()=>openEdit(d)}>Edit</button></td>
+                  <td style={s.td}><Can any={['MASTERS_EDIT']}><button style={s.act} onClick={()=>openEdit(d)}>Edit</button></Can></td>
                 </tr>
               ))}
             </tbody>

@@ -4,15 +4,21 @@ import com.joe.his.entity.adt.Admission;
 import com.joe.his.entity.ipd.IpdEncounter;
 import com.joe.his.entity.master.Bed;
 import com.joe.his.repository.*;
+import com.joe.his.service.AdmissionFinanceService;
+import com.joe.his.service.AfterDischargeService;
+import com.joe.his.service.BedService;
+import com.joe.his.service.Locks;
 import com.joe.his.service.PostAdmissionService;
+import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -20,7 +26,10 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/admissions")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('ADT_VIEW', 'IPD_VIEW', 'NURSING_VIEW', 'ICU_VIEW')")
 public class AdmissionController {
+
+    private static final String EDIT = "@perm.has('ADT_EDIT')";
 
     private final AdmissionRepository admissionRepo;
     private final PatientRepository   patientRepo;
@@ -29,6 +38,11 @@ public class AdmissionController {
     private final WardRepository       wardRepo;
     private final BedRepository        bedRepo;
     private final PostAdmissionService postAdmissionService;
+    private final AdmissionFinanceService financeService;
+    private final AfterDischargeService afterDischargeService;
+    private final BedService bedService;
+    private final Locks locks;
+    private final RecordNumbers numbers;
 
     // ── List ──────────────────────────────────────────────────────────────────
 
@@ -65,9 +79,11 @@ public class AdmissionController {
                 .collect(Collectors.toList());
     }
 
+    /** Everybody in a bed now. Insurance opens a case for them. */
     @GetMapping("/active")
+    @PreAuthorize("@perm.has('ADT_VIEW', 'IPD_VIEW', 'NURSING_VIEW', 'ICU_VIEW', 'INSURANCE_VIEW')")
     public List<Admission> getActive() {
-        return admissionRepo.findByStatus(Admission.Status.ADMITTED);
+        return admissionRepo.findInHouse();
     }
 
     @GetMapping("/pending")
@@ -91,28 +107,34 @@ public class AdmissionController {
 
     @GetMapping("/ward/{wardId}")
     public List<Admission> getByWard(@PathVariable Long wardId) {
-        return admissionRepo.findByWardIdAndStatus(wardId, Admission.Status.ADMITTED);
+        return admissionRepo.findInHouse().stream()
+                .filter(a -> a.getWard() != null && a.getWard().getId().equals(wardId))
+                .collect(Collectors.toList());
     }
 
     // ── Doctor requests admission (PENDING) ───────────────────────────────────
 
     @PostMapping("/request")
+    @PreAuthorize("@perm.has('ADT_CREATE', 'OPD_CREATE', 'OPD_EDIT')")
+    @Transactional
     public ResponseEntity<?> request(@RequestBody Map<String, Object> body) {
         Long patientId = body.get("patientId") != null ? Long.valueOf(body.get("patientId").toString()) : null;
         Long doctorId  = body.get("doctorId")  != null ? Long.valueOf(body.get("doctorId").toString())  : null;
 
         if (patientId == null) return ResponseEntity.badRequest().body(Map.of("message", "patientId required"));
         if (doctorId  == null) return ResponseEntity.badRequest().body(Map.of("message", "doctorId required"));
+        if (isDeceased(patientId))
+            return ResponseEntity.badRequest().body(Map.of("message", "This patient is recorded as deceased"));
 
+        locks.patient(patientId);
         // Check not already admitted or pending
         List<Admission> existing = admissionRepo.findByPatientId(patientId);
         boolean blocked = existing.stream().anyMatch(a ->
-                a.getStatus() == Admission.Status.ADMITTED || a.getStatus() == Admission.Status.PENDING);
+                a.isInHouse() || a.getStatus() == Admission.Status.PENDING);
         if (blocked)
             return ResponseEntity.badRequest().body(Map.of("message", "Patient already has an active or pending admission"));
 
         Admission a = new Admission();
-        a.setAdmissionNumber(generateAdmissionNumber());
         a.setAdmissionDate(LocalDateTime.now());
         a.setStatus(Admission.Status.PENDING);
 
@@ -128,28 +150,26 @@ public class AdmissionController {
         a.setAdmissionType(str(body, "admissionType"));
         a.setPayer(str(body, "payer"));
 
-        return ResponseEntity.ok(admissionRepo.save(a));
+        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.ADMISSION, a, Admission::setAdmissionNumber, admissionRepo));
     }
 
     // ── Nurse confirms pending admission (assigns ward/bed → ADMITTED) ────────
 
     @PostMapping("/{id}/confirm")
+    @PreAuthorize("@perm.has('ADT_CREATE', 'ADT_EDIT')")
+    @Transactional
     public ResponseEntity<?> confirm(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(id).map(a -> {
+            locks.patient(a.getPatient().getId(), a);
             if (a.getStatus() != Admission.Status.PENDING)
                 return ResponseEntity.badRequest().body(Map.of("message", "Admission is not in PENDING state"));
 
             Long bedId = body.get("bedId") != null ? Long.valueOf(body.get("bedId").toString()) : null;
             if (bedId != null) {
-                Bed bed = bedRepo.findById(bedId).orElse(null);
-                if (bed != null && !"AVAILABLE".equals(bed.getStatus()))
-                    return ResponseEntity.badRequest().body(Map.of("message", "Bed is not available"));
-                if (bed != null) {
-                    a.setBed(bed);
-                    a.setWard(bed.getWard());
-                    bed.setStatus("OCCUPIED");
-                    bedRepo.save(bed);
-                }
+                Bed bed = bedService.find(bedId);
+                bedService.occupy(bed);
+                a.setBed(bed);
+                a.setWard(bed.getWard());
             } else if (body.get("wardId") != null) {
                 wardRepo.findById(Long.valueOf(body.get("wardId").toString())).ifPresent(a::setWard);
             }
@@ -163,6 +183,7 @@ public class AdmissionController {
 
             // Fan-out: create IPD encounter, close OPD appointment + consultation
             IpdEncounter encounter = postAdmissionService.execute(saved);
+            financeService.afterAdmit(saved, body);
 
             return ResponseEntity.ok(Map.of(
                 "admission",        saved,
@@ -175,6 +196,8 @@ public class AdmissionController {
     // ── Create Admission ──────────────────────────────────────────────────────
 
     @PostMapping
+    @PreAuthorize("@perm.has('ADT_CREATE')")
+    @Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         Long patientId = body.get("patientId") != null ? Long.valueOf(body.get("patientId").toString()) : null;
         Long doctorId  = body.get("doctorId")  != null ? Long.valueOf(body.get("doctorId").toString())  : null;
@@ -182,22 +205,17 @@ public class AdmissionController {
 
         if (patientId == null) return ResponseEntity.badRequest().body(Map.of("message", "patientId required"));
         if (doctorId  == null) return ResponseEntity.badRequest().body(Map.of("message", "doctorId required"));
+        if (isDeceased(patientId))
+            return ResponseEntity.badRequest().body(Map.of("message", "This patient is recorded as deceased"));
 
+        locks.patient(patientId);
         // Check if patient already has an active admission
         List<Admission> existing = admissionRepo.findByPatientId(patientId);
-        boolean alreadyAdmitted = existing.stream().anyMatch(a -> a.getStatus() == Admission.Status.ADMITTED);
+        boolean alreadyAdmitted = existing.stream().anyMatch(Admission::isInHouse);
         if (alreadyAdmitted)
             return ResponseEntity.badRequest().body(Map.of("message", "Patient already has an active admission"));
 
-        // Check bed availability
-        if (bedId != null) {
-            Bed bed = bedRepo.findById(bedId).orElse(null);
-            if (bed != null && !"AVAILABLE".equals(bed.getStatus()))
-                return ResponseEntity.badRequest().body(Map.of("message", "Bed is not available"));
-        }
-
         Admission a = new Admission();
-        a.setAdmissionNumber(generateAdmissionNumber());
         a.setAdmissionDate(LocalDateTime.now());
         a.setStatus(Admission.Status.ADMITTED);
 
@@ -208,12 +226,10 @@ public class AdmissionController {
             deptRepo.findById(Long.valueOf(body.get("departmentId").toString())).ifPresent(a::setDepartment);
 
         if (bedId != null) {
-            bedRepo.findById(bedId).ifPresent(bed -> {
-                a.setBed(bed);
-                a.setWard(bed.getWard());
-                bed.setStatus("OCCUPIED");
-                bedRepo.save(bed);
-            });
+            Bed bed = bedService.find(bedId);
+            bedService.occupy(bed);
+            a.setBed(bed);
+            a.setWard(bed.getWard());
         } else if (body.get("wardId") != null) {
             wardRepo.findById(Long.valueOf(body.get("wardId").toString())).ifPresent(a::setWard);
         }
@@ -222,14 +238,19 @@ public class AdmissionController {
         a.setAdmissionType(str(body, "admissionType"));
         a.setPayer(str(body, "payer"));
 
-        return ResponseEntity.ok(admissionRepo.save(a));
+        Admission saved = numbers.save(RecordNumbers.Kind.ADMISSION, a, Admission::setAdmissionNumber, admissionRepo);
+        financeService.afterAdmit(saved, body);
+        return ResponseEntity.ok(saved);
     }
 
     // ── Update ────────────────────────────────────────────────────────────────
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(id).map(a -> {
+            locks.patient(a.getPatient().getId(), a);
             if (body.get("admissionReason") != null) a.setAdmissionReason(str(body, "admissionReason"));
             if (body.get("admissionType")   != null) a.setAdmissionType(str(body, "admissionType"));
             if (body.get("payer")           != null) a.setPayer(str(body, "payer"));
@@ -246,19 +267,7 @@ public class AdmissionController {
 
             // Bed transfer
             if (body.get("bedId") != null) {
-                Long newBedId = Long.valueOf(body.get("bedId").toString());
-                // Free old bed
-                if (a.getBed() != null) {
-                    Bed oldBed = a.getBed();
-                    oldBed.setStatus("AVAILABLE");
-                    bedRepo.save(oldBed);
-                }
-                bedRepo.findById(newBedId).ifPresent(bed -> {
-                    a.setBed(bed);
-                    a.setWard(bed.getWard());
-                    bed.setStatus("OCCUPIED");
-                    bedRepo.save(bed);
-                });
+                bedService.move(a, bedService.find(Long.valueOf(body.get("bedId").toString())));
             }
 
             return ResponseEntity.ok(admissionRepo.save(a));
@@ -268,34 +277,24 @@ public class AdmissionController {
     // ── Transfer Ward/Bed ─────────────────────────────────────────────────────
 
     @PostMapping("/{id}/transfer")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> transfer(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(id).map(a -> {
-            if (a.getStatus() != Admission.Status.ADMITTED)
-                return ResponseEntity.badRequest().body("Patient is not currently admitted");
+            locks.patient(a.getPatient().getId(), a);
+            if (!a.isInHouse())
+                return ResponseEntity.badRequest().body(Map.of("message", "Patient is not currently admitted"));
 
-            // Free old bed
-            if (a.getBed() != null) {
-                Bed oldBed = a.getBed();
-                oldBed.setStatus("AVAILABLE");
-                bedRepo.save(oldBed);
+            if (hasValue(body, "bedId")) {
+                bedService.move(a, bedService.find(Long.valueOf(body.get("bedId").toString())));
+            } else if (hasValue(body, "wardId")) {
+                wardRepo.findById(Long.valueOf(body.get("wardId").toString())).ifPresent(w -> bedService.moveToWard(a, w));
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("message", "Choose a ward or bed"));
             }
 
-            Long newBedId = body.get("bedId") != null ? Long.valueOf(body.get("bedId").toString()) : null;
-            if (newBedId != null) {
-                bedRepo.findById(newBedId).ifPresent(bed -> {
-                    a.setBed(bed);
-                    a.setWard(bed.getWard());
-                    bed.setStatus("OCCUPIED");
-                    bedRepo.save(bed);
-                });
-            } else if (body.get("wardId") != null) {
-                wardRepo.findById(Long.valueOf(body.get("wardId").toString())).ifPresent(w -> {
-                    a.setWard(w);
-                    a.setBed(null);
-                });
-            }
-
-            a.setStatus(Admission.Status.TRANSFERRED);
+            // The patient stays ADMITTED: a TRANSFERRED status removed them from the ward, IPD and nursing lists
+            a.setStatus(Admission.Status.ADMITTED);
             return ResponseEntity.ok(admissionRepo.save(a));
         }).orElse(ResponseEntity.notFound().build());
     }
@@ -303,10 +302,14 @@ public class AdmissionController {
     // ── Discharge ─────────────────────────────────────────────────────────────
 
     @PostMapping("/{id}/discharge")
+    @PreAuthorize(EDIT)
+    @Transactional
     public ResponseEntity<?> discharge(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(id).map(a -> {
+            locks.patient(a.getPatient().getId(), a);
             if (a.getStatus() == Admission.Status.DISCHARGED)
-                return ResponseEntity.badRequest().body("Patient already discharged");
+                return ResponseEntity.badRequest().body(Map.of("message", "Patient already discharged"));
+            afterDischargeService.requireNoOpenCase(a);
 
             // Free bed
             if (a.getBed() != null) {
@@ -320,8 +323,10 @@ public class AdmissionController {
             a.setDischargeSummary(str(body, "dischargeSummary"));
             a.setFinalDiagnosis(str(body, "finalDiagnosis"));
             a.setStatus(Admission.Status.DISCHARGED);
+            Admission saved = admissionRepo.save(a);
+            afterDischargeService.run(saved, false);
 
-            return ResponseEntity.ok(admissionRepo.save(a));
+            return ResponseEntity.ok(saved);
         }).orElse(ResponseEntity.notFound().build());
     }
 
@@ -344,7 +349,7 @@ public class AdmissionController {
         long totalBeds     = bedRepo.count();
         long occupiedBeds  = bedRepo.findByStatus("OCCUPIED").size();
         long availableBeds = bedRepo.findByStatus("AVAILABLE").size();
-        long activeAdmissions = admissionRepo.findByStatus(Admission.Status.ADMITTED).size();
+        long activeAdmissions = admissionRepo.findInHouse().size();
         long todayAdmissions  = admissionRepo.findByAdmissionDateBetween(
                 LocalDate.now().atStartOfDay(), LocalDate.now().atTime(23,59,59)).size();
         long todayDischarges  = admissionRepo.findByStatus(Admission.Status.DISCHARGED).stream()
@@ -362,16 +367,18 @@ public class AdmissionController {
                 "pendingAdmissions", pendingAdmissions,
                 "todayAdmissions", todayAdmissions,
                 "todayDischarges", todayDischarges,
-                "occupancyRate", totalBeds > 0 ? (occupiedBeds * 100 / totalBeds) : 0
+                "occupancyRate", totalBeds > 0 ? Math.round(occupiedBeds * 100.0 / totalBeds) : 0
         );
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private String generateAdmissionNumber() {
-        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        long seq = admissionRepo.count() + 1;
-        return String.format("IP-%s-%04d", date, seq);
+    private boolean isDeceased(Long patientId) {
+        return patientRepo.findById(patientId).filter(p -> "DECEASED".equals(p.getStatus())).isPresent();
+    }
+
+    private boolean hasValue(Map<String, Object> m, String k) {
+        return m.get(k) != null && !m.get(k).toString().isBlank();
     }
 
     private String str(Map<String, Object> m, String k) {

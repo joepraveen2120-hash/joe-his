@@ -3,22 +3,24 @@ package com.joe.his.controller;
 import com.joe.his.entity.patient.Patient;
 import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.PayerRepository;
+import com.joe.his.service.RecordNumbers;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/patients")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.seesPatients()")
 public class PatientController {
 
     private final PatientRepository patientRepo;
     private final PayerRepository   payerRepo;
+    private final RecordNumbers numbers;
 
     @GetMapping
     public List<Patient> getAll() { return patientRepo.findAll(); }
@@ -38,13 +40,14 @@ public class PatientController {
     }
 
     @PostMapping
+    @PreAuthorize("@perm.has('PATIENTS_CREATE')")
     public ResponseEntity<Patient> create(@Valid @RequestBody Patient patient) {
-        patient.setMrn(generateMrn());
         resolvePayer(patient);
-        return ResponseEntity.ok(patientRepo.save(patient));
+        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.PATIENT, patient, Patient::setMrn, patientRepo));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@perm.has('PATIENTS_EDIT')")
     public ResponseEntity<Patient> update(@PathVariable Long id, @Valid @RequestBody Patient updated) {
         return patientRepo.findById(id).map(p -> {
             updated.setId(p.getId());
@@ -59,11 +62,5 @@ public class PatientController {
             payerRepo.findById(p.getInsurancePayer().getId()).ifPresent(p::setInsurancePayer);
         else
             p.setInsurancePayer(null);
-    }
-
-    private String generateMrn() {
-        String date  = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        long   count = patientRepo.count() + 1;
-        return "MRN" + date + String.format("%04d", count);
     }
 }

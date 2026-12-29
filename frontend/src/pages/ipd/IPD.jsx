@@ -1,7 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
+import { isoDate } from '../../components/module/format';
 import { useAuth } from '../../context/AuthContext';
 import FilterPanel from '../../components/common/FilterPanel';
+import Can from '../../components/common/Can';
+import { WARD_WRITE, DOCTOR_WRITE, OT_REQUEST } from '../../utils/permissions';
 import { RefreshCw, ArrowLeft, User, Stethoscope, Pill, RefreshCw as RotateCw, FileText, Syringe, Building2, LogOut, Sparkles, Check, ArrowRight, Scissors } from 'lucide-react';
 
 // Inject spin keyframe for AI loading spinner (once, idempotent)
@@ -211,7 +214,7 @@ function SumHead({ children }) {
   );
 }
 
-function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
+function IPDChart({ admission, onBack, doctors, setFlash }) {
   const [section, setSection] = useState('summary');
 
   // IPD data
@@ -401,9 +404,9 @@ function IPDChart({ admission, onBack, doctors, flash, setFlash }) {
               {section === 'rounds'    && <SectionRounds admId={admId} rounds={rounds} setRounds={setRounds} doctors={doctors} showFlash={showFlash} vitals={vitals} mar={mar} nursing={nursing} admission={admission} />}
               {section === 'notes'     && <SectionNotes admId={admId} notes={notes} setNotes={setNotes} showFlash={showFlash} rounds={rounds} vitals={vitals} admission={admission} />}
               {section === 'mar'        && <SectionMAR admId={admId} mar={mar} setMar={setMar} showFlash={showFlash} />}
-              {section === 'otrequests' && <SectionOtRequests admId={admId} admission={admission} showFlash={showFlash} />}
+              {section === 'otrequests' && <SectionOtRequests admId={admId} showFlash={showFlash} />}
               {section === 'reception' && <SectionReception admId={admId} showFlash={showFlash} />}
-              {section === 'discharge' && <SectionDischarge admId={admId} admission={admission} rounds={rounds} vitals={vitals} mar={mar} nursing={nursing} showFlash={showFlash} onDischarged={() => { load(); setView('list'); }} />}
+              {section === 'discharge' && <SectionDischarge admId={admId} admission={admission} rounds={rounds} vitals={vitals} mar={mar} nursing={nursing} showFlash={showFlash} onDischarged={onBack} />}
             </>
           )}
         </div>
@@ -1068,9 +1071,9 @@ function SectionVitals({ admId, vitals, setVitals, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Vitals Monitoring</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>
+        <Can any={WARD_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>
           {show ? 'Cancel' : '+ Record Vitals'}
-        </button>
+        </button></Can>
       </div>
 
       {show && (
@@ -1169,7 +1172,7 @@ function SectionNursing({ admId, nursing, setNursing, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Nursing Assessment</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Assessment'}</button>
+        <Can any={WARD_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Assessment'}</button></Can>
       </div>
 
       {show && (
@@ -1434,7 +1437,7 @@ DISCHARGE PLAN:
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Doctor Rounds</h3>
-        <div style={{ display:'flex', gap:8 }}>
+        <Can any={DOCTOR_WRITE}><div style={{ display:'flex', gap:8 }}>
           <button style={{ ...s.btnPrimary, background:'#7c3aed', display:'flex', alignItems:'center', gap:6 }}
             onClick={runAI} disabled={aiLoading}>
             {aiLoading
@@ -1442,7 +1445,7 @@ DISCHARGE PLAN:
               : <><Sparkles size={14} /> AI Round Note</>}
           </button>
           <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Round'}</button>
-        </div>
+        </div></Can>
       </div>
 
       {/* AI suggestion panel */}
@@ -1623,7 +1626,7 @@ PLAN:
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Progress Notes</h3>
-        <div style={{ display:'flex', gap:8 }}>
+        <Can any={WARD_WRITE}><div style={{ display:'flex', gap:8 }}>
           <button style={{ ...s.btnPrimary, background:'#7c3aed', display:'flex', alignItems:'center', gap:6 }}
             onClick={runAI} disabled={aiLoading}>
             {aiLoading
@@ -1631,7 +1634,7 @@ PLAN:
               : <><Sparkles size={14} /> AI SOAP Note</>}
           </button>
           <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ New Note'}</button>
-        </div>
+        </div></Can>
       </div>
 
       {/* AI suggestion panel */}
@@ -1748,7 +1751,7 @@ function SectionMAR({ admId, mar, setMar, showFlash }) {
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Medication Administration Record (MAR)</h3>
-        <button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ Add Medication'}</button>
+        <Can any={WARD_WRITE}><button style={s.btnPrimary} onClick={() => setShow(x => !x)}>{show ? 'Cancel' : '+ Add Medication'}</button></Can>
       </div>
 
       {show && (
@@ -1819,7 +1822,7 @@ function SectionMAR({ admId, mar, setMar, showFlash }) {
                 <td style={s.td}>{m.remarks || m.reasonIfMissed || '—'}</td>
                 <td style={s.td}>
                   {m.status === 'DUE' && (
-                    <button style={s.btnView} onClick={() => markAdmin(m.id)}>Mark Admin</button>
+                    <Can any={WARD_WRITE}><button style={s.btnView} onClick={() => markAdmin(m.id)}>Mark Admin</button></Can>
                   )}
                 </td>
               </tr>
@@ -1832,8 +1835,8 @@ function SectionMAR({ admId, mar, setMar, showFlash }) {
 }
 
 // ─── Section: OT Requests ─────────────────────────────────────────────────────
-function SectionOtRequests({ admId, admission, showFlash }) {
-  const today = new Date().toISOString().slice(0, 10);
+function SectionOtRequests({ admId, showFlash }) {
+  const today = isoDate();
   const emptyForm = { requestDate: today, proposedProcedure:'', requestingDoctor:'', surgeonName:'', anesthesiologistName:'', priority:'ELECTIVE', surgeryType:'', specialRequirements:'', remarks:'' };
   const [form, setForm]     = useState(emptyForm);
   const [records, setRecords] = useState([]);
@@ -1884,10 +1887,10 @@ function SectionOtRequests({ admId, admission, showFlash }) {
           <div style={{ fontSize:15, fontWeight:700, color:'#0f172a', marginBottom:2 }}>OT Surgery Requests</div>
           <div style={{ fontSize:12, color:'#64748b' }}>Request surgery for this patient from the ward</div>
         </div>
-        <button onClick={() => setShowForm(v=>!v)}
+        <Can any={OT_REQUEST}><button onClick={() => setShowForm(v=>!v)}
           style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'8px 16px', fontSize:13, fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
           <Scissors size={14}/> {showForm ? 'Cancel' : 'Request Surgery'}
-        </button>
+        </button></Can>
       </div>
 
       {showForm && (
@@ -2050,7 +2053,7 @@ function SectionReception({ admId, showFlash }) {
           <textarea style={s.textarea} value={form.handoverNotes||''} onChange={e => set('handoverNotes', e.target.value)} />
         </div>
         <div style={{ display:'flex', justifyContent:'flex-end' }}>
-          <button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Reception Record'}</button>
+          <Can any={WARD_WRITE}><button style={s.btnSave} onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Reception Record'}</button></Can>
         </div>
       </div>
     </div>
@@ -2060,6 +2063,8 @@ function SectionReception({ admId, showFlash }) {
 // ─── Section: Discharge Summary ───────────────────────────────────────────────
 function SectionDischarge({ admId, admission, rounds, vitals, mar, nursing, showFlash, onDischarged }) {
   const isAlreadyDischarged = admission?.status === 'DISCHARGED';
+  const { hasPermission } = useAuth();
+  const readOnly = isAlreadyDischarged || !hasPermission(...DOCTOR_WRITE);
 
   const emptyForm = {
     dischargeType: 'REGULAR', conditionAtDischarge: 'STABLE',
@@ -2070,7 +2075,6 @@ function SectionDischarge({ admId, admission, rounds, vitals, mar, nursing, show
     additionalNotes: '', generatedBy: 'MANUAL',
   };
   const [form, setForm]       = useState(emptyForm);
-  const [saved, setSaved]     = useState(null);   // fetched existing summary
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
@@ -2081,8 +2085,8 @@ function SectionDischarge({ admId, admission, rounds, vitals, mar, nursing, show
   // Load existing summary on mount
   useEffect(() => {
     api.get(`/ipd/${admId}/discharge-summary`)
-      .then(r => { setSaved(r.data); setForm({ ...emptyForm, ...r.data, followUpDate: r.data.followUpDate || '' }); })
-      .catch(() => {}) // 404 = not yet created
+      .then(r => { if (r.data) setForm({ ...emptyForm, ...r.data, followUpDate: r.data.followUpDate || '' }); }) // no data = not yet written
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, [admId]);
 
@@ -2191,8 +2195,7 @@ RETURN TO HOSPITAL WARNING SIGNS:
   const handleSave = async () => {
     setSaving(true);
     try {
-      const r = await api.post(`/ipd/${admId}/discharge-summary`, form);
-      setSaved(r.data.dischargeSummary);
+      await api.post(`/ipd/${admId}/discharge-summary`, form);
       showFlash('Discharge summary saved. Patient marked as DISCHARGED.');
       setConfirmOpen(false);
       if (onDischarged) onDischarged();
@@ -2208,7 +2211,7 @@ RETURN TO HOSPITAL WARNING SIGNS:
       {/* Header */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
         <h3 style={s.sectionHead}>Discharge Summary</h3>
-        {!isAlreadyDischarged && (
+        {!readOnly && (
           <div style={{ display:'flex', gap:8 }}>
             <button style={{ ...s.btnPrimary, background:'#7c3aed', display:'flex', alignItems:'center', gap:6 }}
               onClick={runAI} disabled={aiLoading}>
@@ -2270,23 +2273,23 @@ RETURN TO HOSPITAL WARNING SIGNS:
         <div style={s.grid2}>
           <div>
             <label style={s.label}>Discharge Type</label>
-            <select style={s.input} value={form.dischargeType} onChange={e => set('dischargeType', e.target.value)} disabled={isAlreadyDischarged}>
+            <select style={s.input} value={form.dischargeType} onChange={e => set('dischargeType', e.target.value)} disabled={readOnly}>
               {['REGULAR','AGAINST_MEDICAL_ADVICE','ABSCONDED','EXPIRED','TRANSFERRED'].map(o => <option key={o} value={o}>{o.replace(/_/g,' ')}</option>)}
             </select>
           </div>
           <div>
             <label style={s.label}>Condition at Discharge</label>
-            <select style={s.input} value={form.conditionAtDischarge} onChange={e => set('conditionAtDischarge', e.target.value)} disabled={isAlreadyDischarged}>
+            <select style={s.input} value={form.conditionAtDischarge} onChange={e => set('conditionAtDischarge', e.target.value)} disabled={readOnly}>
               {['STABLE','IMPROVED','UNCHANGED','DETERIORATED','EXPIRED'].map(o => <option key={o} value={o}>{o}</option>)}
             </select>
           </div>
           <div>
             <label style={s.label}>ICD-10 Code</label>
-            <input style={s.input} value={form.icd10Code} onChange={e => set('icd10Code', e.target.value)} placeholder="e.g. J18.9" disabled={isAlreadyDischarged} />
+            <input style={s.input} value={form.icd10Code} onChange={e => set('icd10Code', e.target.value)} placeholder="e.g. J18.9" disabled={readOnly} />
           </div>
           <div>
             <label style={s.label}>Follow-Up Date</label>
-            <input type="date" style={s.input} value={form.followUpDate} onChange={e => set('followUpDate', e.target.value)} disabled={isAlreadyDischarged} />
+            <input type="date" style={s.input} value={form.followUpDate} onChange={e => set('followUpDate', e.target.value)} disabled={readOnly} />
           </div>
         </div>
 
@@ -2306,11 +2309,11 @@ RETURN TO HOSPITAL WARNING SIGNS:
         ].map(([k, l, rows]) => (
           <div key={k} style={{ marginBottom:14 }}>
             <label style={s.label}>{l}</label>
-            <textarea style={s.textarea} rows={rows} value={form[k]||''} onChange={e => set(k, e.target.value)} disabled={isAlreadyDischarged} />
+            <textarea style={s.textarea} rows={rows} value={form[k]||''} onChange={e => set(k, e.target.value)} disabled={readOnly} />
           </div>
         ))}
 
-        {!isAlreadyDischarged && (
+        {!readOnly && (
           <div style={{ display:'flex', justifyContent:'flex-end', marginTop:8 }}>
             <button style={{ ...s.btnSave, background:'#dc2626', padding:'10px 28px', fontSize:14 }}
               onClick={() => setConfirmOpen(true)}>

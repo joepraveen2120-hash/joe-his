@@ -4,25 +4,32 @@ import com.joe.his.entity.radiology.RadiologyOrder;
 import com.joe.his.repository.DoctorRepository;
 import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.RadiologyOrderRepository;
+import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/radiology")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('RADIOLOGY_VIEW')")
 public class RadiologyController {
+
+    private static final String EDIT = "@perm.has('RADIOLOGY_EDIT')";
+    /** A finished report can also be signed by a doctor who only looks at the images otherwise. */
+    private static final String SIGN = "@perm.has('RADIOLOGY_EDIT') or @perm.doctorWith('RADIOLOGY_VIEW')";
 
     private final RadiologyOrderRepository radRepo;
     private final PatientRepository        patientRepo;
     private final DoctorRepository         doctorRepo;
+    private final RecordNumbers numbers;
 
     @GetMapping("/orders")
     public List<RadiologyOrder> getAll(
@@ -47,6 +54,7 @@ public class RadiologyController {
     }
 
     @GetMapping("/orders/patient/{patientId}")
+    @PreAuthorize("@perm.seesImaging()")
     public List<RadiologyOrder> getByPatient(@PathVariable Long patientId) {
         return radRepo.findByPatientIdOrderByIdDesc(patientId);
     }
@@ -58,12 +66,9 @@ public class RadiologyController {
     }
 
     @PostMapping("/orders")
+    @PreAuthorize("@perm.has('RADIOLOGY_CREATE')")
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         RadiologyOrder o = new RadiologyOrder();
-
-        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        long count  = radRepo.count() + 1;
-        o.setOrderNumber(String.format("RAD-%s-%04d", date, count));
 
         Long patientId = body.get("patientId") != null ? Long.valueOf(body.get("patientId").toString()) : null;
         if (patientId == null) return ResponseEntity.badRequest().body("patientId required");
@@ -81,10 +86,11 @@ public class RadiologyController {
         o.setPriority(body.get("priority") != null ? body.get("priority").toString() : "ROUTINE");
         o.setStatus(RadiologyOrder.Status.ORDERED);
 
-        return ResponseEntity.ok(radRepo.save(o));
+        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.RADIOLOGY_ORDER, o, RadiologyOrder::setOrderNumber, radRepo));
     }
 
     @PutMapping("/orders/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return radRepo.findById(id).map(o -> {
             if (body.get("modality")        != null) o.setModality(str(body, "modality"));
@@ -121,6 +127,7 @@ public class RadiologyController {
     // ── Dedicated action endpoints ────────────────────────────────────────────
 
     @PostMapping("/orders/{id}/schedule")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> schedule(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return radRepo.findById(id).map(o -> {
             if (body.get("scheduledAt") != null && !body.get("scheduledAt").toString().isBlank()) {
@@ -137,6 +144,7 @@ public class RadiologyController {
     }
 
     @PostMapping("/orders/{id}/start-scan")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> startScan(@PathVariable Long id) {
         return radRepo.findById(id).map(o -> {
             o.setStatus(RadiologyOrder.Status.IN_PROGRESS);
@@ -145,6 +153,7 @@ public class RadiologyController {
     }
 
     @PostMapping("/orders/{id}/submit-report")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> submitReport(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return radRepo.findById(id).map(o -> {
             o.setFindings(str(body, "findings"));
@@ -157,6 +166,7 @@ public class RadiologyController {
     }
 
     @PostMapping("/orders/{id}/verify")
+    @PreAuthorize(SIGN)
     public ResponseEntity<?> verify(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return radRepo.findById(id).map(o -> {
             o.setStatus(RadiologyOrder.Status.VERIFIED);
@@ -168,6 +178,7 @@ public class RadiologyController {
     }
 
     @PostMapping("/orders/{id}/approve")
+    @PreAuthorize(SIGN)
     public ResponseEntity<?> approve(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
         return radRepo.findById(id).map(o -> {
             o.setStatus(RadiologyOrder.Status.APPROVED);
@@ -178,6 +189,7 @@ public class RadiologyController {
     }
 
     @PostMapping("/orders/{id}/deliver")
+    @PreAuthorize(SIGN)
     public ResponseEntity<?> deliver(@PathVariable Long id) {
         return radRepo.findById(id).map(o -> {
             o.setStatus(RadiologyOrder.Status.DELIVERED);
@@ -186,6 +198,7 @@ public class RadiologyController {
     }
 
     @DeleteMapping("/orders/{id}")
+    @PreAuthorize("@perm.has('RADIOLOGY_DELETE')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         if (!radRepo.existsById(id)) return ResponseEntity.notFound().build();
         radRepo.deleteById(id);

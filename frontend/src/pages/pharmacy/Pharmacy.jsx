@@ -1,7 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Check, AlertTriangle, X } from 'lucide-react';
 import api from '../../utils/api';
+import { isoDate } from '../../components/module/format';
 import { useAuth } from '../../context/AuthContext';
+import Can from '../../components/common/Can';
+import { STOCK_CREATE, STOCK_EDIT } from '../../utils/permissions';
 import FilterPanel from '../../components/common/FilterPanel';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
@@ -53,10 +56,12 @@ const emptyItem = () => ({
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function Pharmacy() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const seesOrders = hasPermission('PHARMACY_VIEW');   // the medicine list opens with the master data permission too
+  const canDispense = hasPermission('PHARMACY_EDIT');
   const currentUserName = user ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || '' : '';
 
-  const [tab, setTab]           = useState('queue');      // 'queue' | 'master'
+  const [tab, setTab]           = useState(seesOrders ? 'queue' : 'master');      // 'queue' | 'master'
   const [orders, setOrders]     = useState([]);
   const [medicines, setMedicines] = useState([]);
   const [patients, setPatients] = useState([]);
@@ -100,6 +105,7 @@ export default function Pharmacy() {
   // Medicine master
   const [medForm, setMedForm]     = useState(emptyMedForm());
   const [editMedId, setEditMedId] = useState(null);
+  const [stockSeen, setStockSeen] = useState(null); // stock when the edit form was opened
   const [showMedForm, setShowMedForm] = useState(false);
   const [medSearch, setMedSearch] = useState('');
   const [medFilterStatus, setMedFilterStatus] = useState('ALL');
@@ -113,6 +119,7 @@ export default function Pharmacy() {
 
   // ── Load ──────────────────────────────────────────────────────────────────
   const loadOrders = useCallback(async () => {
+    if (!seesOrders) return;
     setLoading(true);
     try {
       const params = [];
@@ -122,7 +129,7 @@ export default function Pharmacy() {
       setOrders(Array.isArray(res.data) ? res.data : []);
     } catch { setOrders([]); }
     finally { setLoading(false); }
-  }, [fromDate, toDate]);
+  }, [seesOrders, fromDate, toDate]);
 
   const loadMedicines = useCallback(async () => {
     try { setMedicines((await api.get('/medicines')).data); } catch {}
@@ -131,9 +138,10 @@ export default function Pharmacy() {
   useEffect(() => { loadOrders(); }, [loadOrders]);
   useEffect(() => { loadMedicines(); }, [loadMedicines]);
   useEffect(() => {
+    if (!seesOrders) return;
     api.get('/patients').then(r => setPatients(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     api.get('/doctors').then(r => setDoctors(Array.isArray(r.data) ? r.data : [])).catch(() => {});
-  }, []);
+  }, [seesOrders]);
 
   const flash = (msg) => { setSaveMsg(msg); setTimeout(() => setSaveMsg(''), 2500); };
 
@@ -173,7 +181,7 @@ export default function Pharmacy() {
   });
 
   // Stats
-  const totalToday    = orders.filter(o => o.createdDate?.startsWith(new Date().toISOString().slice(0,10))).length;
+  const totalToday    = orders.filter(o => o.createdDate?.startsWith(isoDate())).length;
   const pendingCount  = orders.filter(o => o.status === 'PENDING').length;
   const dispensedCount= orders.filter(o => o.status === 'DISPENSED').length;
   const lowStock      = medicines.filter(m => m.status === 'ACTIVE' && m.stock <= (m.reorderLevel || 10)).length;
@@ -230,6 +238,16 @@ export default function Pharmacy() {
     finally { setSaving(false); }
   };
 
+  // Someone else may have changed the order meanwhile: show why the server refused, then the order as it is now
+  const showRefusal = async (e) => {
+    alert(typeof e.response?.data === 'string' && e.response.data ? e.response.data : 'Failed: ' + e.message);
+    if (e.response?.status !== 400) return;
+    setVerifyModal(false); setDispenseModal(false);
+    const now = await api.get(`/pharmacy/orders/${selected.id}`).catch(() => null);
+    if (now) setSelected(now.data);
+    await loadOrders();
+  };
+
   const confirmVerify = async () => {
     if (!verifiedBy.trim()) { alert('Enter your name.'); return; }
     setVerifying(true);
@@ -237,7 +255,7 @@ export default function Pharmacy() {
       const res = await api.post(`/pharmacy/orders/${selected.id}/verify`, { verifiedBy: verifiedBy.trim() });
       setSelected(res.data); await loadOrders();
       setVerifyModal(false); flash('Order verified');
-    } catch (e) { alert('Failed: ' + e.message); }
+    } catch (e) { await showRefusal(e); }
     finally { setVerifying(false); }
   };
 
@@ -266,7 +284,7 @@ export default function Pharmacy() {
       const res = await api.post(`/pharmacy/orders/${selected.id}/dispense`, { dispensedBy, items });
       setSelected(res.data); await loadOrders(); await loadMedicines();
       setDispenseModal(false); flash('Medicines dispensed');
-    } catch (e) { alert('Failed: ' + e.message); }
+    } catch (e) { await showRefusal(e); }
     finally { setSaving(false); }
   };
 
@@ -277,7 +295,7 @@ export default function Pharmacy() {
       const res = await api.post(`/pharmacy/orders/${selected.id}/cancel`);
       setSelected(res.data); await loadOrders();
       flash('Order cancelled');
-    } catch (e) { alert('Failed: ' + e.message); }
+    } catch (e) { await showRefusal(e); }
     finally { setSaving(false); }
   };
 
@@ -290,12 +308,12 @@ export default function Pharmacy() {
     setMedSaving(true); setMedError('');
     try {
       const payload = { ...medForm,
-        stock: medForm.stock === '' ? 0 : Number(medForm.stock),
+        stock: medForm.stock !== '' ? Number(medForm.stock) : editMedId ? 0 : null,   // null: as in the inventory
         unitPrice: medForm.unitPrice === '' ? 0 : Number(medForm.unitPrice),
         sellingPrice: medForm.sellingPrice === '' ? 0 : Number(medForm.sellingPrice),
         reorderLevel: medForm.reorderLevel === '' ? 0 : Number(medForm.reorderLevel),
       };
-      if (editMedId) await api.put(`/medicines/${editMedId}`, payload);
+      if (editMedId) await api.put(`/medicines/${editMedId}`, payload, { params: { stockSeen } });
       else           await api.post('/medicines', payload);
       setShowMedForm(false); loadMedicines();
     } catch (e) { setMedError(e.response?.data || 'Failed to save'); }
@@ -399,7 +417,7 @@ export default function Pharmacy() {
 
         {/* Tabs */}
         <div style={{ display:'flex', gap:2, background:'#f1f5f9', borderRadius:8, padding:3 }}>
-          {[['queue','Queue'],['master','Medicine Master']].map(([k,l]) => (
+          {[['queue','Queue'],['master','Medicine Master']].filter(([k]) => k === 'master' || seesOrders).map(([k,l]) => (
             <button key={k} onClick={() => setTab(k)}
               style={{ padding:'6px 16px', borderRadius:6, border:'none', cursor:'pointer', fontSize:13, fontWeight:600,
                 background: tab===k ? '#fff' : 'transparent',
@@ -430,10 +448,10 @@ export default function Pharmacy() {
               }}
               onReset={() => { setSearch(''); setFromDate(''); setToDate(''); setFilterStatus('ALL'); }}
             />
-            <button onClick={() => openNew()}
+            <Can any={['PHARMACY_CREATE']}><button onClick={() => openNew()}
               style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
               + New RX
-            </button>
+            </button></Can>
           </div>
         )}
         {tab === 'master' && (
@@ -452,10 +470,10 @@ export default function Pharmacy() {
               <option value="INACTIVE">Inactive</option>
               <option value="DISCONTINUED">Discontinued</option>
             </select>
-            <button onClick={() => { setMedForm(emptyMedForm()); setEditMedId(null); setMedError(''); setAiResult(null); setShowMedForm(true); }}
+            <Can any={STOCK_CREATE}><button onClick={() => { setMedForm(emptyMedForm()); setEditMedId(null); setMedError(''); setAiResult(null); setShowMedForm(true); }}
               style={{ background:'#1e3a5f', color:'#fff', border:'none', borderRadius:7, padding:'7px 16px', fontSize:13, fontWeight:700, cursor:'pointer' }}>
               + Add Medicine
-            </button>
+            </button></Can>
           </div>
         )}
       </div>
@@ -636,7 +654,7 @@ export default function Pharmacy() {
                 <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:12, marginBottom:14 }}>
                   <div>
                     <label style={lbl}>Current Stock (Units)</label>
-                    <input style={inp} type="number" min="0" value={medForm.stock} onChange={e => setMf('stock', e.target.value)} placeholder="0" />
+                    <input style={inp} type="number" min="0" value={medForm.stock} onChange={e => setMf('stock', e.target.value)} placeholder={editMedId ? '0' : '0, or as in the inventory'} />
                   </div>
                   <div>
                     <label style={lbl}>Purchase Price</label>
@@ -740,18 +758,18 @@ export default function Pharmacy() {
                             background: m.status==='ACTIVE' ? '#dcfce7' : '#f1f5f9',
                             color: m.status==='ACTIVE' ? '#15803d' : '#64748b' }}>{m.status}</span>
                         </td>
-                        <td style={{ padding:'10px 14px' }}>
+                        <td style={{ padding:'10px 14px' }}><Can any={STOCK_EDIT}>
                           <button onClick={() => {
                             setMedForm({ medicineCode:m.medicineCode||'', medicineName:m.medicineName||'', genericName:m.genericName||'', category:m.category||'', strength:m.strength||'', dosageForm:m.dosageForm||'', manufacturer:m.manufacturer||'', batchNumber:m.batchNumber||'', expiryDate:m.expiryDate||'', stock:m.stock??'', reorderLevel:m.reorderLevel??'', unitPrice:m.unitPrice??'', sellingPrice:m.sellingPrice??'', location:m.location||'', status:m.status||'ACTIVE' });
-                            setEditMedId(m.id); setMedError(''); setAiResult(null); setShowMedForm(true);
+                            setEditMedId(m.id); setStockSeen(m.stock); setMedError(''); setAiResult(null); setShowMedForm(true);
                           }} style={{ background:'none', border:'none', color:'#1e3a5f', fontSize:12, cursor:'pointer', fontWeight:600, marginRight:4 }}>Edit</button>
                           <button onClick={async () => {
-                            await api.put(`/medicines/${m.id}`, { ...m, status: m.status==='ACTIVE'?'INACTIVE':'ACTIVE' });
+                            await api.put(`/medicines/${m.id}`, { ...m, status: m.status==='ACTIVE'?'INACTIVE':'ACTIVE' }, { params: { stockSeen: m.stock } });
                             loadMedicines();
                           }} style={{ background:'none', border:'none', color: m.status==='ACTIVE'?'#dc2626':'#15803d', fontSize:12, cursor:'pointer', fontWeight:600 }}>
                             {m.status==='ACTIVE' ? 'Deactivate' : 'Activate'}
                           </button>
-                        </td>
+                        </Can></td>
                       </tr>
                     );
                   })}
@@ -1096,7 +1114,6 @@ export default function Pharmacy() {
   // ── DETAIL VIEW ────────────────────────────────────────────────────────────
   // ═══════════════════════════════════════════════════════════════════════════
   const si = statusInfo(selected?.status);
-  const wfIdx = STATUS_FLOW.findIndex(s => s.key === selected?.status);
 
   return (
     <>
@@ -1115,13 +1132,13 @@ export default function Pharmacy() {
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
           {saveMsg && <span style={{ color:'#16a34a', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:4 }}><Check size={12} /> {saveMsg}</span>}
-          {selected?.status === 'PENDING' && (
+          {selected?.status === 'PENDING' && canDispense && (
             <button onClick={() => { setVerifiedBy(currentUserName); setVerifyModal(true); }}
               style={{ background:'#dbeafe', border:'1px solid #93c5fd', color:'#1e3a5f', padding:'7px 16px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               Verify Order
             </button>
           )}
-          {selected?.status === 'VERIFIED' && (
+          {selected?.status === 'VERIFIED' && canDispense && (
             <button onClick={openDispenseModal} disabled={saving}
               style={{ background:'#1e3a5f', border:'none', color:'#fff', padding:'7px 18px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:700 }}>
               Dispense Medicines
@@ -1133,7 +1150,7 @@ export default function Pharmacy() {
               Print Label
             </button>
           )}
-          {['PENDING','VERIFIED'].includes(selected?.status) && (
+          {['PENDING','VERIFIED'].includes(selected?.status) && canDispense && (
             <button onClick={cancelOrder} disabled={saving}
               style={{ background:'#fee2e2', border:'1px solid #fca5a5', color:'#dc2626', padding:'7px 14px', borderRadius:7, cursor:'pointer', fontSize:13, fontWeight:600 }}>
               Cancel

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../../utils/api';
+import Can from '../../../components/common/Can';
 
 const COVERAGE_TYPES = ['OUTPATIENT','INPATIENT','BOTH'];
 
@@ -90,7 +91,7 @@ export default function InsurancePlans() {
           <option value="ALL">All Payers</option>
           {payers.map(p => <option key={p.id} value={String(p.id)}>{p.payerName}</option>)}
         </select>
-        <button style={s.btnPrimary} onClick={openNew}>+ Add Plan</button>
+        <Can any={['MASTERS_CREATE']}><button style={s.btnPrimary} onClick={openNew}>+ Add Plan</button></Can>
       </div>
 
       {/* Stats strip */}
@@ -219,13 +220,13 @@ export default function InsurancePlans() {
                   <td style={s.td}>{p.coveragePercent != null ? `${p.coveragePercent}%` : '—'}</td>
                   <td style={s.td}>{p.copayPercent != null ? `${p.copayPercent}%` : '—'}</td>
                   <td style={s.td}><span style={s.badge(p.status)}>{p.status}</span></td>
-                  <td style={s.td}>
+                  <td style={s.td}><Can any={['MASTERS_EDIT']}>
                     <button style={s.actionBtn} onClick={() => openEdit(p)}>Edit</button>
                     <button style={{ ...s.actionBtn, color: p.status==='ACTIVE'?'#f87171':'#10b981' }}
                       onClick={async () => { await api.put(`/insurance-plans/${p.id}`, { ...p, payer:{id:p.payer?.id}, status: p.status==='ACTIVE'?'INACTIVE':'ACTIVE' }); load(); }}>
                       {p.status==='ACTIVE'?'Deactivate':'Activate'}
                     </button>
-                  </td>
+                  </Can></td>
                 </tr>
               ))}
             </tbody>

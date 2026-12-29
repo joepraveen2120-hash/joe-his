@@ -1,5 +1,7 @@
 package com.joe.his;
 
+import com.joe.his.config.DatabaseSetup;
+import com.joe.his.controller.AuthController;
 import com.joe.his.entity.user.AppUser;
 import com.joe.his.repository.AppUserRepository;
 import lombok.RequiredArgsConstructor;
@@ -9,10 +11,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.io.IOException;
+import java.util.List;
+
 @SpringBootApplication
 public class HisApplication {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
+        if (List.of(args).contains("--setup-database")) System.exit(DatabaseSetup.run());
         SpringApplication.run(HisApplication.class, args);
     }
 
@@ -23,13 +29,13 @@ public class HisApplication {
             if (userRepo.findByUsername("admin").isEmpty()) {
                 AppUser admin = new AppUser();
                 admin.setUsername("admin");
-                admin.setPassword(encoder.encode("admin123"));
+                admin.setPassword(encoder.encode(AuthController.FIRST_PASSWORD));
                 admin.setFirstName("Admin");
                 admin.setLastName("User");
                 admin.setRole(AppUser.Role.ADMIN);
                 admin.setStatus("ACTIVE");
                 userRepo.save(admin);
-                System.out.println("==> Admin user created: admin / admin123");
+                System.out.println("==> Admin user created. The first login asks for a new password.");
             }
         };
     }

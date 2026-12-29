@@ -5,8 +5,10 @@ import com.joe.his.entity.user.AppUser;
 import com.joe.his.repository.AppUserRepository;
 import com.joe.his.repository.DepartmentRepository;
 import com.joe.his.repository.DoctorRepository;
+import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,14 +19,18 @@ import java.util.Set;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('USERS_VIEW')")
 public class UserController {
 
     private final AppUserRepository userRepo;
     private final DepartmentRepository deptRepo;
     private final DoctorRepository doctorRepo;
     private final PasswordEncoder passwordEncoder;
+    private final RecordNumbers numbers;
 
+    // The Staff Directory (masters) shows this list too
     @GetMapping
+    @PreAuthorize("@perm.has('USERS_VIEW', 'MASTERS_VIEW')")
     public List<AppUser> getAll(@RequestParam(required = false) String role) {
         if (role != null && !role.isBlank()) {
             try {
@@ -41,6 +47,7 @@ public class UserController {
     }
 
     @PostMapping
+    @PreAuthorize("@perm.has('USERS_CREATE')")
     public ResponseEntity<?> create(@RequestBody AppUser user) {
         if (userRepo.existsByUsername(user.getUsername()))
             return ResponseEntity.badRequest().body("Username already exists");
@@ -53,6 +60,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@perm.has('USERS_EDIT')")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody AppUser updated) {
         return userRepo.findById(id).map(u -> {
             u.setFirstName(updated.getFirstName());
@@ -86,23 +94,23 @@ public class UserController {
                 .findFirst()
                 .orElse(null);
 
-            if (doc == null) {
-                String doctorId = "DOC" + System.currentTimeMillis() % 100000;
-                doc = new Doctor();
-                doc.setDoctorId(doctorId);
-            }
+            if (doc == null) doc = new Doctor();
             doc.setFirstName(user.getFirstName());
             doc.setLastName(user.getLastName());
-            doc.setEmail(user.getEmail());
-            doc.setMobile(user.getPhone());
-            doc.setSpecialization(user.getSpecialization());
-            doc.setLicenseNumber(user.getLicenseNumber());
-            doc.setConsultationFee(user.getConsultationFee());
-            doc.setDepartment(user.getDepartment());
-            doc.setStatus(user.getStatus());
-            doctorRepo.save(doc);
+            // What the login leaves empty stays as it is in the Staff Directory: fees and departments are needed for billing and referrals
+            if (given(user.getEmail())) doc.setEmail(user.getEmail());
+            if (given(user.getPhone())) doc.setMobile(user.getPhone());
+            if (given(user.getSpecialization())) doc.setSpecialization(user.getSpecialization());
+            if (given(user.getLicenseNumber())) doc.setLicenseNumber(user.getLicenseNumber());
+            if (user.getConsultationFee() != null) doc.setConsultationFee(user.getConsultationFee());
+            if (user.getDepartment() != null) doc.setDepartment(user.getDepartment());
+            if (given(user.getStatus())) doc.setStatus(user.getStatus());
+            if (doc.getId() == null) numbers.save(RecordNumbers.Kind.DOCTOR, doc, Doctor::setDoctorId, doctorRepo);
+            else doctorRepo.save(doc);
         } catch (Exception ignored) {}
     }
+
+    private static boolean given(String text) { return text != null && !text.isBlank(); }
 
     // GET permissions for a user
     @GetMapping("/{id}/permissions")
@@ -114,6 +122,7 @@ public class UserController {
 
     // SET permissions for a user (replaces entire set)
     @PutMapping("/{id}/permissions")
+    @PreAuthorize("@perm.has('USERS_EDIT')")
     public ResponseEntity<?> setPermissions(@PathVariable Long id, @RequestBody Map<String, Set<String>> body) {
         return userRepo.findById(id).map(u -> {
             Set<String> perms = body.get("permissions");
@@ -125,6 +134,7 @@ public class UserController {
 
     // Reset password
     @PutMapping("/{id}/reset-password")
+    @PreAuthorize("@perm.has('USERS_EDIT')")
     public ResponseEntity<?> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> body) {
         String newPass = body.get("password");
         if (newPass == null || newPass.isBlank())

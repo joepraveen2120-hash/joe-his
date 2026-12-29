@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../../utils/api';
+import Can from '../../../components/common/Can';
 
 const empty = { code: '', name: '', description: '', status: 'ACTIVE' };
 
@@ -63,7 +64,7 @@ export default function Departments() {
           placeholder="Search by code or name..."
           value={search} onChange={e => setSearch(e.target.value)}
         />
-        <button style={s.btnPrimary} onClick={openAdd}>+ Add Department</button>
+        <Can any={['MASTERS_CREATE']}><button style={s.btnPrimary} onClick={openAdd}>+ Add Department</button></Can>
       </div>
 
       {/* Stats strip */}
@@ -103,12 +104,12 @@ export default function Departments() {
                   <td style={s.td}><strong style={{color:'#0f172a'}}>{d.name}</strong></td>
                   <td style={s.td}>{d.description || '—'}</td>
                   <td style={s.td}><span style={{...s.badge,...(d.status==='ACTIVE'?s.green:s.red)}}>{d.status}</span></td>
-                  <td style={s.td}>
+                  <td style={s.td}><Can any={['MASTERS_EDIT']}>
                     <button style={s.act} onClick={() => openEdit(d)}>Edit</button>
                     <button style={{...s.act,color:d.status==='ACTIVE'?'#f87171':'#34d399'}} onClick={() => toggleStatus(d)}>
                       {d.status==='ACTIVE'?'Deactivate':'Activate'}
                     </button>
-                  </td>
+                  </Can></td>
                 </tr>
               ))}
             </tbody>

@@ -5,6 +5,7 @@ import com.joe.his.repository.AdmissionRepository;
 import com.joe.his.repository.nursing.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -15,8 +16,10 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/nursing")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+@PreAuthorize("@perm.has('NURSING_VIEW', 'IPD_VIEW')")
 public class NursingController {
+
+    private static final String WRITE = "@perm.has('NURSING_CREATE', 'NURSING_EDIT')";
 
     private final AdmissionRepository admissionRepo;
     private final NursePatientReceptionRepository receptionRepo;
@@ -37,6 +40,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/reception")
+    @PreAuthorize("@perm.has('IPD_CREATE', 'IPD_EDIT', 'NURSING_CREATE', 'NURSING_EDIT', 'EMR_CREATE', 'EMR_EDIT')")
     public ResponseEntity<?> saveReception(@PathVariable Long admissionId,
                                            @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -64,6 +68,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/verification")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> saveVerification(@PathVariable Long admissionId,
                                               @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -90,6 +95,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/care-plan")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> saveCarePlan(@PathVariable Long admissionId,
                                           @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -120,6 +126,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/fluid-io")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> saveFluidIO(@PathVariable Long admissionId,
                                          @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -146,6 +153,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/pain")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> savePainAssessment(@PathVariable Long admissionId,
                                                 @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -173,6 +181,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/procedures")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> saveProcedure(@PathVariable Long admissionId,
                                            @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -198,6 +207,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/obs-notes")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> saveObsNote(@PathVariable Long admissionId,
                                          @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -226,6 +236,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/escalations")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> saveEscalation(@PathVariable Long admissionId,
                                             @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {
@@ -252,6 +263,7 @@ public class NursingController {
     }
 
     @PostMapping("/{admissionId}/handover")
+    @PreAuthorize(WRITE)
     public ResponseEntity<?> saveHandover(@PathVariable Long admissionId,
                                           @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admissionId).map(admission -> {

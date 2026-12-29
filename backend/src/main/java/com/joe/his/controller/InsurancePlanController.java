@@ -5,13 +5,18 @@ import com.joe.his.repository.InsurancePlanRepository;
 import com.joe.his.repository.PayerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/insurance-plans")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.signedIn()")
 public class InsurancePlanController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT')";
 
     private final InsurancePlanRepository planRepo;
     private final PayerRepository payerRepo;
@@ -28,6 +33,7 @@ public class InsurancePlanController {
     }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<?> create(@RequestBody InsurancePlan plan) {
         if (planRepo.existsByPlanCode(plan.getPlanCode()))
             return ResponseEntity.badRequest().body("Plan code already exists");
@@ -37,6 +43,7 @@ public class InsurancePlanController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody InsurancePlan updated) {
         return planRepo.findById(id).map(p -> {
             p.setPlanName(updated.getPlanName());

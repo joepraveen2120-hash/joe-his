@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Fires after a PENDING admission is confirmed (status → ADMITTED).
@@ -29,13 +28,13 @@ public class PostAdmissionService {
     private final IpdEncounterRepository encounterRepo;
     private final AppointmentRepository  appointmentRepo;
     private final ConsultationRepository consultationRepo;
+    private final RecordNumbers numbers;
 
     @Transactional
     public IpdEncounter execute(Admission admission) {
 
         // ── 1. Create IPD Encounter ──────────────────────────────────────────
         IpdEncounter encounter = new IpdEncounter();
-        encounter.setEncounterNumber(generateEncounterNumber());
         encounter.setAdmission(admission);
         encounter.setPatient(admission.getPatient());
         encounter.setAdmittingDoctor(admission.getDoctor());
@@ -61,7 +60,7 @@ public class PostAdmissionService {
             });
         }
 
-        IpdEncounter saved = encounterRepo.save(encounter);
+        IpdEncounter saved = numbers.save(RecordNumbers.Kind.IPD_ENCOUNTER, encounter, IpdEncounter::setEncounterNumber, encounterRepo);
 
         // ── 3. Close OPD Appointment ─────────────────────────────────────────
         if (sourceAppointment != null) {
@@ -80,11 +79,5 @@ public class PostAdmissionService {
         }
 
         return saved;
-    }
-
-    private String generateEncounterNumber() {
-        String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
-        long seq = encounterRepo.count() + 1;
-        return String.format("IP-%s-%03d", ts.substring(0, 8), seq);
     }
 }

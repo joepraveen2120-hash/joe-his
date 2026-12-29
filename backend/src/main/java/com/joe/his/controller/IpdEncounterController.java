@@ -4,6 +4,7 @@ import com.joe.his.entity.ipd.IpdEncounter;
 import com.joe.his.repository.ipd.IpdEncounterRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/ipd-encounters")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('ADT_VIEW', 'IPD_VIEW', 'NURSING_VIEW')")
 public class IpdEncounterController {
 
     private final IpdEncounterRepository encounterRepo;
@@ -48,6 +50,7 @@ public class IpdEncounterController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("@perm.has('ADT_EDIT', 'IPD_EDIT')")
     public ResponseEntity<?> updateStatus(@PathVariable Long id,
                                            @RequestBody Map<String, String> body) {
         return encounterRepo.findById(id).map(enc -> {

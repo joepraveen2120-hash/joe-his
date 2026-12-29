@@ -37,8 +37,9 @@ public class DicomConflict extends BaseEntity {
 
     private Integer imageCount;
 
-    // NO_MATCH  — no RadiologyOrder found for this study
-    // PATIENT_MISMATCH — AccessionNumber matched but patient details differ
+    // NO_MATCH  — no RadiologyOrder is waiting for this study
+    // PATIENT_MISMATCH — patient number, AccessionNumber or study matched but patient details differ
+    // SEVERAL_ORDERS — more than one order fits
     @Column(length = 20)
     private String conflictReason;
 

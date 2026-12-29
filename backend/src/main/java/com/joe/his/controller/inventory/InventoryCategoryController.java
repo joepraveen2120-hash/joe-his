@@ -4,6 +4,7 @@ import com.joe.his.entity.inventory.InventoryCategory;
 import com.joe.his.repository.inventory.InventoryCategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +12,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/inventory/categories")
 @RequiredArgsConstructor
+@PreAuthorize("@perm.has('MASTERS_VIEW')")
 public class InventoryCategoryController {
+
+    private static final String CREATE = "@perm.has('MASTERS_CREATE', 'PHARMACY_CREATE')";
+    private static final String EDIT = "@perm.has('MASTERS_EDIT', 'PHARMACY_EDIT')";
 
     private final InventoryCategoryRepository repo;
 
@@ -22,6 +27,7 @@ public class InventoryCategoryController {
     public List<InventoryCategory> getActive() { return repo.findByStatus("ACTIVE"); }
 
     @PostMapping
+    @PreAuthorize(CREATE)
     public ResponseEntity<?> create(@RequestBody InventoryCategory cat) {
         if (repo.existsByCategoryCode(cat.getCategoryCode()))
             return ResponseEntity.badRequest().body(Map.of("message", "Category code already exists"));
@@ -29,6 +35,7 @@ public class InventoryCategoryController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody InventoryCategory body) {
         return repo.findById(id).map(c -> {
             c.setCategoryName(body.getCategoryName());
@@ -39,6 +46,7 @@ public class InventoryCategoryController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has('MASTERS_DELETE', 'PHARMACY_DELETE')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         repo.deleteById(id);
         return ResponseEntity.ok().build();
