@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface InsuranceQueryRepository extends JpaRepository<InsuranceQuery, Long> {
     List<InsuranceQuery> findByInsuranceCaseIdOrderByIdDesc(Long caseId);
-    List<InsuranceQuery> findByStatus(String status);
+    List<InsuranceQuery> findByStatusOrderById(String status);
 }

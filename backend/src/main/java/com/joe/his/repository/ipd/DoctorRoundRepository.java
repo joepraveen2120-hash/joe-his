@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface DoctorRoundRepository extends JpaRepository<DoctorRound, Long> {
-    List<DoctorRound> findByAdmissionIdOrderByRoundAtDesc(Long admissionId);
+    List<DoctorRound> findByAdmissionIdOrderByRoundAtDescIdDesc(Long admissionId);
 }

@@ -19,6 +19,6 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
            "LOWER(p.firstName) LIKE LOWER(CONCAT('%',:q,'%')) OR " +
            "LOWER(p.lastName)  LIKE LOWER(CONCAT('%',:q,'%')) OR " +
            "LOWER(CONCAT(p.firstName, ' ', COALESCE(p.lastName, ''))) LIKE LOWER(CONCAT('%',:q,'%')) OR " +
-           "p.phone LIKE CONCAT('%',:q,'%') OR p.mrn LIKE CONCAT('%',:q,'%')")
+           "p.phone LIKE CONCAT('%',:q,'%') OR p.mrn LIKE CONCAT('%',:q,'%') ORDER BY p.id")
     List<Patient> search(String q);
 }

@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface NursingAssessmentRepository extends JpaRepository<NursingAssessment, Long> {
-    List<NursingAssessment> findByAdmissionId(Long admissionId);
+    List<NursingAssessment> findByAdmissionIdOrderById(Long admissionId);
 }

@@ -4,7 +4,11 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.joe.his.entity.adt.Admission;
 import com.joe.his.entity.appointment.Appointment;
+import com.joe.his.entity.bloodbank.BloodMatch;
 import com.joe.his.entity.clinical.*;
+import com.joe.his.entity.emergency.EmergencyObservation;
+import com.joe.his.entity.emergency.EmergencyVisit;
+import com.joe.his.entity.icu.IcuFlowsheet;
 import com.joe.his.entity.icu.IcuStay;
 import com.joe.his.entity.ipd.*;
 import com.joe.his.entity.lab.LabOrder;
@@ -14,11 +18,17 @@ import com.joe.his.entity.patient.Patient;
 import com.joe.his.entity.pharmacy.*;
 import com.joe.his.entity.radiology.RadiologyOrder;
 import com.joe.his.repository.*;
+import com.joe.his.repository.bloodbank.BloodMatchRepository;
 import com.joe.his.repository.clinical.*;
+import com.joe.his.repository.emergency.EmergencyObservationRepository;
+import com.joe.his.repository.emergency.EmergencyVisitRepository;
+import com.joe.his.repository.icu.IcuFlowsheetRepository;
 import com.joe.his.repository.icu.IcuStayRepository;
 import com.joe.his.repository.ipd.*;
 import com.joe.his.repository.ot.OtProcedureRepository;
 import com.joe.his.security.PermissionGuard;
+import com.joe.his.service.bloodbank.BloodRules;
+import com.joe.his.service.lab.LabCatalogue;
 import com.joe.his.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,8 +37,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.joe.his.util.BodyMapper.*;
 
@@ -51,11 +63,16 @@ public class EmrService {
     private final RadiologyOrderRepository radiologyRepo;
     private final OtProcedureRepository procedureRepo;
     private final IcuStayRepository icuStayRepo;
+    private final IcuFlowsheetRepository flowsheetRepo;
     private final ReferralRepository referralRepo;
     private final PatientProblemRepository problemRepo;
     private final PatientAllergyRepository allergyRepo;
     private final MedicationAdministrationRepository marRepo;
     private final PharmacyOrderRepository pharmacyRepo;
+    private final EmergencyVisitRepository emergencyRepo;
+    private final EmergencyObservationRepository emergencySignsRepo;
+    private final BloodMatchRepository bloodRepo;
+    private final LabCatalogue catalogue;
     private final PermissionGuard perm;
     private final Locks locks;
     private final BodyMapper mapper;
@@ -74,6 +91,7 @@ public class EmrService {
                 .forEach(r -> add(others.computeIfAbsent(r.getPatient().getId(), k -> new TreeSet<>()), r.getToDepartment()));
         icuStayRepo.findAllByOrderByIdDesc().stream().filter(i -> i.getIntensivist() != null)
                 .forEach(i -> add(others.computeIfAbsent(i.getAdmission().getPatient().getId(), k -> new TreeSet<>()), i.getIntensivist().getDepartment()));
+        Map<Long, List<EmergencyVisit>> emergencies = emergencyRepo.findAll().stream().collect(Collectors.groupingBy(v -> v.getPatient().getId()));
         Map<Long, List<String>> allergies = allergyRepo.findAll().stream().filter(a -> "ACTIVE".equals(a.getStatus()))
                 .collect(Collectors.groupingBy(a -> a.getPatient().getId(), Collectors.mapping(PatientAllergy::getAllergen, Collectors.toList())));
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -86,13 +104,19 @@ public class EmrService {
             Set<String> specialties = new TreeSet<>(others.getOrDefault(p.getId(), Set.of()));
             v.forEach(a -> add(specialties, a.getDepartment() != null ? a.getDepartment() : a.getDoctor().getDepartment()));
             s.forEach(a -> add(specialties, a.getDepartment() != null ? a.getDepartment() : a.getDoctor().getDepartment()));
+            // The newest first. One that led to a stay is part of that stay
+            List<EmergencyVisit> came = emergencies.getOrDefault(p.getId(), List.of()).stream().sorted(Comparator.comparing(EmergencyVisit::getArrivedAt).reversed()).toList();
+            LocalDate lastSeen = stayIsLater ? lastStay.get().getAdmissionDate().toLocalDate() : lastVisit.map(Appointment::getAppointmentDate).orElse(null);
+            boolean emergencyIsLater = !came.isEmpty() && (lastSeen == null || came.get(0).getArrivedAt().toLocalDate().isAfter(lastSeen));
+            if (!came.isEmpty()) specialties.add("Emergency");
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("patient", p);
             row.put("visits", v.size());
+            row.put("emergencies", came.size());
             row.put("admissions", s.size());
             row.put("inHouse", s.stream().anyMatch(Admission::isInHouse));
-            row.put("lastSeen", stayIsLater ? lastStay.get().getAdmissionDate().toLocalDate() : lastVisit.map(Appointment::getAppointmentDate).orElse(null));
-            row.put("lastDoctor", stayIsLater ? People.name(lastStay.get().getDoctor()) : lastVisit.map(a -> People.name(a.getDoctor())).orElse(null));
+            row.put("lastSeen", emergencyIsLater ? came.get(0).getArrivedAt().toLocalDate() : lastSeen);
+            row.put("lastDoctor", emergencyIsLater ? People.name(came.get(0).getDoctor()) : stayIsLater ? People.name(lastStay.get().getDoctor()) : lastVisit.map(a -> People.name(a.getDoctor())).orElse(null));
             row.put("specialties", specialties);
             row.put("allergies", allergies.getOrDefault(p.getId(), List.of()));
             rows.add(row);
@@ -108,13 +132,15 @@ public class EmrService {
     @Transactional(readOnly = true)
     public Map<String, Object> record(Long patientId) {
         Patient p = patientRepo.findById(patientId).orElseThrow(() -> ApiException.notFound("Patient"));
-        List<Appointment> visits = appointmentRepo.findByPatientId(patientId).stream().filter(EmrService::attended).toList();
-        List<Admission> stays = admissionRepo.findByPatientId(patientId).stream().filter(a -> a.getStatus() != Admission.Status.PENDING).toList();
-        List<Consultation> consultations = consultationRepo.findByPatientIdOrderByConsultedAtDesc(patientId);
-        List<Vitals> opdVitals = vitalsRepo.findByPatientIdOrderByRecordedAtDesc(patientId);
+        List<Appointment> visits = appointmentRepo.findByPatientIdOrderById(patientId).stream().filter(EmrService::attended).toList();
+        List<Admission> stays = admissionRepo.findByPatientIdOrderById(patientId).stream().filter(a -> a.getStatus() != Admission.Status.PENDING).toList();
+        List<Consultation> consultations = consultationRepo.findByPatientIdOrderByConsultedAtDescIdDesc(patientId);
+        List<Vitals> opdVitals = vitalsRepo.findByPatientIdOrderByRecordedAtDescIdDesc(patientId);
         List<LabOrder> labs = labRepo.findByPatientIdOrderByIdDesc(patientId);
         List<RadiologyOrder> scans = radiologyRepo.findByPatientIdOrderByIdDesc(patientId);
         List<Referral> referrals = referralRepo.findByPatientIdOrderByIdDesc(patientId);
+        List<EmergencyVisit> emergencies = emergencyRepo.findByPatientIdOrderByArrivedAtDescIdDesc(patientId);
+        List<BloodMatch> blood = bloodRepo.findByRequestPatientIdAndIssuedAtNotNullOrderByIssuedAtDescIdDesc(patientId).stream().filter(m -> m.getStartedAt() != null).toList();
 
         List<IpdVitals> ipdVitals = new ArrayList<>();
         List<DoctorRound> rounds = new ArrayList<>();
@@ -123,35 +149,50 @@ public class EmrService {
         List<DischargeSummary> summaries = new ArrayList<>();
         List<String> recordedAllergies = new ArrayList<>(opdVitals.stream().map(Vitals::getAllergies).toList());
         for (Admission a : stays) {
-            ipdVitals.addAll(ipdVitalsRepo.findByAdmissionId(a.getId()));
-            rounds.addAll(roundRepo.findByAdmissionIdOrderByRoundAtDesc(a.getId()));
+            ipdVitals.addAll(ipdVitalsRepo.findByAdmissionIdOrderById(a.getId()));
+            rounds.addAll(roundRepo.findByAdmissionIdOrderByRoundAtDescIdDesc(a.getId()));
             surgeries.addAll(procedureRepo.findByAdmissionIdOrderByCreatedDateDesc(a.getId()));
             icuStayRepo.findByAdmissionIdOrderByIdDesc(a.getId()).stream().filter(s -> s.getAdmittedAt() != null).forEach(icuStays::add);
             // A draft summary of a patient still in a bed is not part of the record yet
             if (!a.isInHouse()) summaryRepo.findByAdmissionId(a.getId()).ifPresent(summaries::add);
-            assessmentRepo.findByAdmissionId(a.getId()).forEach(n -> recordedAllergies.add(n.getAllergyDetails()));
+            assessmentRepo.findByAdmissionIdOrderById(a.getId()).forEach(n -> recordedAllergies.add(n.getAllergyDetails()));
         }
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("patient", p);
         out.put("currentAdmission", stays.stream().filter(Admission::isInHouse).findFirst().orElse(null));
         out.put("allergies", allergyRepo.findByPatientIdOrderByStatusAscIdDesc(patientId));
-        out.put("allergyNotes", recordedAllergies.stream().filter(EmrService::isAllergy).map(String::trim).distinct().toList());
+        out.put("allergyNotes", allergyNotes(recordedAllergies));
         out.put("problems", problemRepo.findByPatientIdOrderByStatusAscIdDesc(patientId));
         out.put("appointments", visits);
         out.put("admissions", stays);
         out.put("consultations", consultations);
-        out.put("medications", medications(consultations, summaries, wardMedicines(stays, pharmacyRepo.findByPatientIdOrderByIdDesc(patientId))));
-        out.put("vitals", vitals(opdVitals, ipdVitals));
+        List<PharmacyOrder> orders = pharmacyRepo.findByPatientIdOrderByIdDesc(patientId);
+        out.put("medications", medications(consultations, summaries, Stream.concat(wardMedicines(stays, orders).stream(), emergencyMedicines(emergencies, orders).stream()).toList()));
+        out.put("emergencies", emergencies);
+        out.put("transfusions", blood.stream().map(EmrService::transfusion).toList());
+        out.put("vitals", vitals(opdVitals, ipdVitals, icuStays.isEmpty() ? List.of() : flowsheetRepo.findByStayIdInOrderByRecordedAtDescIdDesc(icuStays.stream().map(IcuStay::getId).toList()),
+                emergencies.isEmpty() ? List.of() : emergencySignsRepo.findByVisitIdInOrderByRecordedAtDescIdDesc(emergencies.stream().map(EmergencyVisit::getId).toList())));
         out.put("labs", labs.stream().map(EmrService::lab).toList());
         out.put("radiology", scans);
         out.put("surgeries", surgeries);
         out.put("icuStays", icuStays);
         out.put("dischargeSummaries", summaries);
         out.put("referrals", referrals);
-        out.put("timeline", timeline(consultations, visits, stays, rounds, labs, scans, surgeries, icuStays, summaries, referrals));
+        out.put("timeline", timeline(consultations, visits, stays, rounds, labs, catalogue.written(), scans, surgeries, icuStays, summaries, referrals, emergencies, blood));
         return out;
     }
+
+    /** Only the allergies, for everybody who gives medicines or contrast medium: many of them may not open the clinical record. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> allergies(Long patientId) {
+        List<String> recorded = new ArrayList<>(vitalsRepo.findByPatientIdOrderByRecordedAtDescIdDesc(patientId).stream().map(Vitals::getAllergies).toList());
+        admissionRepo.findByPatientIdOrderById(patientId).stream().filter(a -> a.getStatus() != Admission.Status.PENDING)
+                .forEach(a -> assessmentRepo.findByAdmissionIdOrderById(a.getId()).forEach(n -> recorded.add(n.getAllergyDetails())));
+        return Map.of("allergies", allergyRepo.findByPatientIdOrderByStatusAscIdDesc(patientId), "allergyNotes", allergyNotes(recorded));
+    }
+
+    private static List<String> allergyNotes(List<String> recorded) { return recorded.stream().filter(EmrService::isAllergy).map(String::trim).distinct().toList(); }
 
     /** Only what says nothing but "no allergy". A longer text such as "No drug allergies, peanuts" is shown, because it names one. */
     private static final Pattern NO_ALLERGY = Pattern.compile("(-+|nka|nkda|nkfa|n/?a|unknown|(none|nil|no|not)( (known|reported|recorded))?( (drug|food|medicine))?(( and| or|/) ?(drug|food|medicine))?( allerg(y|ies))?)\\.?");
@@ -178,7 +219,8 @@ public class EmrService {
         return m;
     }
 
-    private static List<Map<String, Object>> vitals(List<Vitals> opd, List<IpdVitals> ipd) {
+    /** Every reading from old to new. In the ICU the nurses write on the flow sheet only, so the latest values of such a patient stand there. */
+    private static List<Map<String, Object>> vitals(List<Vitals> opd, List<IpdVitals> ipd, List<IcuFlowsheet> icu, List<EmergencyObservation> emergency) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Vitals v : opd) {
             Integer[] bp = bloodPressure(v.getBloodPressure());
@@ -186,6 +228,10 @@ public class EmrService {
         }
         for (IpdVitals v : ipd)
             out.add(vital(v.getRecordedAt(), "IPD", v.getBloodPressureSystolic(), v.getBloodPressureDiastolic(), v.getPulse(), v.getSpo2(), v.getTemperature(), v.getRespiratoryRate(), v.getWeight(), v.getBloodSugar()));
+        for (IcuFlowsheet v : icu)
+            out.add(vital(v.getRecordedAt(), "ICU", v.getSystolic(), v.getDiastolic(), v.getHeartRate(), v.getSpo2(), v.getTemperature(), v.getRespiratoryRate(), null, v.getBloodSugar()));
+        for (EmergencyObservation v : emergency)
+            out.add(vital(v.getRecordedAt(), "EMERGENCY", v.getSystolic(), v.getDiastolic(), v.getPulse(), v.getSpo2(), v.getTemperature(), v.getRespiratoryRate(), v.getWeight(), v.getBloodSugar()));
         out.removeIf(m -> m.get("at") == null);
         out.sort(Comparator.comparing(m -> (LocalDateTime) m.get("at")));
         return out;
@@ -217,7 +263,7 @@ public class EmrService {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Admission a : stays) {
             Set<String> names = new HashSet<>();
-            marRepo.findByAdmissionId(a.getId()).stream().filter(m -> m.getMedicationName() != null)
+            marRepo.findByAdmissionIdOrderById(a.getId()).stream().filter(m -> m.getMedicationName() != null)
                     .collect(Collectors.groupingBy(m -> Arrays.asList(m.getMedicationName(), m.getDose(), m.getRoute()), LinkedHashMap::new, Collectors.toList()))
                     .forEach((medicine, doses) -> {
                         List<LocalDateTime> given = doses.stream().filter(d -> Set.of("ADMINISTERED", "COMPLETED").contains(d.getStatus()))
@@ -254,9 +300,44 @@ public class EmrService {
         return m;
     }
 
-    /** Prescriptions from OPD, the medicines listed at each discharge, and those given in the ward. */
-    private List<Map<String, Object>> medications(List<Consultation> consultations, List<DischargeSummary> summaries, List<Map<String, Object>> ward) {
-        List<Map<String, Object>> out = new ArrayList<>(ward);
+    private static Map<String, Object> transfusion(BloodMatch b) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", b.getId());
+        m.put("requestId", b.getRequest().getId());
+        m.put("reason", b.getRequest().getIndication());
+        m.put("component", b.getUnit().getComponent());
+        m.put("bloodGroup", b.getUnit().getBloodGroup());
+        m.put("unitNumber", b.getUnit().getUnitNumber());
+        m.put("startedAt", b.getStartedAt());
+        m.put("startedBy", b.getStartedBy());
+        m.put("endedAt", b.getEndedAt());
+        m.put("volume", b.getVolumeGiven() != null ? b.getVolumeGiven() : b.getUnit().getVolume());
+        m.put("reaction", b.getReactionAt() != null ? b.getReaction() : null);
+        m.put("reactionNote", b.getReactionNote());
+        return m;
+    }
+
+    /** What patients got along when they went home from the emergency department. */
+    private static List<Map<String, Object>> emergencyMedicines(List<EmergencyVisit> visits, List<PharmacyOrder> orders) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (EmergencyVisit v : visits)
+            orders.stream().filter(o -> o.getId().equals(v.getPrescriptionId()) && o.getStatus() != PharmacyOrder.Status.CANCELLED).flatMap(o -> o.getItems().stream()).forEach(i -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("source", "EMERGENCY");
+                m.put("date", v.getDecidedAt());
+                m.put("doctor", v.getDoctor() != null ? People.name(v.getDoctor()) : v.getDecidedBy());
+                m.put("name", i.getMedicineName());
+                m.put("strength", i.getDose());
+                m.put("directions", Stream.of(i.getFrequency(), i.getDuration()).filter(x -> x != null && !x.isBlank()).collect(Collectors.joining(" | ")));
+                m.put("indication", i.getInstructions());
+                out.add(m);
+            });
+        return out;
+    }
+
+    /** Prescriptions from OPD, the medicines listed at each discharge, and those given in the ward or by the emergency department. */
+    private List<Map<String, Object>> medications(List<Consultation> consultations, List<DischargeSummary> summaries, List<Map<String, Object>> others) {
+        List<Map<String, Object>> out = new ArrayList<>(others);
         for (Consultation c : consultations) {
             for (Map<String, Object> rx : prescription(c.getPrescription())) {
                 Map<String, Object> m = new LinkedHashMap<>();
@@ -291,9 +372,16 @@ public class EmrService {
 
     // ── Timeline ──────────────────────────────────────────────────────────────
 
-    private static List<Map<String, Object>> timeline(List<Consultation> consultations, List<Appointment> visits, List<Admission> stays, List<DoctorRound> rounds, List<LabOrder> labs,
-                                                      List<RadiologyOrder> scans, List<OtProcedure> surgeries, List<IcuStay> icuStays, List<DischargeSummary> summaries, List<Referral> referrals) {
+    private static List<Map<String, Object>> timeline(List<Consultation> consultations, List<Appointment> visits, List<Admission> stays, List<DoctorRound> rounds, List<LabOrder> labs, Function<LabOrder, String> written,
+                                                      List<RadiologyOrder> scans, List<OtProcedure> surgeries, List<IcuStay> icuStays, List<DischargeSummary> summaries, List<Referral> referrals, List<EmergencyVisit> emergencies, List<BloodMatch> blood) {
         List<Map<String, Object>> out = new ArrayList<>();
+        for (EmergencyVisit v : emergencies)
+            out.add(event(v.getArrivedAt(), "EMERGENCY", "Emergency visit", join(v.getDiagnosis() != null ? v.getDiagnosis() : v.getComplaint(), v.getSummary()), People.name(v.getDoctor()), "Emergency"));
+        for (BloodMatch m : blood) {
+            String what = BloodRules.Component.of(m.getUnit().getComponent()).label;
+            boolean reaction = m.getReactionAt() != null;
+            out.add(event(m.getStartedAt(), "BLOOD", Character.toUpperCase(what.charAt(0)) + what.substring(1) + " given", join(m.getUnit().getBloodGroup() + ", unit " + m.getUnit().getUnitNumber(), reaction ? "Reaction: " + m.getReactionNote() : null), m.getStartedBy(), "Blood bank"));
+        }
         Set<Long> consulted = new HashSet<>();
         for (Consultation c : consultations) {
             if (c.getAppointment() != null) consulted.add(c.getAppointment().getId());
@@ -309,7 +397,7 @@ public class EmrService {
             out.add(event(r.getRoundAt(), "ROUND", "Ward round", join(r.getAssessment(), r.getPlan()), People.name(r.getDoctor()), r.getDoctor() != null ? r.getDoctor().getDepartment() : r.getAdmission().getDepartment()));
         for (LabOrder o : labs)
             if (o.getStatus() == LabOrder.Status.RELEASED)
-                out.add(event(o.getReleasedAt() != null ? o.getReleasedAt() : o.getCreatedDate(), "LAB", o.getTestName(), Objects.toString(o.getResult(), "") + (o.getUnit() != null ? " " + o.getUnit() : ""), People.name(o.getDoctor()), "Laboratory"));
+                out.add(event(o.getReleasedAt() != null ? o.getReleasedAt() : o.getCreatedDate(), "LAB", o.getTestName(), written.apply(o), People.name(o.getDoctor()), "Laboratory"));
         for (RadiologyOrder o : scans)
             if (Set.of(RadiologyOrder.Status.APPROVED, RadiologyOrder.Status.DELIVERED).contains(o.getStatus()))
                 out.add(event(o.getApprovedAt() != null ? o.getApprovedAt() : o.getCreatedDate(), "RADIOLOGY", o.getProcedure(), o.getImpression(), People.name(o.getRadiologist()), "Radiology"));
@@ -339,7 +427,7 @@ public class EmrService {
     }
 
     private static String join(String a, String b) {
-        return java.util.stream.Stream.of(a, b).filter(s -> s != null && !s.isBlank()).collect(Collectors.joining(" · "));
+        return Stream.of(a, b).filter(s -> s != null && !s.isBlank()).collect(Collectors.joining(" · "));
     }
 
     private static boolean attended(Appointment a) {

@@ -96,8 +96,7 @@ public class RadiologyProcedureController {
         if (b.containsKey("radiologistRequired")) p.setRadiologistRequired(boolVal(b, "radiologistRequired"));
         if (b.containsKey("technologistRequired"))p.setTechnologistRequired(boolVal(b, "technologistRequired"));
         if (b.containsKey("durationMinutes"))     p.setDurationMinutes(intVal(b, "durationMinutes"));
-        if (b.containsKey("chargeAmount") && b.get("chargeAmount") != null)
-            p.setChargeAmount(new BigDecimal(b.get("chargeAmount").toString()));
+        if (b.containsKey("chargeAmount"))        p.setChargeAmount(b.get("chargeAmount") != null ? new BigDecimal(b.get("chargeAmount").toString()) : null);
         if (b.containsKey("cptCode"))             p.setCptCode(str(b, "cptCode"));
         if (b.containsKey("status") && b.get("status") != null) {
             try { p.setStatus(RadiologyProcedure.Status.valueOf(b.get("status").toString())); }

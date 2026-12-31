@@ -19,11 +19,11 @@ public interface BillItemRepository extends JpaRepository<BillItem, Long> {
     /** Active charges on live bills in a period, grouped by category: [category, amount]. */
     @Query("SELECT COALESCE(i.serviceCategory, 'Other'), SUM(i.netAmount) FROM BillItem i " +
            "WHERE i.active = true AND i.bill.status <> 'CANCELLED' AND i.serviceDate BETWEEN :from AND :to " +
-           "GROUP BY COALESCE(i.serviceCategory, 'Other') ORDER BY SUM(i.netAmount) DESC")
+           "GROUP BY COALESCE(i.serviceCategory, 'Other') ORDER BY SUM(i.netAmount) DESC, COALESCE(i.serviceCategory, 'Other')")
     List<Object[]> sumByCategory(@Param("from") java.time.LocalDate from, @Param("to") java.time.LocalDate to);
 
     @Query("SELECT COALESCE(i.department, 'General'), SUM(i.netAmount) FROM BillItem i " +
            "WHERE i.active = true AND i.bill.status <> 'CANCELLED' AND i.serviceDate BETWEEN :from AND :to " +
-           "GROUP BY COALESCE(i.department, 'General') ORDER BY SUM(i.netAmount) DESC")
+           "GROUP BY COALESCE(i.department, 'General') ORDER BY SUM(i.netAmount) DESC, COALESCE(i.department, 'General')")
     List<Object[]> sumByDepartment(@Param("from") java.time.LocalDate from, @Param("to") java.time.LocalDate to);
 }

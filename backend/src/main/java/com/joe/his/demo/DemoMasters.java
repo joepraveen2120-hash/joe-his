@@ -1,5 +1,7 @@
 package com.joe.his.demo;
 
+import java.util.regex.Pattern;
+import com.joe.his.service.RecordNumbers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.joe.his.controller.MedicineController;
 import com.joe.his.controller.RadiologyProcedureController;
@@ -28,7 +30,7 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 class DemoMasters {
 
-    private static final String EMAIL_DOMAIN = "@demo-hospital.example";
+    static final String EMAIL_DOMAIN = "@demo-hospital.example";
 
     /** Injections and infusions the case histories use that are not in the medicine list of the app: name, strength, category, cost, price. */
     private static final Object[][] EXTRA_DRUGS = {
@@ -37,8 +39,11 @@ class DemoMasters {
             {"CAFFEINE", "Caffeine citrate", "20mg/ml", "Neonatal", 260, 345}, {"VITKINJ", "Vitamin K", "1mg/0.5ml", "Vitamin", 18, 32},
             {"FILGRASTIM", "Filgrastim", "300mcg", "Oncology", 780, 1050}};
 
+    private static final Pattern LATER_SERVICES = Pattern.compile("Emergency Consultation|.*\\(1 unit\\)");
+
     private final DemoStore store;
     private final EntityManager em;
+    private final RecordNumbers numbers;
     private final MedicineController medicines;
     private final MedicineRepository medicineRepo;
     private final RadiologyProcedureController radiology;
@@ -59,6 +64,19 @@ class DemoMasters {
         stores(run, m);
         em.flush();
         em.clear();
+    }
+
+    /** A demo hospital that was made by an earlier version: where its records are, and the services that a newer module needs. */
+    void find(DemoRun run) {
+        for (String[] kind : new String[][] {{"dept", "Department", "code"}, {"user", "AppUser", "username"}, {"ward", "Ward", "wardCode"}, {"service", "Service", "serviceName"}, {"doctor", "Doctor", "lastName"}})
+            for (Object[] found : em.createQuery("SELECT x." + kind[2] + ", x.id FROM " + kind[1] + " x ORDER BY x.id DESC", Object[].class).getResultList())
+                if (found[0] != null) run.remember(kind[0], (String) found[0], (Long) found[1]);
+        medicineRepo.findAll().forEach(d -> remember(run, d));
+        for (RecordNumbers.Kind kind : List.of(RecordNumbers.Kind.LAB_ORDER, RecordNumbers.Kind.RADIOLOGY_ORDER)) run.continueAfter(kind == RecordNumbers.Kind.LAB_ORDER ? "LAB" : "RAD", numbers.highest(kind));
+        run.continueAfter("SRV", em.createQuery("SELECT COUNT(s) FROM Service s", Long.class).getSingleResult() + 100);
+        for (JsonNode s : run.masters.get("services"))
+            if (LATER_SERVICES.matcher(s.get(0).asText()).matches()) service(run, "SRV", s.get(0).asText(), s.get(1).asText(), s.get(2).asText(), s.get(3).asInt());
+        em.flush();
     }
 
     private void keep(DemoRun run, String kind, String key, Class<?> type, String codeField, Supplier<Long> create) {
@@ -169,10 +187,14 @@ class DemoMasters {
         medicines.patchBatchExpiry();
         for (Medicine d : medicineRepo.findAll()) {
             d.setStock(run.between(12, 60) * 25);
-            DemoRun.Drug drug = new DemoRun.Drug(d.getId(), d.getMedicineName(), d.getStrength(), d.getDosageForm());
-            run.drugs.put(d.getMedicineCode(), drug);
-            run.drugs.putIfAbsent(d.getMedicineName(), drug);
+            remember(run, d);
         }
+    }
+
+    private static void remember(DemoRun run, Medicine d) {
+        DemoRun.Drug drug = new DemoRun.Drug(d.getId(), d.getMedicineName(), d.getStrength(), d.getDosageForm());
+        run.drugs.put(d.getMedicineCode(), drug);
+        run.drugs.putIfAbsent(d.getMedicineName(), drug);
     }
 
     private void stores(DemoRun run, JsonNode m) {

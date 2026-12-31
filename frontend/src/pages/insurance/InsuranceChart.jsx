@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, BadgeCheck, ClipboardList, FolderCheck, History, Landmark, MessageCircleQuestion, Printer, Send, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, MessageCircleQuestion, Printer, ReceiptText, Send, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { C } from '../../components/module/theme';
 import { Activity, Badge, Button, Card, Chip, Empty, Facts, Kpis, Meter, MiniTable, Note, RecordShell, Stack, Two, WorkflowCard } from '../../components/module/ui';
 import Form, { FormDialog } from '../../components/module/Form';
+import Columns from '../../components/module/Columns';
 import { useLoad, useRecord } from '../../components/module/hooks';
 import { daysBetween, doctorName, fmtDate, fmtDateTime, isoDate, money, plural, span, toDate, words } from '../../components/module/format';
 import { DISALLOWED, REQUEST, STEP, TYPE, planChange, policyFields, printClaim, printRequest } from './insuranceData';
@@ -27,22 +28,26 @@ export default function InsuranceChart({ id, place }) {
   const common = { d, c, bill, stay, base, run, busy, go, mayEdit, mayCreate, beforeClaim, openQueries, pending, missing, finalBill, approvedOf, openBill: bill && hasPermission('BILLING_VIEW') ? () => navigate(`/billing?id=${bill.id}`) : null };
 
   const sections = [
-    { key: 'overview', label: 'Overview', icon: ClipboardList, group: 'Case' },
-    { key: 'policy', label: 'Policy Check', icon: ShieldCheck, group: 'Case', flag: c?.eligibilityStatus === 'ELIGIBLE' || (beforeClaim ? 'Due' : null) },
-    { key: 'documents', label: 'Documents', icon: FolderCheck, group: 'Case', flag: d && beforeClaim ? missing(finalBill ? 'CLAIM' : 'PREAUTH').length || true : null },
-    { key: 'preauth', label: 'Pre-Auth', icon: BadgeCheck, group: 'Approval', flag: pending ? 'Waiting' : !!approvedOf('INITIAL') },
-    { key: 'queries', label: 'Queries', icon: MessageCircleQuestion, group: 'Approval', flag: openQueries.length || null },
-    { key: 'claim', label: 'Claim', icon: Send, group: 'Payment', flag: c?.status === 'CLAIM_REJECTED' ? 'Rejected' : c?.claimSubmittedAt ? true : d?.step === 'SUBMIT_CLAIM' ? 'Due' : null },
-    { key: 'settlement', label: 'Settlement', icon: Landmark, group: 'Payment', flag: c?.status === 'SETTLED' ? true : c?.status === 'CLAIM_APPROVED' ? 'Due' : null },
-    { key: 'activity', label: 'Activity', icon: History, group: 'Payment' },
+    { key: 'overview', label: 'Overview' },
+    { key: 'policy', label: 'Policy Check', flag: c?.eligibilityStatus === 'ELIGIBLE' || (beforeClaim ? 'Due' : null) },
+    { key: 'documents', label: 'Documents', flag: d && beforeClaim ? missing(finalBill ? 'CLAIM' : 'PREAUTH').length || true : null },
+    { key: 'preauth', label: 'Pre-Auth', flag: pending ? 'Waiting' : !!approvedOf('INITIAL') },
+    { key: 'queries', label: 'Queries', flag: openQueries.length || null },
+    { key: 'claim', label: 'Claim', flag: c?.status === 'CLAIM_REJECTED' ? 'Rejected' : c?.claimSubmittedAt ? true : d?.step === 'SUBMIT_CLAIM' ? 'Due' : null },
+    { key: 'settlement', label: 'Settlement', flag: c?.status === 'SETTLED' ? true : c?.status === 'CLAIM_APPROVED' ? 'Due' : null },
+    { key: 'activity', label: 'Activity' },
   ];
 
   return (
     <>
-      <RecordShell backLabel="Back to Insurance" onBack={place.close} patient={stay?.patient} sections={sections} section={section} onSection={go} loading={loading && !d} error={error} onRetry={reload}
-        chips={c && <><Chip mono tone="green">{c.caseNumber}</Chip><Chip>{stay.admissionNumber}</Chip><Chip>{c.payer?.payerName}</Chip></>}
-        right={c && <><div style={{ color: C.ink, fontWeight: 600, fontSize: 13 }}>{doctorName(stay.doctor)}</div><div>{stay.department?.name} · {stay.dischargeDate ? `left ${fmtDate(stay.dischargeDate)}` : `${stay.ward?.wardName ?? ''} ${stay.bed?.bedNumber ?? ''}`}</div></>}
-        actions={c && <><Badge tone={state.tone}>{state.label}</Badge>{common.openBill && <Button small onClick={common.openBill}>Open Bill</Button>}</>}>
+      <RecordShell backLabel="All claims" onBack={place.close} patient={stay?.patient} sections={sections} section={section} onSection={go} loading={loading && !d} error={error} onRetry={reload}
+        chips={c && <><Badge tone={state.tone}>{state.label}</Badge><Chip icon={ShieldCheck}>{c.payer?.payerName}</Chip></>}
+        facts={c ? [
+          ['Admission', stay.admissionNumber], ['Doctor', doctorName(stay.doctor)], ['Department', stay.department?.name],
+          stay.dischargeDate ? ['Discharged', fmtDate(stay.dischargeDate)] : ['Bed', stay.bed?.bedNumber],
+        ] : []}
+        about={c?.caseNumber}
+        actions={c && common.openBill && <Button icon={ReceiptText} onClick={common.openBill}>Open bill</Button>}>
         {d && (
           <>
             {c.status === 'CANCELLED' && <Note tone="gray">This case was cancelled on {fmtDate(c.closedAt)}. The patient pays the bill.</Note>}
@@ -60,7 +65,7 @@ export default function InsuranceChart({ id, place }) {
         )}
       </RecordShell>
       {cancelling && (
-        <FormDialog title="Convert to self-pay?" sub="The case is cancelled and the whole bill becomes the patient’s share." columns={1} width={460} busy={busy} onClose={() => setCancelling(false)} submitLabel="Cancel the Case" submitTone="danger" onSubmit={body => run('post', `${base}/cancel`, body, 'Case cancelled, the patient pays')}
+        <FormDialog title="Convert to self-pay?" sub="The case is cancelled and the whole bill becomes the patient’s share." columns={1} width={460} busy={busy} onClose={() => setCancelling(false)} submitLabel="Cancel the case" submitTone="danger" onSubmit={body => run('post', `${base}/cancel`, body, 'Case cancelled, the patient pays')}
           fields={[{ name: 'reason', label: 'Reason', required: true, maxLength: 255, suggestions: ['Insurer refused cashless treatment', 'Policy expired', 'Treatment not covered', 'Patient prefers to claim later'] }]} />
       )}
     </>
@@ -91,8 +96,9 @@ function Overview({ d, c, bill, stay, go, missing, finalBill, approvedOf, before
         { label: 'Patient’s share', value: money(bill?.patientPayable), sub: c.copayPercent ? `co-pay ${c.copayPercent}%${last ? '' : ', counted at the final approval'}` : undefined },
         c.settledAt ? { label: 'Received', value: money(c.settledAmount), sub: fmtDate(c.settledAt), tone: 'green' } : { label: 'Balance on the policy', value: c.availableBalance !== null ? money(c.availableBalance) : '—', sub: c.sumInsured ? `of ${money(c.sumInsured)}` : undefined },
       ]} />
-      <Stack columns="minmax(0,1.15fr) minmax(0,1fr)">
-        <WorkflowCard title="Steps of the case" steps={[
+      <Columns
+        left={[
+        <WorkflowCard key="steps" title="Steps of the case" steps={[
           { label: 'Policy checked', done: c.eligibilityStatus === 'ELIGIBLE', problem: c.eligibilityStatus === 'NOT_ELIGIBLE', detail: c.eligibilityCheckedAt ? `${c.eligibilityReference ? `Ref ${c.eligibilityReference} · ` : ''}${fmtDateTime(c.eligibilityCheckedAt)}` : 'Active, and covers this treatment?', go: () => go('policy') },
           { label: 'Papers for the approval', done: missing('PREAUTH').length === 0, detail: missing('PREAUTH').length ? `${missing('PREAUTH').length} missing` : 'All received', go: () => go('documents') },
           { label: 'First approval', done: !!first, problem: d.step === 'PREAUTH_REJECTED', detail: first ? `${money(first.approvedAmount)} · ref ${first.approvalReference}` : pending?.type === 'INITIAL' ? `Asked for ${money(pending.requestedAmount)}, ${span(pending.requestedAt)} ago` : 'Before or soon after the admission', go: () => go('preauth') },
@@ -101,18 +107,20 @@ function Overview({ d, c, bill, stay, go, missing, finalBill, approvedOf, before
           { label: 'Final approval', done: !!last, detail: last ? `${money(last.approvedAmount)} · ref ${last.approvalReference}` : pending?.type === 'FINAL' ? `Asked for ${money(pending.requestedAmount)}, ${span(pending.requestedAt)} ago` : 'For the final bill, before the patient leaves', go: () => go('preauth') },
           { label: 'Claim sent', done: !!c.claimSubmittedAt, detail: c.claimSubmittedAt ? `${c.claimNumber} · ${fmtDate(c.claimSubmittedAt)}` : claimMissing ? `${plural(claimMissing, 'paper')} still missing` : 'All papers are ready', go: () => go('claim') },
           { label: 'Payment received', done: c.status === 'SETTLED', problem: ['CLAIM_REJECTED', 'CLOSED'].includes(c.status), detail: c.settledAt ? `${money(c.settledAmount)} on ${fmtDate(c.settledAt)}` : c.status === 'CLAIM_APPROVED' ? `${money(c.claimApprovedAmount)} approved` : c.status === 'CLAIM_REJECTED' ? 'Claim rejected' : 'After the claim is approved', go: () => go('settlement') },
-        ]} />
-        <Stack>
-          <Card title="Policy" action={<Button small tone="soft" onClick={() => go('policy')}>Policy Check</Button>}>
+        ]} />,
+        ]}
+        right={[
+          <Card key="policy" title="Policy" action={<Button small tone="soft" onClick={() => go('policy')}>Policy Check</Button>}>
             <Facts items={[['Insurer', c.payer?.payerName], ['TPA', c.tpaName], ['Plan', c.plan?.planName], ['Policy number', c.policyNumber], ['Policy holder', c.policyHolder && `${c.policyHolder}${c.relationToPatient ? ` (${words(c.relationToPatient)})` : ''}`], ['Valid until', fmtDate(c.policyValidTo)], ['Room rent limit', c.roomRentLimit && `${money(c.roomRentLimit)} per day`], ['Contact', [c.payer?.contactPerson, c.payer?.contactPhone].filter(Boolean).join(', ')], ['Not covered', c.plan?.exclusions, true]]} />
-          </Card>
-          <Card title="Treatment">
+          </Card>,
+        ]}
+        extra={[
+          <Card key="treatment" title="Treatment">
             <Facts items={[['Reason for admission', stay.admissionReason, true], ['Diagnosis', d.preAuths[d.preAuths.length - 1]?.diagnosis ?? stay.finalDiagnosis, true], ['Admitted', fmtDateTime(stay.admissionDate)], [stay.dischargeDate ? 'Discharged' : 'In hospital for', stay.dischargeDate ? fmtDateTime(stay.dischargeDate) : span(stay.admissionDate)]]} />
-          </Card>
-          {Number(c.approvedAmount) > 0 && beforeClaim && <Card title="Approval used"><div style={{ display: 'flex', alignItems: 'center', gap: 20 }}><Meter value={bill?.netAmount} max={c.approvedAmount} text="of the approval" width={200} /><span style={{ fontSize: 13, color: C.sub }}>{money(bill?.netAmount)} of {money(c.approvedAmount)}</span></div></Card>}
-          {cancel && <div style={{ textAlign: 'right' }}><Button small tone="danger" onClick={cancel}>Convert to Self-Pay</Button></div>}
-        </Stack>
-      </Stack>
+          </Card>,
+          Number(c.approvedAmount) > 0 && beforeClaim && <Card key="used" title="Approval used"><div style={{ display: 'flex', alignItems: 'center', gap: 20 }}><Meter value={bill?.netAmount} max={c.approvedAmount} text="of the approval" width={200} /><span style={{ fontSize: 14, color: C.mut }}>{money(bill?.netAmount)} of {money(c.approvedAmount)}</span></div></Card>,
+        ]} />
+      {cancel && <div style={{ marginTop: 18, textAlign: 'right' }}><Button small tone="danger" onClick={cancel}>Convert to self-pay</Button></div>}
     </>
   );
 }
@@ -128,17 +136,17 @@ function Policy({ c, beforeClaim, mayEdit, run, busy, base, go, cancel }) {
   const [checking, setChecking] = useState(!checked);
   return (
     <Stack>
-      <Card title="Check with the insurer" sub="Call the insurer or the TPA, or use their website, and write down the answer." action={checked && <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Badge tone={result === 'ELIGIBLE' ? 'green' : 'red'}>{result === 'ELIGIBLE' ? 'Covered' : 'Not covered'}</Badge>{edit && !checking && <Button small onClick={() => setChecking(true)}>Check Again</Button>}</div>}>
+      <Card title="Check with the insurer" sub="Call the insurer or the TPA, or use their website, and write down the answer." action={checked && <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Badge tone={result === 'ELIGIBLE' ? 'green' : 'red'}>{result === 'ELIGIBLE' ? 'Covered' : 'Not covered'}</Badge>{edit && !checking && <Button small onClick={() => setChecking(true)}>Check again</Button>}</div>}>
         {checked && <div style={{ marginBottom: edit && checking ? 16 : 0 }}><Facts columns={4} items={[['Reference', c.eligibilityReference], ['Checked by', c.eligibilityCheckedBy], ['Checked', fmtDateTime(c.eligibilityCheckedAt)], ['Balance left', c.availableBalance !== null && money(c.availableBalance)], ['Notes', c.eligibilityNotes, true]]} /></div>}
         {result === 'NOT_ELIGIBLE' && beforeClaim && <Note tone="red" style={{ margin: '14px 0' }}>The insurer does not cover this treatment. Tell the family, then check again with other details or convert the case. {cancel && <Button tone="link" onClick={cancel}>Convert to self-pay</Button>}</Note>}
         {edit && checking ? (
-          <Form key={c.eligibilityCheckedAt} draftKey="eligibility" columns={4} busy={busy} submitLabel={checked ? 'Save New Result' : 'Save Result'} onCancel={checked ? () => setChecking(false) : undefined} initial={{ availableBalance: c.availableBalance ?? c.sumInsured }} onSubmit={async body => { const saved = await run('post', `${base}/eligibility`, body, body.eligibilityStatus === 'ELIGIBLE' ? 'Policy is active. Ask for the approval next.' : 'Result saved'); if (saved) { setChecking(false); if (!checked && body.eligibilityStatus === 'ELIGIBLE') go('preauth'); } return saved; }}
+          <Form key={c.eligibilityCheckedAt} draftKey="eligibility" columns={4} busy={busy} submitLabel={checked ? 'Save new result' : 'Save result'} onCancel={checked ? () => setChecking(false) : undefined} initial={{ availableBalance: c.availableBalance ?? c.sumInsured }} onSubmit={async body => { const saved = await run('post', `${base}/eligibility`, body, body.eligibilityStatus === 'ELIGIBLE' ? 'Policy is active. Ask for the approval next.' : 'Result saved'); if (saved) { setChecking(false); if (!checked && body.eligibilityStatus === 'ELIGIBLE') go('preauth'); } return saved; }}
             fields={[{ name: 'eligibilityStatus', label: 'Result', type: 'select', required: true, options: [{ value: 'ELIGIBLE', label: 'Covered' }, { value: 'NOT_ELIGIBLE', label: 'Not covered' }] }, { name: 'eligibilityReference', label: 'Reference number', maxLength: 50 }, { name: 'availableBalance', label: 'Balance left', type: 'number', min: 0, unit: '₹', show: v => v.eligibilityStatus !== 'NOT_ELIGIBLE' }, { name: 'eligibilityNotes', label: 'Notes', span: 'all', required: v => v.eligibilityStatus === 'NOT_ELIGIBLE', placeholder: 'Waiting period, room limit, what is not covered…' }]} />
         ) : !checked && <Empty>Not checked yet.</Empty>}
       </Card>
       <Card title="Policy details" sub={edit ? undefined : beforeClaim ? undefined : 'The claim is sent, so these details can no longer be changed.'}>
         {edit ? (
-          <Form draftKey="policy" keep columns={3} busy={busy} submitLabel="Save Details" initial={{ ...c, payerId: c.payer?.id, planId: c.plan?.id }} change={(v, name) => { if (name === 'payerId') setPayerId(v.payerId); return planChange(list)(v, name); }} onSubmit={body => run('put', base, body, 'Policy details saved')} fields={policyFields(payers.data || [c.payer].filter(Boolean), plans.data || [c.plan].filter(Boolean))} />
+          <Form draftKey="policy" keep columns={3} busy={busy} submitLabel="Save details" initial={{ ...c, payerId: c.payer?.id, planId: c.plan?.id }} change={(v, name) => { if (name === 'payerId') setPayerId(v.payerId); return planChange(list)(v, name); }} onSubmit={body => run('put', base, body, 'Policy details saved')} fields={policyFields(payers.data || [c.payer].filter(Boolean), plans.data || [c.plan].filter(Boolean))} />
         ) : <Facts columns={3} items={[['Insurer', c.payer?.payerName], ['Plan', c.plan?.planName], ['TPA', c.tpaName], ['Policy number', c.policyNumber], ['Member ID', c.memberId], ['Valid until', fmtDate(c.policyValidTo)], ['Policy holder', c.policyHolder], ['Relation to the patient', words(c.relationToPatient)], ['Sum insured', c.sumInsured && money(c.sumInsured)], ['Balance left', c.availableBalance && money(c.availableBalance)], ['Co-pay', c.copayPercent && `${c.copayPercent}%`], ['Room rent limit', c.roomRentLimit && `${money(c.roomRentLimit)} per day`], ['Remarks', c.remarks, true]]} />}
       </Card>
     </Stack>
@@ -155,9 +163,9 @@ function Documents({ d, base, run, busy, mayEdit, c }) {
     return (
       <Card title={title} sub={sub} action={<div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Badge tone={got === list.length ? 'green' : 'orange'}>{got} of {list.length}</Badge>{mayEdit && live && <Button small onClick={() => setAdding(stage)}>Add</Button>}</div>}>
         {list.map(x => (
-          <label key={x.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '9px 0', borderTop: `1px solid ${C.soft}`, cursor: mayEdit && live ? 'pointer' : 'default' }}>
-            <input type="checkbox" checked={x.received} disabled={!mayEdit || !live || busy} onChange={e => run('put', `${base}/documents/${x.id}`, { received: e.target.checked }, e.target.checked ? 'Marked as received' : 'Marked as missing')} style={{ width: 16, height: 16, marginTop: 1, accentColor: C.navy }} />
-            <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', fontSize: 13, color: C.ink, fontWeight: 500 }}>{x.name}{!x.mandatory && <span style={{ color: C.sub, fontWeight: 400 }}> (if needed)</span>}</span><span style={{ fontSize: 11, color: C.sub }}>{x.received ? `${x.receivedBy ?? ''} · ${fmtDateTime(x.receivedAt)}` : 'Not received'}</span></span>
+          <label key={x.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '9px 0', borderTop: `1px solid ${C.line}`, cursor: mayEdit && live ? 'pointer' : 'default' }}>
+            <input type="checkbox" checked={x.received} disabled={!mayEdit || !live || busy} onChange={e => run('put', `${base}/documents/${x.id}`, { received: e.target.checked }, e.target.checked ? 'Marked as received' : 'Marked as missing')} style={{ width: 16, height: 16, marginTop: 1, accentColor: C.brand }} />
+            <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', fontSize: 14, color: C.ink, fontWeight: 500 }}>{x.name}{!x.mandatory && <span style={{ color: C.mut, fontWeight: 400 }}> (if needed)</span>}</span><span style={{ fontSize: 13, color: C.mut }}>{x.received ? `${x.receivedBy ?? ''} · ${fmtDateTime(x.receivedAt)}` : 'Not received'}</span></span>
             {!x.received && x.mandatory && <Badge tone="orange">Missing</Badge>}
           </label>
         ))}
@@ -166,8 +174,8 @@ function Documents({ d, base, run, busy, mayEdit, c }) {
   };
   return (
     <>
-      <Stack columns={2}>{List({ stage: 'PREAUTH', title: 'For the approval', sub: 'Sent with the pre-authorization request' })}{List({ stage: 'CLAIM', title: 'For the claim', sub: 'Collected at the discharge, sent with the claim' })}</Stack>
-      {adding && <FormDialog title="Add a document" columns={1} width={440} busy={busy} onClose={() => setAdding(null)} submitLabel="Add Document" initial={{ mandatory: true }} onSubmit={body => run('post', `${base}/documents`, { ...body, stage: adding }, 'Document added')} fields={[{ name: 'name', label: 'Document', required: true, maxLength: 100, suggestions: ['Police report (MLC)', 'Operation notes', 'Angiography report', 'Past treatment records', 'Cancelled cheque', 'KYC form'] }, { name: 'mandatory', label: 'The claim cannot go out without it', type: 'checkbox' }]} />}
+      <Stack columns={2}>{List({ stage: 'PREAUTH', title: 'For the approval', sub: 'Sent with the first request' })}{List({ stage: 'CLAIM', title: 'For the claim', sub: 'Collected at the discharge' })}</Stack>
+      {adding && <FormDialog title="Add a document" columns={1} width={440} busy={busy} onClose={() => setAdding(null)} submitLabel="Add document" initial={{ mandatory: true }} onSubmit={body => run('post', `${base}/documents`, { ...body, stage: adding }, 'Document added')} fields={[{ name: 'name', label: 'Document', required: true, maxLength: 100, suggestions: ['Police report (MLC)', 'Operation notes', 'Angiography report', 'Past treatment records', 'Cancelled cheque', 'KYC form'] }, { name: 'mandatory', label: 'The claim cannot go out without it', type: 'checkbox' }]} />}
     </>
   );
 }
@@ -188,10 +196,10 @@ function PreAuth({ d, c, bill, stay, base, run, busy, go, mayEdit, mayCreate, be
         <Card title={`${TYPE[pending.type]}: waiting for the insurer`} sub={`${pending.requestNumber} · asked for ${money(pending.requestedAmount)}, ${span(pending.requestedAt)} ago`} action={<Badge tone={REQUEST[pending.status].tone}>{REQUEST[pending.status].label}</Badge>}>
           {pending.status === 'QUERY' && <Note tone="red">The insurer has a question. <Button tone="link" onClick={() => go('queries')}>Answer it</Button></Note>}
           {mayEdit ? (
-            <Form key={pending.id} draftKey="decision" columns={4} busy={busy} submitLabel="Save Decision" submitTone="primary" initial={{ approvedAmount: '' }} onSubmit={body => run('post', `${base}/preauths/${pending.id}/decision`, body, body.decision === 'APPROVED' ? `Approval of ${money(body.approvedAmount)} saved` : 'Refusal saved')}
+            <Form key={pending.id} draftKey="decision" columns={4} busy={busy} submitLabel="Save decision" submitTone="primary" initial={{ approvedAmount: '' }} onSubmit={body => run('post', `${base}/preauths/${pending.id}/decision`, body, body.decision === 'APPROVED' ? `Approval of ${money(body.approvedAmount)} saved` : 'Refusal saved')}
               fields={[{ name: 'decision', label: 'The insurer’s decision', type: 'select', required: true, options: [{ value: 'APPROVED', label: 'Approved' }, { value: 'REJECTED', label: 'Refused' }] }, { name: 'approvedAmount', label: 'Approved amount', type: 'number', unit: '₹', required: true, min: 1, max: pending.requestedAmount, show: v => v.decision !== 'REJECTED' }, { name: 'approvalReference', label: 'Approval reference', required: true, maxLength: 100, show: v => v.decision !== 'REJECTED' }, { name: 'decisionRemarks', label: 'Conditions or reason', span: 'all', required: v => v.decision === 'REJECTED', maxLength: 1000, placeholder: 'What the approval letter says' }]} />
           ) : <Empty>The insurance desk records the decision here.</Empty>}
-          {mayEdit && pending.status === 'SUBMITTED' && <div style={{ marginTop: 12, fontSize: 13, color: C.sub }}>The insurer wants to know something first? <Button tone="link" onClick={() => go('queries')}>Record the question</Button></div>}
+          {mayEdit && pending.status === 'SUBMITTED' && <div style={{ marginTop: 12, fontSize: 14, color: C.mut }}>The insurer wants to know something first? <Button tone="link" onClick={() => go('queries')}>Record the question</Button></div>}
         </Card>
       )}
       {!pending && beforeClaim && c.eligibilityStatus !== 'ELIGIBLE' && <Card title="Ask for approval"><Empty action={<Button onClick={() => go('policy')}>Policy Check</Button>}>Check the policy with the insurer first.</Empty></Card>}
@@ -199,7 +207,7 @@ function PreAuth({ d, c, bill, stay, base, run, busy, go, mayEdit, mayCreate, be
       {ready && mayCreate && (!last || again) && (
         <Card title={{ INITIAL: d.preAuths.length ? 'Ask again for the first approval' : 'Ask for the first approval', ENHANCEMENT: 'Ask for an enhancement', FINAL: 'Ask for the final approval' }[type]} sub={{ INITIAL: 'The expected cost of the whole stay.', ENHANCEMENT: `More money on top of the ${money(c.approvedAmount)} already approved, because the stay or the treatment has changed.`, FINAL: `For the final bill of ${money(bill?.netAmount)}. It replaces the earlier approvals.` }[type]}>
           {type !== 'FINAL' && papers.length > 0 && <Note tone="orange">Still missing: {papers.map(x => x.name).join(', ')}. <Button tone="link" onClick={() => go('documents')}>Documents</Button></Note>}
-          <Form key={`${type}-${d.preAuths.length}`} draftKey={`request-${type}`} columns={3} busy={busy} submitIcon={Send} submitLabel="Send Request" submitTone="primary"
+          <Form key={`${type}-${d.preAuths.length}`} draftKey={`request-${type}`} columns={3} busy={busy} submitIcon={Send} submitLabel="Send request" submitTone="primary"
             initial={{ diagnosis: stay.finalDiagnosis || latest?.diagnosis, icd10Code: latest?.icd10Code, treatmentPlan: type === 'ENHANCEMENT' ? '' : latest?.treatmentPlan, treatingDoctor: latest?.treatingDoctor || doctorName(stay.doctor), expectedStayDays: type === 'FINAL' ? Math.max(1, daysBetween(stay.admissionDate, stay.dischargeDate || isoDate())) : latest?.expectedStayDays, requestedAmount: type === 'FINAL' ? expectedShare(c, bill) : '' }}
             onSubmit={async body => { const saved = await run('post', `${base}/preauths`, { ...body, type }, 'Request sent. Record the decision when the insurer answers.'); if (saved) setAgain(false); return saved; }}
             fields={[
@@ -231,21 +239,21 @@ function Queries({ d, c, base, run, busy, mayEdit, openQueries, pending }) {
         const late = q.dueBy && toDate(q.dueBy) < new Date();
         return (
           <Card key={q.id} title="The insurer asks" sub={`${q.stage === 'CLAIM' ? 'About the claim' : 'About the approval'} · ${fmtDateTime(q.raisedAt)}`} action={q.dueBy && <Badge tone={late ? 'red' : 'orange'}>{late ? 'Was due' : 'Answer by'} {fmtDateTime(q.dueBy)}</Badge>}>
-            <p style={{ margin: '0 0 14px', fontSize: 14, color: C.ink, lineHeight: 1.6, whiteSpace: 'pre-line' }}>{q.queryText}</p>
-            {mayEdit && <Form draftKey={`answer-${q.id}`} columns={1} busy={busy} submitLabel="Save Answer" submitTone="primary" onSubmit={body => run('post', `${base}/queries/${q.id}/answer`, body, 'Answer saved. It is with the insurer again.')} fields={[{ name: 'response', label: 'Our answer', type: 'textarea', required: true, placeholder: 'What was sent: reports, notes of the doctor…' }]} />}
+            <p style={{ margin: '0 0 14px', fontSize: 15, color: C.ink, lineHeight: 1.6, whiteSpace: 'pre-line' }}>{q.queryText}</p>
+            {mayEdit && <Form draftKey={`answer-${q.id}`} columns={1} busy={busy} submitLabel="Save answer" submitTone="primary" onSubmit={body => run('post', `${base}/queries/${q.id}/answer`, body, 'Answer saved. It is with the insurer again.')} fields={[{ name: 'response', label: 'Our answer', type: 'textarea', required: true, placeholder: 'What was sent: reports, notes of the doctor…' }]} />}
           </Card>
         );
       })}
       {mayEdit && waiting && (
         <Card title="Record a question from the insurer" sub={openQueries.length ? 'One more question' : 'By e-mail, portal or phone'}>
-          <Form draftKey="query" columns={2} busy={busy} submitLabel="Save Question" onSubmit={body => run('post', `${base}/queries`, body, 'Question saved')} fields={[{ name: 'queryText', label: 'Question', type: 'textarea', required: true }, { name: 'dueBy', label: 'Answer by', type: 'datetime' }]} />
+          <Form draftKey="query" columns={2} busy={busy} submitLabel="Save question" onSubmit={body => run('post', `${base}/queries`, body, 'Question saved')} fields={[{ name: 'queryText', label: 'Question', type: 'textarea', required: true }, { name: 'dueBy', label: 'Answer by', type: 'datetime' }]} />
         </Card>
       )}
       <Card title="Earlier questions">
         {answered.length === 0 ? <Empty>{d.queries.length ? 'None answered yet.' : waiting ? 'The insurer has not asked anything.' : 'No questions. They can come while a request or a claim is with the insurer.'}</Empty> : answered.map((q, i) => (
-          <div key={q.id} style={{ padding: '10px 0', borderTop: i ? `1px solid ${C.soft}` : 'none', fontSize: 13, lineHeight: 1.6 }}>
-            <div style={{ color: C.ink, fontWeight: 600 }}>{q.queryText}</div><div style={{ color: C.text, whiteSpace: 'pre-line' }}>{q.status === 'CLOSED' ? 'Not answered: the insurer had already decided, or the case was cancelled.' : q.response}</div>
-            <div style={{ fontSize: 11, color: C.sub }}>Asked {fmtDateTime(q.raisedAt)} · {q.status === 'CLOSED' ? `closed ${fmtDateTime(q.respondedAt)}` : `answered by ${q.respondedBy} after ${span(q.raisedAt, q.respondedAt)}`}</div>
+          <div key={q.id} style={{ padding: '10px 0', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14, lineHeight: 1.6 }}>
+            <div style={{ color: C.ink, fontWeight: 600 }}>{q.queryText}</div><div style={{ color: C.ink, whiteSpace: 'pre-line' }}>{q.status === 'CLOSED' ? 'Not answered: the insurer had already decided, or the case was cancelled.' : q.response}</div>
+            <div style={{ fontSize: 13, color: C.mut }}>Asked {fmtDateTime(q.raisedAt)} · {q.status === 'CLOSED' ? `closed ${fmtDateTime(q.respondedAt)}` : `answered by ${q.respondedBy} after ${span(q.raisedAt, q.respondedAt)}`}</div>
           </div>
         ))}
       </Card>
@@ -261,7 +269,7 @@ function Claim({ d, c, bill, base, run, busy, go, mayEdit, missing, finalBill, a
   const [closing, setClosing] = useState(false);
   const papers = missing('CLAIM'), last = approvedOf('FINAL');
   const ready = finalBill && last && !papers.length;
-  const print = <Button small icon={Printer} onClick={() => printClaim(d)}>Print Claim</Button>;
+  const print = <Button small icon={Printer} onClick={() => printClaim(d)}>Print claim</Button>;
   if (c.status === 'CANCELLED') return <Card><Empty>The case was cancelled, so there is no claim.</Empty></Card>;
   if (c.status === 'OPEN') return (
     <Stack>
@@ -272,7 +280,7 @@ function Claim({ d, c, bill, base, run, busy, go, mayEdit, missing, finalBill, a
       ]} />
       {ready && (
         <Card title="Submit the claim" sub={`${money(bill.insuranceAmount)} of the ${money(bill.netAmount)} bill. After this the bill cannot be reopened.`} action={print}>
-          {mayEdit ? <Form draftKey="claim" columns={1} busy={busy} submitLabel="Submit Claim" submitIcon={Send} submitTone="primary" onSubmit={body => run('post', `${base}/claim`, body, 'Claim submitted')} fields={[{ name: 'claimRemarks', label: 'Remarks', maxLength: 1000, placeholder: 'How it was sent: portal, courier number…' }]} /> : <Empty>The insurance desk submits the claim.</Empty>}
+          {mayEdit ? <Form draftKey="claim" columns={1} busy={busy} submitLabel="Submit claim" submitIcon={Send} submitTone="primary" onSubmit={body => run('post', `${base}/claim`, body, 'Claim submitted')} fields={[{ name: 'claimRemarks', label: 'Remarks', maxLength: 1000, placeholder: 'How it was sent: portal, courier number…' }]} /> : <Empty>The insurance desk submits the claim.</Empty>}
         </Card>
       )}
     </Stack>
@@ -283,17 +291,17 @@ function Claim({ d, c, bill, base, run, busy, go, mayEdit, missing, finalBill, a
       {c.status === 'CLAIM_SUBMITTED' && (
         <Card title="The insurer’s decision" sub={`Waiting for ${span(c.claimSubmittedAt)}`}>
           {openQueries.length > 0 && <Note tone="orange">A question of the insurer is still open. <Button tone="link" onClick={() => go('queries')}>Answer it</Button></Note>}
-          {mayEdit ? <Form draftKey="claimDecision" columns={3} busy={busy} submitLabel="Save Decision" submitTone="primary" initial={{ claimApprovedAmount: c.claimAmount }} onSubmit={async body => { const saved = await run('post', `${base}/claim/decision`, body, body.decision === 'APPROVED' ? 'Claim approved. Record the payment when it arrives.' : 'Rejection saved'); if (saved && body.decision === 'APPROVED') go('settlement'); return saved; }}
+          {mayEdit ? <Form draftKey="claimDecision" columns={3} busy={busy} submitLabel="Save decision" submitTone="primary" initial={{ claimApprovedAmount: c.claimAmount }} onSubmit={async body => { const saved = await run('post', `${base}/claim/decision`, body, body.decision === 'APPROVED' ? 'Claim approved. Record the payment when it arrives.' : 'Rejection saved'); if (saved && body.decision === 'APPROVED') go('settlement'); return saved; }}
             fields={[{ name: 'decision', label: 'Decision', type: 'select', required: true, options: [{ value: 'APPROVED', label: 'Approved' }, { value: 'REJECTED', label: 'Rejected' }] }, { name: 'claimApprovedAmount', label: 'Approved amount', type: 'number', unit: '₹', required: true, min: 1, max: c.claimAmount, show: v => v.decision !== 'REJECTED' }, { name: 'claimRemarks', label: 'Remarks or reason', span: 'all', required: v => v.decision === 'REJECTED', maxLength: 1000 }]} /> : <Empty>The insurance desk records the decision.</Empty>}
         </Card>
       )}
       {c.status === 'CLAIM_REJECTED' && mayEdit && (
-        <Card title="Appeal the rejection" sub="Sends the claim again with your reasons. Attach new papers in Documents first." action={<Button small tone="danger" onClick={() => setClosing(true)}>Accept the Rejection</Button>}>
+        <Card title="Appeal the rejection" sub="Sends the claim again with your reasons. Attach new papers in Documents first." action={<Button small tone="danger" onClick={() => setClosing(true)}>Accept the rejection</Button>}>
           {papers.length > 0 && <Note tone="orange">Missing: {papers.map(x => x.name).join(', ')}.</Note>}
-          <Form draftKey="appeal" columns={1} busy={busy} disabled={papers.length > 0} submitLabel="Send Appeal" submitTone="primary" onSubmit={body => run('post', `${base}/claim`, body, 'Appeal sent')} fields={[{ name: 'claimRemarks', label: 'Grounds for the appeal', type: 'textarea', required: true, maxLength: 1000 }]} />
+          <Form draftKey="appeal" columns={1} busy={busy} disabled={papers.length > 0} submitLabel="Send appeal" submitTone="primary" onSubmit={body => run('post', `${base}/claim`, body, 'Appeal sent')} fields={[{ name: 'claimRemarks', label: 'Grounds for the appeal', type: 'textarea', required: true, maxLength: 1000 }]} />
         </Card>
       )}
-      {closing && <FormDialog title="Accept the rejection?" sub={`Nothing comes from the insurer. Decide who carries the ${money(c.claimAmount)}.`} columns={1} width={460} busy={busy} onClose={() => setClosing(false)} submitLabel="Close the Case" submitTone="danger" onSubmit={body => run('post', `${base}/claim/accept-rejection`, body, 'Case closed')} fields={[{ name: 'disallowedAction', label: 'Who pays?', type: 'select', required: true, options: DISALLOWED }]} />}
+      {closing && <FormDialog title="Accept the rejection?" sub={`Nothing comes from the insurer. Decide who carries the ${money(c.claimAmount)}.`} columns={1} width={460} busy={busy} onClose={() => setClosing(false)} submitLabel="Close the case" submitTone="danger" onSubmit={body => run('post', `${base}/claim/accept-rejection`, body, 'Case closed')} fields={[{ name: 'disallowedAction', label: 'Who pays?', type: 'select', required: true, options: DISALLOWED }]} />}
     </Stack>
   );
 }
@@ -303,7 +311,7 @@ function Claim({ d, c, bill, base, run, busy, go, mayEdit, missing, finalBill, a
 function Settlement({ c, base, run, busy, go, mayEdit, openBill }) {
   const short = v => Math.max(0, Math.round((Number(c.claimAmount || 0) - Number(v.settledAmount || 0) - Number(v.tdsAmount || 0)) * 100) / 100);
   if (['SETTLED', 'CLOSED'].includes(c.status)) return (
-    <Card title={c.status === 'SETTLED' ? 'Paid by the insurer' : 'Closed without payment'} sub={`${fmtDateTime(c.settledAt)}${c.claimSubmittedAt ? `, ${plural(daysBetween(c.claimSubmittedAt, c.settledAt), 'day')} after the claim` : ''}`} action={openBill && <Button small onClick={openBill}>Open Bill</Button>}>
+    <Card title={c.status === 'SETTLED' ? 'Paid by the insurer' : 'Closed without payment'} sub={`${fmtDateTime(c.settledAt)}${c.claimSubmittedAt ? `, ${plural(daysBetween(c.claimSubmittedAt, c.settledAt), 'day')} after the claim` : ''}`} action={openBill && <Button small onClick={openBill}>Open bill</Button>}>
       <Facts columns={3} items={[['Claimed', money(c.claimAmount)], ['Received', money(c.settledAmount)], ['TDS deducted', money(c.tdsAmount)], ['Not paid', money(c.disallowedAmount)], ['Amount not paid', Number(c.disallowedAmount) > 0 && DISALLOWED.find(x => x.value === c.disallowedAction)?.label], ['Bank reference', c.settlementReference]]} />
     </Card>
   );
@@ -311,7 +319,7 @@ function Settlement({ c, base, run, busy, go, mayEdit, openBill }) {
   return (
     <Card title="Record the payment" sub={`The insurer approved ${money(c.claimApprovedAmount)} of the ${money(c.claimAmount)} claimed.`}>
       {mayEdit ? (
-        <Form draftKey="settlement" columns={3} busy={busy} submitLabel={v => (Number(v.settledAmount) > 0 ? `Record ${money(v.settledAmount)}` : 'Record Payment')} submitTone="primary" initial={{ settledAmount: c.claimApprovedAmount }} onSubmit={body => run('post', `${base}/claim/settlement`, body, 'Payment recorded. The bill is updated.')}
+        <Form draftKey="settlement" columns={3} busy={busy} submitLabel={v => (Number(v.settledAmount) > 0 ? `Record ${money(v.settledAmount)}` : 'Record payment')} submitTone="primary" initial={{ settledAmount: c.claimApprovedAmount }} onSubmit={body => run('post', `${base}/claim/settlement`, body, 'Payment recorded. The bill is updated.')}
           fields={[
             { name: 'settledAmount', label: 'Amount received in the bank', type: 'number', unit: '₹', required: true, min: 1, max: c.claimApprovedAmount }, { name: 'tdsAmount', label: 'TDS deducted by the insurer', type: 'number', unit: '₹', min: 0, max: v => Math.max(0, Number(c.claimApprovedAmount) - Number(v.settledAmount || 0)), hint: 'Tax the insurer paid for the hospital' },
             { name: 'settlementReference', label: 'Bank reference (UTR)', required: true, maxLength: 100 }, { name: 'disallowedAction', label: 'What happens to the part not paid?', type: 'select', required: true, options: DISALLOWED, show: v => short(v) > 0, hint: v => `${money(short(v))} of the claim is not paid`, span: 2 },

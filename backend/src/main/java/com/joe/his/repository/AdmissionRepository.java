@@ -9,13 +9,14 @@ import java.util.Optional;
 
 public interface AdmissionRepository extends JpaRepository<Admission, Long> {
     Optional<Admission> findByAdmissionNumber(String admissionNumber);
-    List<Admission> findByPatientId(Long patientId);
-    List<Admission> findByStatus(Admission.Status status);
-    List<Admission> findByWardIdAndStatus(Long wardId, Admission.Status status);
-    List<Admission> findByDoctorId(Long doctorId);
-    List<Admission> findByAdmissionDateBetween(LocalDateTime from, LocalDateTime to);
-    List<Admission> findByDischargeDateBetween(LocalDateTime from, LocalDateTime to);
+    List<Admission> findByPatientIdOrderById(Long patientId);
+    List<Admission> findByStatusOrderById(Admission.Status status);
+    long countByStatus(Admission.Status status);
+    List<Admission> findByWardIdAndStatusOrderById(Long wardId, Admission.Status status);
+    List<Admission> findByDoctorIdOrderById(Long doctorId);
+    List<Admission> findByAdmissionDateBetweenOrderById(LocalDateTime from, LocalDateTime to);
+    List<Admission> findByDischargeDateBetweenOrderById(LocalDateTime from, LocalDateTime to);
 
-    @Query("SELECT a FROM Admission a WHERE a.status IN ('ADMITTED','TRANSFERRED') ORDER BY a.admissionDate DESC")
+    @Query("SELECT a FROM Admission a WHERE a.status IN ('ADMITTED','TRANSFERRED') ORDER BY a.admissionDate DESC, a.id DESC")
     List<Admission> findInHouse();
 }

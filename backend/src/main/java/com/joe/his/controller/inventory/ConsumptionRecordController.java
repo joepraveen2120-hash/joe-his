@@ -26,7 +26,7 @@ public class ConsumptionRecordController {
     private final Stock stock;
 
     @GetMapping
-    public List<ConsumptionRecord> getAll() { return repo.findAllByOrderByConsumptionDateDesc(); }
+    public List<ConsumptionRecord> getAll() { return repo.findAllByOrderByConsumptionDateDescIdDesc(); }
 
     @PostMapping
     @PreAuthorize(CREATE)

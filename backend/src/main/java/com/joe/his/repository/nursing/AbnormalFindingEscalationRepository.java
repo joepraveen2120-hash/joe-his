@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface AbnormalFindingEscalationRepository extends JpaRepository<AbnormalFindingEscalation, Long> {
-    List<AbnormalFindingEscalation> findByAdmissionIdOrderByEscalationDateTimeDesc(Long admissionId);
+    List<AbnormalFindingEscalation> findByAdmissionIdOrderByEscalationDateTimeDescIdDesc(Long admissionId);
 }

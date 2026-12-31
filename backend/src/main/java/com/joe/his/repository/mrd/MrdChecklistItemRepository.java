@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface MrdChecklistItemRepository extends JpaRepository<MrdChecklistItem, Long> {
     List<MrdChecklistItem> findByFileIdOrderByIdAsc(Long fileId);
-    List<MrdChecklistItem> findByStatus(String status);
+    List<MrdChecklistItem> findByStatusOrderById(String status);
 }

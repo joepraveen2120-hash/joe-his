@@ -8,6 +8,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Random;
@@ -66,6 +67,9 @@ final class DemoRun {
 
     int next(String counter) { return counters.merge(counter, 1, Integer::sum); }
 
+    /** Goes on after the numbers that are in the database already. */
+    void continueAfter(String counter, long last) { counters.put(counter, (int) last); }
+
     /** Number in the format of the older modules, e.g. LAB-20250131-0042. */
     String number(String prefix, LocalDate day, int digits) {
         return prefix + "-" + day.format(DAY) + "-" + String.format("%0" + digits + "d", next(prefix));
@@ -79,6 +83,9 @@ final class DemoRun {
 
     String nurse(LocalDateTime t) { return WARD_NURSES[shift(t.toLocalTime())][t.getDayOfMonth() % 2]; }
 
+    /** The nurse who is signed in at this time. There is only one login for each group. */
+    static String nurseLogin(LocalDateTime t) { return t.getDayOfMonth() % 2 == 0 ? NURSE : ICU_NURSE; }
+
     static String icuNurse(LocalDateTime t) { return ICU_NURSES[shift(t.toLocalTime())]; }
 
     // ── Chance ────────────────────────────────────────────────────────────────
@@ -86,6 +93,11 @@ final class DemoRun {
     int between(int from, int to) { return from + random.nextInt(to - from + 1); }
 
     boolean chance(int percent) { return random.nextInt(100) < percent; }
+
+    /** The login of a doctor, or the one who creates the data when this doctor has none. */
+    String doctorLogin(String lastName) { return lastName != null && knows("user", login(lastName)) ? login(lastName) : admin; }
+
+    <T> T oneOf(List<T> options) { return options.get(random.nextInt(options.size())); }
 
     @SafeVarargs
     final <T> T oneOf(T... options) { return options[random.nextInt(options.length)]; }

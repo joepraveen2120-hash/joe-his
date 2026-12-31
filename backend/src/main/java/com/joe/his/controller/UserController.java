@@ -5,13 +5,16 @@ import com.joe.his.entity.user.AppUser;
 import com.joe.his.repository.AppUserRepository;
 import com.joe.his.repository.DepartmentRepository;
 import com.joe.his.repository.DoctorRepository;
+import com.joe.his.security.PermissionGuard;
 import com.joe.his.service.RecordNumbers;
+import com.joe.his.util.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,6 +30,7 @@ public class UserController {
     private final DoctorRepository doctorRepo;
     private final PasswordEncoder passwordEncoder;
     private final RecordNumbers numbers;
+    private final PermissionGuard perm;
 
     // The Staff Directory (masters) shows this list too
     @GetMapping
@@ -51,7 +55,7 @@ public class UserController {
     public ResponseEntity<?> create(@RequestBody AppUser user) {
         if (userRepo.existsByUsername(user.getUsername()))
             return ResponseEntity.badRequest().body("Username already exists");
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setPassword(encoded(user.getPassword()));
         if (user.getDepartment() != null && user.getDepartment().getId() != null)
             deptRepo.findById(user.getDepartment().getId()).ifPresent(user::setDepartment);
         AppUser saved = userRepo.save(user);
@@ -63,6 +67,9 @@ public class UserController {
     @PreAuthorize("@perm.has('USERS_EDIT')")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody AppUser updated) {
         return userRepo.findById(id).map(u -> {
+            boolean own = id.equals(perm.currentId());
+            if (own && !"ACTIVE".equals(updated.getStatus())) throw ApiException.conflict("You cannot switch off your own account.");
+            if (own && updated.getRole() != u.getRole()) throw ApiException.conflict("You cannot change your own role. Ask another administrator.");
             u.setFirstName(updated.getFirstName());
             u.setLastName(updated.getLastName());
             u.setRole(updated.getRole());
@@ -77,7 +84,7 @@ public class UserController {
             else
                 u.setDepartment(null);
             if (updated.getPassword() != null && !updated.getPassword().isBlank())
-                u.setPassword(passwordEncoder.encode(updated.getPassword()));
+                u.setPassword(encoded(updated.getPassword()));
             AppUser saved = userRepo.save(u);
             if (saved.getRole() == AppUser.Role.DOCTOR) syncDoctor(saved);
             return ResponseEntity.ok(saved);
@@ -110,6 +117,12 @@ public class UserController {
         } catch (Exception ignored) {}
     }
 
+    private String encoded(String password) {
+        if (password == null || password.length() < 6) throw ApiException.badRequest("The password needs at least 6 characters");
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) throw ApiException.badRequest("The password is too long");   // BCrypt reads no further
+        return passwordEncoder.encode(password);
+    }
+
     private static boolean given(String text) { return text != null && !text.isBlank(); }
 
     // GET permissions for a user
@@ -126,6 +139,8 @@ public class UserController {
     public ResponseEntity<?> setPermissions(@PathVariable Long id, @RequestBody Map<String, Set<String>> body) {
         return userRepo.findById(id).map(u -> {
             Set<String> perms = body.get("permissions");
+            if (id.equals(perm.currentId()) && u.getRole() != AppUser.Role.ADMIN && (perms == null || !perms.containsAll(Set.of("USERS_VIEW", "USERS_EDIT"))))
+                throw ApiException.conflict("You cannot take the right to manage users from yourself.");
             u.getPermissions().clear();
             if (perms != null) u.getPermissions().addAll(perms);
             return ResponseEntity.ok(userRepo.save(u));
@@ -140,7 +155,7 @@ public class UserController {
         if (newPass == null || newPass.isBlank())
             return ResponseEntity.badRequest().body("Password is required");
         return userRepo.findById(id).map(u -> {
-            u.setPassword(passwordEncoder.encode(newPass));
+            u.setPassword(encoded(newPass));
             return ResponseEntity.ok(userRepo.save(u));
         }).orElse(ResponseEntity.notFound().build());
     }

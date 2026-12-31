@@ -36,7 +36,7 @@ public class NursingController {
 
     @GetMapping("/{admissionId}/reception")
     public ResponseEntity<?> getReception(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(receptionRepo.findByAdmissionId(admissionId));
+        return ResponseEntity.ok(receptionRepo.findByAdmissionIdOrderById(admissionId));
     }
 
     @PostMapping("/{admissionId}/reception")
@@ -64,7 +64,7 @@ public class NursingController {
 
     @GetMapping("/{admissionId}/verification")
     public ResponseEntity<?> getVerification(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(verificationRepo.findByAdmissionIdOrderByVerifiedDateTimeDesc(admissionId));
+        return ResponseEntity.ok(verificationRepo.findByAdmissionIdOrderByVerifiedDateTimeDescIdDesc(admissionId));
     }
 
     @PostMapping("/{admissionId}/verification")
@@ -91,7 +91,7 @@ public class NursingController {
 
     @GetMapping("/{admissionId}/care-plan")
     public ResponseEntity<?> getCarePlan(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(carePlanRepo.findByAdmissionIdOrderByCreatedDateTimeDesc(admissionId));
+        return ResponseEntity.ok(carePlanRepo.findByAdmissionIdOrderByCreatedDateTimeDescIdDesc(admissionId));
     }
 
     @PostMapping("/{admissionId}/care-plan")
@@ -120,8 +120,8 @@ public class NursingController {
     public ResponseEntity<?> getFluidIO(@PathVariable Long admissionId,
                                         @RequestParam(required = false) String type) {
         List<FluidIntakeOutput> list = (type != null && !type.isBlank())
-                ? fluidRepo.findByAdmissionIdAndIoTypeOrderByRecordedDateTimeDesc(admissionId, type)
-                : fluidRepo.findByAdmissionIdOrderByRecordedDateTimeDesc(admissionId);
+                ? fluidRepo.findByAdmissionIdAndIoTypeOrderByRecordedDateTimeDescIdDesc(admissionId, type)
+                : fluidRepo.findByAdmissionIdOrderByRecordedDateTimeDescIdDesc(admissionId);
         return ResponseEntity.ok(list);
     }
 
@@ -149,7 +149,7 @@ public class NursingController {
 
     @GetMapping("/{admissionId}/pain")
     public ResponseEntity<?> getPainAssessments(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(painRepo.findByAdmissionIdOrderByAssessmentDateTimeDesc(admissionId));
+        return ResponseEntity.ok(painRepo.findByAdmissionIdOrderByAssessmentDateTimeDescIdDesc(admissionId));
     }
 
     @PostMapping("/{admissionId}/pain")
@@ -177,7 +177,7 @@ public class NursingController {
 
     @GetMapping("/{admissionId}/procedures")
     public ResponseEntity<?> getProcedures(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(procedureRepo.findByAdmissionIdOrderByProcedureDateTimeDesc(admissionId));
+        return ResponseEntity.ok(procedureRepo.findByAdmissionIdOrderByProcedureDateTimeDescIdDesc(admissionId));
     }
 
     @PostMapping("/{admissionId}/procedures")
@@ -203,7 +203,7 @@ public class NursingController {
 
     @GetMapping("/{admissionId}/obs-notes")
     public ResponseEntity<?> getObsNotes(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(obsNoteRepo.findByAdmissionIdOrderByNoteDateTimeDesc(admissionId));
+        return ResponseEntity.ok(obsNoteRepo.findByAdmissionIdOrderByNoteDateTimeDescIdDesc(admissionId));
     }
 
     @PostMapping("/{admissionId}/obs-notes")
@@ -232,7 +232,7 @@ public class NursingController {
 
     @GetMapping("/{admissionId}/escalations")
     public ResponseEntity<?> getEscalations(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(escalationRepo.findByAdmissionIdOrderByEscalationDateTimeDesc(admissionId));
+        return ResponseEntity.ok(escalationRepo.findByAdmissionIdOrderByEscalationDateTimeDescIdDesc(admissionId));
     }
 
     @PostMapping("/{admissionId}/escalations")
@@ -259,7 +259,7 @@ public class NursingController {
 
     @GetMapping("/{admissionId}/handover")
     public ResponseEntity<?> getHandovers(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(handoverRepo.findByAdmissionIdOrderByHandoverDateTimeDesc(admissionId));
+        return ResponseEntity.ok(handoverRepo.findByAdmissionIdOrderByHandoverDateTimeDescIdDesc(admissionId));
     }
 
     @PostMapping("/{admissionId}/handover")

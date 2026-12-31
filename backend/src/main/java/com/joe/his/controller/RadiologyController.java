@@ -160,7 +160,27 @@ public class RadiologyController {
             o.setImpression(str(body, "impression"));
             o.setRecommendation(str(body, "recommendation"));
             if (body.get("studyInstanceUid") != null) o.setStudyInstanceUid(str(body, "studyInstanceUid"));
+            if (body.containsKey("criticalFinding")) {
+                String critical = str(body, "criticalFinding");
+                // Another finding than before: the doctor has to be told again
+                if (critical == null || !critical.equals(o.getCriticalFinding())) { o.setCriticalToldTo(null); o.setCriticalToldBy(null); o.setCriticalToldAt(null); }
+                o.setCriticalFinding(critical);
+            }
             o.setStatus(RadiologyOrder.Status.REPORTED);
+            return ResponseEntity.ok(radRepo.save(o));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    /** A doctor was told about the critical finding of this scan. */
+    @PostMapping("/orders/{id}/critical-told")
+    @PreAuthorize(SIGN)
+    public ResponseEntity<?> criticalTold(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        String toldTo = str(body, "toldTo");
+        if (toldTo == null || toldTo.isBlank()) return ResponseEntity.badRequest().body("Enter who was told.");
+        return radRepo.findById(id).map(o -> {
+            o.setCriticalToldTo(toldTo);
+            o.setCriticalToldBy(str(body, "toldBy"));
+            o.setCriticalToldAt(LocalDateTime.now());
             return ResponseEntity.ok(radRepo.save(o));
         }).orElse(ResponseEntity.notFound().build());
     }

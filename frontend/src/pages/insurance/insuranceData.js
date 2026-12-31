@@ -1,24 +1,24 @@
 // The steps of an insurance case, lists for its forms, and the printed request and claim letter.
 import { html, printDocument } from '../../components/module/print';
-import { ageSex, doctorName, fmtDate, fmtDateTime, moneyExact, moneyInWords, personName, words } from '../../components/module/format';
+import { ageSex, doctorName, fmtDate, fmtDateTime, moneyExact, moneyInWords, personName, plural, words } from '../../components/module/format';
 
 /** group says whose turn it is: desk (we have to act), insurer (we wait), covered (approved, treatment goes on), done. */
 export const STEP = {
-  VERIFY_POLICY:     { label: 'Verify the policy',          tone: 'orange', group: 'desk',    section: 'policy',     open: 'Verify Policy' },
+  VERIFY_POLICY:     { label: 'Verify the policy',          tone: 'orange', group: 'desk',    section: 'policy',     open: 'Verify policy' },
   NOT_ELIGIBLE:      { label: 'Not covered',                tone: 'red',    group: 'desk',    section: 'policy',     open: 'Decide' },
-  SEND_PREAUTH:      { label: 'Ask for approval',           tone: 'orange', group: 'desk',    section: 'preauth',    open: 'Send Request' },
-  WAITING_INSURER:   { label: 'Waiting for the insurer',    tone: 'blue',   group: 'insurer', section: 'preauth',    open: 'Record Decision' },
-  ANSWER_QUERY:      { label: 'Answer the insurer',         tone: 'red',    group: 'desk',    section: 'queries',    open: 'Answer Query' },
+  SEND_PREAUTH:      { label: 'Ask for approval',           tone: 'orange', group: 'desk',    section: 'preauth',    open: 'Send request' },
+  WAITING_INSURER:   { label: 'Waiting for the insurer',    tone: 'blue',   group: 'insurer', section: 'preauth',    open: 'Record decision' },
+  ANSWER_QUERY:      { label: 'Answer the insurer',         tone: 'red',    group: 'desk',    section: 'queries',    open: 'Answer query' },
   PREAUTH_REJECTED:  { label: 'Approval refused',           tone: 'red',    group: 'desk',    section: 'preauth',    open: 'Decide' },
-  APPROVED:          { label: 'Approved, treatment goes on', tone: 'green', group: 'covered', section: 'overview',   open: 'Open Case' },
-  SEND_FINAL:        { label: 'Ask for final approval',     tone: 'orange', group: 'desk',    section: 'preauth',    open: 'Send Request' },
-  SUBMIT_CLAIM:      { label: 'Submit the claim',           tone: 'orange', group: 'desk',    section: 'claim',      open: 'Prepare Claim' },
-  CLAIM_SUBMITTED:   { label: 'Claim with the insurer',     tone: 'blue',   group: 'insurer', section: 'claim',      open: 'Record Decision' },
-  CLAIM_APPROVED:    { label: 'Payment expected',           tone: 'blue',   group: 'insurer', section: 'settlement', open: 'Record Payment' },
-  CLAIM_REJECTED:    { label: 'Claim rejected',             tone: 'red',    group: 'desk',    section: 'claim',      open: 'Appeal or Close' },
-  SETTLED:           { label: 'Settled',                    tone: 'green',  group: 'done',    section: 'settlement', open: 'Open Case' },
-  CLOSED:            { label: 'Closed without payment',     tone: 'gray',   group: 'done',    section: 'settlement', open: 'Open Case' },
-  CANCELLED:         { label: 'Cancelled, patient pays',    tone: 'gray',   group: 'done',    section: 'overview',   open: 'Open Case' },
+  APPROVED:          { label: 'Approved, treatment goes on', tone: 'green', group: 'covered', section: 'overview',   open: 'Open case' },
+  SEND_FINAL:        { label: 'Ask for final approval',     tone: 'orange', group: 'desk',    section: 'preauth',    open: 'Send request' },
+  SUBMIT_CLAIM:      { label: 'Submit the claim',           tone: 'orange', group: 'desk',    section: 'claim',      open: 'Prepare claim' },
+  CLAIM_SUBMITTED:   { label: 'Claim with the insurer',     tone: 'blue',   group: 'insurer', section: 'claim',      open: 'Record decision' },
+  CLAIM_APPROVED:    { label: 'Payment expected',           tone: 'blue',   group: 'insurer', section: 'settlement', open: 'Record payment' },
+  CLAIM_REJECTED:    { label: 'Claim rejected',             tone: 'red',    group: 'desk',    section: 'claim',      open: 'Appeal or close' },
+  SETTLED:           { label: 'Settled',                    tone: 'green',  group: 'done',    section: 'settlement', open: 'Open case' },
+  CLOSED:            { label: 'Closed without payment',     tone: 'gray',   group: 'done',    section: 'settlement', open: 'Open case' },
+  CANCELLED:         { label: 'Cancelled, patient pays',    tone: 'gray',   group: 'done',    section: 'overview',   open: 'Open case' },
 };
 export const CLAIM_STEPS = ['SUBMIT_CLAIM', 'CLAIM_SUBMITTED', 'CLAIM_APPROVED', 'CLAIM_REJECTED', 'SETTLED', 'CLOSED'];
 
@@ -56,7 +56,7 @@ export const planChange = plans => (v, name) => {
 const caseFacts = c => {
   const a = c.admission, p = a.patient;
   return [
-    ['Patient', `${p.title ? `${p.title} ` : ''}${personName(p)}`], ['MRN', p.mrn], ['Age / sex', ageSex(p)],
+    ['Patient', `${p.title ? `${p.title} ` : ''}${personName(p)}`], ['MRN', p.mrn], ['Age and sex', ageSex(p)],
     ['Insurer', c.payer?.payerName], ['TPA', c.tpaName], ['Policy', c.policyNumber],
     ['Member ID', c.memberId], ['Policy holder', c.policyHolder && `${c.policyHolder}${c.relationToPatient ? ` (${words(c.relationToPatient)})` : ''}`], ['Case', c.caseNumber],
     ['Admission', a.admissionNumber], ['Admitted', fmtDateTime(a.admissionDate)], a.dischargeDate && ['Discharged', fmtDateTime(a.dischargeDate)],
@@ -66,12 +66,12 @@ const caseFacts = c => {
 export function printRequest(c, r) {
   const a = c.admission;
   printDocument({
-    title: 'Pre-Authorization Request', number: r.requestNumber, facts: caseFacts(c),
+    title: 'Pre-authorization request', number: r.requestNumber, facts: caseFacts(c),
     body: html`<h2>Treatment</h2><table><tbody>
         <tr><td width="180">Request</td><td>${TYPE[r.type]}</td></tr><tr><td>Diagnosis</td><td>${r.diagnosis} ${r.icd10Code && `(ICD-10 ${r.icd10Code})`}</td></tr>
         <tr><td>Reason for admission</td><td>${a.admissionReason}</td></tr><tr><td>Treatment plan</td><td>${r.treatmentPlan}</td></tr>
         <tr><td>Treating doctor</td><td>${r.treatingDoctor || doctorName(a.doctor)}, ${a.department?.name}</td></tr><tr><td>Room</td><td>${a.ward?.wardName} ${a.bed?.bedNumber}</td></tr>
-        ${r.expectedStayDays && html`<tr><td>Expected stay</td><td>${r.expectedStayDays} days</td></tr>`}</tbody></table>
+        ${r.expectedStayDays && html`<tr><td>Expected stay</td><td>${plural(r.expectedStayDays, 'day')}</td></tr>`}</tbody></table>
       <table class="totals" style="margin-left:0;width:100%"><tbody><tr class="big"><td>Amount requested</td><td class="n">${moneyExact(r.requestedAmount)}</td></tr></tbody></table><p>${moneyInWords(r.requestedAmount)}</p>
       ${r.status === 'APPROVED' && html`<h2>Decision of the insurer</h2><p>Approved ${moneyExact(r.approvedAmount)}, reference ${r.approvalReference}, on ${fmtDate(r.decidedAt)}.</p>`}`,
     signatures: ['Patient or attendant', 'Treating doctor', 'Insurance desk'],
@@ -81,7 +81,7 @@ export function printRequest(c, r) {
 export function printClaim({ case: c, bill, documents }) {
   const enclosed = documents.filter(d => d.stage === 'CLAIM' && d.received);
   printDocument({
-    title: 'Insurance Claim', number: c.claimNumber || c.caseNumber, facts: caseFacts(c),
+    title: 'Insurance claim', number: c.claimNumber || c.caseNumber, facts: caseFacts(c),
     body: html`<h2>Claim</h2><table><tbody>
         <tr><td>Hospital bill ${bill?.billNumber}</td><td class="n">${moneyExact(bill?.netAmount)}</td></tr>
         <tr><td>Patient’s share</td><td class="n">${moneyExact(bill?.patientPayable)}</td></tr></tbody></table>

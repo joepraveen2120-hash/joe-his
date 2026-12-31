@@ -20,7 +20,7 @@ public class IpdEncounterController {
 
     @GetMapping
     public List<IpdEncounter> getActive() {
-        return encounterRepo.findByStatus(IpdEncounter.Status.ACTIVE);
+        return encounterRepo.findByStatusOrderById(IpdEncounter.Status.ACTIVE);
     }
 
     @GetMapping("/{id}")
@@ -46,7 +46,7 @@ public class IpdEncounterController {
 
     @GetMapping("/patient/{patientId}")
     public List<IpdEncounter> getByPatient(@PathVariable Long patientId) {
-        return encounterRepo.findByPatientIdOrderByAdmittedAtDesc(patientId);
+        return encounterRepo.findByPatientIdOrderByAdmittedAtDescIdDesc(patientId);
     }
 
     @PatchMapping("/{id}/status")

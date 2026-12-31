@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Droplets, TrendingUp } from 'lucide-react';
-import { C, S, grid } from '../../components/module/theme';
-import { Badge, Button, Card, Empty, Kpis, MiniTable, Note, Stack } from '../../components/module/ui';
+import { Droplets, TrendingUp } from 'lucide-react';
+import { C, S } from '../../components/module/theme';
+import { Badge, Button, Card, Choice, Empty, Kpis, MiniTable, Note, Stack } from '../../components/module/ui';
 import Form from '../../components/module/Form';
-import { ChartCard, Legend, SERIES, TimeLines } from '../../components/module/charts';
-import { fmtDate, fmtShort, isoMinute, toDate } from '../../components/module/format';
-import { SCORES, suggestPoints } from './icuData';
+import { SignCharts } from '../../components/module/care';
+import { ChartCard, TimeLines } from '../../components/module/charts';
+import { useNow } from '../../components/module/hooks';
+import { degrees, fmtDate, fmtShort, isoMinute, signed, toDate } from '../../components/module/format';
+import { SCORES, charted, suggestPoints } from './icuData';
 
 export const TIME_FIELD = { name: 'recordedAt', label: 'Time', type: 'datetime', max: () => isoMinute(new Date(Date.now() + 4 * 60000)), hint: 'Empty means now' };
 export const by = r => `${r.recordedBy ?? ''} · ${fmtShort(r.recordedAt)}`;
@@ -17,35 +19,31 @@ export function alarmSide(limits, key, value) {
   const [low, high] = { heartRate: [limits.pulseLow, limits.pulseHigh], map: [limits.mapLow], spo2: [limits.spo2Low], respiratoryRate: [limits.breathsLow, limits.breathsHigh], temperature: [limits.temperatureLow, limits.temperatureHigh], bloodSugar: [limits.sugarLow, limits.sugarHigh], urineMl: [limits.urineLow] }[key] || [];
   return low !== undefined && value < low ? 'low' : high !== undefined && (key === 'temperature' ? value >= high : value > high) ? 'high' : null;
 }
-const lines = (limits, low, high) => [low !== undefined && { name: 'Low', value: limits[low], side: 'low' }, high && { name: 'High', value: limits[high], side: 'high', reached: high === 'temperatureHigh' }].filter(Boolean);
 
 // ─── Flowsheet ───────────────────────────────────────────────────────────────
 
 const VITALS = [
-  { key: 'heartRate', label: 'Heart rate', unit: '/min', limits: ['pulseLow', 'pulseHigh'] },
-  { key: 'pressure', label: 'Blood pressure', unit: 'mmHg', pair: ['systolic', 'diastolic'] },
-  { key: 'map', label: 'Mean arterial pressure', unit: 'mmHg', limits: ['mapLow'] },
-  { key: 'spo2', label: 'SpO₂', unit: '%', limits: ['spo2Low'] },
-  { key: 'respiratoryRate', label: 'Respiratory rate', unit: '/min', limits: ['breathsLow', 'breathsHigh'] },
-  { key: 'temperature', label: 'Temperature', unit: '°C', limits: ['temperatureLow', 'temperatureHigh'] },
+  { key: 'heartRate', span: 40, label: 'Heart rate', unit: '/min', limits: ['pulseLow', 'pulseHigh'] },
+  { key: 'systolic', span: 60, second: 'diastolic', label: 'Blood pressure', unit: 'mmHg' },
+  { key: 'map', span: 30, label: 'Mean pressure', unit: 'mmHg', limits: ['mapLow'] },
+  { key: 'spo2', span: 10, label: 'Oxygen', unit: '%', limits: ['spo2Low'] },
+  { key: 'respiratoryRate', span: 16, label: 'Breaths', unit: '/min', limits: ['breathsLow', 'breathsHigh'] },
+  { key: 'temperature', span: 3, label: 'Temperature', unit: '°C', limits: ['temperatureLow', 'temperatureHigh'], reached: true },
 ];
 const RANGES = [['12', 'Last 12 h'], ['24', 'Last 24 h'], ['72', 'Last 3 days'], ['', 'Whole stay']];
 
 export function Flowsheet({ chart, add, busy, canAdd }) {
   const { flowsheet, limits } = chart;
   const [hours, setHours] = useState('24');
-  const [cursor, setCursor] = useState(null);
   const newest = flowsheet[0] ? at(flowsheet[0]) : 0;
   const shown = useMemo(() => flowsheet.filter(f => !hours || at(f) >= newest - hours * 3600000), [flowsheet, hours, newest]);
-  const range = shown.length ? [at(shown[shown.length - 1]), at(shown[0])] : undefined;
-  const hovered = cursor === null ? shown[0] : shown.find(f => at(f) === cursor) || shown[0];
 
   return (
     <Stack>
       {canAdd && (
         <Card title="Chart vital signs" sub="Chart every hour. After 2 hours without an entry the patient is marked as overdue.">
-          <Form draftKey="flowsheet" columns={6} busy={busy} submitLabel="Save Vitals" onSubmit={body => add('flowsheet', body, 'Vitals saved')}
-            extra={v => (v.systolic && v.diastolic ? <div style={{ marginTop: 10, fontSize: 12, color: C.sub }}>Mean arterial pressure: <strong style={{ color: alarmSide(limits, 'map', (Number(v.systolic) + 2 * v.diastolic) / 3) ? C.red : C.ink }}>{Math.round((Number(v.systolic) + 2 * v.diastolic) / 3)} mmHg</strong></div> : null)}
+          <Form draftKey="flowsheet" columns={6} busy={busy} submitLabel="Save vitals" onSubmit={body => add('flowsheet', body, 'Vitals saved')}
+            extra={v => (v.systolic && v.diastolic ? <div style={{ marginTop: 10, fontSize: 13, color: C.mut }}>Mean arterial pressure: <strong style={{ color: alarmSide(limits, 'map', (Number(v.systolic) + 2 * v.diastolic) / 3) ? C.red : C.ink }}>{Math.round((Number(v.systolic) + 2 * v.diastolic) / 3)} mmHg</strong></div> : null)}
             fields={[
               { name: 'heartRate', label: 'Heart rate', type: 'number', min: 0, max: 300, step: 1, unit: '/min' },
               { name: 'systolic', label: 'Systolic BP', type: 'number', min: 0, max: 300, step: 1, unit: 'mmHg' },
@@ -69,29 +67,9 @@ export function Flowsheet({ chart, add, busy, canAdd }) {
       )}
       {flowsheet.length === 0 ? <Card><Empty>No vitals charted yet.</Empty></Card> : (
         <>
-          <div role="group" aria-label="Period" style={{ display: 'flex', gap: 6 }}>
-            {RANGES.map(([value, label]) => <Button key={label} small tone={hours === value ? 'primary' : 'plain'} aria-pressed={hours === value} onClick={() => setHours(value)}>{label}</Button>)}
-          </div>
-          <Card title="Vital signs" sub={`${cursor === null ? 'Latest' : 'At'} ${fmtShort(hovered?.recordedAt)} · alarm limits for ${{ NEWBORN: 'a newborn', CHILD: 'a child', ADULT: 'an adult' }[limits.group]}`} action={<Legend items={[]} alarm="Outside the alarm limits" />}>
-            <div style={grid('repeat(auto-fit, minmax(330px, 1fr))', '18px 26px')}>
-              {VITALS.map(v => {
-                const now = v.pair ? (hovered?.systolic ? `${hovered.systolic}/${hovered.diastolic ?? '—'}` : null) : hovered?.[v.key];
-                const side = !v.pair && alarmSide(limits, v.key, hovered?.[v.key]);
-                return (
-                  <div key={v.key}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 2 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: C.label, flex: 1 }}>{v.label}</span>
-                      <span style={{ fontSize: 16, fontWeight: 700, color: C.ink }}>{now ?? '—'}</span><span style={{ fontSize: 11, color: C.sub }}>{v.unit}</span>
-                      {side && <span style={{ fontSize: 11, fontWeight: 700, color: C.red, display: 'inline-flex', alignItems: 'center' }}>{side === 'low' ? <ArrowDown size={12} /> : <ArrowUp size={12} />}{side === 'low' ? 'Low' : 'High'}</span>}
-                    </div>
-                    {v.pair && <Legend items={[{ name: 'Systolic', color: SERIES[0] }, { name: 'Diastolic', color: SERIES[1] }]} />}
-                    <TimeLines label={v.label} height={v.pair ? 132 : 150} range={range} cursor={cursor} onCursor={setCursor} limits={v.limits ? lines(limits, ...v.limits) : []}
-                      series={v.pair ? [{ name: 'Systolic', points: shown.map(f => ({ x: at(f), y: f.systolic })) }, { name: 'Diastolic', points: shown.map(f => ({ x: at(f), y: f.diastolic })) }] : [{ name: v.label, points: shown.map(f => ({ x: at(f), y: f[v.key] })) }]} />
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
+          <Choice label="Period" options={RANGES} value={hours} onChange={setHours} />
+          <SignCharts list={shown} about={`green: alarm limits for ${{ NEWBORN: 'a newborn', CHILD: 'a child', ADULT: 'an adult' }[limits.group]}`}
+            signs={VITALS.map(s => ({ ...s, zone: (s.limits ?? []).map(name => limits[name]), alarm: value => alarmSide(limits, s.key, value) }))} />
           <Card title="All entries" sub={`${shown.length} entries, newest first`}>
             <div style={{ maxHeight: 420, overflow: 'auto' }}>
               <FlowTable rows={shown} limits={limits} />
@@ -106,18 +84,18 @@ export function Flowsheet({ chart, add, busy, canAdd }) {
 function FlowTable({ rows, limits }) {
   const cell = (key, format = v => v) => r => {
     const v = r[key], side = alarmSide(limits, key, v);
-    if (v === null || v === undefined) return <span style={{ color: C.faint }}>—</span>;
+    if (v === null || v === undefined) return <span style={{ color: C.mut }}>—</span>;
     return side ? <strong style={{ color: C.red, whiteSpace: 'nowrap' }}>{side === 'low' ? '▼' : '▲'} {format(v)}</strong> : format(v);
   };
   const right = 'right';
-  return <MiniTable rows={rows} columns={[
+  return <MiniTable dense rows={rows} columns={[
     { label: 'Time', nowrap: true, render: r => fmtShort(r.recordedAt) },
     { label: 'HR', align: right, render: cell('heartRate') },
-    { label: 'BP', align: right, nowrap: true, render: r => (r.systolic ? `${r.systolic}/${r.diastolic ?? '—'}` : <span style={{ color: C.faint }}>—</span>) },
+    { label: 'BP', align: right, nowrap: true, render: r => (r.systolic ? `${r.systolic}/${r.diastolic ?? '—'}` : <span style={{ color: C.mut }}>—</span>) },
     { label: 'MAP', align: right, render: cell('map') },
     { label: 'SpO₂', align: right, render: cell('spo2') },
     { label: 'RR', align: right, render: cell('respiratoryRate') },
-    { label: 'Temp', align: right, render: cell('temperature') },
+    { label: 'Temp', align: right, render: cell('temperature', degrees) },
     { label: 'CVP', align: right, render: cell('cvp') },
     { label: 'GCS', align: right, render: cell('gcs') },
     { label: 'RASS', align: right, render: cell('rass') },
@@ -125,15 +103,13 @@ function FlowTable({ rows, limits }) {
     { label: 'Glucose', align: right, render: cell('bloodSugar') },
     { label: 'In', align: right, render: cell('intakeMl') },
     { label: 'Urine', align: right, render: cell('urineMl') },
-    { label: 'Other out', align: right, render: cell('otherOutputMl') },
+    { label: 'Drains', align: right, render: cell('otherOutputMl') },
     { label: 'Pupils', render: cell('pupils') },
-    { label: 'By', nowrap: true, render: r => <span style={{ color: C.sub }}>{r.recordedBy}{r.remarks && <div style={{ whiteSpace: 'normal', minWidth: 160 }}>{r.remarks}</div>}</span> },
+    { label: 'By', render: r => <span style={{ color: C.mut }}>{r.recordedBy}{r.remarks && <div style={{ minWidth: 110 }}>{r.remarks}</div>}</span> },
   ]} />;
 }
 
 // ─── Fluid balance ───────────────────────────────────────────────────────────
-
-const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-IN')}`;
 
 export function FluidBalance({ chart, goTo, canAdd }) {
   const { flowsheet, summary, limits } = chart;
@@ -151,15 +127,15 @@ export function FluidBalance({ chart, goTo, canAdd }) {
     return [...list.values()].map(d => { total += d.intake - d.urine - d.other; return { ...d, balance: d.intake - d.urine - d.other, total }; }).reverse();
   }, [flowsheet]);
   const urine = flowsheet.filter(f => f.urineMl !== null && f.urineMl !== undefined);
-  const hours = Math.min(24, Math.max(1, summary.hours));
+  const hours = Math.min(24, Math.max(1, summary.hours)), day = charted(flowsheet, useNow());
 
   return (
     <Stack>
       <Kpis items={[
-        { label: 'Intake, last 24 hours', value: `${summary.intake24h.toLocaleString('en-IN')} mL` },
-        { label: 'Urine, last 24 hours', value: `${summary.urine24h.toLocaleString('en-IN')} mL`, sub: `about ${Math.round(summary.urine24h / hours)} mL per hour` },
-        { label: 'All output, last 24 hours', value: `${summary.output24h.toLocaleString('en-IN')} mL` },
-        { label: 'Balance, last 24 hours', value: `${signed(summary.balance24h)} mL`, tone: Math.abs(summary.balance24h) > 2000 ? 'orange' : undefined, sub: summary.balance24h > 2000 ? 'More than 2 litres positive' : undefined },
+        { label: 'Intake, last 24 hours', value: day.intake ? `${summary.intake24h.toLocaleString('en-IN')} mL` : '—' },
+        { label: 'Urine, last 24 hours', value: day.urine ? `${summary.urine24h.toLocaleString('en-IN')} mL` : '—', sub: day.urine ? `about ${Math.round(summary.urine24h / hours)} mL per hour` : 'Nothing charted' },
+        { label: 'All output, last 24 hours', value: day.output ? `${summary.output24h.toLocaleString('en-IN')} mL` : '—' },
+        { label: 'Balance, last 24 hours', value: day.any ? `${signed(summary.balance24h)} mL` : '—', tone: Math.abs(summary.balance24h) > 2000 ? 'orange' : undefined, sub: summary.balance24h > 2000 ? 'More than 2 litres positive' : undefined },
       ]} />
       <Card title="Balance by ICU day" sub="Each day runs from 08:00 to 08:00" action={canAdd && <Button small icon={Droplets} onClick={() => goTo('flowsheet')}>Chart fluids</Button>}>
         <MiniTable rows={days} empty="No fluids charted yet." columns={[
@@ -192,10 +168,8 @@ export function Scores({ chart, add, busy, canAdd }) {
   return (
     <Stack>
       {limits.group !== 'ADULT' && <Note tone="orange">SOFA and APACHE II were made for adults. For {limits.group === 'NEWBORN' ? 'a newborn' : 'a child'} read them with care.</Note>}
-      <div role="group" aria-label="Score" style={{ display: 'flex', gap: 6 }}>
-        {Object.entries(SCORES).map(([key, s]) => <Button key={key} small tone={type === key ? 'primary' : 'plain'} aria-pressed={type === key} onClick={() => setType(key)}>{s.label}</Button>)}
-      </div>
-      <Stack columns={canAdd ? 'minmax(0,1.15fr) minmax(0,1fr)' : 1}>
+      <Choice label="Score" options={Object.entries(SCORES).map(([key, s]) => [key, s.label])} value={type} onChange={setType} />
+      <Stack side columns={canAdd ? 'minmax(0,1.15fr) minmax(0,1fr)' : 1}>
         {canAdd && (
           <Card title={`New ${score.label} score`} sub={score.about}>
             <Form key={type} draftKey={`score-${type}`} columns={type === 'APACHE_II' ? 2 : 1} busy={busy} submitLabel={`Save ${score.label}`}
@@ -204,7 +178,7 @@ export function Scores({ chart, add, busy, canAdd }) {
               note={Object.keys(found).length > 0 && <Note icon={TrendingUp}>Lines marked “from the chart” are filled in with the worst reading {type === 'APACHE_II' ? 'of the first 24 hours' : 'of the last 24 hours'}. Check them before you save.</Note>}
               extra={v => {
                 const points = score.parts.map(p => v[p.key]).filter(x => x !== '' && x !== undefined).map(Number);
-                return <div style={{ marginTop: 14, padding: '10px 14px', borderRadius: 8, background: C.field, border: `1px solid ${C.line}`, fontSize: 13, color: C.sub }}>Total <strong style={{ fontSize: 20, color: C.ink, margin: '0 4px' }}>{points.reduce((a, b) => a + b, 0)}</strong> of {score.max}{points.length < score.parts.length && ` · ${score.parts.length - points.length} line${score.parts.length - points.length === 1 ? '' : 's'} still open`}</div>;
+                return <div style={{ marginTop: 14, padding: '10px 14px', borderRadius: 10, background: C.quiet, border: `1px solid ${C.line}`, fontSize: 14, color: C.mut }}>Total <strong style={{ fontSize: 21, color: C.ink, margin: '0 4px' }}>{points.reduce((a, b) => a + b, 0)}</strong> of {score.max}{points.length < score.parts.length && ` · ${score.parts.length - points.length} line${score.parts.length - points.length === 1 ? '' : 's'} still open`}</div>;
               }}
               fields={[...score.parts.map(p => ({ name: p.key, label: p.label, type: 'select', required: true, numeric: true, options: p.options, hint: found[p.key] ? `From the chart: ${found[p.key].text}` : p.hint })), TIME_FIELD]} />
           </Card>
@@ -216,11 +190,11 @@ export function Scores({ chart, add, busy, canAdd }) {
           <Card title="Saved scores">
             {scores.length === 0 && <Empty>No scores yet.</Empty>}
             {scores.map((s, i) => (
-              <div key={s.id} style={{ display: 'flex', gap: 12, padding: '9px 0', borderTop: i ? `1px solid ${C.soft}` : 'none' }}>
-                <div style={{ width: 44, textAlign: 'center', fontSize: 20, fontWeight: 800, color: C.ink, lineHeight: 1.1 }}>{s.total}</div>
+              <div key={s.id} style={{ display: 'flex', gap: 12, padding: '9px 0', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+                <div style={{ width: 44, textAlign: 'center', fontSize: 21, fontWeight: 600, color: C.ink, lineHeight: 1.1 }}>{s.total}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Badge tone="blue">{SCORES[s.type]?.label ?? s.type}</Badge><span style={{ fontSize: 11, color: C.sub }}>{by(s)}</span></div>
-                  <div style={{ fontSize: 13, color: C.text, marginTop: 4, lineHeight: 1.45 }}>{s.interpretation}</div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Badge tone="blue">{SCORES[s.type]?.label ?? s.type}</Badge><span style={{ fontSize: 13, color: C.mut }}>{by(s)}</span></div>
+                  <div style={{ fontSize: 14, color: C.ink, marginTop: 4, lineHeight: 1.45 }}>{s.interpretation}</div>
                   <Parts score={s} />
                 </div>
               </div>

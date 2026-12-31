@@ -15,12 +15,14 @@ import com.joe.his.entity.user.AppUser.Role;
 import com.joe.his.repository.*;
 import com.joe.his.repository.billing.BillRepository;
 import com.joe.his.repository.discharge.*;
+import com.joe.his.repository.emergency.EmergencyVisitRepository;
 import com.joe.his.repository.icu.*;
 import com.joe.his.repository.insurance.*;
 import com.joe.his.repository.ipd.*;
 import com.joe.his.repository.ot.*;
 import com.joe.his.security.PermissionGuard;
 import com.joe.his.service.billing.BillingService;
+import com.joe.his.service.lab.LabCatalogue;
 import com.joe.his.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.joe.his.util.BodyMapper.*;
@@ -67,6 +70,8 @@ public class DischargeService {
     private final InsuranceCaseRepository insuranceRepo;
     private final InsurancePreAuthRepository preAuthRepo;
     private final BillRepository billRepo;
+    private final EmergencyVisitRepository emergencyRepo;
+    private final LabCatalogue catalogue;
     private final BillingService billing;
     private final BedService beds;
     private final Locks locks;
@@ -97,6 +102,7 @@ public class DischargeService {
         c.setOrderedAt(HisClock.now());
         c.setPlannedAt(str(body, "plannedAt") != null ? LocalDateTime.parse(str(body, "plannedAt")) : null);
         c.setReason(str(body, "reason"));
+        if (emergencyRepo.existsByAdmissionIdAndMedicoLegalTrue(admissionId)) c.setMedicoLegal(true);
         caseRepo.save(c);
         c.setCaseNumber(Numbers.of("DIS", c.getId()));
 
@@ -178,7 +184,7 @@ public class DischargeService {
         LocalDate first = a.getAdmissionDate().toLocalDate();
         IpdEncounter encounter = encounterRepo.findByAdmissionId(a.getId()).orElse(null);
 
-        List<DoctorRound> rounds = new ArrayList<>(roundRepo.findByAdmissionIdOrderByRoundAtDesc(a.getId()));
+        List<DoctorRound> rounds = new ArrayList<>(roundRepo.findByAdmissionIdOrderByRoundAtDescIdDesc(a.getId()));
         Collections.reverse(rounds);
         List<String> course = new ArrayList<>();
         for (DoctorRound r : rounds) {
@@ -191,13 +197,14 @@ public class DischargeService {
             course.add("ICU care from " + s.getAdmittedAt().format(DAY) + (s.getEndedAt() != null ? " to " + s.getEndedAt().format(DAY) : "") + (s.getReason() != null ? " for " + s.getReason() : ""));
 
         List<String> findings = new ArrayList<>();
+        Function<LabOrder, String> written = catalogue.written();
         labs(a).stream().filter(o -> !blank(o.getResult())).limit(12)
-                .forEach(o -> findings.add(o.getTestName() + ": " + o.getResult() + (o.getUnit() != null ? " " + o.getUnit() : "")));
+                .forEach(o -> findings.add(o.getTestName() + ": " + written.apply(o)));
         scans(a).stream().filter(o -> !blank(o.getImpression())).forEach(o -> findings.add(o.getProcedure() + ": " + o.getImpression()));
 
         // Oral medicines given in the last two days are the likely home medicines
         LocalDateTime recent = HisClock.now().minusDays(2);
-        Set<String> medicines = marRepo.findByAdmissionIdAndStatus(a.getId(), "ADMINISTERED").stream()
+        Set<String> medicines = marRepo.findByAdmissionIdAndStatusOrderById(a.getId(), "ADMINISTERED").stream()
                 .filter(m -> m.getAdministeredTime() != null && m.getAdministeredTime().isAfter(recent) && m.getRoute() != null && m.getRoute().toUpperCase().matches("ORAL|PO"))
                 .map(m -> join(" ", m.getMedicationName(), m.getDose())).collect(Collectors.toCollection(LinkedHashSet::new));
 
@@ -213,7 +220,7 @@ public class DischargeService {
             d.put("medicationsOnDischarge", String.join("\n", medicines));
             d.put("followUpInstructions", "Review with " + People.name(a.getDoctor()) + (a.getDepartment() != null ? " in " + a.getDepartment().getName() + " OPD" : ""));
             d.put("followUpDate", HisClock.today().plusDays(7));
-            assessmentRepo.findByAdmissionId(a.getId()).stream().map(NursingAssessment::getDietType).filter(Objects::nonNull).reduce((x, y) -> y)
+            assessmentRepo.findByAdmissionIdOrderById(a.getId()).stream().map(NursingAssessment::getDietType).filter(Objects::nonNull).reduce((x, y) -> y)
                     .ifPresent(diet -> d.put("dietaryAdvice", diet + " diet"));
         }
         return d;
@@ -257,7 +264,7 @@ public class DischargeService {
         List<String> out = new ArrayList<>();
         switch (department) {
             case "NURSING" -> {
-                long due = marRepo.findByAdmissionIdAndStatus(a.getId(), "DUE").stream()
+                long due = marRepo.findByAdmissionIdAndStatusOrderById(a.getId(), "DUE").stream()
                         .filter(m -> m.getScheduledTime() == null || m.getScheduledTime().isBefore(HisClock.now())).count();
                 if (due > 0) out.add(due + (due == 1 ? " medicine dose is" : " medicine doses are") + " due and not recorded");
                 for (IcuStay s : icuStays(a))
@@ -265,7 +272,7 @@ public class DischargeService {
                             .forEach(t -> out.add(label(t) + " not recorded as removed"));
             }
             case "PHARMACY" -> pharmacyRepo.findByPatientIdOrderByIdDesc(a.getPatient().getId()).stream()
-                    .filter(o -> during(a, o.getCreatedDate()) && Set.of(PharmacyOrder.Status.PENDING, PharmacyOrder.Status.VERIFIED).contains(o.getStatus()))
+                    .filter(o -> during(a, o.getCreatedDate()) && PharmacyOrder.Status.OPEN.contains(o.getStatus()))
                     .forEach(o -> out.add("Order " + o.getOrderNumber() + " not dispensed"));
             case "LAB" -> labs(a).stream().filter(o -> !Set.of(LabOrder.Status.RELEASED, LabOrder.Status.REJECTED).contains(o.getStatus()))
                     .forEach(o -> out.add(o.getTestName() + " report not released"));
@@ -434,7 +441,7 @@ public class DischargeService {
     public List<Map<String, Object>> worklist() {
         List<DischargeCase> cases = caseRepo.findAllByOrderByIdDesc();
         Map<Long, List<DischargeClearance>> clearances = cases.isEmpty() ? Map.of()
-                : clearanceRepo.findByDischargeCaseIdIn(cases.stream().map(DischargeCase::getId).toList()).stream()
+                : clearanceRepo.findByDischargeCaseIdInOrderById(cases.stream().map(DischargeCase::getId).toList()).stream()
                     .collect(Collectors.groupingBy(x -> x.getDischargeCase().getId()));
         return cases.stream().map(c -> {
             Map<String, Object> row = new LinkedHashMap<>();
@@ -450,7 +457,7 @@ public class DischargeService {
     /** Inpatients without a discharge order, for the "start discharge" list. */
     @Transactional(readOnly = true)
     public List<Admission> candidates() {
-        Set<Long> started = caseRepo.findByStatus("IN_PROGRESS").stream().map(c -> c.getAdmission().getId()).collect(Collectors.toSet());
+        Set<Long> started = caseRepo.findByStatusOrderById("IN_PROGRESS").stream().map(c -> c.getAdmission().getId()).collect(Collectors.toSet());
         return admissionRepo.findInHouse().stream().filter(a -> !started.contains(a.getId())).toList();
     }
 

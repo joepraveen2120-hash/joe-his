@@ -5,13 +5,19 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface RadiologyOrderRepository extends JpaRepository<RadiologyOrder, Long> {
     List<RadiologyOrder> findAllByOrderByIdDesc();
     List<RadiologyOrder> findByPatientIdOrderByIdDesc(Long patientId);
+    List<RadiologyOrder> findByPatientIdInOrderByIdDesc(Collection<Long> patientIds);
     List<RadiologyOrder> findByStatusOrderByIdDesc(RadiologyOrder.Status status);
+    List<RadiologyOrder> findByStatusInOrderById(Collection<RadiologyOrder.Status> statuses);
+    long countByStatusIn(Collection<RadiologyOrder.Status> statuses);
+    /** Critical findings that no doctor was told yet */
+    List<RadiologyOrder> findByCriticalFindingNotNullAndCriticalToldAtIsNullOrderById();
     Optional<RadiologyOrder> findByOrderNumber(String orderNumber);
 
     @Query("SELECT o FROM RadiologyOrder o WHERE o.createdDate BETWEEN :from AND :to ORDER BY o.id DESC")

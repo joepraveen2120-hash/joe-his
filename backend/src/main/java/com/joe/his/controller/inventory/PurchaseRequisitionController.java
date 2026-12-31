@@ -27,11 +27,11 @@ public class PurchaseRequisitionController {
     private final InventoryItemRepository itemRepo;
 
     @GetMapping
-    public List<PurchaseRequisition> getAll() { return repo.findAllByOrderByRequestDateDesc(); }
+    public List<PurchaseRequisition> getAll() { return repo.findAllByOrderByRequestDateDescIdDesc(); }
 
     @GetMapping("/status/{status}")
     public List<PurchaseRequisition> getByStatus(@PathVariable String status) {
-        return repo.findByStatusOrderByRequestDateDesc(status);
+        return repo.findByStatusOrderByRequestDateDescIdDesc(status);
     }
 
     @PostMapping

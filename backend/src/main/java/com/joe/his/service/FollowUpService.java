@@ -3,9 +3,11 @@ package com.joe.his.service;
 import com.joe.his.entity.adt.Admission;
 import com.joe.his.entity.appointment.Appointment;
 import com.joe.his.entity.clinical.Consultation;
+import com.joe.his.entity.emergency.EmergencyVisit;
 import com.joe.his.entity.followup.*;
 import com.joe.his.entity.ipd.DischargeSummary;
 import com.joe.his.repository.*;
+import com.joe.his.repository.emergency.EmergencyVisitRepository;
 import com.joe.his.repository.followup.*;
 import com.joe.his.repository.ipd.DischargeSummaryRepository;
 import com.joe.his.security.PermissionGuard;
@@ -21,7 +23,7 @@ import java.util.stream.Collectors;
 
 import static com.joe.his.util.BodyMapper.*;
 
-/** Patients who must be called or seen again, after a discharge or an OPD visit. */
+/** Patients who must be called or seen again, after a discharge, an OPD visit or a visit in the emergency department. */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -39,6 +41,7 @@ public class FollowUpService {
     private final DoctorRepository doctorRepo;
     private final AppointmentRepository appointmentRepo;
     private final DischargeSummaryRepository summaryRepo;
+    private final EmergencyVisitRepository emergencyRepo;
     private final Locks locks;
     private final ActivityService activity;
     private final NotificationService notifications;
@@ -74,6 +77,41 @@ public class FollowUpService {
         f.setReason("OPD review" + (c.getDiagnosisDescription() != null ? ": " + c.getDiagnosisDescription() : ""));
         f.setInstructions(c.getAdvice());
         save(f);
+    }
+
+    /** On the day that the emergency doctor wrote down. Who left against advice is called on the next day. */
+    public void afterEmergency(EmergencyVisit v) {
+        boolean against = "AGAINST_ADVICE".equals(v.getOutcome());
+        LocalDate due = v.getReviewOn() != null ? v.getReviewOn() : against ? HisClock.today().plusDays(1) : null;
+        if (due == null || !against && !"HOME".equals(v.getOutcome())) return;
+        FollowUp f = new FollowUp();
+        f.setPatient(v.getPatient());
+        f.setSource("EMERGENCY");
+        f.setEmergencyVisitId(v.getId());
+        f.setDoctor(v.getDoctor());
+        f.setDepartment(v.getDoctor() != null ? v.getDoctor().getDepartment() : null);
+        f.setDueDate(due);
+        f.setPriority(against ? "HIGH" : "NORMAL");
+        f.setReason((against ? "Left the emergency department against advice" : "Review after the emergency visit") + (v.getDiagnosis() != null ? ": " + v.getDiagnosis() : ""));
+        f.setInstructions(java.util.stream.Stream.of(v.getReviewWith() == null ? null : "Next visit: " + v.getReviewWith(), v.getAdvice()).filter(Objects::nonNull).collect(Collectors.joining("\n")));
+        save(f);
+    }
+
+    /** The decision was taken back and the patient is still in the emergency department: nobody has to be called for this visit. */
+    public void emergencyGoesOn(Long visitId) {
+        for (FollowUp f : repo.findByEmergencyVisitIdOrderById(visitId)) {
+            if (Set.of("COMPLETED", "CLOSED").contains(f.getStatus())) continue;
+            if ("PENDING".equals(f.getStatus()) && contactRepo.findByFollowUpIdOrderByContactedAtDescIdDesc(f.getId()).isEmpty()) {
+                repo.delete(f);
+                continue;
+            }
+            giveBackSlot(f);
+            f.setStatus("CLOSED");
+            f.setClosedReason("The visit in the emergency department goes on");
+            f.setClosedBy(perm.currentName());
+            f.setClosedAt(HisClock.now());
+            activity.log(LOG, f.getId(), "Closed without review", f.getClosedReason());
+        }
     }
 
     public FollowUp create(Map<String, Object> body) {
@@ -222,8 +260,41 @@ public class FollowUpService {
         out.put("state", state(f));
         out.put("contacts", contactRepo.findByFollowUpIdOrderByContactedAtDescIdDesc(id));
         out.put("summary", f.getAdmission() == null ? null : summaryRepo.findByAdmissionId(f.getAdmission().getId()).orElse(null));
+        out.put("emergency", f.getEmergencyVisitId() == null ? null : emergencyRepo.findById(f.getEmergencyVisitId()).map(FollowUpService::emergency).orElse(null));
         out.put("timeline", activity.timeline(LOG, id));
         return out;
+    }
+
+    /** What became of the patient after this visit in the emergency department, or null when nobody has to call. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> ofEmergency(Long visitId) {
+        List<FollowUp> own = repo.findByEmergencyVisitIdOrderById(visitId);
+        if (own.isEmpty()) return null;
+        FollowUp f = own.get(own.size() - 1);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", f.getId());
+        m.put("number", f.getFollowUpNumber());
+        m.put("dueDate", f.getDueDate());
+        m.put("state", state(f));
+        return m;
+    }
+
+    private static Map<String, Object> emergency(EmergencyVisit v) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", v.getId());
+        m.put("visitNumber", v.getVisitNumber());
+        m.put("arrivedAt", v.getArrivedAt());
+        m.put("closedAt", v.getClosedAt());
+        m.put("outcome", v.getOutcome());
+        m.put("complaint", v.getComplaint());
+        m.put("diagnosis", v.getDiagnosis());
+        m.put("icd10Code", v.getIcd10Code());
+        m.put("summary", v.getSummary());
+        m.put("advice", v.getAdvice());
+        m.put("warningSigns", v.getWarningSigns());
+        m.put("reviewOn", v.getReviewOn());
+        m.put("reviewWith", v.getReviewWith());
+        return m;
     }
 
     /** Where the follow-up stands today, taking the booked appointment into account. */

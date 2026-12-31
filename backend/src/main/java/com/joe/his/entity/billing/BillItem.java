@@ -41,7 +41,7 @@ public class BillItem extends BaseEntity {
     // Where the charge came from. The pair is what stops the same lab test, bed day or
     // medicine from being billed twice. MANUAL lines have no source id.
     @Column(length = 20)
-    private String sourceType;          // BED, VISIT, REFERRAL, LAB, RADIOLOGY, PHARMACY, OT, ICU, NURSING, MANUAL
+    private String sourceType;          // BED, VISIT, EMERGENCY, REFERRAL, LAB, RADIOLOGY, PHARMACY, OT, ICU, NURSING, BLOOD, MANUAL
 
     @Column(length = 60)
     private String sourceId;

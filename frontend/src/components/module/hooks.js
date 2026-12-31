@@ -7,6 +7,7 @@ export function errorText(error) {
   if (typeof data === 'string' && data && data.length < 300 && !data.startsWith('<')) return data;
   if (data?.message) return data.message;
   if (error?.response?.status === 403) return 'Your account does not have permission for this.';
+  if (error?.response?.status === 404) return 'This entry was not found. It may have been deleted.';
   if (!error?.response) return 'The server did not answer. Check that the backend is running, then try again.';
   return 'Something went wrong on the server. Please try again.';
 }
@@ -42,22 +43,38 @@ export function useLoad(url, params, version = 0) {
   return { ...state, reload, setData };
 }
 
-/** One save at a time: a second click while the first is on its way does nothing. */
+/** [round, again]: the version for useLoad, and the way to load everything that uses it once more. */
+export function useRound() {
+  const [round, setRound] = useState(0);
+  return [round, useCallback(() => setRound(n => n + 1), [])];
+}
+
+/** The time, renewed every minute: for what is due now or late. */
+export function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(timer); }, []);
+  return now;
+}
+
+/**
+ * One save at a time: a second click while the first is on its way does nothing.
+ * refused(data) sees the answer of a refusal first; when it returns true, the page shows it itself.
+ */
 export function useSave() {
   const notify = useNotify();
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
 
-  const save = useCallback(async (method, url, body, message) => {
+  const save = useCallback(async (method, url, body, message, refused) => {
     if (working.current) return null;
     working.current = true;
     setBusy(true);
     try {
       const { data } = await api.request({ method, url, data: method === 'delete' ? undefined : body ?? {} });
       if (message) notify(typeof message === 'function' ? message(data) : message);
-      return data ?? true;
+      return data || true; // an empty answer, as after deleting, is a success as well
     } catch (error) {
-      notify(errorText(error), 'error');
+      if (!refused?.(error.response?.data)) notify(errorText(error), 'error');
       return null;
     } finally {
       working.current = false;
@@ -75,8 +92,8 @@ export function useSave() {
 export function useRecord(url) {
   const { data, loading, error, reload, setData } = useLoad(url);
   const { busy, save } = useSave();
-  const run = useCallback(async (method, path, body, message) => {
-    const result = await save(method, path, body, message);
+  const run = useCallback(async (method, path, body, message, refused) => {
+    const result = await save(method, path, body, message, refused);
     if (result) setData(result);
     else reload();
     return result;
@@ -96,11 +113,12 @@ export function usePlace(firstTab, onReturn) {
   const [params, setParams] = useSearchParams();
   const id = Number(params.get('id')) || null;
 
-  const go = useCallback((changes, replace) => setParams(old => {
-    const next = new URLSearchParams(old);
+  // Starts from the address itself, so that two changes right after each other add up
+  const go = useCallback((changes, replace) => {
+    const next = new URLSearchParams(window.location.search);
     Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)));
-    return next;
-  }, { replace }), [setParams]);
+    setParams(next, { replace });
+  }, [setParams]);
 
   const before = useRef(id);
   const returned = useRef(onReturn);
@@ -111,7 +129,7 @@ export function usePlace(firstTab, onReturn) {
   }, [id]);
 
   return {
-    id, tab: params.get('tab') || firstTab, section: params.get('section'), param: name => params.get(name),
+    id, tab: params.get('tab') || firstTab, section: params.get('section'), param: name => params.get(name), go,
     open: (record, section) => go({ id: record, section }),
     close: () => go({ id: null, section: null }),
     setTab: tab => go({ tab }, true),

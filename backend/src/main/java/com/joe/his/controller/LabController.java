@@ -44,9 +44,11 @@ public class LabController {
 
     @GetMapping("/orders")
     public List<LabOrder> getAll(
+            @RequestParam(defaultValue = "false") boolean open,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        if (open) return labRepo.findOpen();
         List<LabOrder> list;
         if (from != null || to != null) {
             LocalDateTime f = from != null ? from.atStartOfDay() : LocalDate.of(2000,1,1).atStartOfDay();
@@ -76,10 +78,20 @@ public class LabController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /** By the number on the order (LAB-…) or on the label of the sample (SPEC-…). */
+    @GetMapping("/orders/number/{number}")
+    public ResponseEntity<?> getByNumber(@PathVariable String number) {
+        return ResponseEntity.of(labRepo.findByOrderNumber(number.trim().toUpperCase().replaceFirst("^SPEC-", "LAB-")));
+    }
+
     @GetMapping("/orders/critical/unacknowledged")
     public List<LabOrder> getUnacknowledgedCritical() {
         return labRepo.findUnacknowledgedCritical();
     }
+
+    /** The figure under the title of the page. */
+    @GetMapping("/today")
+    public Map<String, Long> today() { return Map.of("released", labRepo.countByReleasedAtGreaterThanEqual(LocalDate.now().atStartOfDay())); }
 
     // ── Create order ──────────────────────────────────────────────────────────
 
@@ -90,6 +102,7 @@ public class LabController {
 
         Long patientId = body.get("patientId") != null ? Long.valueOf(body.get("patientId").toString()) : null;
         if (patientId == null) return ResponseEntity.badRequest().body("patientId required");
+        if (str(body, "testName") == null || str(body, "testName").isBlank()) return ResponseEntity.badRequest().body("Choose a test.");
         patientRepo.findById(patientId).ifPresent(o::setPatient);
 
         if (body.get("doctorId") != null)
@@ -149,7 +162,9 @@ public class LabController {
             if (body.get("processingMethod") != null) o.setProcessingMethod(str(body, "processingMethod"));
             if (body.get("analyzerUsed")     != null) o.setAnalyzerUsed(str(body, "analyzerUsed"));
 
-            // Result
+            // Result. A critical value that is another one than before has to be told again.
+            boolean changed = body.get("result") != null && o.getResult() != null && !o.getResult().equals(str(body, "result"));
+            if (changed) { o.setCriticalAcknowledgedBy(null); o.setCriticalAcknowledgedAt(null); o.setCriticalToldBy(null); }
             if (body.get("result")           != null) o.setResult(str(body, "result"));
             if (body.get("unit")             != null) o.setUnit(str(body, "unit"));
             if (body.get("referenceRange")   != null) o.setReferenceRange(str(body, "referenceRange"));
@@ -185,7 +200,8 @@ public class LabController {
                     switch (newStatus) {
                         case RECEIVED   -> { o.setReceivedAt(LocalDateTime.now()); if (o.getReceivedBy() == null) o.setReceivedBy("Lab Staff"); }
                         case REJECTED   -> o.setRejectedAt(LocalDateTime.now());
-                        case RESULT_ENTERED -> o.setResultEnteredAt(LocalDateTime.now());
+                        case PROCESSING, TESTING -> o.setTestStartedAt(LocalDateTime.now());
+                        case RESULT_ENTERED -> { o.setResultEnteredAt(LocalDateTime.now()); o.setResultEnteredBy(perm.currentUser().map(LabController::nameOf).orElse(null)); }
                         case VERIFIED   -> o.setTechVerifiedAt(LocalDateTime.now());
                         case VALIDATED  -> o.setMedValidatedAt(LocalDateTime.now());
                         case APPROVED   -> o.setApprovedAt(LocalDateTime.now());
@@ -220,7 +236,7 @@ public class LabController {
         return labRepo.findById(id).map(o -> {
             o.setSampleType(str(body, "sampleType"));
             o.setCollectedBy(str(body, "collectedBy"));
-            o.setCollectionDate(LocalDateTime.now());
+            o.setCollectionDate(str(body, "collectionDate") != null ? LocalDateTime.parse(str(body, "collectionDate")) : LocalDateTime.now());
             // Auto-generate specimen number and barcode
             String spec = "SPEC-" + o.getOrderNumber().replace("LAB-", "");
             o.setSpecimenNumber(spec);
@@ -267,12 +283,12 @@ public class LabController {
                 if (saved.getDoctor() != null) {
                     com.joe.his.entity.master.Doctor doc = saved.getDoctor();
                     java.util.Optional<AppUser> docUserOpt = (doc.getEmail() != null && !doc.getEmail().isBlank())
-                            ? userRepo.findByEmail(doc.getEmail()).stream()
+                            ? userRepo.findByEmailOrderById(doc.getEmail()).stream()
                                 .filter(u -> u.getRole() == AppUser.Role.DOCTOR || u.getRole() == AppUser.Role.ADMIN)
                                 .findFirst()
                             : java.util.Optional.empty();
                     if (docUserOpt.isEmpty()) {
-                        List<AppUser> byName = userRepo.findByRoleAndFirstNameAndLastName(
+                        List<AppUser> byName = userRepo.findByRoleAndFirstNameAndLastNameOrderById(
                                 AppUser.Role.DOCTOR, doc.getFirstName(), doc.getLastName());
                         if (!byName.isEmpty()) docUserOpt = java.util.Optional.of(byName.get(0));
                     }
@@ -343,8 +359,11 @@ public class LabController {
 
     @PostMapping("/orders/{id}/acknowledge-critical")
     public ResponseEntity<?> acknowledgeCritical(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        if (str(body, "acknowledgedBy") == null || str(body, "acknowledgedBy").isBlank()) return ResponseEntity.badRequest().body("Enter who was told.");
         return labRepo.findById(id).map(o -> {
             o.setCriticalAcknowledgedBy(str(body, "acknowledgedBy"));
+            o.setCriticalToldBy(str(body, "toldBy"));
+            if (str(body, "remarks") != null) o.setRemarks(str(body, "remarks"));
             o.setCriticalAcknowledgedAt(LocalDateTime.now());
             return ResponseEntity.ok(labRepo.save(o));
         }).orElse(ResponseEntity.notFound().build());
@@ -358,6 +377,11 @@ public class LabController {
         if (!labRepo.existsById(id)) return ResponseEntity.notFound().build();
         labRepo.deleteById(id);
         return ResponseEntity.ok(Map.of("deleted", id));
+    }
+
+    private static String nameOf(AppUser u) {
+        String name = ((u.getFirstName() == null ? "" : u.getFirstName()) + " " + (u.getLastName() == null ? "" : u.getLastName())).trim();
+        return name.isEmpty() ? u.getUsername() : name;
     }
 
     private String str(Map<String, Object> body, String key) {

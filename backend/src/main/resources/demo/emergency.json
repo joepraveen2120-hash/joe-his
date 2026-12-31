@@ -1,0 +1,359 @@
+{
+  "now": [
+    {
+      "ago": 38, "unknown": true, "who": {"gender": "MALE", "age": 35}, "blood": "B+",
+      "complaint": "Hit by a lorry on the ring road, bleeding, hardly awake", "mode": "AMBULANCE", "by": "Ambulance crew of 108", "byPhone": "108", "since": "50 minutes",
+      "level": 1, "triage": 1, "triageNote": "Major trauma. Trauma team called while the ambulance was on its way.", "place": "Resuscitation 1", "seen": 2, "doctor": "Jacob",
+      "signs": ["1|35.8|128|82|50|28|91|9||118||Mask 15 L/min|On arrival", "14|35.9|122|92|56|26|97|10||||Mask 15 L/min|After 1 L of fluid", "29|36.1|112|104|62|24|98|11||||Mask 15 L/min|First bag of blood running"],
+      "history": "Pedestrian, hit by a lorry about 50 minutes ago and thrown some metres. Unconscious for a few minutes, then confused. No papers and no phone on him.",
+      "background": "Not known.",
+      "abcde": ["Open, speaks single words. Neck held still with a collar.", "Fast. Less air entry on the right side, chest wall painful on the right.", "Cold hands, weak pulse, capillary refill 4 seconds. Belly tense. Pelvis moves on pressure.", "GCS 11 (E3 V3 M5). Pupils equal, react to light.", "Deep wound on the right thigh, bruises on the flank and the right shoulder. Kept warm."],
+      "exam": "Unstable pelvis, binder on. Belly tense and painful. Open wound of 9 cm on the right thigh, pressure bandage, no bleeding now.",
+      "dx": "Major trauma with bleeding into the belly and an unstable fracture of the pelvis", "icd": "T07",
+      "plan": "Massive transfusion protocol. Red cells at once, plasma as soon as the group is known. CT only if he stays stable, otherwise theatre. General surgery and orthopaedics called.",
+      "pathway": "TRAUMA", "steps": {"team": 0, "airway": 4, "bleeding": 8, "lines": 11, "ultrasound": 17},
+      "treat": ["FLUID|RINGER|1000 mL|Two wide veins|2|3|5|Pressure up to 92", "MEDICINE|FENTANYL|50 mcg|Into the vein|1|7|9|Calmer, pain less", "PROCEDURE|Dressing Change||||8|10|Pressure bandage on the right thigh, bleeding stopped", "PROCEDURE|Arterial Blood Gas (ABG)||||10|13|pH 7.24, lactate 6.1 mmol/L", "MEDICINE|CEFTRIAXONE|1 g|Into the vein|1|24|27|", "PROCEDURE|Central Line Insertion||||31||"],
+      "labs": ["Complete Blood Count (CBC)|11|WBC 14.8, Hb 7.4, Plt 188|Haemoglobin 7.4 g/dL", "PT / INR|11|1.4|", "KFT Panel|12|Urea 34, Creatinine 1.2, Na 139, K 4.6|"],
+      "scans": ["Chest X-Ray (AP)|9|Fractures of the 5th to 8th rib on the right. No large pneumothorax. Heart size normal.|Rib fractures on the right side", "Pelvis X-Ray|10|Fractures of both pubic rami on the right and widening of the sacroiliac joint.|Unstable pelvic ring fracture", "CT Abdomen & Pelvis|30|||"],
+      "notes": ["NURSING|12|Belongings in a sealed bag: brown wallet without papers, keys, one shoe. Given to the security desk against a receipt.", "SPECIALIST|22|General surgery, Dr Imran Qureshi: ultrasound shows free fluid around the liver. Theatre is told, anaesthesia is on the way.", "FAMILY|28|Police is looking for the family. Nobody has asked for him so far."],
+      "legal": {"kind": "ROAD_ACCIDENT", "at": 20, "story": "Brought by the 108 ambulance from the ring road near the flyover. The crew says that a lorry hit him while he crossed the road. The driver stayed at the place.", "injuries": "1. Unstable pelvis. 2. Open wound 9 × 3 cm on the outer right thigh. 3. Bruise 12 × 8 cm on the right flank. 4. Bruise on the right shoulder. All fresh.", "evidence": "Shirt and trousers, sealed in one bag", "station": "Hebbal Traffic Police Station", "reference": "Head constable on duty, entry 412", "toldAt": 16}
+    },
+    {
+      "ago": 56, "who": {"first": "Raghunath", "last": "Kamath", "gender": "MALE", "age": 57, "blood": "B+", "area": "Malleshwaram", "contact": "Sudha Kamath, wife"},
+      "complaint": "Pressure in the chest and jaw, sweating, vomited once", "mode": "VEHICLE", "by": "Sudha Kamath, wife", "since": "90 minutes",
+      "level": 2, "triage": 3, "triageNote": "Grey and sweating. ECG at once.", "place": "Bay 1", "seen": 7, "doctor": "Jacob",
+      "signs": ["3|36.6|58|98|60|20|95|15|8|164|78||", "24|36.6|64|108|66|18|97|15|4|||Nasal 2 L/min|", "44|36.6|68|112|70|18|97|15|2|||Nasal 2 L/min|"],
+      "history": "Woke up with pressure behind the breastbone that goes to the jaw. Cold sweat, vomited once. No such pain before.",
+      "background": "High blood pressure for 8 years, takes telmisartan 40 mg. Smokes 10 a day. Father had a heart attack at 60.",
+      "abcde": ["Open", "Clear on both sides", "Pulse slow and regular, hands cold", "Awake, GCS 15", "Sweating, no swelling of the legs"],
+      "exam": "Heart sounds normal, no murmur. Lungs clear. Belly soft.",
+      "dx": "Heart attack: ST-elevation in the inferior leads", "icd": "I21.1",
+      "plan": "Catheter laboratory at once. No nitrate, the right side of the heart may be affected.",
+      "pathway": "CHEST_PAIN", "steps": {"ecg": 6, "aspirin": 9, "troponin": 12, "cardiologist": 14},
+      "treat": ["PROCEDURE|ECG (12 Lead)||||3|6|ST elevation in II, III and aVF", "MEDICINE|ASP300|300 mg|Chewed|1|7|9|", "MEDICINE|CLOPIDOGREL|300 mg|Mouth|4|8|10|", "MEDICINE|HEPARIN|5000 IU|Into the vein|1|12|15|", "MEDICINE|FENTANYL|50 mcg|Into the vein|1|13|16|Pain from 8 to 4", "MEDICINE|ATORVAST40|80 mg|Mouth|2|34||"],
+      "labs": ["Troponin I|12|0.62|Troponin I 0.62 ng/mL", "KFT Panel|12|Urea 30, Creatinine 1.0, Na 138, K 4.2|"],
+      "scans": ["Echocardiography (2D Echo)|22|Lower wall moves less. Ejection fraction 48 %. Valves normal, no fluid.|Lower wall of the heart moves less"],
+      "notes": ["SPECIALIST|20|Cardiology, Dr Arvind Menon: inferior heart attack. Primary angioplasty. The team of the catheter laboratory is on the way.", "FAMILY|26|Wife told about the heart attack and the angioplasty. She has signed the consent."]
+    },
+    {
+      "ago": 82, "who": {"first": "Vasantha", "last": "Ramesh", "gender": "FEMALE", "age": 66, "blood": "O+", "area": "Jayanagar", "contact": "Karthik Ramesh, son"}, "allergy": "Penicillin|DRUG|Skin rash|MODERATE",
+      "complaint": "Fever with shivering, burning urine, confused since this morning", "mode": "AMBULANCE", "by": "Karthik Ramesh, son", "since": "2 days",
+      "level": 2, "triage": 4, "triageNote": "Looks very ill, low blood pressure. Think of sepsis.", "place": "Bay 2", "seen": 11, "doctor": "Jacob",
+      "signs": ["4|39.4|118|88|52|26|93|13||212|62||", "26|39.1|112|94|56|24|96|14||||Nasal 2 L/min|", "58|38.6|104|102|60|22|97|14||||Nasal 2 L/min|"],
+      "history": "Two days of fever with shivering and burning on passing water. Since this morning she does not know where she is. Has drunk little.",
+      "background": "Diabetes for 12 years, takes metformin. Two urinary infections in the last year.",
+      "abcde": ["Open", "Fast, clear on both sides", "Warm hands, fast pulse, capillary refill 3 seconds", "GCS 13, confused, no weakness", "Pain when the right flank is tapped, no rash"],
+      "exam": "Right flank painful. Belly soft. Dry tongue.",
+      "dx": "Sepsis from an infection of the kidney", "icd": "A41.9",
+      "plan": "Fluid 30 mL for each kg, antibiotic, urine and blood cultures. Ultrasound for a blocked kidney. Then the medical ICU.",
+      "pathway": "SEPSIS", "steps": {"lactate": 13, "cultures": 18, "antibiotic": 32},
+      "treat": ["FLUID|NORMALSALINE|1000 mL|Into the vein|2|11|14|", "PROCEDURE|Arterial Blood Gas (ABG)||||11|13|Lactate 4.2 mmol/L, pH 7.33", "MEDICINE|MEROPENEM1|1 g|Into the vein|1|20|32|No reaction. No penicillin: she is allergic.", "MEDICINE|PCM1G|1 g|Mouth|1|20|24|", "FLUID|NORMALSALINE|1000 mL|Into the vein|2|50||"],
+      "labs": ["Blood Culture & Sensitivity|18||", "Complete Blood Count (CBC)|18|WBC 19.6, Hb 11.2, Plt 142|", "KFT Panel|18|Urea 68, Creatinine 1.9, Na 133, K 4.8|", "Urine Routine & Microscopy|22|Pus cells 60-80/hpf, protein 1+, sugar 2+|"],
+      "scans": ["USG Abdomen|40|Right kidney swollen, no blocked ureter, no abscess. Bladder normal.|Signs of an infection of the right kidney, no blockage"],
+      "notes": ["PROGRESS|60|Less confused after 1.5 L. Pressure 102/60. ICU bed asked for by phone."]
+    },
+    {
+      "ago": 26, "who": {"first": "Advik", "last": "Hegde", "gender": "MALE", "age": 3, "blood": "O+", "area": "Hebbal", "contact": "Pooja Hegde, mother"},
+      "complaint": "Fit with high fever, about 3 minutes", "mode": "VEHICLE", "by": "Pooja Hegde, mother", "since": "30 minutes",
+      "level": 2, "triage": 2, "triageNote": "Fit has stopped. Sleepy, but can be woken.", "place": "Bay 6", "seen": 6, "doctor": "Nair",
+      "signs": ["2|39.6|142|92|58|32|97|14||98|14||", "20|38.7|128|94|60|28|98|15||||"],
+      "history": "Fever since last night. This morning both arms and legs shook for about 3 minutes, eyes turned up. Slept afterwards. First time.",
+      "background": "Born at term, all vaccinations given. An uncle had fits with fever as a child.",
+      "abcde": ["Open", "Clear", "Warm, capillary refill 2 seconds", "Awake, looks around, neck soft", "Red throat, no rash"],
+      "exam": "Throat red, ear drums normal. Neck soft. No sign of a brain infection.",
+      "dx": "Fit with fever, throat infection", "icd": "R56.0", "plan": "Bring the fever down, watch for 4 hours. Blood sugar is normal. Explain to the parents what to do at the next fit.",
+      "treat": ["MEDICINE|PCM125S|10 mL|Mouth|1|6|8|"], "labs": ["Complete Blood Count (CBC)|9|WBC 13.1, Hb 11.4, Plt 310|"]
+    },
+    {
+      "ago": 97, "who": {"first": "Basavaraj", "last": "Patil", "gender": "MALE", "age": 52, "blood": "B+", "area": "Kengeri", "contact": "Mahesh Patil, brother"},
+      "complaint": "Vomited blood twice, black stool, dizzy", "mode": "VEHICLE", "by": "Mahesh Patil, brother", "since": "this morning",
+      "level": 2, "triage": 4, "triageNote": "Pale, fast pulse. Two wide lines.", "place": "Resuscitation 2", "seen": 9, "doctor": "Jacob",
+      "signs": ["4|36.4|116|94|58|22|96|15|3|132|71||", "30|36.5|108|102|62|20|97|15|2|||Nasal 2 L/min|", "70|36.5|104|104|64|20|97|15|2|||Nasal 2 L/min|"],
+      "history": "Vomited about two cups of dark red blood in the morning and again on the way. Black stool since yesterday.",
+      "background": "Liver disease from alcohol, known for 3 years. Endoscopy last year showed enlarged veins in the gullet.",
+      "abcde": ["Open", "Clear", "Pale, fast pulse, capillary refill 3 seconds", "Awake, no flapping of the hands", "Yellow eyes, spider veins on the chest"],
+      "exam": "Belly soft, spleen can be felt. Black stool on the glove.",
+      "dx": "Bleeding from the upper gut, probably enlarged veins of the gullet", "icd": "I85.0",
+      "plan": "Three units of red cells. Endoscopy as soon as the pressure is stable. Antibiotic.",
+      "treat": ["FLUID|RINGER|500 mL|Into the vein|1|9|11|", "MEDICINE|CEFTRIAXONE|1 g|Into the vein|1|22|28|", "MEDICINE|ONDANS8I|4 mg|Into the vein|1|12|14|", "MEDICINE|VITKINJ|10 mg|Into the vein|1|60||"],
+      "labs": ["Complete Blood Count (CBC)|12|WBC 9.8, Hb 6.9, Plt 84|Haemoglobin 6.9 g/dL", "PT / INR|12|1.7|", "LFT Panel|14|Bilirubin 3.8, AST 122, ALT 64, Albumin 2.6|"],
+      "notes": ["SPECIALIST|55|Gastroenterology, Dr Harish Rao: endoscopy after the first unit of blood. Keep him fasting."]
+    },
+    {
+      "ago": 112, "who": {"first": "Shreya", "last": "Nambiar", "gender": "FEMALE", "age": 29, "blood": "A+", "area": "Marathahalli", "contact": "Vivek Nambiar, husband"},
+      "complaint": "Asthma attack, speaks only single words", "mode": "VEHICLE", "by": "Vivek Nambiar, husband", "since": "3 hours",
+      "level": 2, "triage": 3, "triageNote": "Severe attack, nebulizer started at triage.", "place": "Bay 3", "seen": 8, "doctor": "Pillai",
+      "signs": ["3|36.9|124|128|78|30|91|15|2||58||", "28|36.8|114|124|76|24|95|15|1|||Nasal 4 L/min|", "62|36.8|102|120|74|20|97|15||||Nasal 2 L/min|", "96|36.8|94|118|72|18|98|15|||||"],
+      "history": "Cleaned the house in the morning, wheezing since then. Her inhaler did not help. No fever.",
+      "background": "Asthma since childhood, one stay in a hospital two years ago. Uses salbutamol only when needed.",
+      "abcde": ["Open", "Fast, wheeze on both sides, uses the neck muscles", "Fast pulse, warm hands", "Awake", "No rash, no swelling"],
+      "exam": "Wheeze on both sides, no crackles. Better after three nebulizations.",
+      "dx": "Severe asthma attack", "icd": "J45.9", "plan": "Watch for two more hours. Home with a steroid inhaler if the oxygen stays above 95 % without a mask.",
+      "treat": ["PROCEDURE|Nebulization||||3|6|Salbutamol and ipratropium", "MEDICINE|HYDROCORTISONE|100 mg|Into the vein|1|9|12|", "PROCEDURE|Nebulization||||24|28|", "PROCEDURE|Nebulization||||48|52|Speaks whole sentences"],
+      "scans": ["Chest X-Ray (PA)|20|Lungs overinflated. No pneumonia, no air outside the lungs.|No pneumonia"]
+    },
+    {
+      "ago": 146, "who": {"first": "Dinesh", "last": "Prabhu", "gender": "MALE", "age": 44, "blood": "O+", "area": "Banashankari", "contact": "Rekha Prabhu, wife"},
+      "complaint": "Cramps in the left flank that go to the groin", "mode": "VEHICLE", "by": "Rekha Prabhu, wife", "since": "4 hours",
+      "level": 3, "triage": 6, "triageNote": "Cannot lie still because of the pain.", "place": "Bay 4", "seen": 24, "doctor": "Jacob",
+      "signs": ["6|36.8|96|146|88|20|98|15|9|108|80||", "52|36.8|82|132|82|16|98|15|3||||", "118|36.7|78|128|80|16|98|15|1||||"],
+      "history": "Sudden cramps in the left flank since the early morning, vomited once. Water looks reddish.",
+      "background": "Kidney stone five years ago. No medicines.",
+      "abcde": ["Open", "Clear", "Warm, pulse regular", "Awake", "Left flank painful"],
+      "exam": "Left flank painful when tapped. Belly soft.",
+      "dx": "Stone in the left ureter, 5 mm", "icd": "N20.1", "plan": "Pain relief, fluids by mouth. A stone of this size usually passes by itself. Urology clinic in one week.",
+      "treat": ["MEDICINE|KETOROLAC|30 mg|Into the vein|1|24|27|Pain from 9 to 3", "MEDICINE|ONDANS8I|4 mg|Into the vein|1|24|28|"],
+      "labs": ["Urine Routine & Microscopy|26|Red cells 40-50/hpf, pus cells 2-3/hpf|", "Serum Creatinine|26|1.1|"],
+      "scans": ["CT KUB|40|Stone of 5 mm in the lower left ureter. Kidney slightly widened.|Stone of 5 mm in the lower left ureter"]
+    },
+    {
+      "ago": 285, "who": {"first": "Farida", "last": "Sultana", "gender": "FEMALE", "age": 38, "blood": "B+", "area": "Shivajinagar", "contact": "Anwar Sultana, husband"},
+      "complaint": "Fever for 5 days, pain behind the eyes, bleeding from the gums today", "mode": "WALKED", "by": "Anwar Sultana, husband", "since": "5 days",
+      "level": 3, "triage": 7, "triageNote": "Dengue season, bleeding from the gums.", "place": "Isolation", "seen": 28, "doctor": "Babu",
+      "signs": ["7|38.4|104|104|70|20|98|15|5|96|59||", "75|38.1|98|106|72|18|98|15|4||||", "160|37.8|94|108|72|18|98|15|3||||", "240|37.6|90|110|74|18|98|15|2||||"],
+      "history": "Fever since five days with pain behind the eyes and in all joints. Bleeding from the gums since the morning. Drinks well.",
+      "background": "Healthy. No medicines except paracetamol.",
+      "abcde": ["Open", "Clear", "Warm, capillary refill 2 seconds", "Awake", "Small red spots on both legs"],
+      "exam": "Small red spots on the legs, gums bleed a little. Belly slightly painful under the right ribs.",
+      "dx": "Dengue fever with warning signs", "icd": "A97.1", "plan": "Fluids, platelets once a day, no aspirin or ibuprofen. Needs a bed for two to three days.",
+      "treat": ["FLUID|RINGER|500 mL|Into the vein|1|30|35|", "MEDICINE|PCM1G|1 g|Mouth|1|30|34|", "FLUID|RINGER|500 mL|Into the vein|1|150|156|"],
+      "labs": ["Complete Blood Count (CBC)|32|WBC 2.9, Hb 13.8, Plt 38|Platelets 38 ×10³/µL", "Dengue NS1 Antigen|32|Positive|", "LFT Panel|32|Bilirubin 0.8, AST 146, ALT 98, Albumin 3.6|"],
+      "end": {"at": 198, "outcome": "ADMITTED", "doctor": "Babu", "placeWanted": "WARD", "condition": "STABLE", "summary": "Dengue with bleeding from the gums, platelets 38. Pressure stable with fluids. Watch the pressure, the amount of urine and the platelets."}
+    },
+    {
+      "ago": 54, "who": {"first": "Sharada", "last": "Bai", "gender": "FEMALE", "age": 61, "area": "Rajajinagar", "contact": "Nitin Bai, son"},
+      "complaint": "Fell on the right hand, wrist swollen and bent", "mode": "WALKED", "by": "Nitin Bai, son", "since": "2 hours",
+      "level": 3, "triage": 8, "triageNote": "Fingers warm, feeling normal. Splint and ice.", "doctor": "Shetty",
+      "signs": ["8|36.7|88|142|84|16|98|15|7||58||"], "treat": ["MEDICINE|PCM1G|1 g|Mouth|1|9|11|"], "scans": ["Hand / Wrist X-Ray|12|Fracture of the radius above the wrist, tilted backwards by 25 degrees.|Fracture of the radius above the wrist"]
+    },
+    {
+      "ago": 36, "who": {"first": "Naveen", "last": "Shettar", "gender": "MALE", "age": 27, "area": "Yelahanka"},
+      "complaint": "Cut on the left forearm by a sheet of glass at work", "mode": "WALKED", "since": "1 hour",
+      "level": 4, "triage": 6, "triageNote": "Bleeding stopped with a bandage. Can move all fingers. Last tetanus injection 2 years ago.", "signs": ["6|36.6|84|126|78|14|99|15|4||74||"]
+    },
+    {
+      "ago": 74, "who": {"first": "Lavanya", "last": "Gururaj", "gender": "FEMALE", "age": 24, "area": "Whitefield"},
+      "complaint": "Sore throat and cough", "mode": "WALKED", "since": "6 days", "level": 5, "triage": 9, "triageNote": "No fever, breathes easily.", "signs": ["9|37.1|76|112|70|14|99|15|2||54||"]
+    },
+    {"ago": 14, "who": {"first": "Venkataramana", "last": "Bhat", "gender": "MALE", "age": 74, "area": "Basavanagudi", "contact": "Usha Bhat, daughter"}, "complaint": "Dizzy, fell at home, small wound on the head", "mode": "VEHICLE", "by": "Usha Bhat, daughter", "since": "1 hour"},
+    {"ago": 5, "who": {"first": "Sufiya", "last": "Kauser", "gender": "FEMALE", "age": 31, "area": "Frazer Town", "contact": "Imtiaz Pasha, husband"}, "complaint": "Pain in the upper belly, vomits since the night", "mode": "VEHICLE", "by": "Imtiaz Pasha, husband", "since": "8 hours"}
+  ],
+
+  "past": [
+    {
+      "times": 7, "sex": "ANY", "age": [22, 66], "complaint": "Loose stools and vomiting since last night", "since": "12 hours", "mode": "WALKED", "level": 4, "place": "Bay", "doctor": "Jacob",
+      "signs": ["6|37.6|98|108|68|18|98|15|4|104|64||", "95|37.2|84|116|74|16|99|15|1||||"], "triageNote": "Dry mouth, still passes water.",
+      "history": "Six watery stools since the night, vomited three times. Ate outside yesterday.", "background": "Healthy.", "exam": "Belly soft, a little painful everywhere. Dry tongue.",
+      "dx": "Infection of the stomach and gut", "icd": "A09.9", "plan": "Fluids, medicine against vomiting. Home when drinking is possible.",
+      "treat": ["FLUID|RINGER|1000 mL|Into the vein|2|4|10|", "MEDICINE|ONDANS8I|4 mg|Into the vein|1|4|8|No more vomiting"], "labs": ["Serum Electrolytes|6|Na 136, K 3.6, Cl 101|"],
+      "end": {"after": 150, "outcome": "HOME", "condition": "GOOD", "advice": "Drink one glass of ORS after every loose stool. Eat light food, no milk for two days.", "warning": "Blood in the stool, no water passed for 8 hours, or vomiting that does not stop.", "rx": ["ONDANSETRON|Twice a day|2 days|Against vomiting", "ZINC|Once a day|10 days|After diarrhoea"]}
+    },
+    {
+      "times": 7, "sex": "ANY", "age": [1, 9], "complaint": "High fever, eats little", "since": "2 days", "mode": "VEHICLE", "level": 3, "place": "Bay", "doctor": "Nair",
+      "signs": ["5|39.2|138|96|60|28|98|15||||", "70|37.9|116|98|62|24|99|15|||||"], "triageNote": "Child is awake and plays between the fever.",
+      "history": "Fever up to 39.5 °C for two days, runny nose. Drinks, passes water.", "background": "Vaccinations complete.", "exam": "Throat red, ear drums and lungs normal. No rash, neck soft.",
+      "dx": "Infection of the throat by a virus", "icd": "J06.9", "plan": "Bring the fever down. No antibiotic needed.",
+      "treat": ["MEDICINE|PCM125S|10 mL|Mouth|1|0|3|Fever down to 37.9 °C"], "labs": ["Complete Blood Count (CBC)|6|WBC 8.4, Hb 11.8, Plt 286|"],
+      "end": {"after": 95, "outcome": "HOME", "later": "No fever since yesterday, eats and plays again.", "condition": "GOOD", "advice": "Paracetamol syrup when the fever is above 38.5 °C, not more often than every 6 hours. Give plenty to drink.", "warning": "Fits, fast breathing, a stiff neck, or no urine for 8 hours.", "reviewDays": 2, "reviewWith": "Paediatrics clinic", "rx": ["PCM125S|Up to 4 times a day|3 days|Against fever"]}
+    },
+    {
+      "times": 6, "sex": "ANY", "age": [16, 52], "complaint": "Twisted the ankle, swollen, hurts when walking", "since": "3 hours", "mode": "WALKED", "level": 4, "place": "Minor", "doctor": "Shetty",
+      "signs": ["8|36.7|82|126|78|16|99|15|6||66||"], "triageNote": "Foot warm, toes move. Ice given.",
+      "history": "Stepped off a kerb and turned the foot inwards.", "background": "Healthy.", "exam": "Swelling below the outer ankle, painful on pressure. Joint stable.",
+      "dx": "Sprain of the ankle", "icd": "S93.4", "plan": "Bandage, rest, leg up. No fracture.",
+      "treat": ["MEDICINE|DICLO75I|75 mg|Into the muscle|1|2|6|Pain from 6 to 3", "PROCEDURE|Dressing Change||||30|36|Elastic bandage"], "scans": ["Foot / Ankle X-Ray|4|No fracture, joint in place. Swelling of the soft parts.|No fracture"],
+      "end": {"after": 115, "outcome": "HOME", "later": "Walks without pain, the swelling is gone.", "condition": "GOOD", "advice": "Rest the foot for three days, cool it, keep the leg up. Then walk as far as the pain allows.", "warning": "Cold or blue toes, or pain that gets much worse.", "reviewDays": 7, "reviewWith": "Orthopaedics clinic", "rx": ["IBU400|Twice a day after food|5 days|Against pain"]}
+    },
+    {
+      "times": 4, "sex": "ANY", "age": [8, 70], "complaint": "Fell on the outstretched hand, wrist bent and swollen", "since": "1 hour", "mode": "VEHICLE", "level": 3, "place": "Plaster room", "doctor": "Shetty",
+      "signs": ["5|36.6|92|132|82|18|99|15|8||60||", "60|36.6|84|126|78|16|99|15|3|||||"], "triageNote": "Fingers warm, feeling normal. Splint put on.",
+      "history": "Slipped on the wet floor and fell on the hand.", "background": "Healthy.", "exam": "Wrist bent backwards, swollen. Pulse and feeling normal.",
+      "dx": "Fracture of the radius above the wrist", "icd": "S52.5", "plan": "Put into place under pain relief, plaster for six weeks.",
+      "treat": ["MEDICINE|FENTANYL|50 mcg|Into the vein|1|2|5|Pain from 8 to 3", "PROCEDURE|Plaster Cast Application||||45|62|In place, fingers warm"], "scans": ["Hand / Wrist X-Ray|4|Fracture of the radius above the wrist, tilted backwards.|Fracture of the radius above the wrist"],
+      "end": {"after": 160, "outcome": "HOME", "later": "Fingers are warm and move well, the plaster is fine.", "condition": "GOOD", "advice": "Keep the arm up. Move the fingers every hour. Do not make the plaster wet.", "warning": "Fingers turn blue, cold or numb, or the plaster feels too tight.", "reviewDays": 5, "reviewWith": "Orthopaedics clinic", "rx": ["PCM500|Three times a day|5 days|Against pain"]}
+    },
+    {
+      "times": 6, "sex": "ANY", "age": [12, 60], "complaint": "Cut on the hand from a kitchen knife", "since": "1 hour", "mode": "WALKED", "level": 4, "place": "Minor", "doctor": "Jacob",
+      "signs": ["7|36.6|80|122|76|15|99|15|4||62||"], "triageNote": "Bleeding stopped with a bandage. All fingers move.",
+      "history": "Cut while preparing vegetables.", "background": "Tetanus vaccination up to date.", "exam": "Clean cut of 3 cm in the palm. Tendons and feeling normal.",
+      "dx": "Cut on the hand", "icd": "S61.9", "plan": "Clean and stitch.",
+      "treat": ["MEDICINE|LIGNOCAINE|5 mL|Around the wound|1|2|6|", "PROCEDURE|Wound Suturing||||3|14|Four stitches"],
+      "end": {"after": 35, "outcome": "HOME", "later": "Wound is closed and dry, the stitches are out.", "condition": "GOOD", "advice": "Keep the wound dry for two days. Stitches come out after ten days.", "warning": "Redness, pus, fever or more pain.", "reviewDays": 10, "reviewWith": "General surgery clinic", "rx": ["PCM500|Three times a day|3 days|Against pain"]}
+    },
+    {
+      "times": 4, "sex": "ANY", "age": [18, 58], "complaint": "Breathless with wheeze, inhaler does not help", "since": "5 hours", "mode": "VEHICLE", "level": 2, "place": "Bay", "doctor": "Pillai",
+      "signs": ["3|36.9|116|130|80|28|92|15|||60||", "40|36.8|104|124|76|22|96|15||||Nasal 2 L/min|", "150|36.8|90|120|74|18|98|15|||||"], "triageNote": "Speaks in short sentences. Nebulizer at once.",
+      "history": "Cold for two days, wheeze since the evening.", "background": "Asthma for many years.", "exam": "Wheeze on both sides, no crackles.",
+      "dx": "Asthma attack", "icd": "J45.9", "plan": "Nebulize, steroid, watch for four hours.",
+      "treat": ["PROCEDURE|Nebulization||||0|3|", "MEDICINE|HYDROCORTISONE|100 mg|Into the vein|1|2|6|", "PROCEDURE|Nebulization||||25|30|Better"], "scans": ["Chest X-Ray (PA)|12|No pneumonia. Heart size normal.|No pneumonia"],
+      "end": {"after": 235, "outcome": "HOME", "later": "Breathes well and uses the inhaler every day. No attack since the visit.", "condition": "GOOD", "advice": "Use the budesonide inhaler every day, also without complaints. Salbutamol only when needed.", "warning": "Salbutamol helps for less than four hours, or you cannot speak a whole sentence.", "reviewDays": 5, "reviewWith": "Pulmonology clinic", "rx": ["PRED20|Twice a day|5 days|Against the attack", "BUDESONIDE|Two puffs twice a day|30 days|Prevents attacks"]}
+    },
+    {
+      "times": 4, "sex": "ANY", "age": [25, 58], "complaint": "Cramps in the flank that go to the groin", "since": "3 hours", "mode": "VEHICLE", "level": 3, "place": "Bay", "doctor": "Jacob",
+      "signs": ["5|36.8|98|144|88|20|98|15|9||74||", "45|36.8|82|130|80|16|98|15|2||||"], "triageNote": "Cannot lie still because of the pain.",
+      "history": "Sudden cramps, vomited once, water is reddish.", "background": "Healthy.", "exam": "Flank painful when tapped, belly soft.",
+      "dx": "Stone in the ureter", "icd": "N20.1", "plan": "Pain relief. A small stone passes by itself.",
+      "treat": ["MEDICINE|KETOROLAC|30 mg|Into the vein|1|2|5|Pain from 9 to 2"], "labs": ["Urine Routine & Microscopy|5|Red cells 30-40/hpf, pus cells 1-2/hpf|", "Serum Creatinine|5|1.0|"], "scans": ["CT KUB|15|Stone of 4 mm in the lower ureter, kidney slightly widened.|Stone of 4 mm in the lower ureter"],
+      "end": {"after": 190, "outcome": "HOME", "later": "The stone came out, no pain since then.", "condition": "GOOD", "advice": "Drink three litres a day. Pass water through a sieve and bring the stone.", "warning": "Fever with shivering, or pain that the tablets do not stop.", "reviewDays": 7, "reviewWith": "Urology clinic", "rx": ["DICLO50|Twice a day after food|5 days|Against pain"]}
+    },
+    {
+      "times": 5, "sex": "ANY", "age": [34, 68], "complaint": "Chest pain, worse when lying down", "since": "2 hours", "mode": "VEHICLE", "level": 2, "place": "Bay", "doctor": "Jacob",
+      "signs": ["3|36.7|88|138|84|18|98|15|5|118|72||", "95|36.7|78|128|78|16|98|15|1||||"], "triageNote": "ECG at once.",
+      "history": "Burning pain behind the breastbone after a heavy meal. No sweating, the pain does not go to the arm.", "background": "High blood pressure.", "exam": "Heart and lungs normal. Upper belly a little painful.",
+      "dx": "Pain from acid in the gullet, heart attack ruled out", "icd": "K21.9", "plan": "Two ECGs and troponin are normal. Medicine against acid.",
+      "treat": ["PROCEDURE|ECG (12 Lead)||||0|5|Normal rhythm, no ST changes", "MEDICINE|PANTOPRAZ|40 mg|Mouth|1|20|24|", "PROCEDURE|ECG (12 Lead)||||90|94|No change"], "labs": ["Troponin I|6|< 0.01|"], "scans": ["Chest X-Ray (PA)|10|Heart size normal, lungs clear.|Normal"],
+      "end": {"after": 215, "outcome": "HOME", "later": "No more pain since the meals are small.", "condition": "GOOD", "advice": "Eat small meals, not late in the evening. Sleep with the head higher.", "warning": "Pressure in the chest, pain in the arm or jaw, sweating or breathlessness: call an ambulance.", "reviewDays": 7, "reviewWith": "Cardiology clinic", "rx": ["PANTOPRAZ|Once a day before breakfast|14 days|Against acid"]}
+    },
+    {
+      "times": 3, "sex": "ANY", "age": [14, 48], "complaint": "Itching rash all over and swollen lips after a meal", "since": "40 minutes", "mode": "VEHICLE", "level": 2, "place": "Bay", "doctor": "Jacob",
+      "signs": ["2|36.8|112|102|64|22|96|15|||60||", "35|36.8|94|116|72|18|98|15|||||"], "triageNote": "Allergic reaction with swelling of the face.",
+      "history": "Rash and swollen lips half an hour after eating prawns.", "background": "No known allergy.", "exam": "Hives on the chest and arms, lips swollen, voice clear, no wheeze.",
+      "dx": "Allergic reaction to food", "icd": "T78.1", "plan": "Adrenaline into the muscle, steroid, watch for six hours.",
+      "treat": ["MEDICINE|EPINEPHRINE|0.5 mg|Into the thigh|1|0|1|Swelling goes down", "MEDICINE|HYDROCORTISONE|100 mg|Into the vein|1|1|4|", "MEDICINE|CETIRIZINE|10 mg|Mouth|1|2|6|"],
+      "allergy": "Prawns|FOOD|Hives and swelling of the face|SEVERE",
+      "end": {"after": 345, "outcome": "HOME", "later": "No new rash. Carries a card that names the allergy.", "condition": "GOOD", "advice": "Never eat prawns or shrimps again. Tell every doctor about this allergy.", "warning": "Swelling of the face, hoarse voice or breathlessness.", "reviewDays": 7, "reviewWith": "Dermatology clinic", "rx": ["CETIRIZINE|Once a day|5 days|Against itching", "PRED20|Once a day|3 days|Against the reaction"]}
+    },
+    {
+      "times": 3, "sex": "ANY", "age": [48, 74], "complaint": "Confused and sweating, found on the floor", "since": "30 minutes", "mode": "AMBULANCE", "level": 2, "place": "Bay", "doctor": "Babu",
+      "signs": ["2|36.4|104|136|80|18|97|12||41|64||Blood sugar 41", "18|36.6|88|130|78|16|98|15||142|||"], "triageNote": "Known diabetic. Sugar 41 mg/dL.",
+      "history": "Took the diabetes tablets but did not eat breakfast.", "background": "Diabetes, takes glimepiride and metformin.", "exam": "Awake after glucose, no weakness, no wound.",
+      "dx": "Low blood sugar caused by diabetes tablets", "icd": "E16.0", "plan": "Glucose, then a meal. Sugar every hour, change the tablets.",
+      "treat": ["FLUID|D5W|500 mL|Into the vein|1|0|2|Awake after 5 minutes"], "labs": ["KFT Panel|10|Urea 38, Creatinine 1.3, Na 138, K 4.1|"],
+      "end": {"after": 285, "outcome": "HOME", "later": "Sugar at home is between 110 and 160 without the old tablets.", "condition": "GOOD", "advice": "Stop glimepiride. Never take diabetes tablets without a meal. Carry sugar with you.", "warning": "Shaking, sweating or confusion: take sugar at once and come back.", "reviewDays": 3, "reviewWith": "Endocrinology clinic", "rx": ["METFORMIN|Twice a day after food|14 days|Diabetes"]}
+    },
+    {
+      "times": 4, "sex": "ANY", "age": [6, 55], "complaint": "Bitten by a street dog, leg", "since": "1 hour", "mode": "WALKED", "level": 4, "place": "Minor", "doctor": "Jacob",
+      "signs": ["8|36.7|88|122|76|16|99|15|4||52||"], "triageNote": "Wound washed with soap for 15 minutes.",
+      "history": "Bitten in the street without a reason, the dog ran away.", "background": "No rabies vaccination so far.", "exam": "Two wounds of 1 cm on the calf, skin broken.",
+      "dx": "Dog bite on the leg, rabies protection started", "icd": "W54", "plan": "Wound stays open. Rabies vaccine today and on days 3, 7 and 28.",
+      "treat": ["PROCEDURE|Wound Care||||2|12|Washed, not stitched"],
+      "end": {"after": 50, "outcome": "HOME", "later": "Got the next rabies injection. The wound is dry, no fever.", "condition": "GOOD", "advice": "Come for the next rabies injections on days 3, 7 and 28. Do not miss one.", "warning": "Fever, redness or pus.", "reviewDays": 3, "reviewWith": "Vaccination room", "rx": ["AMOXCLAV|Twice a day|5 days|Prevents an infection"]}
+    },
+    {
+      "times": 4, "sex": "ANY", "age": [19, 46], "complaint": "Fell from the motorbike, wounds on arm and knee", "since": "1 hour", "mode": "VEHICLE", "level": 3, "place": "Bay", "doctor": "Shetty",
+      "signs": ["5|36.7|94|128|80|18|99|15|6||70||", "80|36.7|82|122|76|16|99|15|2||||"], "triageNote": "Wore a helmet, was not unconscious.",
+      "history": "Skidded on sand at low speed. Wore a helmet. Remembers everything.", "background": "Healthy.", "exam": "Grazes on the right forearm, cut of 4 cm below the right knee. Neck and belly not painful.",
+      "dx": "Cut below the knee and grazes after a road accident", "icd": "S81.0", "plan": "Clean and stitch, X-ray of the knee.",
+      "treat": ["MEDICINE|LIGNOCAINE|5 mL|Around the wound|1|15|18|", "PROCEDURE|Wound Suturing||||16|30|Six stitches", "PROCEDURE|Dressing Change||||30|36|"], "scans": ["Knee X-Ray|4|No fracture, no foreign body.|No fracture"],
+      "legal": {"kind": "ROAD_ACCIDENT", "at": 45, "story": "Says that he skidded on sand with his motorbike. Nobody else was involved.", "injuries": "1. Cut 4 × 1 cm below the right knee. 2. Grazes on the right forearm, 8 × 5 cm. Fresh.", "station": "Hebbal Traffic Police Station", "reference": "Entered by phone", "toldAt": 40},
+      "end": {"after": 130, "outcome": "HOME", "later": "Wound is dry and clean. Knows the day for taking out the stitches.", "condition": "GOOD", "advice": "Keep the bandage dry. Stitches come out after twelve days.", "warning": "Headache with vomiting, more pain, redness or fever.", "reviewDays": 4, "reviewWith": "Orthopaedics clinic", "rx": ["IBU400|Twice a day after food|3 days|Against pain"]}
+    },
+    {
+      "times": 2, "sex": "FEMALE", "age": [24, 50], "complaint": "Boiling water over the forearm", "since": "40 minutes", "mode": "VEHICLE", "level": 3, "place": "Bay", "doctor": "Sundaram",
+      "signs": ["4|36.8|96|128|80|18|99|15|8||56||", "50|36.8|84|122|76|16|99|15|3||||"], "triageNote": "Cooled with water for 20 minutes.",
+      "history": "A pot fell while cooking. Says it was an accident, nobody else was in the kitchen.", "background": "Healthy.", "exam": "Blisters on the left forearm, 3 % of the skin. Feeling normal, not all around the arm.",
+      "dx": "Burn of the forearm with blisters, 3 % of the skin", "icd": "T22.2", "plan": "Pain relief, dressing every second day.",
+      "treat": ["MEDICINE|TRAMADOL|50 mg|Mouth|1|2|5|Pain from 8 to 3", "PROCEDURE|Dressing Change||||10|25|"],
+      "legal": {"kind": "BURN", "at": 40, "story": "Says that a pot with boiling water fell from the stove. Asked alone, without the family.", "injuries": "Blisters on the inner side of the left forearm, 14 × 7 cm, fresh.", "station": "Jayanagar Police Station", "reference": "Told by phone", "toldAt": 38},
+      "end": {"after": 85, "outcome": "HOME", "later": "The skin heals well, no sign of an infection.", "condition": "GOOD", "advice": "Come for a new dressing every second day. Do not open the blisters.", "warning": "Fever, bad smell or more redness.", "reviewDays": 2, "reviewWith": "General surgery clinic", "rx": ["PCM500|Three times a day|5 days|Against pain"]}
+    },
+    {
+      "times": 3, "sex": "ANY", "age": [22, 60], "complaint": "Fainted while standing in a queue", "since": "1 hour", "mode": "VEHICLE", "level": 3, "place": "Bay", "doctor": "Jacob",
+      "signs": ["5|36.6|72|106|66|16|99|15||102|61||", "60|36.6|76|118|74|16|99|15|||||"], "triageNote": "Awake, remembers everything. ECG.",
+      "history": "Stood in the sun, felt sick and dizzy, then fell. Awake after some seconds. No fit.", "background": "Healthy.", "exam": "Heart normal, no wound, no weakness.",
+      "dx": "Fainting from heat and standing", "icd": "R55", "plan": "ECG and sugar are normal. Drink more.",
+      "treat": ["PROCEDURE|ECG (12 Lead)||||2|7|Normal", "FLUID|NORMALSALINE|500 mL|Into the vein|1|8|12|"],
+      "end": {"after": 100, "outcome": "HOME", "condition": "GOOD", "advice": "Drink enough, sit down at the first sign of dizziness.", "warning": "Fainting again, chest pain or a racing heart."}
+    },
+    {
+      "times": 2, "sex": "ANY", "age": [18, 40], "complaint": "Fit of 4 minutes, known epilepsy", "since": "45 minutes", "mode": "AMBULANCE", "level": 2, "place": "Bay", "doctor": "Kulkarni",
+      "signs": ["2|37.0|108|134|82|20|96|11||104|62||", "50|36.9|86|124|76|16|98|15|||||"], "triageNote": "Sleepy after the fit, airway open.",
+      "history": "Missed the tablets for three days. Fit of both sides, bitten tongue.", "background": "Epilepsy for six years, takes levetiracetam.", "exam": "Awake after 30 minutes. No weakness, no stiff neck. Small wound on the tongue.",
+      "dx": "Fit after missed epilepsy tablets", "icd": "G40.9", "plan": "Give the missed dose, watch for four hours.",
+      "treat": ["MEDICINE|LEVETIRACETAM|1000 mg|Mouth|2|40|45|", "FLUID|NORMALSALINE|500 mL|Into the vein|1|4|7|"], "labs": ["Serum Electrolytes|6|Na 139, K 4.0, Cl 103|"],
+      "end": {"after": 240, "outcome": "HOME", "later": "No further fit. Takes the tablets every day.", "condition": "GOOD", "advice": "Never stop the tablets by yourself. No driving, no swimming alone.", "warning": "A fit of more than 5 minutes, or two fits one after the other.", "reviewDays": 7, "reviewWith": "Neurology clinic", "rx": ["LEVETIRACETAM|Twice a day|30 days|Epilepsy"]}
+    },
+    {
+      "times": 3, "sex": "ANY", "age": [20, 64], "complaint": "Lower back pain after lifting a gas cylinder", "since": "2 days", "mode": "WALKED", "level": 5, "place": "Minor", "doctor": "Jacob",
+      "signs": ["9|36.6|78|128|80|15|99|15|5||70||"], "triageNote": "Walks. No numbness, passes water normally.",
+      "history": "Pain since lifting, does not go into the leg.", "background": "Healthy.", "exam": "Muscles beside the lower spine tense. Strength and feeling normal.",
+      "dx": "Strain of the lower back", "icd": "M54.5", "plan": "Pain relief, keep moving. No X-ray needed.",
+      "treat": ["MEDICINE|DICLO75I|75 mg|Into the muscle|1|2|7|"],
+      "end": {"after": 30, "outcome": "HOME", "condition": "GOOD", "advice": "Keep moving, do not lie in bed. Warmth helps.", "warning": "Weak legs, numbness between the legs, or trouble passing water.", "rx": ["IBU400|Twice a day after food|5 days|Against pain"]}
+    },
+    {
+      "times": 2, "sex": "MALE", "age": [24, 40], "complaint": "Beaten in a quarrel, wound on the forehead", "since": "2 hours", "mode": "POLICE", "level": 3, "place": "Bay", "doctor": "Jacob",
+      "signs": ["5|36.7|92|134|84|18|99|15|5||72||", "120|36.7|80|126|78|16|99|15|2||||"], "triageNote": "Was not unconscious. Smells of alcohol.",
+      "history": "Hit with a stick by a person known to him. Not unconscious, did not vomit.", "background": "Healthy.", "exam": "Cut of 3 cm on the forehead, swelling of the left cheek. Pupils equal, no weakness.",
+      "dx": "Cut on the forehead after an assault", "icd": "S01.8", "plan": "Stitch, CT of the head because of alcohol, watch for four hours.",
+      "treat": ["MEDICINE|LIGNOCAINE|5 mL|Around the wound|1|10|14|", "PROCEDURE|Wound Suturing||||11|25|Five stitches"], "scans": ["CT Brain (Plain)|20|No bleeding, no fracture of the skull.|Normal"],
+      "legal": {"kind": "ASSAULT", "at": 50, "story": "Says that a neighbour hit him with a wooden stick at about 21:00 in front of his house.", "injuries": "1. Cut 3 × 0.5 cm on the left forehead. 2. Swelling 4 × 3 cm on the left cheek. Fresh, by a blunt object.", "evidence": "Shirt with blood stains, sealed", "station": "Yeshwanthpur Police Station", "reference": "Brought by the police", "toldAt": 5},
+      "end": {"after": 240, "outcome": "HOME", "later": "Stitches are out, the wound is closed. No headache, no vomiting.", "condition": "GOOD", "advice": "Somebody should stay with you tonight. Stitches come out after five days.", "warning": "Vomiting, strong headache, sleepiness or confusion.", "reviewDays": 5, "reviewWith": "General surgery clinic", "rx": ["PCM500|Three times a day|3 days|Against pain"]}
+    },
+    {
+      "times": 1, "sex": "FEMALE", "age": [19, 26], "complaint": "Swallowed many tablets", "since": "2 hours", "mode": "VEHICLE", "level": 2, "place": "Resuscitation", "doctor": "Jacob",
+      "signs": ["2|36.6|104|112|70|18|98|14||96|51||", "60|36.6|94|114|72|16|99|15|||||"], "triageNote": "Poisoning. Never leave her alone.",
+      "history": "Took about 25 tablets of paracetamol 500 mg after a quarrel at home. Regrets it.", "background": "Healthy.", "exam": "Awake, belly soft, no other injury.",
+      "dx": "Poisoning with paracetamol, 12.5 g", "icd": "T39.1", "plan": "Level of paracetamol after four hours. Antidote. Needs an ICU bed, ours are full.",
+      "treat": ["FLUID|D5W|500 mL|Into the vein|1|4|8|", "MEDICINE|ONDANS8I|4 mg|Into the vein|1|5|9|"], "labs": ["LFT Panel|8|Bilirubin 0.7, AST 28, ALT 24, Albumin 4.2|", "PT / INR|8|1.0|"],
+      "legal": {"kind": "POISONING", "at": 40, "story": "Says that she took the tablets herself, after a quarrel. Spoken to alone.", "injuries": "None.", "evidence": "Empty tablet strips, sealed", "station": "Jayanagar Police Station", "reference": "Told by phone", "toldAt": 30},
+      "end": {"after": 130, "outcome": "TRANSFERRED", "condition": "STABLE", "summary": "Paracetamol 12.5 g, two hours before arrival. Awake, stable, liver tests normal. Antidote must be started. Has spoken to our counsellor.", "sentTo": "City General Hospital, poison centre", "transport": "Ambulance with a nurse", "ambulance": true}
+    },
+    {
+      "times": 2, "sex": "MALE", "age": [45, 66], "complaint": "Weak on one side since a fall, headache", "since": "3 hours", "mode": "AMBULANCE", "level": 2, "place": "Resuscitation", "doctor": "Deshpande",
+      "signs": ["2|36.7|64|178|98|16|96|12||138|76||", "55|36.7|62|164|92|16|97|12||||Nasal 2 L/min|"], "triageNote": "GCS 12, one pupil larger.",
+      "history": "Fell from a ladder, first awake, then more and more sleepy.", "background": "High blood pressure.", "exam": "Right pupil larger, left arm weak. Swelling above the right ear.",
+      "dx": "Bleeding between skull and brain", "icd": "S06.4", "plan": "Needs an operation at once. Both theatres are in use: transfer.",
+      "treat": ["FLUID|NORMALSALINE|500 mL|Into the vein|1|3|6|"], "labs": ["PT / INR|5|1.0|"], "scans": ["CT Brain (Plain)|6|Lens-shaped bleeding on the right, 2.4 cm thick. Midline shifted by 7 mm.|Large bleeding between skull and brain, operation needed"],
+      "end": {"after": 85, "outcome": "TRANSFERRED", "condition": "CRITICAL", "summary": "Bleeding between skull and brain on the right, midline shift 7 mm, GCS 12. Images are on the disc. Surgeon on duty there is told.", "sentTo": "Institute of Neurosciences", "transport": "Ambulance with a doctor and a ventilator", "ambulance": true}
+    },
+    {
+      "times": 4, "sex": "ANY", "age": [18, 60], "complaint": "Cough and cold", "since": "4 days", "mode": "WALKED", "level": 5, "signs": ["9|37.0|78|120|76|15|99|15|1||62||"], "triageNote": "No fever, breathes easily.",
+      "end": {"wait": 105, "outcome": "LEFT", "summary": "Did not want to wait any longer. Told to come back or to see a doctor in the clinic."}
+    },
+    {
+      "times": 2, "sex": "ANY", "age": [20, 50], "complaint": "Toothache", "since": "3 days", "mode": "WALKED", "level": 5, "signs": ["8|36.8|82|124|78|15|99|15|6||60||"], "triageNote": "No swelling of the face.",
+      "end": {"wait": 80, "outcome": "LEFT", "summary": "Left the waiting room without telling anybody. Called by name three times."}
+    },
+    {
+      "times": 1, "sex": "MALE", "age": [52, 63], "complaint": "Chest pain and sweating", "since": "5 hours", "mode": "VEHICLE", "level": 2, "place": "Bay", "doctor": "Rajan",
+      "signs": ["3|36.6|92|148|90|20|96|15|6|156|78||", "90|36.6|84|136|84|18|97|15|2||||"], "triageNote": "ECG at once.",
+      "history": "Pressure in the chest since the morning, comes and goes.", "background": "Diabetes, smokes.", "exam": "Heart sounds normal, lungs clear.",
+      "dx": "Heart attack without ST elevation", "icd": "I21.4", "plan": "Needs the CCU and an angiogram within 24 hours.",
+      "treat": ["PROCEDURE|ECG (12 Lead)||||0|5|ST depression in V4 to V6", "MEDICINE|ASP300|300 mg|Chewed|1|3|6|", "MEDICINE|ENOXAPARIN|60 mg|Under the skin|2|30|36|"], "labs": ["Troponin I|6|0.18|Troponin I 0.18 ng/mL"],
+      "end": {"after": 170, "outcome": "AGAINST_ADVICE", "later": "Is treated in another hospital now.", "condition": "SERIOUS", "summary": "Told twice, also in Kannada and with his son: this is a heart attack, he can die at home. He wants to go to another hospital by himself. Papers and ECG given to him. Signed the form.", "warning": "Chest pain, breathlessness, fainting: call an ambulance at once.", "rx": ["ASPIRIN|Once a day|14 days|Protects the heart", "ATORVAST40|Once a day at night|14 days|Protects the heart"]}
+    },
+    {
+      "times": 1, "sex": "MALE", "age": [28, 44], "complaint": "Drunk, fell on the stairs, wound at the back of the head", "since": "2 hours", "mode": "VEHICLE", "level": 3, "place": "Bay", "doctor": "Jacob",
+      "signs": ["6|36.4|96|128|82|16|97|14|3|92|74||"], "triageNote": "Smells of alcohol, answers slowly.",
+      "history": "Fell four steps down. Not sure whether he was unconscious.", "background": "Drinks daily.", "exam": "Cut of 2 cm at the back of the head. No weakness.",
+      "dx": "Head injury under the influence of alcohol", "icd": "S09.9", "plan": "CT of the head and watch overnight.",
+      "treat": ["PROCEDURE|Wound Suturing||||8|20|Three stitches"],
+      "end": {"after": 60, "outcome": "AGAINST_ADVICE", "later": "Feels well and does not want to come.", "condition": "STABLE", "summary": "Refuses the CT and wants to go home. His brother takes him along and stays with him. Both know the danger of a bleeding in the head and have signed.", "warning": "Vomiting, strong headache, sleepiness, a fit."}
+    },
+    {
+      "times": 1, "sex": "MALE", "age": [64, 76], "complaint": "Collapsed at home, no pulse, resuscitation running", "since": "25 minutes", "mode": "AMBULANCE", "level": 1, "place": "Resuscitation", "doctor": "Jacob",
+      "signs": ["1|35.9|0|0|0|0|60|3||148|70|Bag and mask|No pulse"], "triageNote": "Cardiac arrest, team is waiting.",
+      "history": "Collapsed in front of his wife. Neighbours began with chest compressions after some minutes.", "background": "Heart failure, two stents.", "exam": "No pulse, no breathing. Pupils wide.",
+      "dx": "Cardiac arrest", "icd": "I46.9", "plan": "Resuscitation by the guideline.",
+      "treat": ["PROCEDURE|Endotracheal Intubation||||1|3|Tube 8.0, 22 cm", "MEDICINE|EPINEPHRINE|1 mg every 4 minutes|Into the vein|8|1|2|No pulse at any time"],
+      "end": {"after": 42, "outcome": "DIED", "cause": "Cardiac arrest in severe heart failure", "summary": "Resuscitated for 42 minutes, flat line at all checks. The family was with him."}
+    },
+    {
+      "times": 1, "sex": "MALE", "age": [24, 34], "complaint": "Road accident, no sign of life", "mode": "POLICE", "level": 1, "place": "Resuscitation", "doctor": "Jacob", "noSigns": true, "triageNote": "No pulse, no breathing, body cold.",
+      "legal": {"kind": "ROAD_ACCIDENT", "at": 14, "story": "Brought by the police from the highway. Hit by an unknown vehicle.", "injuries": "Fracture of the skull, deformity of the left thigh. Body cold.", "station": "Yelahanka Traffic Police Station", "reference": "Sub-inspector on duty", "toldAt": 5},
+      "end": {"after": 20, "outcome": "BROUGHT_DEAD", "dx": "Brought dead after a road accident", "icd": "R99", "summary": "Flat line in all leads. Body handed over to the police for the post-mortem examination."}
+    },
+    {
+      "times": 3, "sex": "FEMALE", "age": [20, 38], "complaint": "Breathless, tingling hands, afraid", "since": "1 hour", "mode": "VEHICLE", "level": 3, "place": "Bay", "doctor": "Babu",
+      "signs": ["5|36.7|108|126|78|28|100|15|||55||", "50|36.7|82|118|74|16|99|15|||||"], "triageNote": "Breathes fast, oxygen normal.",
+      "history": "Sudden fear and fast breathing after an argument. Same thing once last month.", "background": "Healthy.", "exam": "Heart and lungs normal. Calm after ten minutes of slow breathing.",
+      "dx": "Panic attack", "icd": "F41.0", "plan": "ECG normal. Explained, breathing exercise shown.",
+      "treat": ["PROCEDURE|ECG (12 Lead)||||3|8|Normal"],
+      "end": {"after": 65, "outcome": "HOME", "later": "Had one short attack and breathed it away.", "condition": "GOOD", "advice": "Breathe out slowly, twice as long as in. The attack ends by itself and is not dangerous.", "warning": "Chest pain, fainting, or thoughts of harming yourself: come at once.", "reviewDays": 7, "reviewWith": "General medicine clinic"}
+    }
+  ],
+
+  "stays": {
+    "Ramesh Gowda": {"before": 34, "level": 2, "mode": "AMBULANCE", "pathway": "CHEST_PAIN", "steps": {"ecg": 5, "aspirin": 8, "troponin": 10, "cardiologist": 14, "open": 71}, "treat": ["PROCEDURE|ECG (12 Lead)||||2|5|ST elevation in V1 to V4", "MEDICINE|ASP300|300 mg|Chewed|1|6|8|", "MEDICINE|HEPARIN|5000 IU|Into the vein|1|12|15|"]},
+    "Lakshmi Devi Rao": {"before": 95, "level": 2, "mode": "AMBULANCE", "treat": ["FLUID|NORMALSALINE|500 mL|Into the vein|1|14|18|", "PROCEDURE|Nebulization||||16|20|"]},
+    "Mohammed Irfan": {"before": 40, "level": 1, "mode": "AMBULANCE", "pathway": "TRAUMA", "steps": {"team": 1, "airway": 5, "bleeding": 8, "lines": 10, "ultrasound": 18, "next": 48}, "treat": ["FLUID|NORMALSALINE|1000 mL|Into the vein|2|4|6|", "PROCEDURE|Endotracheal Intubation||||8|12|Tube 7.5, 22 cm"], "legal": {"kind": "ROAD_ACCIDENT", "at": 25, "story": "Brought by the ambulance from the highway. His motorbike hit a parked lorry. No helmet.", "injuries": "Swelling 6 × 5 cm on the left temple, grazes on both hands. Fresh.", "station": "Yelahanka Traffic Police Station", "reference": "Entry 388", "toldAt": 20}},
+    "Savitri Bai Patil": {"before": 130, "level": 3, "mode": "AMBULANCE", "treat": ["MEDICINE|FENTANYL|25 mcg|Into the vein|1|12|15|Pain from 8 to 4"]},
+    "Arjun Mehta": {"before": 110, "level": 3, "mode": "VEHICLE", "treat": ["FLUID|DNS|500 mL|Into the vein|1|18|22|", "MEDICINE|PCM500|500 mg|Mouth|1|18|21|"]},
+    "Kamala Subramaniam": {"before": 28, "level": 2, "mode": "REFERRED", "from": "Lakeside Nursing Home, with a CT of the head", "pathway": "STROKE", "steps": {"sugar": 4, "neurologist": 9, "scan": -45, "read": 16, "lysis": 52}},
+    "Narayanamma Reddy": {"before": 75, "level": 1, "mode": "AMBULANCE", "pathway": "SEPSIS", "steps": {"lactate": 9, "cultures": 14, "antibiotic": 28, "fluids": 118}, "treat": ["FLUID|NORMALSALINE|1000 mL|Into the vein|2|6|9|", "PROCEDURE|Arterial Blood Gas (ABG)||||6|9|Lactate 5.4 mmol/L", "MEDICINE|MEROPENEM1|1 g|Into the vein|1|20|28|"]},
+    "Ismail Basha": {"before": 45, "level": 2, "mode": "AMBULANCE", "treat": ["PROCEDURE|ECG (12 Lead)||||3|6|Fast rhythm, no new changes"]},
+    "Abdul Rahman Siddiqui": {"before": 85, "level": 2, "mode": "VEHICLE", "treat": ["PROCEDURE|Nebulization||||4|8|", "MEDICINE|HYDROCORTISONE|100 mg|Into the vein|1|10|14|"]},
+    "Meera Joshi": {"before": 60, "level": 2, "mode": "AMBULANCE", "treat": ["FLUID|NORMALSALINE|1000 mL|Into the vein|2|5|8|", "PROCEDURE|Arterial Blood Gas (ABG)||||5|9|pH 7.12, bicarbonate 8"]}
+  }
+}

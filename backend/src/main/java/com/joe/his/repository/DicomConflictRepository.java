@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface DicomConflictRepository extends JpaRepository<DicomConflict, Long> {
-    List<DicomConflict> findByStatusOrderByArrivedAtDesc(String status);
-    List<DicomConflict> findAllByStudyInstanceUid(String studyInstanceUid);
+    List<DicomConflict> findByStatusOrderByArrivedAtDescIdDesc(String status);
+    List<DicomConflict> findAllByStudyInstanceUidOrderById(String studyInstanceUid);
     Optional<DicomConflict> findFirstByStudyInstanceUidOrderByArrivedAtDesc(String studyInstanceUid);
     boolean existsByStudyInstanceUid(String studyInstanceUid);
     long countByStatus(String status);

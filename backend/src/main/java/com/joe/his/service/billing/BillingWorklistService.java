@@ -4,11 +4,14 @@ import com.joe.his.entity.adt.Admission;
 import com.joe.his.entity.appointment.Appointment;
 import com.joe.his.entity.billing.Bill;
 import com.joe.his.entity.billing.BillPayment;
+import com.joe.his.entity.emergency.EmergencyVisit;
 import com.joe.his.entity.master.Department;
 import com.joe.his.entity.patient.Patient;
 import com.joe.his.repository.*;
 import com.joe.his.repository.billing.*;
+import com.joe.his.repository.bloodbank.BloodMatchRepository;
 import com.joe.his.repository.discharge.DischargeCaseRepository;
+import com.joe.his.repository.emergency.EmergencyVisitRepository;
 import com.joe.his.util.Money;
 import com.joe.his.util.People;
 import lombok.RequiredArgsConstructor;
@@ -37,12 +40,14 @@ public class BillingWorklistService {
     private final RadiologyOrderRepository radiologyRepo;
     private final PharmacyOrderRepository pharmacyRepo;
     private final DischargeCaseRepository dischargeRepo;
+    private final EmergencyVisitRepository emergencyRepo;
+    private final BloodMatchRepository bloodRepo;
     private final ChargeCollector collector;
 
     /** Everyone in a bed, plus patients who left with a bill that is unsettled or was never finalized. */
     public List<Map<String, Object>> inpatients() {
         PriceList prices = collector.priceList();
-        Set<Long> leaving = dischargeRepo.findByStatus("IN_PROGRESS").stream().map(c -> c.getAdmission().getId()).collect(Collectors.toSet());
+        Set<Long> leaving = dischargeRepo.findByStatusOrderById("IN_PROGRESS").stream().map(c -> c.getAdmission().getId()).collect(Collectors.toSet());
         Map<Long, Admission> admissions = new LinkedHashMap<>();
         admissionRepo.findInHouse().forEach(a -> admissions.put(a.getId(), a));
         billRepo.findInpatientDues().forEach(b -> admissions.putIfAbsent(b.getAdmission().getId(), b.getAdmission()));
@@ -66,7 +71,7 @@ public class BillingWorklistService {
         return rows;
     }
 
-    /** OPD visits in the period, plus patients who had tests or medicines without a visit. */
+    /** OPD visits in the period, plus emergency patients who went home, and patients who had tests or medicines without a visit. */
     public List<Map<String, Object>> outpatients(LocalDate from, LocalDate to) {
         PriceList prices = collector.priceList();
         List<Appointment> visits = appointmentRepo.findByDateBetween(from, to).stream()
@@ -94,14 +99,26 @@ public class BillingWorklistService {
         LocalDateTime start = from.atStartOfDay(), end = to.plusDays(1).atStartOfDay();
         labRepo.findByOrderedAtBetween(start, end).forEach(o -> others.put(o.getPatient().getId(), o.getPatient()));
         radiologyRepo.findByCreatedDateBetween(start, end).forEach(o -> others.put(o.getPatient().getId(), o.getPatient()));
-        pharmacyRepo.findByCreatedDateBetween(start, end).forEach(o -> others.put(o.getPatient().getId(), o.getPatient()));
+        pharmacyRepo.findByCreatedDateBetweenOrderById(start, end).forEach(o -> others.put(o.getPatient().getId(), o.getPatient()));
+        bloodRepo.findByIssuedAtBetweenOrderByIssuedAtDescIdDesc(start, end).forEach(m -> others.put(m.getRequest().getPatient().getId(), m.getRequest().getPatient()));
+        Map<Long, EmergencyVisit> emergencies = new HashMap<>();
+        emergencyRepo.findByArrivedAtBetweenOrderByArrivedAtDescIdDesc(start, end).stream().filter(ChargeCollector::paysAlone).forEach(v -> {
+            emergencies.putIfAbsent(v.getPatient().getId(), v);
+            others.put(v.getPatient().getId(), v.getPatient());
+        });
         others.keySet().removeAll(seen);
         for (Patient p : others.values()) {
             List<Charge> fresh = unbilled(p, collector.forOutpatient(p, null, prices));
             Bill open = billRepo.findLiveByPatient(p.getId()).stream()
                     .filter(b -> b.getAdmission() == null && b.getAppointment() == null && !b.getBillDate().isBefore(start)).findFirst().orElse(null);
             if (fresh.isEmpty() && open == null) continue;
-            Map<String, Object> row = patientRow(p, null, null);
+            EmergencyVisit v = emergencies.get(p.getId());
+            Map<String, Object> row = patientRow(p, null, v != null ? People.name(v.getDoctor()) : null);
+            if (v != null) {
+                row.put("department", "Emergency");
+                row.put("emergencyNumber", v.getVisitNumber());
+                row.put("emergencyHere", v.getStatus() != EmergencyVisit.Status.CLOSED);
+            }
             row.put("visitDate", open != null ? open.getBillDate().toLocalDate() : fresh.get(0).date());
             row.put("walkIn", true);
             addMoney(row, open, fresh);

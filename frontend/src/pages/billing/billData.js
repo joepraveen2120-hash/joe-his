@@ -7,8 +7,10 @@ export const KIND = {
   ADVANCE: { label: 'Advance', tone: 'blue' }, RECEIPT: { label: 'Payment', tone: 'green' }, REFUND: { label: 'Refund', tone: 'orange' },
   INSURANCE: { label: 'From insurer', tone: 'purple' }, TDS: { label: 'TDS by insurer', tone: 'gray' }, WRITE_OFF: { label: 'Written off', tone: 'gray' },
 };
-export const SOURCE = { BED: 'Bed', VISIT: 'Doctor visit', REFERRAL: 'Referral', LAB: 'Laboratory', RADIOLOGY: 'Radiology', PHARMACY: 'Pharmacy', OT: 'Operation', ICU: 'ICU', NURSING: 'Nursing', MANUAL: 'Added by hand' };
-export const CATEGORIES = ['Room Charges', 'Consultation', 'Surgery', 'Procedure', 'Investigation', 'Radiology', 'Pharmacy', 'Nursing', 'Other'];
+export const SOURCE = { BED: 'Bed', VISIT: 'Doctor visit', REFERRAL: 'Referral', LAB: 'Laboratory', RADIOLOGY: 'Radiology', PHARMACY: 'Pharmacy', OT: 'Operation', ICU: 'ICU', NURSING: 'Nursing', EMERGENCY: 'Emergency', BLOOD: 'Blood bank', MANUAL: 'Added by hand' };
+export const CATEGORIES = ['Room Charges', 'Consultation', 'Surgery', 'Procedure', 'Investigation', 'Radiology', 'Pharmacy', 'Blood', 'Nursing', 'Other'];
+
+export const billType = b => (b.billType === 'IPD' ? 'Inpatient' : b.appointment ? 'Outpatient' : b.emergencyNumber ? 'Emergency' : 'Walk-in');
 
 /** Stage and status in one word for the lists. */
 export function billState(bill) {
@@ -30,9 +32,9 @@ export function balanceOf(bill) {
 const billFacts = bill => {
   const stay = bill.admission, visit = bill.appointment;
   return [
-    ['Patient', `${bill.patient.title ? `${bill.patient.title} ` : ''}${personName(bill.patient)}`], ['MRN', bill.patient.mrn], ['Age / sex', ageSex(bill.patient)],
-    ['Phone', bill.patient.phone], [stay ? 'Admission' : 'Visit', stay?.admissionNumber ?? visit?.appointmentNumber], ['Doctor', doctorName(stay?.doctor ?? visit?.doctor)],
-    ['Department', (stay ?? visit)?.department?.name], stay && ['Admitted', fmtDateTime(stay.admissionDate)], stay && ['Discharged', stay.dischargeDate ? fmtDateTime(stay.dischargeDate) : 'Still admitted'],
+    ['Patient', `${bill.patient.title ? `${bill.patient.title} ` : ''}${personName(bill.patient)}`], ['MRN', bill.patient.mrn], ['Age and sex', ageSex(bill.patient)],
+    ['Phone', bill.patient.phone], [stay ? 'Admission' : 'Visit', stay?.admissionNumber ?? visit?.appointmentNumber ?? bill.emergencyNumber], ['Doctor', doctorName(stay?.doctor ?? visit?.doctor)],
+    ['Department', (stay ?? visit)?.department?.name ?? (bill.emergencyNumber && 'Emergency')], stay && ['Admitted', fmtDateTime(stay.admissionDate)], stay && ['Discharged', stay.dischargeDate ? fmtDateTime(stay.dischargeDate) : 'Still admitted'],
     ['Bill date', fmtDateTime(bill.finalizedAt ?? bill.billDate)], ['Payer', bill.payer],
   ];
 };
@@ -44,11 +46,12 @@ export function printInvoice({ bill, items, payments, insuranceCase }) {
   const insurer = payments.filter(p => ['INSURANCE', 'TDS'].includes(p.kind)).reduce((all, p) => all + Number(p.amount), 0);
   const balance = balanceOf(bill);
   const draft = bill.stage !== 'FINALIZED';
+  const extra = [['Discount', 'discount'], ['Tax', 'tax']].filter(([, key]) => lines.some(i => Number(i[key])));  // empty columns are not printed
   printDocument({
-    title: bill.status === 'CANCELLED' ? 'Cancelled Bill' : draft ? 'Interim Bill' : bill.billType === 'IPD' ? 'Final Bill' : 'Bill', number: bill.billNumber, facts: [...billFacts(bill), insuranceCase && ['Insurance', [insuranceCase.payer?.payerName, insuranceCase.caseNumber].filter(Boolean).join(' · ')]],
-    body: html`<table><thead><tr><th>Date</th><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Discount</th><th class="n">Tax</th><th class="n">Amount</th></tr></thead><tbody>
-      ${groups.map(g => { const own = lines.filter(i => i.serviceCategory === g); return html`<tr class="group"><td colspan="6">${g}</td><td class="n">${moneyExact(sum(own))}</td></tr>
-        ${own.map(i => html`<tr><td>${fmtDate(i.serviceDate)}</td><td>${i.serviceName}</td><td class="n">${i.quantity}</td><td class="n">${moneyExact(i.unitCost)}</td><td class="n">${Number(i.discount) ? moneyExact(i.discount) : ''}</td><td class="n">${Number(i.tax) ? moneyExact(i.tax) : ''}</td><td class="n">${moneyExact(i.netAmount)}</td></tr>`)}`; })}
+    title: bill.status === 'CANCELLED' ? 'Cancelled bill' : draft ? 'Interim bill' : bill.billType === 'IPD' ? 'Final bill' : 'Bill', number: bill.billNumber, facts: [...billFacts(bill), insuranceCase && ['Insurance', [insuranceCase.payer?.payerName, insuranceCase.caseNumber].filter(Boolean).join(' · ')]],
+    body: html`<table><thead><tr><th>Date</th><th>Description</th><th class="n">Qty</th><th class="n">Rate</th>${extra.map(([label]) => html`<th class="n">${label}</th>`)}<th class="n">Amount</th></tr></thead><tbody>
+      ${groups.map(g => { const own = lines.filter(i => i.serviceCategory === g); return html`<tr class="group"><td colspan="${4 + extra.length}">${g}</td><td class="n">${moneyExact(sum(own))}</td></tr>
+        ${own.map(i => html`<tr><td>${fmtDate(i.serviceDate)}</td><td>${i.serviceName}</td><td class="n">${i.quantity}</td><td class="n">${moneyExact(i.unitCost)}</td>${extra.map(([, key]) => html`<td class="n">${Number(i[key]) ? moneyExact(i[key]) : ''}</td>`)}<td class="n">${moneyExact(i.netAmount)}</td></tr>`)}`; })}
       </tbody></table>
       <table class="totals"><tbody>
         <tr><td>Total of charges</td><td class="n">${moneyExact(bill.subtotal)}</td></tr>
@@ -71,7 +74,7 @@ export function printInvoice({ bill, items, payments, insuranceCase }) {
 export function printReceipt(p, { patientName, mrn, billNumber }) {
   const refund = p.kind === 'REFUND';
   printDocument({
-    title: refund ? 'Refund Voucher' : p.kind === 'ADVANCE' ? 'Advance Receipt' : 'Payment Receipt', number: p.receiptNumber,
+    title: refund ? 'Refund voucher' : p.kind === 'ADVANCE' ? 'Advance receipt' : 'Payment receipt', number: p.receiptNumber,
     facts: [['Patient', patientName], ['MRN', mrn], ['Bill', billNumber], ['Date', fmtDateTime(p.paidAt)], ['Mode', p.mode && words(p.mode)], ['Reference', p.reference]],
     body: html`<table class="totals" style="margin-left:0;width:100%"><tbody><tr class="big"><td>${refund ? 'Amount refunded' : 'Amount received'}</td><td class="n" style="font-size:18px">${moneyExact(p.amount)}</td></tr></tbody></table>
       <p style="margin-top:8px">${moneyInWords(p.amount)}</p>${p.remarks && html`<p style="margin-top:8px"><strong>Remarks:</strong> ${p.remarks}</p>`}`,

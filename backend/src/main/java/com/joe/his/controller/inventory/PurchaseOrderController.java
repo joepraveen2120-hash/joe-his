@@ -9,6 +9,7 @@ import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -31,10 +32,12 @@ public class PurchaseOrderController {
     private final PurchaseRequisitionRepository prRepo;
 
     @GetMapping
-    public List<PurchaseOrder> getAll() { return repo.findAllByOrderByPoDateDesc(); }
+    public List<PurchaseOrder> getAll() { return repo.findAllByOrderByPoDateDescIdDesc(); }
 
+    /** An order made from a request finishes that request. */
     @PostMapping
     @PreAuthorize(CREATE)
+    @Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
         PurchaseOrder po = new PurchaseOrder();
         po.setPoDate(LocalDate.now());
@@ -43,7 +46,10 @@ public class PurchaseOrderController {
         if (body.get("itemId") != null)
             itemRepo.findById(Long.valueOf(body.get("itemId").toString())).ifPresent(po::setItem);
         if (body.get("prId") != null)
-            prRepo.findById(Long.valueOf(body.get("prId").toString())).ifPresent(po::setPurchaseRequisition);
+            prRepo.findById(Long.valueOf(body.get("prId").toString())).ifPresent(pr -> {
+                po.setPurchaseRequisition(pr);
+                pr.setStatus("ORDERED");
+            });
         if (body.get("expectedDeliveryDate") != null)
             po.setExpectedDeliveryDate(LocalDate.parse(body.get("expectedDeliveryDate").toString()));
         po.setQuantity(body.get("quantity") != null ? Integer.valueOf(body.get("quantity").toString()) : null);

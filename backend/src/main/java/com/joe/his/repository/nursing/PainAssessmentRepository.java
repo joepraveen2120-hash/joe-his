@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface PainAssessmentRepository extends JpaRepository<PainAssessment, Long> {
-    List<PainAssessment> findByAdmissionIdOrderByAssessmentDateTimeDesc(Long admissionId);
+    List<PainAssessment> findByAdmissionIdOrderByAssessmentDateTimeDescIdDesc(Long admissionId);
 }

@@ -36,6 +36,15 @@ public class OtImplantConsumable extends BaseEntity {
     @Column(length = 20)
     private String unit;
 
+    private Double unitCost;
+    private Double totalCost;
+
+    @Column(length = 100)
+    private String implantSite;
+
+    @Column(length = 100)
+    private String implantedBy;
+
     @Column(columnDefinition = "TEXT")
     private String remarks;
 }

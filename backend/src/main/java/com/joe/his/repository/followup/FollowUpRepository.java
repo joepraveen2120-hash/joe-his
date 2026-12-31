@@ -12,8 +12,10 @@ import java.util.List;
 
 public interface FollowUpRepository extends JpaRepository<FollowUp, Long> {
     List<FollowUp> findAllByOrderByDueDateAscIdAsc();
-    List<FollowUp> findByPatientIdOrderByDueDateDesc(Long patientId);
+    List<FollowUp> findByPatientIdOrderByDueDateDescIdDesc(Long patientId);
     boolean existsByAdmissionId(Long admissionId);
+    List<FollowUp> findByEmergencyVisitIdOrderById(Long visitId);
+    long countByStatusAndDueDateLessThanEqual(String status, LocalDate day);
 
     /** A patient admitted from the visit is followed up after the discharge instead. */
     @Query("SELECT c FROM Consultation c WHERE c.followUpDate >= :since AND (c.outcome IS NULL OR c.outcome <> 'ADMITTED_TO_IPD') " +

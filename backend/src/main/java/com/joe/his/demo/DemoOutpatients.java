@@ -257,6 +257,16 @@ class DemoOutpatients {
                 "allergies", allergies.isEmpty() ? "None known" : String.join(", ", allergies), "smokingStatus", child ? null : "Never", "alcoholUse", child ? null : "None");
     }
 
+    /** How a medicine of this form is taken: tablets by mouth, creams on the skin, drops where the reason says. */
+    private static String route(DemoRun.Drug drug, String reason) {
+        return switch (String.valueOf(drug.form())) {
+            case "Inhaler" -> "Inhalation";
+            case "Cream", "Ointment", "Gel", "Lotion" -> "On the skin";
+            case "Drops" -> reason.startsWith("Ear") ? "Ear" : drug.name().endsWith("Eye") ? "Eye" : "Nose";
+            default -> "Oral";
+        };
+    }
+
     private void consult(DemoRun run, DemoVisit v, Long appointmentId) {
         Appointment a = appointment(appointmentId);
         Long patientId = a.getPatient().getId(), doctorId = a.getDoctor().getId();
@@ -272,7 +282,7 @@ class DemoOutpatients {
             int quantity = DemoOrders.units(run, rx.text(0), PER_DAY.getOrDefault(rx.text(1), 1) * DAYS.getOrDefault(rx.text(2), 10));
             rows.add(Row.body("drugName", drug.name(), "strength", drug.strength(), "quantity", String.valueOf(quantity),
                     "directions", rx.text(1) + " | " + rx.text(2), "indication", rx.text(3), "medicineId", drug.id()));
-            items.add(new DemoOrders.Item(rx.text(0), null, rx.text(1), "Oral", rx.text(2), rx.text(3), quantity));
+            items.add(new DemoOrders.Item(rx.text(0), null, rx.text(1), route(drug, rx.text(3)), rx.text(2), rx.text(3), quantity));
         }
         Consultation c = store.save(new Consultation(), "patient", a.getPatient(), "doctor", a.getDoctor(), "appointment", a, "consultedAt", v.at,
                 "subjective", v.subjective, "objective", v.objective, "assessment", v.assessment, "plan", v.plan, "icd10Code", v.icd, "diagnosisDescription", v.diagnosis,

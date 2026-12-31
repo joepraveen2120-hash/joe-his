@@ -12,9 +12,9 @@ public interface IpdEncounterRepository extends JpaRepository<IpdEncounter, Long
 
     Optional<IpdEncounter> findByEncounterNumber(String encounterNumber);
 
-    List<IpdEncounter> findByPatientIdOrderByAdmittedAtDesc(Long patientId);
+    List<IpdEncounter> findByPatientIdOrderByAdmittedAtDescIdDesc(Long patientId);
 
-    List<IpdEncounter> findByStatus(IpdEncounter.Status status);
+    List<IpdEncounter> findByStatusOrderById(IpdEncounter.Status status);
 
     Optional<IpdEncounter> findBySourceAppointmentId(Long appointmentId);
 }

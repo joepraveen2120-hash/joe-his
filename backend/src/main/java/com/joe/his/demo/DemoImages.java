@@ -54,9 +54,12 @@ class DemoImages {
      * Gives every scan that has no images yet a set of its own and returns their number.
      * The demo data is complete without them, so an image store that cannot be used only leaves a warning in the log.
      */
-    int add(LocalDateTime now) {
+    int add(LocalDateTime now) { return add(now, 0L); }
+
+    /** The same, only for the scans that were ordered after the given one. */
+    int add(LocalDateTime now, Long after) {
         List<RadiologyOrder> scans = em.createQuery("SELECT o FROM RadiologyOrder o JOIN FETCH o.patient WHERE o.studyInstanceUid IS NULL AND o.status NOT IN :notScanned "
-                        + "AND o.scheduledAt <= :latest AND o.modality IN :kinds ORDER BY o.id", RadiologyOrder.class)
+                        + "AND o.scheduledAt <= :latest AND o.modality IN :kinds AND o.id > :after ORDER BY o.id", RadiologyOrder.class).setParameter("after", after)
                 .setParameter("notScanned", List.of(RadiologyOrder.Status.ORDERED, RadiologyOrder.Status.SCHEDULED))
                 .setParameter("latest", now.minusMinutes(MINUTES_UNTIL_ARRIVAL)).setParameter("kinds", KINDS.keySet()).getResultList();
         List<Study> studies;

@@ -34,6 +34,7 @@ public class Bill extends BaseEntity {
     private LocalDateTime billDate;
 
     @OneToMany(mappedBy = "bill", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
     @Builder.Default
     private List<BillItem> items = new ArrayList<>();
 
@@ -71,6 +72,10 @@ public class Bill extends BaseEntity {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "appointment_id")
     private Appointment appointment;
+
+    /** The visit in the emergency department that this bill is for, when there is neither a stay nor an appointment. */
+    @Column(length = 30)
+    private String emergencyNumber;
 
     @Column(length = 50)
     private String payer;

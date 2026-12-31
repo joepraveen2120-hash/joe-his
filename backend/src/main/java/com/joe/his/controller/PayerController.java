@@ -23,7 +23,7 @@ public class PayerController {
     public List<Payer> getAll() { return payerRepo.findAll(); }
 
     @GetMapping("/active")
-    public List<Payer> getActive() { return payerRepo.findByStatus("ACTIVE"); }
+    public List<Payer> getActive() { return payerRepo.findByStatusOrderById("ACTIVE"); }
 
     @PostMapping
     @PreAuthorize(CREATE)

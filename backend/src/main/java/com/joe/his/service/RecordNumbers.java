@@ -1,5 +1,6 @@
 package com.joe.his.service;
 
+import com.joe.his.util.HisClock;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.repository.CrudRepository;
@@ -60,7 +61,7 @@ public class RecordNumbers {
     /** Numbers the new record with today's date and saves it. */
     @Transactional
     public <T> T save(Kind kind, T record, BiConsumer<T, String> setNumber, CrudRepository<T, ?> repo) {
-        return save(kind, LocalDate.now(), record, setNumber, repo);
+        return save(kind, HisClock.today(), record, setNumber, repo);
     }
 
     @Transactional
@@ -70,8 +71,8 @@ public class RecordNumbers {
         return repo.save(record);
     }
 
-    // Must stay a separate statement after the lock: only then does it see what the previous save committed
-    private long highest(Kind kind) {
+    /** The highest running number so far. Must stay a separate statement after the lock: only then does it see what the previous save committed. */
+    public long highest(Kind kind) {
         Object max = em.createNativeQuery("SELECT COALESCE(MAX(CAST(substring(" + kind.column + ", CAST(:pattern AS text)) AS bigint)), 0) FROM " + kind.table)
                 .setParameter("pattern", kind.pattern).getSingleResult();
         return ((Number) max).longValue();

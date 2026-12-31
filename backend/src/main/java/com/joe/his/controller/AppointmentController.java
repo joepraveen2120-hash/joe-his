@@ -3,9 +3,9 @@ package com.joe.his.controller;
 import com.joe.his.entity.appointment.Appointment;
 import com.joe.his.repository.AppointmentRepository;
 import com.joe.his.repository.DoctorRepository;
-import com.joe.his.repository.DoctorScheduleRepository;
 import com.joe.his.repository.DepartmentRepository;
 import com.joe.his.repository.PatientRepository;
+import com.joe.his.service.Bookings;
 import com.joe.his.service.CheckInService;
 import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
@@ -16,9 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.format.TextStyle;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -34,8 +32,7 @@ public class AppointmentController {
     private final PatientRepository      patientRepo;
     private final DoctorRepository       doctorRepo;
     private final DepartmentRepository   deptRepo;
-    private final DoctorScheduleRepository scheduleRepo;
-    private final RecordNumbers numbers;
+    private final Bookings bookings;
     private final CheckInService checkIns;
 
     @GetMapping
@@ -43,7 +40,7 @@ public class AppointmentController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        if (date != null) return appointmentRepo.findByAppointmentDate(date);
+        if (date != null) return appointmentRepo.findByAppointmentDateOrderById(date);
         if (from != null && to != null) return appointmentRepo.findByDateBetween(from, to);
         if (from != null) return appointmentRepo.findByDateBetween(from, LocalDate.now());
         if (to != null) return appointmentRepo.findByDateBetween(LocalDate.of(2000,1,1), to);
@@ -71,7 +68,7 @@ public class AppointmentController {
     @GetMapping("/patient/{patientId}")
     @PreAuthorize("@perm.seesAppointments() or @perm.has('EMR_VIEW', 'DISCHARGE_VIEW')")
     public List<Appointment> getByPatient(@PathVariable Long patientId) {
-        return appointmentRepo.findByPatientId(patientId);
+        return appointmentRepo.findByPatientIdOrderById(patientId);
     }
 
     @GetMapping("/doctor/{doctorId}")
@@ -89,61 +86,23 @@ public class AppointmentController {
             var patient = patientRepo.findByMrn(mrn);
             if (patient.isEmpty())
                 return ResponseEntity.badRequest().body("Patient not found: " + mrn);
-            if ("DECEASED".equals(patient.get().getStatus()))
-                return ResponseEntity.badRequest().body(Map.of("message", "This patient is recorded as deceased"));
             appt.setPatient(patient.get());
         }
 
-        Long doctorId = null;
-        if (body.get("doctor") instanceof Map<?,?> doc && doc.get("id") != null) {
-            doctorId = Long.valueOf(doc.get("id").toString());
-            final Long fDoctorId = doctorId;
-            doctorRepo.findById(fDoctorId).ifPresent(appt::setDoctor);
-        }
+        if (body.get("doctor") instanceof Map<?,?> doc && doc.get("id") != null)
+            doctorRepo.findById(Long.valueOf(doc.get("id").toString())).ifPresent(appt::setDoctor);
 
         if (body.get("department") instanceof Map<?,?> dept && dept.get("id") != null)
             deptRepo.findById(Long.valueOf(dept.get("id").toString())).ifPresent(appt::setDepartment);
 
-        LocalDate date = null;
-        LocalTime time = null;
-        if (body.get("appointmentDate") != null)
-            date = LocalDate.parse((String) body.get("appointmentDate"));
-        if (body.get("appointmentTime") != null)
-            time = LocalTime.parse((String) body.get("appointmentTime"));
-
-        // Reject past date/time
-        if (date != null && time != null) {
-            if (date.isBefore(java.time.LocalDate.now()) ||
-               (date.isEqual(java.time.LocalDate.now()) && time.isBefore(java.time.LocalTime.now()))) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("message", "Cannot book an appointment in the past."));
-            }
-        }
-
-        // Overlap check: block any new booking whose window overlaps an existing one
-        if (doctorId != null && date != null && time != null) {
-            // Look up slot duration from doctor schedule for that day; default 30 min
-            String dayAbbr = date.getDayOfWeek()
-                    .getDisplayName(TextStyle.SHORT, Locale.ENGLISH).toUpperCase().substring(0, 3);
-            int slotMins = scheduleRepo.findByDoctorIdAndDayOfWeek(doctorId, dayAbbr)
-                    .stream().mapToInt(s -> s.getSlotDurationMinutes()).findFirst().orElse(30);
-
-            boolean conflict = appointmentRepo.existsOverlap(
-                    doctorId, date.toString(), time.toString(), slotMins);
-            if (conflict)
-                return ResponseEntity.badRequest()
-                        .body(Map.of("message", "This time slot overlaps an existing appointment for the selected doctor."));
-        }
-
-        appt.setAppointmentDate(date);
-        appt.setAppointmentTime(time);
+        if (body.get("appointmentDate") != null) appt.setAppointmentDate(LocalDate.parse((String) body.get("appointmentDate")));
+        if (body.get("appointmentTime") != null) appt.setAppointmentTime(LocalTime.parse((String) body.get("appointmentTime")));
         appt.setVisitType((String) body.getOrDefault("visitType", "OPD"));
         appt.setPriority((String) body.getOrDefault("priority", "NORMAL"));
         appt.setReasonForVisit((String) body.get("reasonForVisit"));
         appt.setRemarks((String) body.get("remarks"));
-        appt.setStatus(Appointment.Status.BOOKED);
 
-        return ResponseEntity.ok(numbers.save(RecordNumbers.Kind.APPOINTMENT, appt, Appointment::setAppointmentNumber, appointmentRepo));
+        return ResponseEntity.ok(bookings.book(RecordNumbers.Kind.APPOINTMENT, LocalDate.now(), appt));
     }
 
     // Dedicated check-in endpoint — sets arrival time + token number

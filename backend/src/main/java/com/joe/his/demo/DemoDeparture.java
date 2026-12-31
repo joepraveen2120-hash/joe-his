@@ -5,6 +5,7 @@ import com.joe.his.entity.billing.Bill;
 import com.joe.his.entity.discharge.DischargeCase;
 import com.joe.his.entity.discharge.DischargeClearance;
 import com.joe.his.entity.followup.FollowUp;
+import com.joe.his.entity.lab.LabOrder;
 import com.joe.his.entity.mrd.MedicalRecordFile;
 import com.joe.his.entity.mrd.MrdChecklistItem;
 import com.joe.his.repository.mrd.MrdChecklistItemRepository;
@@ -12,6 +13,7 @@ import com.joe.his.service.DischargeService;
 import com.joe.his.service.FollowUpService;
 import com.joe.his.service.MrdService;
 import com.joe.his.service.billing.BillingService;
+import com.joe.his.service.lab.LabCatalogue;
 import com.joe.his.util.Dates;
 import com.joe.his.util.HisClock;
 import com.joe.his.util.Money;
@@ -27,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.DoubleFunction;
+import java.util.function.Function;
 
 /** The way out of the hospital, and afterwards the claim, the medical record and the follow-up. */
 @Component
@@ -43,6 +46,7 @@ class DemoDeparture {
     private final DemoOutpatients outpatients;
     private final DischargeService discharges;
     private final BillingService billing;
+    private final LabCatalogue catalogue;
     private final MrdService mrd;
     private final MrdChecklistItemRepository checklist;
     private final FollowUpService followUps;
@@ -82,7 +86,7 @@ class DemoDeparture {
         DoubleFunction<LocalDateTime> step = part -> start.plusMinutes(Math.round(span * part));
         if (!died) at(run, s, start, s.doctorLogin(), "order", () -> order(s));
         at(run, s, step.apply(0.10), s.doctorLogin(), "summary", () -> {
-            discharges.saveSummary(caseOf(s), summary(s));
+            discharges.saveSummary(caseOf(s), summary(run, s));
             discharges.approveSummary(caseOf(s));
         });
         if (died || referred) at(run, s, step.apply(0.18), s.doctorLogin(), "details", () -> details(s));
@@ -111,7 +115,7 @@ class DemoDeparture {
     private void walkOut(DemoRun run, DemoStay s) {
         at(run, s, s.out.minusMinutes(20), s.doctorLogin(), "order", () -> order(s));
         at(run, s, s.out.minusMinutes(8), s.doctorLogin(), "summary", () -> {
-            discharges.saveSummary(caseOf(s), summary(s));
+            discharges.saveSummary(caseOf(s), summary(run, s));
             discharges.approveSummary(caseOf(s));
         });
         at(run, s, s.out, DemoRun.NURSE, "exit", () -> discharges.exit(caseOf(s)));
@@ -128,7 +132,7 @@ class DemoDeparture {
         LocalDateTime start = run.now.minusHours(s.dis("hoursAgo").asInt());
         String stop = s.dis("stop").asText();
         at(run, s, start, s.doctorLogin(), "order", () -> order(s));
-        at(run, s, start.plusMinutes(40), s.doctorLogin(), "summary", () -> discharges.saveSummary(caseOf(s), summary(s)));
+        at(run, s, start.plusMinutes(40), s.doctorLogin(), "summary", () -> discharges.saveSummary(caseOf(s), summary(run, s)));
         if ("SUMMARY".equals(stop)) return;
         at(run, s, start.plusMinutes(55), s.doctorLogin(), "approve summary", () -> discharges.approveSummary(caseOf(s)));
         List<String> departments = new ArrayList<>(List.of("PHARMACY", "NURSING", "LAB", "RADIOLOGY", "DIETARY"));
@@ -161,12 +165,20 @@ class DemoDeparture {
 
     private static String relative(DemoStay s, int part) { return s.c.get("p").path("contact").path(part).asText(null); }
 
-    private Map<String, Object> summary(DemoStay s) {
+    private Map<String, Object> summary(DemoRun run, DemoStay s) {
         JsonNode c = s.c;
         LocalDate leaving = (s.out != null ? s.out : HisClock.now()).toLocalDate();
         boolean died = "EXPIRED".equals(s.dischargeType());
         List<String> findings = new ArrayList<>();
-        for (Row lab : Row.list(c.path("labs"))) if (lab.text(2) != null) findings.add(lab.text(1) + ": " + lab.text(2));
+        Function<LabOrder, String> written = catalogue.written();
+        for (Row lab : Row.list(c.path("labs"))) {
+            if (lab.text(2) == null) continue;
+            LabOrder result = new LabOrder();
+            result.setTestName(lab.text(1));
+            result.setResult(lab.text(2));
+            result.setUnit(run.masters.get("labTests").get(lab.text(1)).get(2).asText());
+            findings.add(lab.text(1) + ": " + written.apply(result));
+        }
         for (Row scan : Row.list(c.path("scans"))) if (scan.text(3) != null) findings.add(scan.text(1) + ": " + scan.text(3));
         return Row.body("conditionAtDischarge", s.dis("condition").asText("IMPROVED"), "chiefPresentingComplaints", c.get("reason").asText(), "finalDiagnosis", c.get("dx").asText(),
                 "icd10Code", c.get("icd").asText(), "hospitalCourse", s.dis("course").asText(), "significantFindings", String.join("\n", findings),

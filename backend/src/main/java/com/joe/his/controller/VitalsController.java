@@ -36,7 +36,7 @@ public class VitalsController {
 
     @GetMapping("/patient/{patientId}")
     public List<Vitals> getByPatient(@PathVariable Long patientId) {
-        return vitalsRepo.findByPatientIdOrderByRecordedAtDesc(patientId);
+        return vitalsRepo.findByPatientIdOrderByRecordedAtDescIdDesc(patientId);
     }
 
     @PostMapping

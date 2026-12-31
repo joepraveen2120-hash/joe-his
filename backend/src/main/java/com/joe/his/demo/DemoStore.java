@@ -41,6 +41,10 @@ class DemoStore {
         return found.isEmpty() ? null : found.get(0);
     }
 
+    Long newest(Class<?> type) {
+        return em.createQuery("SELECT MAX(x.id) FROM " + type.getSimpleName() + " x", Long.class).getSingleResult();
+    }
+
     Long bill(DemoStay s) { return idBy(Bill.class, "admission.id", s.admissionId); }
 
     /** A free bed in the ward, or in another ward of the same kind when it is full. */

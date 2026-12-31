@@ -8,6 +8,7 @@ import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.discharge.DischargeCaseRepository;
 import com.joe.his.repository.icu.IcuStayRepository;
 import com.joe.his.repository.ipd.*;
+import com.joe.his.service.bloodbank.BloodRequestService;
 import com.joe.his.util.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class AfterDischargeService {
     private final PatientRepository patientRepo;
     private final MrdService mrd;
     private final FollowUpService followUps;
+    private final BloodRequestService blood;
 
     /** The quick discharge in IPD and Admission must not bypass a discharge that is already being cleared. */
     @Transactional(readOnly = true)
@@ -69,5 +71,7 @@ public class AfterDischargeService {
         DischargeSummary summary = summaryRepo.findByAdmissionId(a.getId()).orElse(null);
         mrd.createFor(a, medicoLegal);
         followUps.afterDischarge(a, summary);
+        boolean dead = "EXPIRED".equals(type);
+        blood.left(a.getPatient(), r -> dead || r.getAdmission() != null && r.getAdmission().getId().equals(a.getId()), dead ? "The patient has died" : "The patient was discharged");
     }
 }

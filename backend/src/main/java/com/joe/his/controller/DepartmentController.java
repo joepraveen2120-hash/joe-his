@@ -2,6 +2,7 @@ package com.joe.his.controller;
 
 import com.joe.his.entity.master.Department;
 import com.joe.his.repository.DepartmentRepository;
+import com.joe.his.util.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,13 +25,12 @@ public class DepartmentController {
     public List<Department> getAll() { return deptRepo.findAll(); }
 
     @GetMapping("/active")
-    public List<Department> getActive() { return deptRepo.findByStatus("ACTIVE"); }
+    public List<Department> getActive() { return deptRepo.findByStatusOrderById("ACTIVE"); }
 
     @PostMapping
     @PreAuthorize(CREATE)
     public ResponseEntity<Department> create(@RequestBody Department dept) {
-        if (deptRepo.existsByCode(dept.getCode()))
-            return ResponseEntity.badRequest().build();
+        if (deptRepo.existsByCode(dept.getCode())) throw ApiException.badRequest("Department code already exists");
         return ResponseEntity.ok(deptRepo.save(dept));
     }
 

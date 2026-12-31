@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Activity, AlertTriangle, BedDouble, Clock, HeartPulse, Plus, ShieldAlert, Wind } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { C, S, TONES } from '../../components/module/theme';
-import { Badge, Button, DataTable, Empty, ListHeader, ModulePage, Num, PatientCell, Pick, Problem, Spinner, StatStrip, Tabs, Two } from '../../components/module/ui';
+import { C } from '../../components/module/theme';
+import { Badge, Button, DataTable, Empty, ListHeader, ModulePage, PatientCell, Pick, Problem, Spinner, StatStrip, Tabs, Two } from '../../components/module/ui';
 import { FormDialog } from '../../components/module/Form';
+import { Deck, bedWord } from '../../components/module/beds';
 import { useLoad, usePlace, useSave } from '../../components/module/hooks';
-import { ageSex, doctorName, fmtDateTime, fmtShort, matches, options, personName, plural, span, toDate, unique, words } from '../../components/module/format';
+import { ageSex, daysBetween, doctorName, fmtDateTime, fmtShort, matches, money, mrnOf, options, personName, plural, span, unique, words } from '../../components/module/format';
 import { OUTCOME, PRIORITY_TONE, SUPPORT } from './icuData';
 import IcuChart from './IcuChart';
 
@@ -32,7 +33,7 @@ function IcuHome() {
 
   if (place.id) return <IcuChart key={place.id} id={place.id} place={place} beds={beds.data || []} onBedsChanged={beds.reload} />;
 
-  const wanted = r => matches(search, personName(r.patient), r.patient.mrn, r.stay.stayNumber, r.stay.diagnosis, r.admission.admissionNumber)
+  const wanted = r => matches(search, personName(r.patient), r.patient.mrn, r.stay.stayNumber, r.stay.diagnosis, r.admission.admissionNumber, r.stay.bed?.bedNumber)
     && (!department || r.admission.department?.name === department)
     && (!ward || (r.stay.bed?.ward.wardName ?? '') === ward);
 
@@ -46,22 +47,23 @@ function IcuHome() {
 
   return (
     <>
-      <ListHeader title="ICU" sub="Critical care beds, monitoring and daily care" search={search} onSearch={setSearch} placeholder="Search patient, MRN, diagnosis…" onRefresh={reload} loading={stays.loading}>
-        {mayAsk && <Button tone="primary" icon={Plus} onClick={() => setAsking(true)}>Request ICU Bed</Button>}
+      <ListHeader title="ICU" sub="Critical care beds, monitoring and daily care" search={search} onSearch={setSearch} placeholder="Search patient, MRN, diagnosis…" onRefresh={reload} loading={stays.loading} tabs={
+        <Tabs tabs={tabs} value={place.tab} onChange={place.setTab}>
+          <Pick label="Unit" value={ward} onChange={setWard} options={wards} all="All units" />
+          {place.tab !== 'board' && <Pick label="Department" value={department} onChange={setDepartment} options={unique(rows.map(r => r.admission.department?.name))} all="All departments" />}
+        </Tabs>
+      }>
+        {mayAsk && <Button tone="primary" icon={Plus} onClick={() => setAsking(true)}>Request ICU bed</Button>}
       </ListHeader>
-      <StatStrip items={[
-        { label: 'Patients in ICU', value: active.length, icon: HeartPulse, tone: 'blue' },
-        { label: `Free beds of ${usable.length}`, value: usable.filter(b => b.status === 'AVAILABLE').length, icon: BedDouble, tone: 'green' },
-        { label: 'On ventilator / NIV', value: active.filter(r => ['INVASIVE', 'NIV'].includes(r.ventilation?.support)).length, icon: Wind, tone: 'purple' },
-        { label: 'On vasopressors', value: active.filter(r => r.vasopressors > 0).length, icon: Activity, tone: 'orange' },
-        { label: 'With alarms now', value: active.filter(r => r.alerts?.length).length, icon: AlertTriangle, tone: 'red' },
-        { label: 'Vitals overdue', value: active.filter(r => r.overdue).length, icon: Clock, tone: 'orange', hint: 'Nothing charted for 2 hours' },
-      ]} />
-      <Tabs tabs={tabs} value={place.tab} onChange={place.setTab}>
-        <Pick label="Unit" value={ward} onChange={setWard} options={wards} all="All units" />
-        {place.tab !== 'board' && <Pick label="Department" value={department} onChange={setDepartment} options={unique(rows.map(r => r.admission.department?.name))} all="All departments" />}
-      </Tabs>
-      <div style={S.scroll}>
+      <div className="page-body gaps">
+        <StatStrip ready={!!stays.data} items={[
+          { label: 'Patients in ICU', value: active.length, icon: HeartPulse },
+          { label: beds.data ? `Free beds of ${usable.length}` : 'Free beds', ready: !!beds.data, value: usable.filter(b => b.status === 'AVAILABLE').length, icon: BedDouble },
+          { label: 'On ventilator / NIV', value: active.filter(r => ['INVASIVE', 'NIV'].includes(r.ventilation?.support)).length, icon: Wind },
+          { label: 'On vasopressors', value: active.filter(r => r.vasopressors > 0).length, icon: Activity },
+          { label: 'With alarms now', value: active.filter(r => r.alerts?.length).length, icon: AlertTriangle, tone: 'red' },
+          { label: 'Vitals overdue', value: active.filter(r => r.overdue).length, icon: Clock, tone: 'orange', hint: 'Nothing charted for 2 hours' },
+        ]} />
         {place.tab === 'board' && <Board beds={beds} rows={active} error={stays.error} ward={ward} search={search} wanted={wanted} onOpen={r => place.open(r.id)} onAsk={mayAsk ? admission => setAsking(admission) : null} />}
         {place.tab === 'patients' && <Patients list={stays} rows={active.filter(wanted)} onOpen={r => place.open(r.id)} />}
         {place.tab === 'requests' && <Requests list={stays} rows={rows.filter(r => ['REQUESTED', 'DECLINED'].includes(r.stay.status) && wanted(r)).sort((a, b) => (b.stay.status === 'REQUESTED') - (a.stay.status === 'REQUESTED'))} onOpen={r => place.open(r.id, 'request')} />}
@@ -89,17 +91,17 @@ function Board({ beds, rows, error, ward, search, wanted, onOpen, onAsk }) {
       {error && <Problem text={error} />}
       {units.map(unit => {
         const list = beds.data.filter(b => b.ward.wardName === unit).sort((a, b) => a.bedNumber.localeCompare(b.bedNumber, undefined, { numeric: true }));
-        const occupied = list.filter(b => b.status === 'OCCUPIED').length;
+        const used = list.filter(b => byBed.has(b.id) || b.status === 'OCCUPIED'), empty = list.filter(b => !used.includes(b));
         return (
-          <section key={unit} style={{ marginBottom: 20 }}>
-            <h3 style={{ ...S.cardTitle, marginBottom: 10 }}>{unit} <span style={{ color: C.sub, fontWeight: 500, fontSize: 12 }}>· {occupied} of {list.length} beds in use · {list[0].ward.floor}</span></h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(268px, 1fr))', gap: 12 }}>
-              {list.map(bed => {
-                const row = byBed.get(bed.id);
-                if (row) return <PatientBed key={bed.id} bed={bed} row={row} dim={!!search && !wanted(row)} onOpen={() => onOpen(row)} />;
-                return <PlainBed key={bed.id} bed={bed} admission={bed.status === 'OCCUPIED' ? admitted.get(bed.id) : null} onAsk={onAsk} />;
-              })}
-            </div>
+          <section key={unit}>
+            <h2 className="part-title" style={{ margin: '4px 0 12px' }}>{unit}<span>{[`${used.length} of ${list.length} beds in use`, list[0].ward.floor].filter(Boolean).join(' · ')}</span></h2>
+            <Deck cards={used.map(bed => {
+              const row = byBed.get(bed.id);
+              return row ? <PatientBed key={bed.id} bed={bed} row={row} dim={!!search && !wanted(row)} onOpen={() => onOpen(row)} /> : <OtherBed key={bed.id} bed={bed} admission={admitted.get(bed.id)} onAsk={onAsk} />;
+            })} free={empty.map(b => {
+              const free = b.status === 'AVAILABLE';
+              return { id: b.id, name: b.bedNumber, word: b.status === 'MAINTENANCE' ? 'Being cleaned' : bedWord(b.status), off: !free, detail: free && b.chargePerDay > 0 && `${money(b.chargePerDay)} a day`, dim: !!search && !matches(search, b.bedNumber) };
+            })} />
           </section>
         );
       })}
@@ -108,60 +110,49 @@ function Board({ beds, rows, error, ward, search, wanted, onOpen, onAsk }) {
 }
 
 const Reading = ({ label, value, unit, alarm }) => (
-  <div style={{ minWidth: 0 }}>
-    <div style={{ fontSize: 10, color: C.sub }}>{label}</div>
-    <div style={{ fontSize: 15, fontWeight: 700, color: alarm ? C.red : C.ink, whiteSpace: 'nowrap' }}>{value ?? '—'}<span style={{ fontSize: 10, fontWeight: 500, color: C.sub }}>{value !== null && value !== undefined ? unit : ''}</span></div>
-  </div>
+  <span style={{ minWidth: 0 }}>
+    <span className="second" style={{ margin: 0, fontSize: 13 }}>{label}</span>
+    <strong style={{ fontSize: 18, letterSpacing: '-.01em', color: alarm ? C.red : undefined }}>{value ?? '—'}</strong>
+    {value !== null && value !== undefined && <span style={{ fontSize: 13, color: C.mut }}>{unit}</span>}
+  </span>
 );
 
 function PatientBed({ bed, row, dim, onOpen }) {
   const { stay, vitals: v, alerts, overdue, ventilation, vasopressors, sofa, patient, admission } = row;
   const has = text => alerts?.some(a => a.startsWith(text));
   return (
-    <button type="button" onClick={onOpen} style={{ ...S.card, padding: 0, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', opacity: dim ? 0.35 : 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', borderColor: alerts?.length ? '#fca5a5' : C.line, borderTop: `3px solid ${alerts?.length ? C.red : overdue ? C.amber : C.navy}` }}>
-      <div style={{ padding: '10px 14px 8px', width: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-          <Num>{bed.bedNumber}</Num>
-          <span style={{ flex: 1 }} />
-          {stay.isolation && stay.isolation !== 'NONE' && <Badge tone="purple"><ShieldAlert size={11} />{words(stay.isolation)}</Badge>}
-          {stay.codeStatus && stay.codeStatus !== 'FULL_CODE' && <Badge tone="gray">{stay.codeStatus === 'COMFORT_CARE' ? 'Comfort care' : stay.codeStatus}</Badge>}
-          <span style={{ fontSize: 11, color: C.sub }}>Day {Math.floor((Date.now() - toDate(stay.admittedAt)) / 86400000) + 1}</span>
-        </div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: C.ink }}>{personName(patient)}</div>
-        <div style={{ fontSize: 11, color: C.sub, marginTop: 1 }}>{ageSex(patient)} · {admission.department?.name}</div>
-        <div style={{ fontSize: 12, color: '#475569', marginTop: 6, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 34 }}>{stay.diagnosis || stay.reason}</div>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, padding: '8px 14px', background: C.field, borderTop: `1px solid ${C.soft}`, borderBottom: `1px solid ${C.soft}`, width: '100%' }}>
-        <Reading label="Heart rate" value={v?.heartRate} alarm={has('Heart')} />
+    <button type="button" onClick={onOpen} className={alerts?.length ? 'card bed alarm' : 'card bed'} style={{ opacity: dim ? 0.35 : 1 }}>
+      <span className="bed-top"><strong>{bed.bedNumber}</strong><span style={{ color: C.mut }}>Day {daysBetween(stay.admittedAt) + 1}</span></span>
+      <strong style={{ fontSize: 16 }}>{personName(patient)}</strong>
+      <span className="second" style={{ margin: 0 }}>{ageSex(patient)}, {admission.department?.name}</span>
+      <span className="bed-why">{stay.diagnosis || stay.reason}</span>
+      <span className="bed-signs">
+        <Reading label="Pulse" value={v?.heartRate} alarm={has('Heart')} />
         <Reading label="MAP" value={v?.map} alarm={has('MAP')} />
         <Reading label="SpO₂" value={v?.spo2} unit="%" alarm={has('SpO')} />
-        <Reading label="Temp" value={v?.temperature} unit="°" alarm={has('Temp')} />
-      </div>
-      <div style={{ padding: '8px 14px 10px', display: 'flex', flexWrap: 'wrap', gap: 5, width: '100%' }}>
-        {ventilation && <Badge tone={ventilation.support === 'INVASIVE' ? 'purple' : 'blue'}>{SUPPORT[ventilation.support]}{ventilation.mode ? ` ${ventilation.mode}` : ''}{ventilation.fio2 ? ` · ${ventilation.fio2}%` : ''}</Badge>}
-        {vasopressors > 0 && <Badge tone="orange">{plural(vasopressors, 'vasopressor')}</Badge>}
+        <Reading label="Temp." value={v?.temperature} unit="°" alarm={has('Temp')} />
+      </span>
+      <span style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+        {alerts?.map(a => <Badge key={a} tone="red"><AlertTriangle size={13} />{a}</Badge>)}
+        {overdue && <Badge tone="orange"><Clock size={13} />Vitals overdue</Badge>}
+        {ventilation && <Badge tone="blue">{SUPPORT[ventilation.support]}{ventilation.mode ? ` ${ventilation.mode}` : ''}{ventilation.fio2 ? ` · ${ventilation.fio2}%` : ''}</Badge>}
+        {vasopressors > 0 && <Badge tone="blue">{plural(vasopressors, 'vasopressor')}</Badge>}
+        {stay.isolation && stay.isolation !== 'NONE' && <Badge tone="orange"><ShieldAlert size={13} />{words(stay.isolation)} isolation</Badge>}
+        {stay.codeStatus && stay.codeStatus !== 'FULL_CODE' && <Badge>{stay.codeStatus === 'COMFORT_CARE' ? 'Comfort care' : stay.codeStatus}</Badge>}
         {sofa && <Badge>SOFA {sofa.total}</Badge>}
-        {alerts?.map(a => <Badge key={a} tone="red"><AlertTriangle size={11} />{a}</Badge>)}
-        {overdue && <Badge tone="orange"><Clock size={11} />Vitals overdue</Badge>}
-      </div>
+      </span>
     </button>
   );
 }
 
-function PlainBed({ bed, admission, onAsk }) {
-  const cleaning = bed.status === 'MAINTENANCE', taken = bed.status === 'OCCUPIED';
-  const tone = taken ? TONES.orange : cleaning ? TONES.gray : TONES.green;
+/** Somebody lies in this bed, but the ICU has not opened a record. */
+function OtherBed({ bed, admission, onAsk }) {
   return (
-    <div style={{ borderRadius: 10, border: `1px dashed ${tone.border}`, background: taken || cleaning ? C.white : '#fbfffc', padding: 14, minHeight: 120, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Num>{bed.bedNumber}</Num><Badge tone={taken ? 'orange' : cleaning ? 'gray' : 'green'}>{taken ? 'In use' : cleaning ? 'Being cleaned' : words(bed.status)}</Badge></div>
-      {taken && admission && (
-        <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.ink, marginTop: 4 }}>{personName(admission.patient)}</div>
-          <div style={{ fontSize: 12, color: C.sub }}>In this bed without an ICU record</div>
-          {onAsk && <Button small style={{ alignSelf: 'flex-start', marginTop: 'auto' }} onClick={() => onAsk(admission)}>Start ICU record</Button>}
-        </>
-      )}
-      {!taken && !cleaning && <div style={{ fontSize: 12, color: C.sub, marginTop: 'auto' }}>₹{Number(bed.chargePerDay || 0).toLocaleString('en-IN')} per day</div>}
+    <div className="card bed">
+      <span className="bed-top"><strong>{bed.bedNumber}</strong><Badge tone="orange">No ICU record</Badge></span>
+      {admission ? <strong style={{ fontSize: 16 }}>{personName(admission.patient)}</strong> : <span>In use</span>}
+      {admission && <span className="second" style={{ margin: 0 }}>{ageSex(admission.patient)}, {admission.department?.name}</span>}
+      {admission && onAsk && <Button small style={{ alignSelf: 'flex-start', marginTop: 12 }} onClick={() => onAsk(admission)}>Start ICU record</Button>}
     </div>
   );
 }
@@ -170,17 +161,17 @@ function PlainBed({ bed, admission, onAsk }) {
 
 const patientColumns = [
   { label: 'ICU number', render: r => <Two mono top={r.stay.stayNumber} bottom={<span style={{ fontFamily: 'inherit' }}>{r.admission.admissionNumber}</span>} /> },
-  { label: 'Patient', minWidth: 150, render: r => <PatientCell patient={r.patient} detail={<>{ageSex(r.patient)}<br />{r.patient.mrn}</>} /> },
+  { label: 'Patient', render: r => <PatientCell patient={r.patient} detail={<>{ageSex(r.patient)}<br />{mrnOf(r.patient)}</>} /> },
 ];
 
 function Patients({ list, rows, onOpen }) {
-  return <DataTable loading={list.loading} error={list.error} onRetry={list.reload} rows={list.data && rows} onOpen={onOpen} empty="Nobody in the ICU matches this search." tint={r => (r.alerts?.length ? '#fffafa' : undefined)} columns={[
+  return <DataTable loading={list.loading} error={list.error} onRetry={list.reload} rows={list.data && rows} onOpen={onOpen} empty="Nobody in the ICU matches this search." tint={r => (r.alerts?.length ? 'color-mix(in srgb, var(--redsoft) 40%, var(--card))' : undefined)} columns={[
     ...patientColumns,
     { label: 'Bed', nowrap: true, render: r => <Two top={r.stay.bed?.bedNumber} bottom={r.stay.bed?.ward.wardName} /> },
-    { label: 'Diagnosis', minWidth: 230, render: r => <Two top={r.stay.diagnosis} bottom={`${r.admission.department?.name ?? ''} · ${doctorName(r.stay.intensivist)}`} /> },
+    { label: 'Diagnosis', minWidth: 145, render: r => <Two top={r.stay.diagnosis} bottom={`${r.admission.department?.name ?? ''} · ${doctorName(r.stay.intensivist)}`} /> },
     { label: 'Support', render: r => <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>{r.ventilation && <Badge tone="purple">{SUPPORT[r.ventilation.support]}</Badge>}{r.vasopressors > 0 && <Badge tone="orange">{plural(r.vasopressors, 'vasopressor')}</Badge>}{!r.ventilation && !r.vasopressors && '—'}</div> },
     { label: 'SOFA', align: 'right', render: r => r.sofa?.total ?? '—' },
-    { label: 'Last vitals and alarms', minWidth: 210, render: r => (
+    { label: 'Last vitals and alarms', minWidth: 170, render: r => (
       <>
         {r.vitals ? <Two top={`HR ${r.vitals.heartRate ?? '—'} · MAP ${r.vitals.map ?? '—'} · SpO₂ ${r.vitals.spo2 ?? '—'}%`} bottom={`${span(r.vitals.recordedAt)} ago`} /> : '—'}
         {(r.alerts?.length > 0 || r.overdue) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 5 }}>{r.alerts?.map(a => <Badge key={a} tone="red">{a}</Badge>)}{r.overdue && <Badge tone="orange">Vitals overdue</Badge>}</div>}
@@ -203,7 +194,7 @@ function Requests({ list, rows, onOpen }) {
 function History({ list, rows, onOpen }) {
   return <DataTable loading={list.loading} error={list.error} onRetry={list.reload} rows={list.data && rows} onOpen={onOpen} empty="No finished ICU stays yet." columns={[
     ...patientColumns,
-    { label: 'Diagnosis', minWidth: 230, render: r => <Two top={r.stay.diagnosis} bottom={r.admission.department?.name} /> },
+    { label: 'Diagnosis', minWidth: 145, render: r => <Two top={r.stay.diagnosis} bottom={r.admission.department?.name} /> },
     { label: 'In the ICU', nowrap: true, render: r => <Two top={span(r.stay.admittedAt, r.stay.endedAt)} bottom={`${fmtShort(r.stay.admittedAt)} to ${fmtShort(r.stay.endedAt)}`} /> },
     { label: 'Outcome', render: r => <Badge tone={OUTCOME[r.stay.outcome]?.tone}>{OUTCOME[r.stay.outcome]?.label ?? words(r.stay.outcome)}</Badge> },
   ]} />;
@@ -216,7 +207,7 @@ function RequestDialog({ admission, busyIds, onClose, onDone }) {
   const { busy, save } = useSave();
   const list = (inHouse.data || []).filter(a => !busyIds.includes(a.id)).sort((a, b) => personName(a.patient).localeCompare(personName(b.patient)));
   return (
-    <FormDialog title="Request an ICU bed" sub="The ICU team sees the request at once and accepts or declines it." width={640} columns={2} onClose={onClose} busy={busy} submitLabel="Send Request" submitTone="primary"
+    <FormDialog title="Request an ICU bed" sub="The ICU team sees the request at once and accepts or declines it." width={640} columns={2} onClose={onClose} busy={busy} submitLabel="Send request" submitTone="primary"
       initial={{ admissionId: admission?.id ?? '', priority: 'URGENT', diagnosis: admission?.admissionReason ?? '' }}
       note={inHouse.error && <Problem text={inHouse.error} onRetry={inHouse.reload} />}
       change={(v, name) => (name === 'admissionId' && !v.diagnosis ? { diagnosis: list.find(a => String(a.id) === v.admissionId)?.admissionReason ?? '' } : null)}

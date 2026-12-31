@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public interface VitalsRepository extends JpaRepository<Vitals, Long> {
 
-    List<Vitals> findByPatientIdOrderByRecordedAtDesc(Long patientId);
-    List<Vitals> findByAppointmentIdOrderByRecordedAtDesc(Long appointmentId);
+    List<Vitals> findByPatientIdOrderByRecordedAtDescIdDesc(Long patientId);
+    List<Vitals> findByAppointmentIdOrderByRecordedAtDescIdDesc(Long appointmentId);
     Optional<Vitals> findTopByAppointmentIdOrderByRecordedAtDesc(Long appointmentId);
 }

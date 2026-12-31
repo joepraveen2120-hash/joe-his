@@ -7,6 +7,7 @@ import com.joe.his.entity.master.Department;
 import com.joe.his.entity.mrd.*;
 import com.joe.his.entity.radiology.RadiologyOrder;
 import com.joe.his.repository.*;
+import com.joe.his.repository.emergency.EmergencyVisitRepository;
 import com.joe.his.repository.icu.IcuFlowsheetRepository;
 import com.joe.his.repository.icu.IcuStayRepository;
 import com.joe.his.repository.ipd.*;
@@ -57,13 +58,16 @@ public class MrdService {
     private final OtOperativeNoteRepository operativeNoteRepo;
     private final IcuStayRepository icuStayRepo;
     private final IcuFlowsheetRepository flowsheetRepo;
+    private final EmergencyVisitRepository emergencyRepo;
     private final Locks locks;
     private final ActivityService activity;
     private final PermissionGuard perm;
 
     // ── Creation ──────────────────────────────────────────────────────────────
 
-    public MedicalRecordFile createFor(Admission a, boolean medicoLegal) {
+    /** A case that the emergency department reported to the police stays one, whatever the ward ticked at the discharge. */
+    public MedicalRecordFile createFor(Admission a, boolean marked) {
+        boolean medicoLegal = marked || emergencyRepo.existsByAdmissionIdAndMedicoLegalTrue(a.getId());
         return fileRepo.findByAdmissionId(a.getId()).orElseGet(() -> {
             MedicalRecordFile f = new MedicalRecordFile();
             f.setFileNumber(Numbers.temporary());
@@ -103,11 +107,12 @@ public class MrdService {
         String doctor = People.name(a.getDoctor());
 
         check(f, "Admission form and consent", "Admission", null, "Admission desk");
-        check(f, "Doctor's initial assessment", "Clinical", !roundRepo.findByAdmissionIdOrderByRoundAtDesc(id).isEmpty() || encounterRepo.findByAdmissionId(id).isPresent(), doctor);
-        check(f, "Progress notes", "Clinical", !noteRepo.findByAdmissionIdOrderByNoteAtDesc(id).isEmpty() || !roundRepo.findByAdmissionIdOrderByRoundAtDesc(id).isEmpty(), doctor);
-        check(f, "Nursing assessment", "Nursing", !assessmentRepo.findByAdmissionId(id).isEmpty(), "Ward nurse");
-        check(f, "Vitals chart", "Nursing", !vitalsRepo.findByAdmissionId(id).isEmpty(), "Ward nurse");
-        check(f, "Medication record", "Nursing", !marRepo.findByAdmissionId(id).isEmpty(), "Ward nurse");
+        if (!emergencyRepo.findByAdmissionIdOrderByIdDesc(id).isEmpty()) check(f, "Emergency record", "Clinical", true, "Casualty officer");
+        check(f, "Doctor's initial assessment", "Clinical", !roundRepo.findByAdmissionIdOrderByRoundAtDescIdDesc(id).isEmpty() || encounterRepo.findByAdmissionId(id).isPresent(), doctor);
+        check(f, "Progress notes", "Clinical", !noteRepo.findByAdmissionIdOrderByNoteAtDescIdDesc(id).isEmpty() || !roundRepo.findByAdmissionIdOrderByRoundAtDescIdDesc(id).isEmpty(), doctor);
+        check(f, "Nursing assessment", "Nursing", !assessmentRepo.findByAdmissionIdOrderById(id).isEmpty(), "Ward nurse");
+        check(f, "Vitals chart", "Nursing", !vitalsRepo.findByAdmissionIdOrderById(id).isEmpty(), "Ward nurse");
+        check(f, "Medication record", "Nursing", !marRepo.findByAdmissionIdOrderById(id).isEmpty(), "Ward nurse");
         if (!labs.isEmpty()) check(f, "Laboratory reports", "Reports", labs.stream().allMatch(o -> o.getStatus() == LabOrder.Status.RELEASED), "Laboratory");
         if (!scans.isEmpty()) check(f, "Radiology reports", "Reports", scans.stream().allMatch(o -> Set.of(RadiologyOrder.Status.APPROVED, RadiologyOrder.Status.DELIVERED).contains(o.getStatus())), "Radiology");
         if (surgery) {
@@ -274,10 +279,10 @@ public class MrdService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> worklist() {
-        Map<Long, List<MrdChecklistItem>> missing = itemRepo.findByStatus("MISSING").stream().filter(MrdChecklistItem::getMandatory)
+        Map<Long, List<MrdChecklistItem>> missing = itemRepo.findByStatusOrderById("MISSING").stream().filter(MrdChecklistItem::getMandatory)
                 .collect(Collectors.groupingBy(i -> i.getFile().getId()));
-        Map<Long, MrdMovement> outside = movementRepo.findByReturnedAtIsNull().stream().collect(Collectors.toMap(m -> m.getFile().getId(), m -> m, (x, y) -> x));
-        Map<Long, MrdCode> primary = codeRepo.findByKind("PRIMARY").stream().collect(Collectors.toMap(c -> c.getFile().getId(), c -> c, (x, y) -> x));
+        Map<Long, MrdMovement> outside = movementRepo.findByReturnedAtIsNullOrderById().stream().collect(Collectors.toMap(m -> m.getFile().getId(), m -> m, (x, y) -> x));
+        Map<Long, MrdCode> primary = codeRepo.findByKindOrderById("PRIMARY").stream().collect(Collectors.toMap(c -> c.getFile().getId(), c -> c, (x, y) -> x));
         return fileRepo.findAllByOrderByIdDesc().stream().map(f -> {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("file", f);
@@ -340,10 +345,10 @@ public class MrdService {
         }).toList());
 
         Set<Long> ids = left.stream().map(Admission::getId).collect(Collectors.toSet());
-        out.put("topDiagnoses", codeRepo.findByKind("PRIMARY").stream().filter(c -> ids.contains(c.getFile().getAdmission().getId()))
+        out.put("topDiagnoses", codeRepo.findByKindOrderById("PRIMARY").stream().filter(c -> ids.contains(c.getFile().getAdmission().getId()))
                 .collect(Collectors.groupingBy(MrdCode::getCode)).values().stream()
                 .map(l -> Map.<String, Object>of("code", l.get(0).getCode(), "description", Objects.requireNonNullElse(l.get(0).getDescription(), ""), "count", l.size()))
-                .sorted(Comparator.comparing((Map<String, Object> m) -> (Integer) m.get("count")).reversed()).limit(10).toList());
+                .sorted(Comparator.comparing((Map<String, Object> m) -> (Integer) m.get("count")).reversed().thenComparing(m -> (String) m.get("code"))).limit(10).toList());
         return out;
     }
 

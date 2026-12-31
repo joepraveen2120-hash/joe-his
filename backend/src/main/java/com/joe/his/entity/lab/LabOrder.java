@@ -86,6 +86,8 @@ public class LabOrder extends BaseEntity {
     @Column(length = 100)
     private String analyzerUsed;
 
+    private LocalDateTime testStartedAt;
+
     // ── Result ────────────────────────────────────────────────────────────────
     @Column(columnDefinition = "TEXT")
     private String result;
@@ -100,6 +102,9 @@ public class LabOrder extends BaseEntity {
     private String remarks;
 
     private LocalDateTime resultEnteredAt;
+
+    @Column(length = 100)
+    private String resultEnteredBy;
 
     // ── Technical verification ────────────────────────────────────────────────
     @Column(length = 100)
@@ -143,6 +148,10 @@ public class LabOrder extends BaseEntity {
 
     @Column(length = 100)
     private String criticalAcknowledgedBy;
+
+    /** Who made the call, when the laboratory told the ward. */
+    @Column(length = 100)
+    private String criticalToldBy;
 
     // ── Status ────────────────────────────────────────────────────────────────
     @Enumerated(EnumType.STRING)

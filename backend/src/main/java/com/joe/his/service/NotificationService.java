@@ -24,12 +24,12 @@ public class NotificationService {
 
     /** @param module bell link target, e.g. "DISCHARGE" or "ICU" with the id of that record, "EMR" with the id of the patient */
     public void notifyRoles(String module, String type, String message, Long linkId, AppUser.Role... roles) {
-        for (AppUser.Role role : roles) send(module, type, message, linkId, userRepo.findByRole(role));
+        for (AppUser.Role role : roles) send(module, type, message, linkId, userRepo.findByRoleOrderById(role));
     }
 
     /** Tells the doctor concerned. Without a login of their own the message goes to the department, and failing that to every doctor. */
     public void notifyDoctors(String module, String type, String message, Long linkId, Doctor doctor, Department department) {
-        List<AppUser> all = userRepo.findByRole(AppUser.Role.DOCTOR).stream().filter(u -> "ACTIVE".equals(u.getStatus())).toList();
+        List<AppUser> all = userRepo.findByRoleOrderById(AppUser.Role.DOCTOR).stream().filter(u -> "ACTIVE".equals(u.getStatus())).toList();
         List<AppUser> to = doctor == null ? List.of() : all.stream().filter(u -> PermissionGuard.isLoginOf(u, doctor)).toList();
         if (to.isEmpty() && department != null)
             to = all.stream().filter(u -> u.getDepartment() != null && u.getDepartment().getId().equals(department.getId())).toList();

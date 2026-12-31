@@ -120,7 +120,7 @@
     "Widal Test": ["Immunology", "Venous Blood (Plain)", "", "Titre < 1:80", 250],
     "Dengue NS1 Antigen": ["Immunology", "Venous Blood (Plain)", "", "Negative", 800],
     "Dengue IgM / IgG": ["Immunology", "Venous Blood (Plain)", "", "Negative", 900],
-    "Blood Culture & Sensitivity": ["Microbiology", "Venous Blood (Plain)", "", "No growth", 1200],
+    "Blood Culture & Sensitivity": ["Microbiology", "Blood Culture Bottle", "", "No growth", 1200],
     "Urine Culture & Sensitivity": ["Microbiology", "Urine (Spot)", "", "No growth", 800],
     "Sputum Culture": ["Microbiology", "Sputum", "", "Normal flora", 800],
     "AFB Smear": ["Microbiology", "Sputum", "", "Negative", 300],
@@ -128,7 +128,12 @@
     "Vitamin B12": ["Vitamins", "Venous Blood (Plain)", "pg/mL", "200-900", 1000],
     "Folic Acid": ["Vitamins", "Venous Blood (Plain)", "ng/mL", "3-17", 900],
     "Ferritin": ["Vitamins", "Venous Blood (Plain)", "ng/mL", "M: 24-336 | F: 11-307", 900],
-    "Serum Iron": ["Vitamins", "Venous Blood (Plain)", "µg/dL", "60-170", 500]
+    "Serum Iron": ["Vitamins", "Venous Blood (Plain)", "µg/dL", "60-170", 500],
+    "Serum Electrolytes": ["Biochemistry", "Venous Blood (Plain)", "mEq/L", "Na 135-145 | K 3.5-5.0 | Cl 98-107", 450],
+    "D-Dimer": ["Haematology", "Venous Blood (Citrate)", "ng/mL", "< 500", 1200],
+    "ESR / CRP": ["Haematology", "Venous Blood (EDTA)", "", "ESR M 0-15, F 0-20 | CRP < 10", 500],
+    "Blood Glucose (Fasting/PP)": ["Biochemistry", "Venous Blood (Fluoride)", "mg/dL", "Fasting 70-100 | PP 70-140", 180],
+    "Serum Amylase / Lipase": ["Biochemistry", "Venous Blood (Plain)", "U/L", "Amylase 30-110 | Lipase < 160", 900]
   },
 
   "services": [
@@ -161,7 +166,12 @@
     ["Patient Diet (per day)", "Other", "GMED", 450],
     ["Ambulance Service", "Other", "EMER", 1500],
     ["Medical Records Copy", "Other", null, 300],
-    ["Registration", "Other", null, 200]
+    ["Registration", "Other", null, 200],
+    ["Packed Red Cells (1 unit)", "Other", "PATH", 1450],
+    ["Whole Blood (1 unit)", "Other", "PATH", 1450],
+    ["Fresh Frozen Plasma (1 unit)", "Other", "PATH", 400],
+    ["Platelet Concentrate (1 unit)", "Other", "PATH", 400],
+    ["Cryoprecipitate (1 unit)", "Other", "PATH", 250]
   ],
 
   "payers": [
@@ -200,10 +210,10 @@
   ],
 
   "permissions": {
-    "RECEPTIONIST": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "PATIENTS_CREATE", "PATIENTS_EDIT", "APPOINTMENTS_VIEW", "APPOINTMENTS_CREATE", "APPOINTMENTS_EDIT", "CHECKIN_VIEW", "CHECKIN_CREATE", "CHECKIN_EDIT", "ADT_VIEW", "ADT_CREATE", "ADT_EDIT", "BILLING_VIEW", "DISCHARGE_VIEW"],
-    "DOCTOR": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "APPOINTMENTS_VIEW", "CHECKIN_VIEW", "TRIAGE_VIEW", "TRIAGE_CREATE", "OPD_VIEW", "OPD_CREATE", "OPD_EDIT", "EMR_VIEW", "EMR_CREATE", "EMR_EDIT", "LAB_VIEW", "LAB_CREATE", "RADIOLOGY_VIEW", "RADIOLOGY_CREATE", "PHARMACY_VIEW", "IPD_VIEW", "OT_VIEW", "OT_CREATE", "OT_EDIT", "ICU_VIEW", "ICU_CREATE", "ICU_EDIT", "DISCHARGE_VIEW", "DISCHARGE_CREATE", "DISCHARGE_EDIT"],
-    "NURSE": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "CHECKIN_VIEW", "CHECKIN_CREATE", "CHECKIN_EDIT", "TRIAGE_VIEW", "TRIAGE_CREATE", "TRIAGE_EDIT", "OPD_VIEW", "EMR_VIEW", "NURSING_VIEW", "NURSING_CREATE", "NURSING_EDIT", "IPD_VIEW", "LAB_VIEW", "PHARMACY_VIEW", "OT_VIEW", "ICU_VIEW", "ICU_CREATE", "ICU_EDIT", "DISCHARGE_VIEW"],
-    "LAB_TECHNICIAN": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "LAB_VIEW", "LAB_CREATE", "LAB_EDIT", "DISCHARGE_VIEW"],
+    "RECEPTIONIST": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "PATIENTS_CREATE", "PATIENTS_EDIT", "APPOINTMENTS_VIEW", "APPOINTMENTS_CREATE", "APPOINTMENTS_EDIT", "CHECKIN_VIEW", "CHECKIN_CREATE", "CHECKIN_EDIT", "EMERGENCY_VIEW", "EMERGENCY_CREATE", "ADT_VIEW", "ADT_CREATE", "ADT_EDIT", "BILLING_VIEW", "DISCHARGE_VIEW"],
+    "DOCTOR": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "APPOINTMENTS_VIEW", "CHECKIN_VIEW", "TRIAGE_VIEW", "TRIAGE_CREATE", "OPD_VIEW", "OPD_CREATE", "OPD_EDIT", "EMERGENCY_VIEW", "EMERGENCY_CREATE", "EMERGENCY_EDIT", "BLOODBANK_VIEW", "BLOODBANK_CREATE", "EMR_VIEW", "EMR_CREATE", "EMR_EDIT", "LAB_VIEW", "LAB_CREATE", "RADIOLOGY_VIEW", "RADIOLOGY_CREATE", "PHARMACY_VIEW", "IPD_VIEW", "OT_VIEW", "OT_CREATE", "OT_EDIT", "ICU_VIEW", "ICU_CREATE", "ICU_EDIT", "DISCHARGE_VIEW", "DISCHARGE_CREATE", "DISCHARGE_EDIT"],
+    "NURSE": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "CHECKIN_VIEW", "CHECKIN_CREATE", "CHECKIN_EDIT", "TRIAGE_VIEW", "TRIAGE_CREATE", "TRIAGE_EDIT", "OPD_VIEW", "EMERGENCY_VIEW", "EMERGENCY_CREATE", "EMERGENCY_EDIT", "BLOODBANK_VIEW", "BLOODBANK_CREATE", "EMR_VIEW", "NURSING_VIEW", "NURSING_CREATE", "NURSING_EDIT", "IPD_VIEW", "LAB_VIEW", "PHARMACY_VIEW", "OT_VIEW", "ICU_VIEW", "ICU_CREATE", "ICU_EDIT", "DISCHARGE_VIEW"],
+    "LAB_TECHNICIAN": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "EMR_VIEW", "LAB_VIEW", "LAB_CREATE", "LAB_EDIT", "BLOODBANK_VIEW", "BLOODBANK_CREATE", "BLOODBANK_EDIT", "DISCHARGE_VIEW"],
     "RADIOLOGIST": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "RADIOLOGY_VIEW", "RADIOLOGY_CREATE", "RADIOLOGY_EDIT", "DISCHARGE_VIEW"],
     "PHARMACIST": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "PHARMACY_VIEW", "PHARMACY_CREATE", "PHARMACY_EDIT", "MASTERS_VIEW", "DISCHARGE_VIEW"],
     "CASHIER": ["DASHBOARD_VIEW", "PATIENTS_VIEW", "BILLING_VIEW", "BILLING_CREATE", "BILLING_EDIT", "DISCHARGE_VIEW"],

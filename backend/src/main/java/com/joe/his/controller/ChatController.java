@@ -11,8 +11,10 @@ import com.joe.his.entity.patient.Patient;
 import com.joe.his.entity.radiology.RadiologyOrder;
 import com.joe.his.repository.*;
 import com.joe.his.security.PermissionGuard;
+import com.joe.his.service.Bookings;
 import com.joe.his.service.CheckInService;
 import com.joe.his.service.RecordNumbers;
+import com.joe.his.service.lab.LabCatalogue;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +34,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -51,7 +54,9 @@ public class ChatController {
     private final DoctorRepository         doctorRepo;
     private final PermissionGuard          perm;
     private final RecordNumbers numbers;
+    private final Bookings bookings;
     private final CheckInService checkIns;
+    private final LabCatalogue catalogue;
 
     @Value("${aws.accessKeyId}")     private String accessKeyId;
     @Value("${aws.secretAccessKey}") private String secretAccessKey;
@@ -326,7 +331,7 @@ public class ChatController {
             List<Patient> patients = searchPatientInText(message);
             if (patients.isEmpty()) return "Please specify an appointment number (e.g. APT-20260624-0001) or patient name to cancel.";
             Patient patient = patients.get(0);
-            List<Appointment> appts = appointmentRepo.findByPatientId(patient.getId()).stream()
+            List<Appointment> appts = appointmentRepo.findByPatientIdOrderById(patient.getId()).stream()
                 .filter(a -> a.getStatus() == Appointment.Status.BOOKED)
                 .sorted(java.util.Comparator.comparing(Appointment::getAppointmentDate))
                 .toList();
@@ -350,7 +355,7 @@ public class ChatController {
             if (patients.isEmpty()) return "Which patient should I check in? Please specify name or MRN.";
             Patient patient = patients.get(0);
             LocalDate today = LocalDate.now();
-            List<Appointment> todayAppts = appointmentRepo.findByPatientId(patient.getId()).stream()
+            List<Appointment> todayAppts = appointmentRepo.findByPatientIdOrderById(patient.getId()).stream()
                 .filter(a -> today.equals(a.getAppointmentDate()) && a.getStatus() == Appointment.Status.BOOKED)
                 .toList();
             if (todayAppts.isEmpty()) return "No booked appointment found for **" + patient.getFirstName() + " " + patient.getLastName() + "** today.";
@@ -724,7 +729,6 @@ public class ChatController {
                 return "Almost there! What time should I book the appointment on " + date + "? (e.g. 10:00 AM, 14:30)";
             }
 
-            // Create appointment via repo
             Appointment appt = new Appointment();
             appt.setPatient(patient);
             appt.setDoctor(doctor);
@@ -734,8 +738,7 @@ public class ChatController {
             appt.setVisitType("OPD");
             appt.setPriority("NORMAL");
             appt.setReasonForVisit(extractReason(message));
-            appt.setStatus(Appointment.Status.BOOKED);
-            Appointment saved = numbers.save(RecordNumbers.Kind.CHAT_APPOINTMENT, date, appt, Appointment::setAppointmentNumber, appointmentRepo);
+            Appointment saved = bookings.book(RecordNumbers.Kind.CHAT_APPOINTMENT, date, appt);
 
             return "✅ **Appointment Booked Successfully!**\n\n"
                 + "• **Appointment #:** " + saved.getAppointmentNumber() + "\n"
@@ -743,7 +746,7 @@ public class ChatController {
                 + "• **Doctor:** Dr. " + doctor.getFirstName() + " " + doctor.getLastName() + "\n"
                 + (doctor.getDepartment() != null ? "• **Department:** " + doctor.getDepartment().getName() + "\n" : "")
                 + "• **Date:** " + date.format(DateTimeFormatter.ofPattern("dd MMM yyyy")) + "\n"
-                + "• **Time:** " + time.format(DateTimeFormatter.ofPattern("hh:mm a")) + "\n"
+                + "• **Time:** " + time.format(DateTimeFormatter.ofPattern("HH:mm")) + "\n"
                 + "• **Status:** BOOKED\n\n"
                 + "The appointment is now visible in the Appointments module. [NAV:/appointments]";
 
@@ -763,15 +766,15 @@ public class ChatController {
             Patient p = patients.get(0);
 
             // Get latest consultation for diagnosis and medications
-            List<Consultation> consults = consultationRepo.findByPatientIdOrderByConsultedAtDesc(p.getId());
+            List<Consultation> consults = consultationRepo.findByPatientIdOrderByConsultedAtDescIdDesc(p.getId());
             Consultation latest = consults.isEmpty() ? null : consults.get(0);
 
             // Get latest vitals
-            List<Vitals> vitals = vitalsRepo.findByPatientIdOrderByRecordedAtDesc(p.getId());
+            List<Vitals> vitals = vitalsRepo.findByPatientIdOrderByRecordedAtDescIdDesc(p.getId());
             Vitals v = vitals.isEmpty() ? null : vitals.get(0);
 
             // Get latest doctor from appointment
-            List<Appointment> appts = appointmentRepo.findByPatientId(p.getId());
+            List<Appointment> appts = appointmentRepo.findByPatientIdOrderById(p.getId());
             Appointment lastAppt = appts.isEmpty() ? null : appts.get(appts.size() - 1);
             String doctorName = lastAppt != null && lastAppt.getDoctor() != null
                 ? "Dr. " + safe(lastAppt.getDoctor().getFirstName()) + " " + safe(lastAppt.getDoctor().getLastName())
@@ -811,7 +814,7 @@ public class ChatController {
                 rx.append("**Follow-Up:** ").append(latest.getFollowUpDate() != null
                     ? latest.getFollowUpDate().format(DateTimeFormatter.ofPattern("dd MMM yyyy")) : "Not specified").append("\n");
             } else {
-                rx.append("**Note:** No consultation record found. Please create a consultation in OPD first.\n");
+                rx.append("**Note:** No consultation found. Please write the consultation first.\n");
             }
 
             rx.append("---\n");
@@ -833,12 +836,12 @@ public class ChatController {
             }
             Patient p = patients.get(0);
 
-            List<Consultation> consults = consultationRepo.findByPatientIdOrderByConsultedAtDesc(p.getId());
+            List<Consultation> consults = consultationRepo.findByPatientIdOrderByConsultedAtDescIdDesc(p.getId());
             Consultation latest = consults.isEmpty() ? null : consults.get(0);
-            List<Vitals> vitals = vitalsRepo.findByPatientIdOrderByRecordedAtDesc(p.getId());
+            List<Vitals> vitals = vitalsRepo.findByPatientIdOrderByRecordedAtDescIdDesc(p.getId());
             Vitals v = vitals.isEmpty() ? null : vitals.get(0);
             List<LabOrder> labs = labRepo.findByPatientIdOrderByIdDesc(p.getId());
-            List<Appointment> appts = appointmentRepo.findByPatientId(p.getId());
+            List<Appointment> appts = appointmentRepo.findByPatientIdOrderById(p.getId());
             Appointment lastAppt = appts.isEmpty() ? null : appts.get(appts.size() - 1);
             String doctorName = lastAppt != null && lastAppt.getDoctor() != null
                 ? "Dr. " + safe(lastAppt.getDoctor().getFirstName()) + " " + safe(lastAppt.getDoctor().getLastName())
@@ -891,9 +894,10 @@ public class ChatController {
             if (!labs.isEmpty()) {
                 ds.append("---\n");
                 ds.append("### Lab Results Summary\n");
+                Function<LabOrder, String> written = catalogue.written();
                 labs.stream().limit(5).forEach(o -> ds
                     .append("- ").append(safe(o.getTestName()))
-                    .append(": ").append(o.getResult() != null ? o.getResult() + " " + safe(o.getUnit()) : "Pending")
+                    .append(": ").append(o.getResult() != null ? written.apply(o) : "Pending")
                     .append(" [Ref: ").append(o.getReferenceRange() != null ? o.getReferenceRange() : "N/A").append("]\n"));
             }
 
@@ -929,7 +933,7 @@ public class ChatController {
             // Build prompt for AI
             String prompt = "Generate a professional clinical lab report for the following test result.\n\n"
                 + "Test: " + safe(order.getTestName()) + "\n"
-                + "Result: " + safe(order.getResult()) + " " + safe(order.getUnit()) + "\n"
+                + "Result: " + catalogue.written().apply(order) + "\n"
                 + "Reference Range: " + safe(order.getReferenceRange()) + "\n"
                 + "Patient: " + (order.getPatient() != null ? order.getPatient().getFirstName() + " " + order.getPatient().getLastName() : "?") + "\n"
                 + "Clinical Notes: " + safe(order.getClinicalNotes()) + "\n\n"
@@ -1070,8 +1074,8 @@ public class ChatController {
         String lower = message.toLowerCase();
         LocalDate today = LocalDate.now();
         if (lower.contains("today"))    return today;
-        if (lower.contains("tomorrow")) return today.plusDays(1);
         if (lower.contains("day after tomorrow")) return today.plusDays(2);
+        if (lower.contains("tomorrow")) return today.plusDays(1);
         // next Monday/Tuesday/...
         java.util.regex.Matcher dm = Pattern.compile("next\\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)", Pattern.CASE_INSENSITIVE).matcher(lower);
         if (dm.find()) {
@@ -1135,33 +1139,37 @@ public class ChatController {
                "Each action checks the user's permissions. If they lack access, say so and redirect with [NAV:/path].\n" +
                "Data marked HIDDEN exists but this user may not see it: say that their account has no permission for it, and do not guess.\n" +
                "NEVER generate fake MRNs, appointment numbers, or IDs — the system generates these automatically.\n" +
-               "For actions not handled above (pharmacy, billing, IPD admission, inventory), direct user to the right module.\n\n" +
+               "For actions not handled above (pharmacy, billing, admission, stock), send the user to the right page.\n\n" +
                "=== NAVIGATION ===\n" +
                "If the user asks to open, go to, navigate to, or show a specific module/page, " +
                "include a [NAV:/path] tag at the END of your response (after your text). " +
-               "Available paths:\n" +
-               "  /dashboard     — Dashboard / home\n" +
-               "  /patients      — Patient Registration & Records\n" +
-               "  /appointments  — Appointment Booking & Management\n" +
-               "  /checkin       — Patient Check-In / Queue\n" +
-               "  /triage        — Triage & Vitals\n" +
-               "  /opd           — OPD Consultation / Prescription\n" +
-               "  /lab           — Laboratory / Lab Orders & Results\n" +
-               "  /radiology     — Radiology / Imaging\n" +
-               "  /pharmacy      — Pharmacy & Dispensing\n" +
-               "  /billing       — Billing & Payments\n" +
-               "  /inventory     — Inventory / Stock\n" +
-               "  /users         — User Management\n" +
-               "  /adt           — ADT / Admissions-Discharge-Transfer\n" +
-               "  /ipd           — IPD / Inpatient\n" +
-               "  /nursing       — Nursing Station\n" +
-               "  /emr           — Electronic Medical Records\n" +
-               "  /ot            — Operation Theatre\n" +
-               "  /icu           — ICU / Critical Care\n" +
-               "  /insurance     — Insurance Approvals & Claims\n" +
-               "  /discharge     — Discharge\n" +
-               "  /mrd           — Medical Records Department (files, coding, archive)\n" +
-               "  /followup      — Follow-Up Calls & Reviews\n" +
+               "Use the names on the screen. Available paths and their names:\n" +
+               "  /dashboard     — Dashboard: what this user has to do today\n" +
+               "  /patients      — Patients: registration and records\n" +
+               "  /appointments  — Appointments: booking and the plan of the day\n" +
+               "  /checkin       — Check-In: arrivals and the queue\n" +
+               "  /triage        — Triage / Vitals: vital signs before the visit\n" +
+               "  /opd           — OPD: outpatient visits, consultation and prescriptions\n" +
+               "  /emergency     — Emergency: arrivals, triage and treatment\n" +
+               "  /emr           — Clinical Records: everything known about a patient (EMR)\n" +
+               "  /lab           — Laboratory: orders, samples and results\n" +
+               "  /radiology     — Radiology: scans, images and reports\n" +
+               "  /pharmacy      — Pharmacy: prescriptions and medicines\n" +
+               "  /blood-bank    — Blood Bank: requests, blood units and donors\n" +
+               "  /adt           — Admission: admission, transfer, discharge, beds (ADT)\n" +
+               "  /ipd           — IPD: patients in the wards\n" +
+               "  /nursing       — Nursing: care at the bedside\n" +
+               "  /ot            — Operation Theatre (OT)\n" +
+               "  /icu           — ICU\n" +
+               "  /billing       — Billing: bills and payments\n" +
+               "  /insurance     — Insurance: approvals and claims\n" +
+               "  /inventory     — Inventory: items, purchase, stock and vendors\n" +
+               "  /discharge     — Discharge: summary, clearances and gate pass\n" +
+               "  /mrd           — MRD: files, coding, archive (medical records department)\n" +
+               "  /followup      — Follow-Up: calls and visits after the treatment\n" +
+               "  /reports       — Reports: figures of the whole hospital\n" +
+               "  /users         — Users and their rights\n" +
+               "  /settings      — Settings of the hospital\n" +
                "Example: if user says 'open lab', respond with your answer then append [NAV:/lab]\n\n" +
                "=== LIVE HOSPITAL DATA (fetched right now) ===\n" + context;
     }
@@ -1218,13 +1226,13 @@ public class ChatController {
             if (!perm.seesLabResults()) ctx.append("LAB HISTORY").append(HIDDEN);
             else try {
                 List<LabOrder> labs = labRepo.findByPatientIdOrderByIdDesc(p.getId());
+                Function<LabOrder, String> written = catalogue.written();
                 ctx.append("LAB HISTORY (").append(labs.size()).append(" orders):\n");
                 labs.stream().limit(10).forEach(o -> ctx
                     .append("  - ").append(safe(o.getOrderNumber()))
                     .append(" | ").append(safe(o.getTestName()))
                     .append(" | Status: ").append(safe(o.getStatus()))
-                    .append(" | Result: ").append(o.getResult() != null ? o.getResult() : "pending")
-                    .append(o.getUnit() != null ? " " + o.getUnit() : "")
+                    .append(" | Result: ").append(o.getResult() != null ? written.apply(o) : "pending")
                     .append(" [Ref: ").append(o.getReferenceRange() != null ? o.getReferenceRange() : "N/A").append("]")
                     .append(o.getRemarks() != null ? " — " + o.getRemarks() : "").append("\n"));
             } catch (Exception e) { ctx.append("  Lab data unavailable\n"); }
@@ -1243,7 +1251,7 @@ public class ChatController {
             // Consultation history
             if (!perm.seesConsultations()) ctx.append("CONSULTATION HISTORY").append(HIDDEN);
             else try {
-                List<Consultation> consults = consultationRepo.findByPatientIdOrderByConsultedAtDesc(p.getId());
+                List<Consultation> consults = consultationRepo.findByPatientIdOrderByConsultedAtDescIdDesc(p.getId());
                 ctx.append("CONSULTATION HISTORY (").append(consults.size()).append(" visits):\n");
                 consults.stream().limit(5).forEach(c -> ctx
                     .append("  - ").append(safe(c.getConsultedAt()))
@@ -1255,7 +1263,7 @@ public class ChatController {
             // Latest vitals
             if (!perm.seesVitals()) ctx.append("LATEST VITALS").append(HIDDEN);
             else try {
-                List<Vitals> vitals = vitalsRepo.findByPatientIdOrderByRecordedAtDesc(p.getId());
+                List<Vitals> vitals = vitalsRepo.findByPatientIdOrderByRecordedAtDescIdDesc(p.getId());
                 if (!vitals.isEmpty()) {
                     Vitals v = vitals.get(0);
                     ctx.append("LATEST VITALS (").append(safe(v.getRecordedAt())).append("):\n");
@@ -1271,7 +1279,7 @@ public class ChatController {
             // Appointments for this patient
             if (!perm.seesAppointments()) ctx.append("APPOINTMENTS").append(HIDDEN);
             else try {
-                List<Appointment> appts = appointmentRepo.findByPatientId(p.getId());
+                List<Appointment> appts = appointmentRepo.findByPatientIdOrderById(p.getId());
                 ctx.append("APPOINTMENTS (").append(appts.size()).append(" total):\n");
                 appts.stream().limit(5).forEach(a -> {
                     String docName = a.getDoctor() != null
@@ -1315,7 +1323,7 @@ public class ChatController {
             if (!perm.seesAppointments()) ctx.append("APPOINTMENTS TODAY").append(HIDDEN);
             else try {
                 LocalDate today = LocalDate.now();
-                List<Appointment> appts = appointmentRepo.findByAppointmentDate(today);
+                List<Appointment> appts = appointmentRepo.findByAppointmentDateOrderById(today);
                 ctx.append("APPOINTMENTS TODAY (").append(today).append("): ").append(appts.size()).append(" total\n");
                 appts.stream().limit(10).forEach(a -> {
                     String patName = a.getPatient() != null
@@ -1339,6 +1347,7 @@ public class ChatController {
                 List<LabOrder> orders = labRepo.findAllByOrderByIdDesc();
                 int limit = loadAll ? 5 : 15;
                 ctx.append("RECENT LAB ORDERS (").append(Math.min(orders.size(), limit)).append(" shown):\n");
+                Function<LabOrder, String> written = catalogue.written();
                 orders.stream().limit(limit).forEach(o -> {
                     String patName = o.getPatient() != null
                             ? safe(o.getPatient().getFirstName()) + " " + safe(o.getPatient().getLastName()) : "?";
@@ -1346,8 +1355,7 @@ public class ChatController {
                        .append(" | ").append(patName)
                        .append(" | ").append(safe(o.getTestName()))
                        .append(" | Status: ").append(safe(o.getStatus()))
-                       .append(" | Result: ").append(o.getResult() != null ? o.getResult() : "pending")
-                       .append(o.getUnit() != null ? " " + o.getUnit() : "")
+                       .append(" | Result: ").append(o.getResult() != null ? written.apply(o) : "pending")
                        .append(" [Ref: ").append(o.getReferenceRange() != null ? o.getReferenceRange() : "N/A").append("]\n");
                 });
             } catch (Exception e) {

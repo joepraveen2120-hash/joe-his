@@ -3,15 +3,16 @@ package com.joe.his.controller;
 import com.joe.his.entity.ot.*;
 import com.joe.his.repository.AdmissionRepository;
 import com.joe.his.repository.ot.*;
+import com.joe.his.service.TheatreRooms;
+import com.joe.his.util.ApiException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -44,6 +45,7 @@ public class OtController {
     private final OtReturnTransferRepository returnRepo;
     private final OtOperativeNoteRepository opNoteRepo;
     private final OtBillingRepository billingRepo;
+    private final TheatreRooms rooms;
 
     /** A request number is a time stamp. Two requests in the same millisecond still get different ones. */
     private final AtomicLong lastRequestNumber = new AtomicLong();
@@ -94,127 +96,83 @@ public class OtController {
             r.setPriority(str(body, "priority"));
             r.setRequestDate(date(body, "requestDate"));
             r.setSpecialRequirements(str(body, "specialRequirements"));
+            boolean cancelled = "CANCELLED".equals(str(body, "status")) && !"CANCELLED".equals(r.getStatus());
             r.setStatus(str(body, "status"));
             r.setRemarks(str(body, "remarks"));
-            return ResponseEntity.ok(requestRepo.save(r));
+            OtSurgeryRequest saved = requestRepo.save(r);
+            if (cancelled) rooms.release(saved);
+            return ResponseEntity.ok(saved);
         }).orElse(ResponseEntity.notFound().build());
     }
 
     // ── Schedule ──────────────────────────────────────────────────────────────
+    /** What is planned in all rooms, for the theatre list and the week plan. */
+    @GetMapping("/schedules")
+    public ResponseEntity<?> getAllSchedules() {
+        return ResponseEntity.ok(scheduleRepo.findAllByOrderByCreatedDateDesc());
+    }
+
     @GetMapping("/{admId}/schedule")
     public ResponseEntity<?> getSchedule(@PathVariable Long admId) {
         return ResponseEntity.ok(scheduleRepo.findByAdmissionIdOrderByCreatedDateDesc(admId));
     }
 
+    /** Answers 409 with a question when only the user can decide; the page then sends the same again with the answer. */
     @PostMapping("/{admId}/schedule")
     @PreAuthorize(WRITE)
     public ResponseEntity<?> createSchedule(@PathVariable Long admId, @RequestBody Map<String, Object> body) {
         return admissionRepo.findById(admId).map(adm -> {
             OtSchedule s = new OtSchedule();
             s.setAdmission(adm);
-            s.setOtCoordinator(str(body, "otCoordinator"));
-            s.setRequestedDate(date(body, "requestedDate"));
-            s.setScheduledDate(date(body, "scheduledDate"));
-            s.setScheduledTime(str(body, "scheduledTime"));
-            s.setOtRoom(str(body, "otRoom"));
-            s.setOtType(str(body, "otType"));
-            s.setSurgeonName(str(body, "surgeonName"));
-            s.setAnesthesiologistName(str(body, "anesthesiologistName"));
-            s.setScrubNurse(str(body, "scrubNurse"));
-            s.setCirculatingNurse(str(body, "circulatingNurse"));
-            s.setEstimatedDurationMinutes(num(body, "estimatedDurationMinutes"));
-            s.setPriority(str(body, "priority"));
-            s.setStatus(str(body, "status") != null ? str(body, "status") : "SCHEDULED");
-            s.setOtAvailabilityConfirmed(bool(body, "otAvailabilityConfirmed"));
-            s.setSurgeonAvailabilityConfirmed(bool(body, "surgeonAvailabilityConfirmed"));
-            s.setAnesthetistAvailabilityConfirmed(bool(body, "anesthetistAvailabilityConfirmed"));
-            s.setEquipmentAvailabilityConfirmed(bool(body, "equipmentAvailabilityConfirmed"));
-            s.setImplantAvailabilityConfirmed(bool(body, "implantAvailabilityConfirmed"));
-            s.setRemarks(str(body, "remarks"));
-            return ResponseEntity.ok(scheduleRepo.save(s));
+            return ResponseEntity.ok(plan(s, body));
         }).orElse(ResponseEntity.notFound().build());
     }
 
     @PutMapping("/schedule/{id}")
     @PreAuthorize(EDIT)
     public ResponseEntity<?> updateSchedule(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        return scheduleRepo.findById(id).map(s -> {
-            s.setOtCoordinator(str(body, "otCoordinator"));
-            s.setRequestedDate(date(body, "requestedDate"));
-            s.setScheduledDate(date(body, "scheduledDate"));
-            s.setScheduledTime(str(body, "scheduledTime"));
-            s.setOtRoom(str(body, "otRoom"));
-            s.setOtType(str(body, "otType"));
-            s.setSurgeonName(str(body, "surgeonName"));
-            s.setAnesthesiologistName(str(body, "anesthesiologistName"));
-            s.setScrubNurse(str(body, "scrubNurse"));
-            s.setCirculatingNurse(str(body, "circulatingNurse"));
-            s.setEstimatedDurationMinutes(num(body, "estimatedDurationMinutes"));
-            s.setPriority(str(body, "priority"));
-            s.setStatus(str(body, "status"));
-            s.setOtAvailabilityConfirmed(bool(body, "otAvailabilityConfirmed"));
-            s.setSurgeonAvailabilityConfirmed(bool(body, "surgeonAvailabilityConfirmed"));
-            s.setAnesthetistAvailabilityConfirmed(bool(body, "anesthetistAvailabilityConfirmed"));
-            s.setEquipmentAvailabilityConfirmed(bool(body, "equipmentAvailabilityConfirmed"));
-            s.setImplantAvailabilityConfirmed(bool(body, "implantAvailabilityConfirmed"));
-            s.setRemarks(str(body, "remarks"));
-            return ResponseEntity.ok(scheduleRepo.save(s));
-        }).orElse(ResponseEntity.notFound().build());
+        return scheduleRepo.findById(id).map(s -> ResponseEntity.ok(plan(s, body))).orElse(ResponseEntity.notFound().build());
+    }
+
+    private OtSchedule plan(OtSchedule s, Map<String, Object> body) {
+        s.setOtCoordinator(str(body, "otCoordinator"));
+        s.setRequestedDate(date(body, "requestedDate"));
+        s.setScheduledDate(date(body, "scheduledDate"));
+        s.setScheduledTime(str(body, "scheduledTime"));
+        s.setOtRoom(str(body, "otRoom"));
+        s.setOtType(str(body, "otType"));
+        s.setSurgeonName(str(body, "surgeonName"));
+        s.setAnesthesiologistName(str(body, "anesthesiologistName"));
+        s.setScrubNurse(str(body, "scrubNurse"));
+        s.setCirculatingNurse(str(body, "circulatingNurse"));
+        s.setEstimatedDurationMinutes(num(body, "estimatedDurationMinutes"));
+        s.setPriority(str(body, "priority"));
+        s.setStatus(str(body, "status") != null ? str(body, "status") : "SCHEDULED");
+        s.setOtAvailabilityConfirmed(bool(body, "otAvailabilityConfirmed"));
+        s.setSurgeonAvailabilityConfirmed(bool(body, "surgeonAvailabilityConfirmed"));
+        s.setAnesthetistAvailabilityConfirmed(bool(body, "anesthetistAvailabilityConfirmed"));
+        s.setEquipmentAvailabilityConfirmed(bool(body, "equipmentAvailabilityConfirmed"));
+        s.setImplantAvailabilityConfirmed(bool(body, "implantAvailabilityConfirmed"));
+        s.setRemarks(str(body, "remarks"));
+        Integer replaces = num(body, "replaces");
+        return rooms.save(s, replaces == null ? null : replaces.longValue(), Boolean.TRUE.equals(bool(body, "sure")));
     }
 
     @DeleteMapping("/schedule/{id}")
     @PreAuthorize(DELETE)
     public ResponseEntity<?> deleteSchedule(@PathVariable Long id) {
-        if (!scheduleRepo.existsById(id)) return ResponseEntity.notFound().build();
-        scheduleRepo.deleteById(id);
+        rooms.delete(id);
         return ResponseEntity.ok(Map.of("message", "Schedule deleted"));
     }
 
-    // ── OT Rooms: master list + availability check ────────────────────────────
-    private static final List<Map<String, String>> OT_ROOMS = List.of(
-        Map.of("id","OT-1","name","OT 1 — General Surgery"),
-        Map.of("id","OT-2","name","OT 2 — Orthopaedics"),
-        Map.of("id","OT-3","name","OT 3 — Neuro Surgery"),
-        Map.of("id","OT-4","name","OT 4 — Cardiac Surgery"),
-        Map.of("id","OT-5","name","OT 5 — Gynaecology"),
-        Map.of("id","OT-6","name","OT 6 — ENT / Ophthalmology"),
-        Map.of("id","OT-7","name","OT 7 — Paediatric"),
-        Map.of("id","OT-8","name","OT 8 — Urology"),
-        Map.of("id","OT-9","name","OT 9 — Emergency / Trauma"),
-        Map.of("id","OT-10","name","OT 10 — Minor OT")
-    );
-
-    @GetMapping("/rooms")
-    public ResponseEntity<?> getRooms() {
-        return ResponseEntity.ok(OT_ROOMS);
-    }
-
-    @GetMapping("/rooms/availability")
-    public ResponseEntity<?> getRoomAvailability(@RequestParam String date,
-                                                  @RequestParam(required = false) Long excludeAdmId) {
-        LocalDate ld;
-        try { ld = LocalDate.parse(date); } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Invalid date format — use YYYY-MM-DD"));
-        }
-        List<OtSchedule> booked = scheduleRepo.findByScheduledDate(ld);
-        // Collect booked rooms for this date (excluding the current admission if re-scheduling)
-        java.util.Set<String> bookedRooms = new java.util.HashSet<>();
-        for (OtSchedule s : booked) {
-            if (s.getOtRoom() != null
-                    && !"CANCELLED".equalsIgnoreCase(s.getStatus())
-                    && (excludeAdmId == null || !s.getAdmission().getId().equals(excludeAdmId))) {
-                bookedRooms.add(s.getOtRoom());
-            }
-        }
-        List<Map<String, Object>> result = new ArrayList<>();
-        for (Map<String, String> room : OT_ROOMS) {
-            Map<String, Object> r = new LinkedHashMap<>(room);
-            boolean free = !bookedRooms.contains(room.get("id"));
-            r.put("available", free);
-            r.put("status", free ? "AVAILABLE" : "BOOKED");
-            result.add(r);
-        }
-        return ResponseEntity.ok(result);
+    // ── Rooms ─────────────────────────────────────────────────────────────────
+    /** Which operation is in which room from when to when; cleaning is the time that a room needs after each one. */
+    @GetMapping("/rooms/plan")
+    public ResponseEntity<?> getRoomPlan(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        LocalDate last = to == null ? from : to;
+        if (last.isBefore(from) || last.isAfter(from.plusDays(31))) throw ApiException.badRequest("Choose a period of up to one month");
+        return ResponseEntity.ok(Map.of("cleaning", rooms.cleaning(), "rooms", TheatreRooms.ROOMS, "uses", rooms.uses(from, last)));
     }
 
     // ── Booking ───────────────────────────────────────────────────────────────
@@ -934,6 +892,10 @@ public class OtController {
             ic.setSerialNumber(str(body, "serialNumber"));
             ic.setQuantity(num(body, "quantity"));
             ic.setUnit(str(body, "unit"));
+            ic.setUnitCost(dbl(body, "unitCost"));
+            ic.setTotalCost(dbl(body, "totalCost"));
+            ic.setImplantSite(str(body, "implantSite"));
+            ic.setImplantedBy(str(body, "implantedBy"));
             ic.setRemarks(str(body, "remarks"));
             return ResponseEntity.ok(implantRepo.save(ic));
         }).orElse(ResponseEntity.notFound().build());
@@ -950,6 +912,10 @@ public class OtController {
             ic.setSerialNumber(str(body, "serialNumber"));
             ic.setQuantity(num(body, "quantity"));
             ic.setUnit(str(body, "unit"));
+            ic.setUnitCost(dbl(body, "unitCost"));
+            ic.setTotalCost(dbl(body, "totalCost"));
+            ic.setImplantSite(str(body, "implantSite"));
+            ic.setImplantedBy(str(body, "implantedBy"));
             ic.setRemarks(str(body, "remarks"));
             return ResponseEntity.ok(implantRepo.save(ic));
         }).orElse(ResponseEntity.notFound().build());
@@ -965,7 +931,7 @@ public class OtController {
     // ── Recovery ──────────────────────────────────────────────────────────────
     @GetMapping("/{admId}/recovery")
     public ResponseEntity<?> getRecovery(@PathVariable Long admId) {
-        return ResponseEntity.ok(recoveryRepo.findByAdmissionIdOrderByRecordedAtDesc(admId));
+        return ResponseEntity.ok(recoveryRepo.findByAdmissionIdOrderByRecordedAtDescIdDesc(admId));
     }
 
     @PostMapping("/{admId}/recovery")
@@ -1181,8 +1147,18 @@ public class OtController {
 
     @PutMapping("/billing/{id}")
     @PreAuthorize(EDIT)
-    public ResponseEntity<?> updateBillingStatus(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> updateBilling(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return billingRepo.findById(id).map(b -> {
+            if (body.containsKey("billingDate")) b.setBillingDate(date(body, "billingDate"));
+            if (body.containsKey("otCharges")) b.setOtCharges(dbl(body, "otCharges"));
+            if (body.containsKey("surgeonCharges")) b.setSurgeonCharges(dbl(body, "surgeonCharges"));
+            if (body.containsKey("anesthesiologistCharges")) b.setAnesthesiologistCharges(dbl(body, "anesthesiologistCharges"));
+            if (body.containsKey("consumableCharges")) b.setConsumableCharges(dbl(body, "consumableCharges"));
+            if (body.containsKey("implantCharges")) b.setImplantCharges(dbl(body, "implantCharges"));
+            if (body.containsKey("nursingCharges")) b.setNursingCharges(dbl(body, "nursingCharges"));
+            if (body.containsKey("miscCharges")) b.setMiscCharges(dbl(body, "miscCharges"));
+            if (body.containsKey("totalAmount")) b.setTotalAmount(dbl(body, "totalAmount"));
+            if (body.containsKey("billedBy")) b.setBilledBy(str(body, "billedBy"));
             if (body.containsKey("paymentStatus")) b.setPaymentStatus(str(body, "paymentStatus"));
             if (body.containsKey("remarks")) b.setRemarks(str(body, "remarks"));
             return ResponseEntity.ok(billingRepo.save(b));

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, BadgePercent, ClipboardList, FileCheck2, History, ListPlus, Lock, Pencil, Printer, ShieldCheck, Undo2, Wallet } from 'lucide-react';
+import { AlertTriangle, FileCheck2, Lock, Pencil, Printer, ShieldCheck, Trash2, Undo2, Wallet } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { C } from '../../components/module/theme';
 import { Activity, Badge, Button, Card, Chip, Empty, Facts, Kpis, MiniTable, Note, Pick, RecordShell, Stack, Two, WorkflowCard } from '../../components/module/ui';
 import Form, { FormDialog } from '../../components/module/Form';
 import { useLoad, useRecord } from '../../components/module/hooks';
 import { doctorName, fmtDate, fmtDateTime, isoDate, money, plural, words } from '../../components/module/format';
-import { CATEGORIES, KIND, MODES, SOURCE, balanceOf, billState, printInvoice, printReceipt } from './billData';
+import { CATEGORIES, KIND, MODES, SOURCE, balanceOf, billState, billType, printInvoice, printReceipt } from './billData';
 
 export default function BillChart({ id, place }) {
   const { user, hasPermission } = useAuth();
@@ -25,22 +25,26 @@ export default function BillChart({ id, place }) {
   const common = { d, bill, lines, unpriced, live, open, mayEdit, mayCollect, busy, run, base, go, setDialog };
 
   const sections = [
-    { key: 'overview', label: 'Overview', icon: ClipboardList, group: 'Bill' },
-    { key: 'charges', label: 'Charges', icon: ListPlus, group: 'Bill', flag: open && unpriced.length ? unpriced.length : null },
-    { key: 'concession', label: 'Concession', icon: BadgePercent, group: 'Bill', flag: Number(bill?.concession) > 0 },
-    { key: 'insurance', label: 'Insurance', icon: ShieldCheck, group: 'Money', hidden: bill && !stay },
-    { key: 'payments', label: 'Payments', icon: Wallet, group: 'Money' },
-    { key: 'finalize', label: 'Finalize', icon: Lock, group: 'Closing', flag: bill?.stage === 'FINALIZED' },
-    { key: 'invoice', label: 'Invoice', icon: Printer, group: 'Closing' },
-    { key: 'activity', label: 'Activity', icon: History, group: 'Closing' },
+    { key: 'overview', label: 'Overview' },
+    { key: 'charges', label: 'Charges', flag: open && unpriced.length ? unpriced.length : null },
+    { key: 'concession', label: 'Concession', flag: Number(bill?.concession) > 0 },
+    { key: 'insurance', label: 'Insurance', hidden: bill && !stay },
+    { key: 'payments', label: 'Payments' },
+    { key: 'finalize', label: 'Finalize', flag: bill?.stage === 'FINALIZED' },
+    { key: 'invoice', label: 'Invoice' },
+    { key: 'activity', label: 'Activity' },
   ];
 
   return (
     <>
-      <RecordShell backLabel="Back to Billing" onBack={place.close} patient={bill?.patient} sections={sections} section={section} onSection={go} loading={loading && !d} error={error} onRetry={reload}
-        chips={bill && <><Chip mono tone="green">{bill.billNumber}</Chip><Chip>{bill.billType === 'IPD' ? `Inpatient · ${stay?.admissionNumber ?? ''}` : visit ? `Outpatient · ${visit.appointmentNumber}` : 'Walk-in'}</Chip><Chip>Payer: {bill.payer || 'Self'}</Chip></>}
-        right={bill && (stay ?? visit) && <><div style={{ color: C.ink, fontWeight: 600, fontSize: 13 }}>{doctorName((stay ?? visit).doctor)}</div><div>{(stay ?? visit).department?.name}{stay?.bed ? ` · ${stay.bed.ward?.wardName ?? stay.ward?.wardName ?? ''} ${stay.bed.bedNumber}` : visit ? ` · ${fmtDate(visit.appointmentDate)}` : ''}</div></>}
-        actions={bill && <><Badge tone={billState(bill).tone}>{billState(bill).label}</Badge><Button small icon={Printer} onClick={() => printInvoice(d)}>Print</Button></>}>
+      <RecordShell backLabel="All bills" onBack={place.close} patient={bill?.patient} sections={sections} section={section} onSection={go} loading={loading && !d} error={error} onRetry={reload}
+        chips={bill && <><Badge tone={billState(bill).tone}>{billState(bill).label}</Badge><Chip>{billType(bill)}</Chip><Chip icon={Wallet}>{bill.payer || 'Self-pay'}</Chip></>}
+        facts={bill ? [
+          stay ? ['Admission', stay.admissionNumber] : visit ? ['Visit', `${visit.appointmentNumber}, ${fmtDate(visit.appointmentDate)}`] : bill.emergencyNumber && ['Visit', bill.emergencyNumber], ['Doctor', (stay ?? visit) && doctorName((stay ?? visit).doctor)],
+          ['Department', (stay ?? visit)?.department?.name ?? (bill.emergencyNumber && 'Emergency')], ['Bed', stay?.bed?.bedNumber],
+        ] : []}
+        about={bill?.billNumber}
+        actions={bill && <Button icon={Printer} onClick={() => printInvoice(d)}>Print</Button>}>
         {d && (
           <>
             {bill.status === 'CANCELLED' && <Note tone="gray">This bill was cancelled{bill.cancelReason ? `: ${bill.cancelReason}` : ''}. It accepts no more charges or payments.</Note>}
@@ -68,7 +72,7 @@ const sumBy = lines => {
   lines.forEach(i => { const x = all.get(i.serviceCategory) || { id: i.serviceCategory, name: i.serviceCategory, count: 0, amount: 0 }; x.count++; x.amount += Number(i.netAmount || 0); all.set(i.serviceCategory, x); });
   return [...all.values()].sort((a, b) => b.amount - a.amount);
 };
-const strongRow = (label, value, columns) => <tr><td colSpan={columns - 1} style={{ padding: '9px 10px', textAlign: 'right', fontSize: 13, color: C.sub }}>{label}</td><td style={{ padding: '9px 10px', textAlign: 'right', fontSize: 14, fontWeight: 700, color: C.ink, whiteSpace: 'nowrap' }}>{value}</td></tr>;
+const strongRow = (label, value, columns) => <tr><td colSpan={columns - 1} style={{ textAlign: 'right', color: C.mut }}>{label}</td><td style={{ textAlign: 'right', fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{value}</td></tr>;
 
 // ─── Overview ────────────────────────────────────────────────────────────────
 
@@ -87,7 +91,7 @@ function Overview({ d, bill, lines, unpriced, live, open, go, mayCollect }) {
       <Stack columns={2}>
         <WorkflowCard title="Billing steps" steps={[
           { label: 'All charges on the bill', done: live && !open && d.missedCharges.length === 0, problem: d.missedCharges.length > 0, detail: open ? 'Bed, visits, tests, medicines and procedures come in on their own' : d.missedCharges.length ? `${plural(d.missedCharges.length, 'charge')} missing` : plural(lines.length, 'charge'), go: () => go('charges') },
-          { label: 'Every charge has a price', done: unpriced.length === 0, detail: unpriced.length ? `${unpriced.length} without a price` : 'Prices come from the masters', go: () => go('charges') },
+          { label: 'Every charge has a price', done: unpriced.length === 0, detail: unpriced.length ? `${unpriced.length} without a price` : 'Prices come from Services and Wards & Beds', go: () => go('charges') },
           bill.admission && { label: 'Insurance approval', optional: !c, done: !!c && Number(bill.insuranceAmount) > 0, detail: c ? `${c.payer?.payerName ?? 'Insurer'} · ${Number(c.approvedAmount) > 0 ? `${money(c.approvedAmount)} approved` : 'nothing approved yet'}` : 'Patient pays: no insurance case', go: () => go('insurance') },
           { label: 'Bill finalized', done: bill.stage === 'FINALIZED', detail: bill.finalizedAt ? `${bill.finalizedBy}, ${fmtDateTime(bill.finalizedAt)}` : 'Fixes the charges, before the final payment', go: () => go('finalize') },
           { label: 'Patient’s share settled', done: bill.stage === 'FINALIZED' && paid, detail: balance.amount ? `${balance.label}: ${money(balance.amount)}` : balance.label, go: () => go('payments') },
@@ -116,6 +120,17 @@ function Charges({ d, bill, lines, unpriced, open, mayEdit, busy, run, base, set
   const shown = lines.filter(i => !category || i.serviceCategory === category);
   const list = useMemo(() => (services.data || []).map(s => ({ value: s.id, label: s.serviceName, detail: [s.department?.name, s.serviceCategory, money(s.sellingPrice)].filter(Boolean).join(' · ') })), [services.data]);
   const price = v => services.data?.find(s => String(s.id) === v.serviceId);
+  const columns = [
+    { label: 'Date', nowrap: true, render: i => fmtDate(i.serviceDate) },
+    { label: 'Charge', render: i => <Two top={<span style={{ fontWeight: 500 }}>{i.serviceName}</span>} bottom={[...new Set([i.department, SOURCE[i.sourceType]])].filter(Boolean).join(' · ')} /> },
+    { label: 'Type', render: i => i.serviceCategory },
+    { label: 'Qty', align: 'right', render: i => i.quantity },
+    { label: 'Rate', align: 'right', nowrap: true, render: i => (i.priceConfirmed === false ? <Badge tone="red">No price</Badge> : money(i.unitCost)) },
+    ...(shown.some(i => Number(i.discount)) ? [{ label: 'Discount', align: 'right', nowrap: true, render: i => (Number(i.discount) ? money(i.discount) : '—') }] : []),
+    ...(shown.some(i => Number(i.tax)) ? [{ label: 'Tax', align: 'right', nowrap: true, render: i => (Number(i.tax) ? money(i.tax) : '—') }] : []),
+    { label: 'Amount', align: 'right', nowrap: true, render: i => <strong>{money(i.netAmount)}</strong> },
+    ...(canChange ? [{ label: '', align: 'right', nowrap: true, render: i => <span style={{ display: 'inline-flex', gap: 6 }}><Button small square icon={Pencil} title="Change" aria-label={`Change ${i.serviceName}`} onClick={() => setDialog({ type: 'edit', i })} /><Button small square tone="danger" icon={Trash2} title="Remove" aria-label={`Remove ${i.serviceName}`} onClick={() => setDialog({ type: 'remove', i })} /></span> }] : []),
+  ];
 
   return (
     <Stack>
@@ -126,26 +141,16 @@ function Charges({ d, bill, lines, unpriced, open, mayEdit, busy, run, base, set
           <Pick label="Type" width={170} value={category} onChange={setCategory} all="All types" options={CATEGORIES.filter(c => lines.some(i => i.serviceCategory === c))} />
           {canChange && <Button busy={busy} onClick={() => run('post', `${base}/refresh`, {}, 'Charges are up to date')}>Bring in new charges</Button>}
         </div>}>
-        <MiniTable rows={shown} empty="No charges yet." columns={[
-          { label: 'Date', nowrap: true, render: i => fmtDate(i.serviceDate) },
-          { label: 'Charge', render: i => <Two top={<span style={{ fontWeight: 500 }}>{i.serviceName}</span>} bottom={[...new Set([i.department, SOURCE[i.sourceType]])].filter(Boolean).join(' · ')} /> },
-          { label: 'Type', render: i => i.serviceCategory },
-          { label: 'Qty', align: 'right', render: i => i.quantity },
-          { label: 'Rate', align: 'right', nowrap: true, render: i => (i.priceConfirmed === false ? <Badge tone="red">No price</Badge> : money(i.unitCost)) },
-          { label: 'Discount', align: 'right', nowrap: true, render: i => (Number(i.discount) ? money(i.discount) : '—') },
-          { label: 'Tax', align: 'right', nowrap: true, render: i => (Number(i.tax) ? money(i.tax) : '—') },
-          { label: 'Amount', align: 'right', nowrap: true, render: i => <strong>{money(i.netAmount)}</strong> },
-          ...(canChange ? [{ label: '', align: 'right', nowrap: true, render: i => <span style={{ display: 'inline-flex', gap: 6 }}><Button small icon={Pencil} aria-label={`Change ${i.serviceName}`} onClick={() => setDialog({ type: 'edit', i })}>Change</Button><Button small tone="danger" aria-label={`Remove ${i.serviceName}`} onClick={() => setDialog({ type: 'remove', i })}>Remove</Button></span> }] : []),
-        ]} foot={<>{strongRow(category ? `${category} in total` : 'Total', money(shown.reduce((a, i) => a + Number(i.netAmount || 0), 0)), canChange ? 9 : 8)}</>} />
+        <MiniTable rows={shown} empty="No charges yet." columns={columns} foot={<>{strongRow(category ? `${category} in total` : 'Total', money(shown.reduce((a, i) => a + Number(i.netAmount || 0), 0)), columns.length - (canChange ? 1 : 0))}</>} />
       </Card>
       {canChange && (
         <Card title="Add a charge" sub="For services that no department records, such as an ambulance or a document fee.">
-          <Form draftKey="charge" columns={6} busy={busy} submitLabel="Add Charge" initial={{ quantity: 1, how: 'list' }} onSubmit={({ how, ...body }) => run('post', `${base}/items`, body, `${how === 'list' ? 'Service' : body.serviceName} added`)}
+          <Form draftKey="charge" columns={4} busy={busy} submitLabel="Add charge" initial={{ quantity: 1, how: 'list' }} onSubmit={({ how, ...body }) => run('post', `${base}/items`, body, `${how === 'list' ? 'Service' : body.serviceName} added`)}
             change={(v, name) => (name === 'serviceId' && price(v) ? { unitCost: String(price(v).sellingPrice ?? '') } : name === 'how' ? { serviceId: '', serviceName: '', unitCost: '' } : null)}
             fields={[
               { name: 'how', label: 'From', type: 'select', required: true, options: [{ value: 'list', label: 'Service list' }, { value: 'free', label: 'Free text' }] },
-              { name: 'serviceId', label: 'Service', type: 'combo', numeric: true, required: true, span: 2, show: v => v.how === 'list', options: list, placeholder: services.loading ? 'Loading services…' : 'Type a service or department' },
-              { name: 'serviceName', label: 'Description', required: true, maxLength: 100, show: v => v.how === 'free' }, { name: 'serviceCategory', label: 'Type', type: 'select', options: CATEGORIES, show: v => v.how === 'free' },
+              { name: 'serviceId', label: 'Service', type: 'combo', numeric: true, required: true, span: 3, show: v => v.how === 'list', options: list, placeholder: services.loading ? 'Loading services…' : 'Type a service or department' },
+              { name: 'serviceName', label: 'Description', required: true, maxLength: 100, span: 2, show: v => v.how === 'free' }, { name: 'serviceCategory', label: 'Type', type: 'select', options: CATEGORIES, show: v => v.how === 'free' },
               { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 1, max: 10000, step: 1 }, { name: 'unitCost', label: 'Rate', type: 'number', required: true, min: 0, step: 0.01, unit: '₹' }, { name: 'serviceDate', label: 'Date', type: 'date', max: () => isoDate(), hint: 'Empty means today' },
             ]} />
         </Card>
@@ -168,7 +173,7 @@ function Concession({ bill, open, mayEdit, busy, run, base }) {
       {given && <Card title="Concession on this bill"><Facts columns={3} items={[['Amount', money(bill.concession)], ['Approved by', bill.concessionApprovedBy], ['Reason', bill.concessionReason]]} /></Card>}
       {open && mayEdit ? (
         <Card title={given ? 'Change the concession' : 'Give a concession'} sub={`On the whole bill, up to ${money(Number(bill.subtotal) - Number(bill.discount) + Number(bill.concession || 0))}. For a discount on one charge use Change under Charges.`}>
-          <Form key={String(bill.concession)} draftKey="concession" columns={3} busy={busy} submitLabel="Save Concession" initial={given ? { amount: bill.concession, reason: bill.concessionReason, approvedBy: bill.concessionApprovedBy } : {}} onSubmit={body => run('post', `${base}/concession`, body, Number(body.amount) ? 'Concession saved' : 'Concession removed')} keep
+          <Form key={String(bill.concession)} draftKey="concession" columns={3} busy={busy} submitLabel="Save concession" initial={given ? { amount: bill.concession, reason: bill.concessionReason, approvedBy: bill.concessionApprovedBy } : {}} onSubmit={body => run('post', `${base}/concession`, body, Number(body.amount) ? 'Concession saved' : 'Concession removed')} keep
             fields={[
               { name: 'amount', label: 'Amount', type: 'number', required: true, min: 0, max: Number(bill.subtotal) - Number(bill.discount) + Number(bill.concession || 0), step: 0.01, unit: '₹', hint: given ? '0 removes the concession' : undefined },
               { name: 'reason', label: 'Reason', required: v => Number(v.amount) > 0, maxLength: 255, suggestions: ['Senior citizen', 'Staff or family of staff', 'Financial hardship', 'Management decision', 'Package rate'] },
@@ -185,7 +190,7 @@ function InsuranceShare({ d, bill, open, openCase, openInsurance }) {
   if (!c) return <Card title="Insurance"><Empty action={openInsurance && <Button onClick={openInsurance}>Open Insurance</Button>}>No insurance case for this admission, so the patient pays the bill.</Empty></Card>;
   return (
     <Stack>
-      <Card title="Insurance case" sub={c.caseNumber} action={openCase && <Button small onClick={openCase}>Open Case</Button>}>
+      <Card title="Insurance case" sub={c.caseNumber} action={openCase && <Button small onClick={openCase}>Open case</Button>}>
         <Facts columns={3} items={[['Insurer', c.payer?.payerName], ['TPA', c.tpaName], ['Policy', c.policyNumber], ['Status', words(c.status)], ['Approved', money(c.approvedAmount)], ['Co-pay', c.copayPercent && `${c.copayPercent}%`], ['Sum insured', c.sumInsured && money(c.sumInsured)], ['Balance of the policy', c.availableBalance && money(c.availableBalance)], ['Room rent limit', c.roomRentLimit && `${money(c.roomRentLimit)} per day`]]} />
       </Card>
       <Card title="How the bill is shared">
@@ -234,7 +239,7 @@ function Finalize({ d, bill, lines, unpriced, live, open, mayEdit, busy, run, ba
         <Facts columns={4} items={[['Charges', String(lines.length)], ['Net amount', money(bill.netAmount)], ['Approved by insurer', money(bill.insuranceAmount)], ['Patient’s share', money(bill.patientPayable)]]} />
         {unpriced.length > 0 && <Note tone="red" style={{ margin: '14px 0 0' }}>{plural(unpriced.length, 'charge')} without a price. <Button tone="link" onClick={() => go('charges')}>Set the prices first</Button></Note>}
         {c && <Note style={{ margin: '14px 0 0' }} icon={ShieldCheck}>{Number(c.approvedAmount) > 0 ? '' : 'The insurer has not approved anything yet, so the whole bill is the patient’s share for now. '}After you finalize, the insurance desk asks for the final approval. That sets the insurer’s share.</Note>}
-        {mayEdit && <div style={{ display: 'flex', gap: 10, marginTop: 16 }}><Button tone="primary" icon={Lock} busy={busy} disabled={unpriced.length > 0 || lines.length === 0} onClick={() => run('post', `${base}/finalize`, {}, 'Bill finalized')}>Finalize Bill</Button><Button tone="danger" onClick={() => setDialog({ type: 'cancel' })}>Cancel Bill</Button></div>}
+        {mayEdit && <div style={{ display: 'flex', gap: 10, marginTop: 16 }}><Button tone="primary" icon={Lock} busy={busy} disabled={unpriced.length > 0 || lines.length === 0} onClick={() => run('post', `${base}/finalize`, {}, 'Bill finalized')}>Finalize bill</Button><Button tone="danger" onClick={() => setDialog({ type: 'cancel' })}>Cancel bill</Button></div>}
       </Card>
     </Stack>
   );
@@ -242,16 +247,16 @@ function Finalize({ d, bill, lines, unpriced, live, open, mayEdit, busy, run, ba
     <Card title="The bill is finalized" sub={`${bill.finalizedBy}, ${fmtDateTime(bill.finalizedAt)}`} action={<Badge tone={balance.tone}>{balance.amount ? `${balance.label}: ${money(balance.amount)}` : balance.label}</Badge>}>
       <Facts columns={4} items={[['Net amount', money(bill.netAmount)], ['Insurer’s share', money(bill.insuranceAmount)], ['Patient’s share', money(bill.patientPayable)], ['Paid by patient', money(bill.patientPaid)]]} />
       {sent && <Note style={{ margin: '14px 0 0' }} icon={Lock}>The insurance claim was sent on {fmtDate(c.claimSubmittedAt)}, so this bill cannot be reopened.</Note>}
-      <div style={{ display: 'flex', gap: 10, marginTop: 16 }}><Button icon={Printer} onClick={() => printInvoice(d)}>Print Invoice</Button>{mayEdit && !sent && <Button onClick={() => setDialog({ type: 'reopen' })}>Reopen Bill</Button>}{mayEdit && <Button tone="danger" onClick={() => setDialog({ type: 'cancel' })}>Cancel Bill</Button>}</div>
+      <div style={{ display: 'flex', gap: 10, marginTop: 16 }}><Button icon={Printer} onClick={() => printInvoice(d)}>Print invoice</Button>{mayEdit && !sent && <Button onClick={() => setDialog({ type: 'reopen' })}>Reopen bill</Button>}{mayEdit && <Button tone="danger" onClick={() => setDialog({ type: 'cancel' })}>Cancel bill</Button>}</div>
     </Card>
   );
 }
 
 function Invoice({ d, bill, lines, open }) {
   const balance = balanceOf(bill);
-  const row = (label, value, strong) => <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 24, padding: '5px 0', fontSize: strong ? 15 : 13, fontWeight: strong ? 700 : 400, color: strong ? C.ink : '#475569', borderTop: strong ? `1px solid ${C.line}` : 'none' }}><span>{label}</span><span style={{ whiteSpace: 'nowrap' }}>{value}</span></div>;
+  const row = (label, value, strong) => <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 24, padding: '5px 0', fontSize: strong ? 16 : 14, fontWeight: strong ? 600 : 400, color: strong ? C.ink : 'var(--mut)', borderTop: strong ? `1px solid ${C.line}` : 'none' }}><span>{label}</span><span style={{ whiteSpace: 'nowrap' }}>{value}</span></div>;
   return (
-    <Card title={open ? 'Interim bill' : 'Final bill'} sub={open ? 'More charges may still come in.' : `Finalized ${fmtDateTime(bill.finalizedAt)}`} action={<Button tone="primary" icon={FileCheck2} onClick={() => printInvoice(d)}>Print or Save as PDF</Button>}>
+    <Card title={open ? 'Interim bill' : 'Final bill'} sub={open ? 'More charges may still come in.' : `Finalized ${fmtDateTime(bill.finalizedAt)}`} action={<Button tone="primary" icon={FileCheck2} onClick={() => printInvoice(d)}>Print or save as PDF</Button>}>
       <Stack columns="minmax(0,1.5fr) minmax(0,1fr)" gap={28}>
         <MiniTable rows={sumBy(lines)} empty="No charges yet." columns={[{ label: 'Type of charge', render: r => r.name }, { label: 'Lines', align: 'right', render: r => r.count }, { label: 'Amount', align: 'right', render: r => money(r.amount) }]} />
         <div>
@@ -273,15 +278,15 @@ function Dialog({ dialog, onClose, bill, busy, run, base }) {
   const { type, i } = dialog;
   const reason = suggestions => ({ name: 'reason', label: 'Reason', required: true, maxLength: 255, suggestions });
   if (type === 'edit') return (
-    <FormDialog title="Change charge" sub={i.serviceName} columns={3} width={520} busy={busy} onClose={onClose} submitLabel="Save Charge" initial={{ quantity: i.quantity, unitCost: i.unitCost, discount: i.discount || 0 }} onSubmit={body => run('put', `${base}/items/${i.id}`, body, 'Charge changed')}
-      extra={v => <div style={{ marginTop: 12, fontSize: 13, color: C.sub }}>New amount before tax: <strong style={{ color: C.ink }}>{money(Math.max(0, Number(v.quantity || 0) * Number(v.unitCost || 0) - Number(v.discount || 0)))}</strong></div>}
+    <FormDialog title="Change charge" sub={i.serviceName} columns={3} width={520} busy={busy} onClose={onClose} submitLabel="Save charge" initial={{ quantity: i.quantity, unitCost: i.unitCost, discount: i.discount || 0 }} onSubmit={body => run('put', `${base}/items/${i.id}`, body, 'Charge changed')}
+      extra={v => <div style={{ marginTop: 12, fontSize: 14, color: C.mut }}>New amount before tax: <strong style={{ color: C.ink }}>{money(Math.max(0, Number(v.quantity || 0) * Number(v.unitCost || 0) - Number(v.discount || 0)))}</strong></div>}
       fields={[{ name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 1, max: 10000, step: 1 }, { name: 'unitCost', label: 'Rate', type: 'number', required: true, min: 0, step: 0.01, unit: '₹' }, { name: 'discount', label: 'Discount', type: 'number', min: 0, max: v => Number(v.quantity || 0) * Number(v.unitCost || 0), step: 0.01, unit: '₹' }]} />
   );
-  if (type === 'remove') return <FormDialog title="Take this charge off the bill?" sub={`${i.serviceName}, ${money(i.netAmount)}`} columns={1} width={440} busy={busy} onClose={onClose} submitLabel="Remove Charge" submitTone="danger" onSubmit={body => run('put', `${base}/items/${i.id}`, { active: false, reason: body.reason }, 'Charge removed')} fields={[reason(['Entered by mistake', 'Service not given', 'Billed twice', 'Part of a package'])]} />;
+  if (type === 'remove') return <FormDialog title="Take this charge off the bill?" sub={`${i.serviceName}, ${money(i.netAmount)}`} columns={1} width={440} busy={busy} onClose={onClose} submitLabel="Remove charge" submitTone="danger" onSubmit={body => run('put', `${base}/items/${i.id}`, { active: false, reason: body.reason }, 'Charge removed')} fields={[reason(['Entered by mistake', 'Service not given', 'Billed twice', 'Part of a package'])]} />;
   if (type === 'refund') return (
-    <FormDialog title="Refund to the patient" sub={`The patient has paid ${money(bill.patientPaid)} in total.`} columns={2} width={520} busy={busy} onClose={onClose} submitLabel="Pay Refund" submitTone="primary" initial={{ amount: dialog.amount, mode: 'CASH' }} onSubmit={body => run('post', `${base}/refunds`, body, 'Refund paid')}
+    <FormDialog title="Refund to the patient" sub={`The patient has paid ${money(bill.patientPaid)} in total.`} columns={2} width={520} busy={busy} onClose={onClose} submitLabel="Pay refund" submitTone="primary" initial={{ amount: dialog.amount, mode: 'CASH' }} onSubmit={body => run('post', `${base}/refunds`, body, 'Refund paid')}
       fields={[{ name: 'amount', label: 'Amount', type: 'number', required: true, min: 0.01, max: Number(bill.patientPaid), step: 0.01, unit: '₹' }, { name: 'mode', label: 'Paid by', type: 'select', required: true, options: MODES }, { name: 'reference', label: 'Transaction reference', required: v => v.mode !== 'CASH', show: v => v.mode !== 'CASH', maxLength: 100, span: 'all' }, { name: 'remarks', label: 'Reason', required: true, maxLength: 255, span: 'all', suggestions: ['Advance left over', 'Test cancelled', 'Medicine returned', 'Paid twice'] }]} />
   );
-  if (type === 'reopen') return <FormDialog title="Reopen the bill?" sub="New charges come in and everything can be changed until you finalize it again." columns={1} width={440} busy={busy} onClose={onClose} submitLabel="Reopen Bill" submitTone="primary" onSubmit={body => run('post', `${base}/reopen`, body, 'Bill is open again')} fields={[reason(['Charge missing', 'Wrong charge', 'Concession approved later'])]} />;
-  return <FormDialog title="Cancel this bill?" sub={Number(bill.paidAmount) ? `${money(bill.paidAmount)} was received. Refund it first, then the bill can be cancelled.` : 'A cancelled bill cannot be used again. The charges can go on a new bill.'} columns={1} width={440} busy={busy} onClose={onClose} submitLabel="Cancel Bill" submitTone="danger" disabled={Number(bill.paidAmount) !== 0} onSubmit={body => run('post', `${base}/cancel`, body, 'Bill cancelled')} fields={[reason(['Opened by mistake', 'Wrong patient', 'Visit cancelled'])]} />;
+  if (type === 'reopen') return <FormDialog title="Reopen the bill?" sub="New charges come in and everything can be changed until you finalize it again." columns={1} width={440} busy={busy} onClose={onClose} submitLabel="Reopen bill" submitTone="primary" onSubmit={body => run('post', `${base}/reopen`, body, 'Bill is open again')} fields={[reason(['Charge missing', 'Wrong charge', 'Concession approved later'])]} />;
+  return <FormDialog title="Cancel this bill?" sub={Number(bill.paidAmount) ? `${money(bill.paidAmount)} was received. Refund it first, then the bill can be cancelled.` : 'A cancelled bill cannot be used again. The charges can go on a new bill.'} columns={1} width={440} busy={busy} onClose={onClose} submitLabel="Cancel bill" submitTone="danger" disabled={Number(bill.paidAmount) !== 0} onSubmit={body => run('post', `${base}/cancel`, body, 'Bill cancelled')} fields={[reason(['Opened by mistake', 'Wrong patient', 'Visit cancelled'])]} />;
 }

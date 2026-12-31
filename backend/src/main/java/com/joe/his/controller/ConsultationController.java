@@ -6,10 +6,10 @@ import com.joe.his.entity.appointment.Appointment;
 import com.joe.his.entity.clinical.Consultation;
 import com.joe.his.entity.master.Doctor;
 import com.joe.his.entity.pharmacy.PharmacyOrder;
-import com.joe.his.entity.pharmacy.PharmacyOrderItem;
 import com.joe.his.entity.user.AppUser;
 import com.joe.his.repository.*;
 import com.joe.his.service.Locks;
+import com.joe.his.service.Prescriptions;
 import com.joe.his.service.RecordNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +36,7 @@ public class ConsultationController {
     private final AppointmentRepository    appointmentRepo;
     private final VitalsRepository         vitalsRepo;
     private final PharmacyOrderRepository  pharmacyOrderRepo;
-    private final MedicineRepository       medicineRepo;
+    private final Prescriptions            prescriptions;
     private final RecordNumbers numbers;
     private final Locks                    locks;
     private final TransactionTemplate      transaction;
@@ -76,14 +76,14 @@ public class ConsultationController {
     @GetMapping("/patient/{patientId}/history")
     @PreAuthorize("@perm.seesConsultations()")
     public List<Consultation> getHistory(@PathVariable Long patientId) {
-        return consultationRepo.findByPatientIdOrderByConsultedAtDesc(patientId);
+        return consultationRepo.findByPatientIdOrderByConsultedAtDescIdDesc(patientId);
     }
 
     // ── Latest vitals for a patient ───────────────────────────────────────────
     @GetMapping("/patient/{patientId}/vitals")
     @PreAuthorize("@perm.seesVitals()")
     public ResponseEntity<?> getLatestVitals(@PathVariable Long patientId) {
-        var list = vitalsRepo.findByPatientIdOrderByRecordedAtDesc(patientId);
+        var list = vitalsRepo.findByPatientIdOrderByRecordedAtDescIdDesc(patientId);
         return list.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(list.get(0));
     }
 
@@ -193,51 +193,7 @@ public class ConsultationController {
         // Only update items if order is still PENDING (not yet verified/dispensed)
         if (order.getStatus() != PharmacyOrder.Status.PENDING) return;
 
-        order.getItems().clear();
-
-        for (Map<String, Object> row : rxRows) {
-            String drugName = str(row, "drugName");
-            if (drugName == null || drugName.isBlank()) continue;
-
-            PharmacyOrderItem item = new PharmacyOrderItem();
-            item.setOrder(order);
-            item.setMedicineName(drugName);
-            item.setDose(str(row, "strength"));
-            item.setInstructions(str(row, "indication"));
-
-            // directions format: "frequency | duration" (e.g. "Once daily (OD) | 5 days")
-            String directions = str(row, "directions");
-            if (directions != null && directions.contains("|")) {
-                String[] parts = directions.split("\\|", 2);
-                item.setFrequency(parts[0].trim());
-                item.setDuration(parts[1].trim());
-            } else {
-                item.setFrequency(directions);
-            }
-
-            // quantity field → quantityPrescribed (parse leading integer)
-            String qty = str(row, "quantity");
-            if (qty != null) {
-                try {
-                    item.setQuantityPrescribed(Integer.parseInt(qty.trim().split("\\s+")[0]));
-                } catch (NumberFormatException ignored) {
-                    item.setQuantityPrescribed(1);
-                }
-            } else {
-                item.setQuantityPrescribed(1);
-            }
-
-            // Try to auto-link medicine from master by name
-            medicineRepo.findAll().stream()
-                .filter(m -> m.getMedicineName().equalsIgnoreCase(drugName))
-                .findFirst()
-                .ifPresent(med -> {
-                    item.setMedicine(med);
-                    item.setUnitPrice(med.getSellingPrice() != null ? med.getSellingPrice() : med.getUnitPrice());
-                });
-
-            order.getItems().add(item);
-        }
+        prescriptions.fill(order, rxRows);
 
         if (isNew) numbers.save(RecordNumbers.Kind.PHARMACY_ORDER, order, PharmacyOrder::setOrderNumber, pharmacyOrderRepo);
         else pharmacyOrderRepo.save(order);

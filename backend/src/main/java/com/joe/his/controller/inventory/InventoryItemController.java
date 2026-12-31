@@ -28,7 +28,7 @@ public class InventoryItemController {
     public List<InventoryItem> getAll() { return repo.findAll(); }
 
     @GetMapping("/active")
-    public List<InventoryItem> getActive() { return repo.findByStatus("ACTIVE"); }
+    public List<InventoryItem> getActive() { return repo.findByStatusOrderById("ACTIVE"); }
 
     @GetMapping("/search")
     public List<InventoryItem> search(@RequestParam String q) { return repo.search(q); }

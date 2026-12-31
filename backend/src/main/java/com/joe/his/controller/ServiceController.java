@@ -2,6 +2,7 @@ package com.joe.his.controller;
 
 import com.joe.his.entity.master.Service;
 import com.joe.his.repository.ServiceRepository;
+import com.joe.his.util.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,13 +25,12 @@ public class ServiceController {
     public List<Service> getAll() { return serviceRepo.findAll(); }
 
     @GetMapping("/active")
-    public List<Service> getActive() { return serviceRepo.findByStatus("ACTIVE"); }
+    public List<Service> getActive() { return serviceRepo.findByStatusOrderById("ACTIVE"); }
 
     @PostMapping
     @PreAuthorize(CREATE)
     public ResponseEntity<Service> create(@RequestBody Service service) {
-        if (serviceRepo.existsByServiceCode(service.getServiceCode()))
-            return ResponseEntity.badRequest().build();
+        if (serviceRepo.existsByServiceCode(service.getServiceCode())) throw ApiException.badRequest("Service code already exists");
         return ResponseEntity.ok(serviceRepo.save(service));
     }
 

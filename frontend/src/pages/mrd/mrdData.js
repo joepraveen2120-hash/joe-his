@@ -29,13 +29,13 @@ export const dischargeType = a => TYPE[a.dischargeType || 'REGULAR'] ?? { label:
 
 const facts = f => {
   const a = f.admission;
-  return [['Patient', personName(a.patient)], ['MRN', a.patient.mrn], ['Age / sex', ageSex(a.patient)], ['Admission', a.admissionNumber], ['Admitted', fmtDate(a.admissionDate)], ['Discharged', fmtDate(a.dischargeDate)], ['Doctor', doctorName(a.doctor)], ['Department', a.department?.name], ['Discharge', dischargeType(a).label]];
+  return [['Patient', personName(a.patient)], ['MRN', a.patient.mrn], ['Age and sex', ageSex(a.patient)], ['Admission', a.admissionNumber], ['Admitted', fmtDate(a.admissionDate)], ['Discharged', fmtDate(a.dischargeDate)], ['Doctor', doctorName(a.doctor)], ['Department', a.department?.name], ['Discharge', dischargeType(a).label]];
 };
 
 /** Cover page of the paper file, with its contents and codes. */
 export function printCover({ file: f, documents, codes }) {
   printDocument({
-    title: 'Medical Record File', number: f.fileNumber, facts: [...facts(f), ['Pages', f.pageCount], ['Place', place(f)], ['Keep until', f.retainUntil && fmtDate(f.retainUntil)]],
+    title: 'Medical record file', number: f.fileNumber, facts: [...facts(f), ['Pages', f.pageCount], ['Place', place(f)], ['Keep until', f.retainUntil && fmtDate(f.retainUntil)]],
     body: html`${f.medicoLegal && html`<p style="margin-top:12px;font-weight:700">MEDICO-LEGAL CASE: only the officer in charge may release this file</p>`}
       <h2>Codes</h2>${codes.length ? html`<table><tbody>${codes.map(c => html`<tr><td width="150">${KIND[c.kind] ?? c.kind}</td><td width="70">${c.code}</td><td>${c.description}</td></tr>`)}</tbody></table>` : html`<p>Not coded yet</p>`}
       <h2>Contents</h2><table><thead><tr><th>Document</th><th>Status</th><th>Remarks</th></tr></thead><tbody>${documents.map(d => html`<tr><td>${d.document}</td><td>${DOCUMENT[d.status]?.label}</td><td>${d.remarks}</td></tr>`)}</tbody></table>`,
@@ -46,7 +46,7 @@ export function printCover({ file: f, documents, codes }) {
 export function printMissing({ file: f, documents }) {
   const missing = documents.filter(d => d.status === 'MISSING');
   printDocument({
-    title: 'Incomplete Record', number: f.fileNumber, facts: facts(f),
+    title: 'Incomplete record', number: f.fileNumber, facts: facts(f),
     body: html`<p style="margin-top:14px">These documents are missing or incomplete in the file of this patient. Please complete them in the medical records department within 7 days.</p>
       <table><thead><tr><th>Document</th><th>To be completed by</th><th>Remarks</th><th width="120">Signature</th></tr></thead><tbody>${missing.map(d => html`<tr><td>${d.document}</td><td>${d.responsible}</td><td>${d.remarks}</td><td style="height:34px"></td></tr>`)}</tbody></table>`,
     signatures: ['Medical records officer', 'Received by'],
@@ -55,8 +55,8 @@ export function printMissing({ file: f, documents }) {
 
 export function printIssue(f, m) {
   printDocument({
-    title: 'File Issue Slip', number: f.fileNumber, facts: [...facts(f), ['Issued', fmtDateTime(m.issuedAt)], ['Issued by', m.issuedBy], ['Due back', fmtDate(m.dueBack)]],
-    body: html`<p style="margin-top:14px;font-size:13px">Issued to <strong>${m.issuedTo}</strong>${m.department && `, ${m.department}`}, for ${m.purpose}. The file stays the property of the hospital and must not be copied or taken outside.</p>`,
+    title: 'File issue slip', number: f.fileNumber, facts: [...facts(f), ['Issued', fmtDateTime(m.issuedAt)], ['Issued by', m.issuedBy], ['Due back', fmtDate(m.dueBack)]],
+    body: html`<p style="margin-top:14px;font-size:13px">Issued to <strong>${m.issuedTo}</strong>${m.department && `, ${m.department}`}, for ${String(m.purpose).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}. The file stays the property of the hospital and must not be copied or taken outside.</p>`,
     signatures: ['Issued by', 'Received by'],
   });
 }

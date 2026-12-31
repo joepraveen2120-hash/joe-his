@@ -5,6 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface StockIssueRepository extends JpaRepository<StockIssue, Long> {
-    List<StockIssue> findAllByOrderByIssueDateDesc();
-    List<StockIssue> findByDepartmentOrderByIssueDateDesc(String department);
+    List<StockIssue> findAllByOrderByIssueDateDescIdDesc();
+    List<StockIssue> findByDepartmentOrderByIssueDateDescIdDesc(String department);
 }

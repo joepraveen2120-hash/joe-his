@@ -202,7 +202,7 @@ public class DicomStudyLinker {
     private static boolean hasImages(RadiologyOrder o) { return clean(o.getStudyInstanceUid()) != null; }
 
     private boolean confirmedByHand(RadiologyOrder o, Study s) {
-        return conflictRepo.findAllByStudyInstanceUid(s.uid()).stream().anyMatch(c -> "RESOLVED".equals(c.getStatus()) && s.samePatientAs(c)
+        return conflictRepo.findAllByStudyInstanceUidOrderById(s.uid()).stream().anyMatch(c -> "RESOLVED".equals(c.getStatus()) && s.samePatientAs(c)
                 && c.getLinkedOrder() != null && c.getLinkedOrder().getId().equals(o.getId()));
     }
 
@@ -249,7 +249,7 @@ public class DicomStudyLinker {
     }
 
     private Optional<DicomConflict> pending(Study s) {
-        return conflictRepo.findAllByStudyInstanceUid(s.uid()).stream().filter(c -> "PENDING".equals(c.getStatus()) && s.samePatientAs(c)).findFirst();
+        return conflictRepo.findAllByStudyInstanceUidOrderById(s.uid()).stream().filter(c -> "PENDING".equals(c.getStatus()) && s.samePatientAs(c)).findFirst();
     }
 
     private void resolve(DicomConflict c, RadiologyOrder o, String user) {

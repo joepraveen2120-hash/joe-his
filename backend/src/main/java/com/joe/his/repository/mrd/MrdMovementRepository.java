@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface MrdMovementRepository extends JpaRepository<MrdMovement, Long> {
     List<MrdMovement> findByFileIdOrderByIdDesc(Long fileId);
-    List<MrdMovement> findByReturnedAtIsNull();
+    List<MrdMovement> findByReturnedAtIsNullOrderById();
 }

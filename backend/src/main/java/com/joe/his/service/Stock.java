@@ -61,12 +61,12 @@ public class Stock {
         InventoryItem item = items.findByItemCode(code).orElse(null);
         if (item == null) return null;
         if (isSomethingElse(item))
-            return code + " is the code of " + item.getItemName() + " (" + item.getCategory() + ") in the inventory. "
+            return code + " is the code of " + item.getItemName() + " (" + item.getCategory() + ") in the stock list. "
                     + "If this is the same, change its category there to Medicine first. If not, use another code.";
         int there = Objects.requireNonNullElse(item.getCurrentStock(), 0);
         if (medicine.getStock() != null && medicine.getStock() != there)
-            return code + " is already in the inventory with a stock of " + there + ". Leave the stock empty to start with " + there
-                    + ". If that number is wrong, correct it afterwards with Edit: it then changes in both lists.";
+            return code + " is already in the stock list with a stock of " + there + ". Leave the stock empty to start with " + there
+                    + ". If that number is wrong, change it afterwards: it then changes in both lists.";
         medicine.setStock(there);
         return null;
     }

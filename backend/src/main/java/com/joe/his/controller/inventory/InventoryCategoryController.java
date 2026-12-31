@@ -24,7 +24,7 @@ public class InventoryCategoryController {
     public List<InventoryCategory> getAll() { return repo.findAll(); }
 
     @GetMapping("/active")
-    public List<InventoryCategory> getActive() { return repo.findByStatus("ACTIVE"); }
+    public List<InventoryCategory> getActive() { return repo.findByStatusOrderById("ACTIVE"); }
 
     @PostMapping
     @PreAuthorize(CREATE)

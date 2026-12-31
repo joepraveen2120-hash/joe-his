@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface ShiftHandoverRepository extends JpaRepository<ShiftHandover, Long> {
-    List<ShiftHandover> findByAdmissionIdOrderByHandoverDateTimeDesc(Long admissionId);
+    List<ShiftHandover> findByAdmissionIdOrderByHandoverDateTimeDescIdDesc(Long admissionId);
 }

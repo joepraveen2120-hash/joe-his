@@ -347,7 +347,7 @@ except Exception as e:
     @GetMapping("/conflicts")
     public ResponseEntity<List<DicomConflict>> listConflicts(
             @RequestParam(defaultValue = "PENDING") String status) {
-        return ResponseEntity.ok(conflictRepo.findByStatusOrderByArrivedAtDesc(status));
+        return ResponseEntity.ok(conflictRepo.findByStatusOrderByArrivedAtDescIdDesc(status));
     }
 
     // PUT /api/radiology/conflicts/{id}/link?orderId=X&force=false

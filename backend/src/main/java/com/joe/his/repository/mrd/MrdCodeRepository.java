@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface MrdCodeRepository extends JpaRepository<MrdCode, Long> {
     List<MrdCode> findByFileIdOrderByIdAsc(Long fileId);
-    List<MrdCode> findByKind(String kind);
+    List<MrdCode> findByKindOrderById(String kind);
 }

@@ -32,9 +32,9 @@ class PermissionCheckTest {
     /** Open without a login: the login itself, and the message of the PACS, which sends a secret of its own. */
     private static final Set<String> OPEN = Set.of("AuthController.login", "DicomController.dicomArrived");
 
-    /** The permissions of User Management: MODULES and ACTIONS in frontend/src/pages/users/Users.jsx. */
+    /** The permissions of User Management: AREAS and ACTIONS in frontend/src/pages/users/rights.js. */
     private static final List<String> MODULES = List.of("DASHBOARD", "PATIENTS", "APPOINTMENTS", "CHECKIN", "TRIAGE", "OPD", "EMR", "LAB", "RADIOLOGY", "PHARMACY",
-            "ADT", "IPD", "NURSING", "OT", "ICU", "BILLING", "INSURANCE", "DISCHARGE", "MRD", "REPORTS", "MASTERS", "USERS");
+            "ADT", "IPD", "NURSING", "OT", "ICU", "EMERGENCY", "BLOODBANK", "BILLING", "INSURANCE", "DISCHARGE", "MRD", "REPORTS", "MASTERS", "USERS", "SETTINGS");
     private static final List<String> ACTIONS = List.of("VIEW", "CREATE", "EDIT", "DELETE");
 
     private final Map<String, String> rules = rules();

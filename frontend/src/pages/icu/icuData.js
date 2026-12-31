@@ -1,7 +1,16 @@
 // Fixed lists of the ICU chart: supports, devices, care bundle and the severity scores with their point tables.
-import { options } from '../../components/module/format';
+import { options, toDate } from '../../components/module/format';
 
 export const SUPPORT = { INVASIVE: 'Ventilator', NIV: 'NIV', HFNC: 'High-flow O₂', OXYGEN: 'Oxygen', ROOM_AIR: 'Room air' };
+/** A measured number with as many digits as people expect, like the pH 7.40, and with a real minus sign; nothing when it was not measured. */
+export const fixed = (v, digits) => (v === null || v === undefined || v === '' ? null : Number(v).toFixed(digits).replace('-', '−'));
+export const withUnit = (v, unit) => (v === null || v === undefined || v === '' ? null : `${v}${/^[%/]/.test(unit) ? '' : ' '}${unit}`);
+/** Which fluids somebody wrote down in the last 24 hours. Without an entry a page must not say 0 mL. */
+export function charted(flowsheet, now) {
+  const day = flowsheet.filter(f => now - toDate(f.recordedAt) <= 24 * 3600000), some = key => day.some(f => f[key] !== null && f[key] !== undefined);
+  const intake = some('intakeMl'), urine = some('urineMl'), output = urine || some('otherOutputMl');
+  return { intake, urine, output, any: intake || output };
+}
 export const PRIORITY_TONE = { EMERGENCY: 'red', URGENT: 'orange', ELECTIVE: 'blue' };
 export const OUTCOME = {
   STEP_DOWN: { label: 'Moved to ward', tone: 'green' },

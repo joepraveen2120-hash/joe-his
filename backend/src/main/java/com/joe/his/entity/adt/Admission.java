@@ -68,6 +68,10 @@ public class Admission extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String finalDiagnosis;
 
+    /** Where the patient has to go, when the request says so: ICU, WARD or OBSERVATION. */
+    @Column(length = 20)
+    private String placeWanted;
+
     // Appointment that triggered this admission request (optional)
     @Column(name = "appointment_id")
     private Long appointmentId;

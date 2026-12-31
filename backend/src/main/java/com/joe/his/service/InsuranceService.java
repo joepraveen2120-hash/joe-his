@@ -361,9 +361,9 @@ public class InsuranceService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> worklist() {
-        Set<Long> leaving = dischargeRepo.findByStatus("IN_PROGRESS").stream().map(d -> d.getAdmission().getId()).collect(Collectors.toSet());
-        Map<Long, InsurancePreAuth> pending = preAuthRepo.findByStatusIn(PENDING).stream().collect(Collectors.toMap(p -> p.getInsuranceCase().getId(), p -> p, (a, b) -> b));
-        Map<Long, InsuranceQuery> queries = queryRepo.findByStatus("OPEN").stream().collect(Collectors.toMap(q -> q.getInsuranceCase().getId(), q -> q, (a, b) -> b));
+        Set<Long> leaving = dischargeRepo.findByStatusOrderById("IN_PROGRESS").stream().map(d -> d.getAdmission().getId()).collect(Collectors.toSet());
+        Map<Long, InsurancePreAuth> pending = preAuthRepo.findByStatusInOrderById(PENDING).stream().collect(Collectors.toMap(p -> p.getInsuranceCase().getId(), p -> p, (a, b) -> b));
+        Map<Long, InsuranceQuery> queries = queryRepo.findByStatusOrderById("OPEN").stream().collect(Collectors.toMap(q -> q.getInsuranceCase().getId(), q -> q, (a, b) -> b));
         return caseRepo.findAllByOrderByIdDesc().stream().map(c -> {
             Map<String, Object> row = new LinkedHashMap<>();
             Bill bill = bill(c);

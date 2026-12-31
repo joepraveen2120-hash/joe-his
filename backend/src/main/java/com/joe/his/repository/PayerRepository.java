@@ -5,6 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface PayerRepository extends JpaRepository<Payer, Long> {
-    List<Payer> findByStatus(String status);
+    List<Payer> findByStatusOrderById(String status);
     boolean existsByPayerCode(String payerCode);
 }

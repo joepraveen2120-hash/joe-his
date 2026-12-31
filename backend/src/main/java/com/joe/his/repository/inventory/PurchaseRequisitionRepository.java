@@ -5,6 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface PurchaseRequisitionRepository extends JpaRepository<PurchaseRequisition, Long> {
-    List<PurchaseRequisition> findByStatusOrderByRequestDateDesc(String status);
-    List<PurchaseRequisition> findAllByOrderByRequestDateDesc();
+    List<PurchaseRequisition> findByStatusOrderByRequestDateDescIdDesc(String status);
+    List<PurchaseRequisition> findAllByOrderByRequestDateDescIdDesc();
 }

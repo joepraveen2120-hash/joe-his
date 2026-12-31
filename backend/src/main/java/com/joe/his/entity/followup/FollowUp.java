@@ -31,7 +31,7 @@ public class FollowUp extends BaseEntity {
     private Patient patient;
 
     @Column(nullable = false, length = 20)
-    private String source;  // IPD, OPD, MANUAL
+    private String source;  // IPD, OPD, EMERGENCY, MANUAL
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "admission_id")
@@ -40,6 +40,10 @@ public class FollowUp extends BaseEntity {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "consultation_id")
     private Consultation consultation;
+
+    /** The visit in the emergency department this follow-up comes from. */
+    @Column(name = "emergency_visit_id")
+    private Long emergencyVisitId;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "doctor_id")

@@ -62,7 +62,7 @@ class DemoOrders {
         o.setReceivedAt(received);
         o.setSampleCondition("ACCEPTABLE");
         o.setStatus(LabOrder.Status.RECEIVED);
-        o.setAnalyzerUsed(test.contains("Culture") ? "Automated culture system" : "Haematology".equals(master.get(0).asText()) ? "Cell counter" : "Chemistry analyzer");
+        o.setAnalyzerUsed(test.contains("Culture") ? "Automated culture system" : "Haematology".equals(master.get(0).asText()) ? DemoControls.CELLS : DemoControls.CHEMISTRY);
 
         LocalDateTime entered = test.contains("Culture") ? received.plusHours(26) : received.plusMinutes(run.between(35, 70));
         if (result == null || entered.isAfter(run.now)) return;
@@ -169,7 +169,7 @@ class DemoOrders {
         run.at(HisClock.now().plusMinutes(minutesUntilDispensed), DemoRun.PHARMACY, "dispense " + o.getOrderNumber(), () -> dispense(run, o.getId()));
     }
 
-    private void dispense(DemoRun run, Long orderId) {
+    void dispense(DemoRun run, Long orderId) {
         PharmacyOrder o = store.find(PharmacyOrder.class, orderId);
         AppUser pharmacist = store.find(AppUser.class, run.id("user", DemoRun.PHARMACY));
         BigDecimal total = BigDecimal.ZERO;

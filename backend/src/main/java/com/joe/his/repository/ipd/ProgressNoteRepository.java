@@ -6,6 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface ProgressNoteRepository extends JpaRepository<ProgressNote, Long> {
-    List<ProgressNote> findByAdmissionIdOrderByNoteAtDesc(Long admissionId);
-    List<ProgressNote> findByAdmissionIdAndNoteType(Long admissionId, String noteType);
+    List<ProgressNote> findByAdmissionIdOrderByNoteAtDescIdDesc(Long admissionId);
+    List<ProgressNote> findByAdmissionIdAndNoteTypeOrderById(Long admissionId, String noteType);
 }

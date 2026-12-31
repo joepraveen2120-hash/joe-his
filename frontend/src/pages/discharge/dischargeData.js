@@ -10,11 +10,11 @@ export const TYPE_OPTIONS = Object.entries(TYPE).map(([value, { label }]) => ({ 
 export const goesHome = type => ['REGULAR', 'AGAINST_MEDICAL_ADVICE'].includes(type);
 
 export const DEPARTMENT = {
-  NURSING: { label: 'Nursing', about: 'Medicine doses recorded, lines removed, belongings returned', path: '/nursing', perm: 'NURSING_VIEW' },
-  PHARMACY: { label: 'Pharmacy', about: 'Orders dispensed, unused medicines returned', path: '/pharmacy', perm: 'PHARMACY_VIEW' },
+  NURSING: { label: 'Nursing', about: 'Doses recorded, lines removed', path: '/nursing', perm: 'NURSING_VIEW' },
+  PHARMACY: { label: 'Pharmacy', about: 'All dispensed, the rest returned', path: '/pharmacy', perm: 'PHARMACY_VIEW' },
   LAB: { label: 'Laboratory', about: 'All reports released', path: '/lab', perm: 'LAB_VIEW' },
   RADIOLOGY: { label: 'Radiology', about: 'All reports approved, films handed over', path: '/radiology', perm: 'RADIOLOGY_VIEW' },
-  OT: { label: 'Operation theatre', about: 'No operation is still planned', path: '/ot', perm: 'OT_VIEW' },
+  OT: { label: 'Operation Theatre', about: 'No operation is still planned', path: '/ot', perm: 'OT_VIEW' },
   DIETARY: { label: 'Dietary', about: 'Diet advice for home' },
   INSURANCE: { label: 'Insurance', about: 'Final approval of the insurer', path: '/insurance', perm: 'INSURANCE_VIEW' },
   BILLING: { label: 'Billing', about: 'Bill finalized, dues paid or refunded', path: '/billing', perm: 'BILLING_VIEW' },
@@ -31,7 +31,7 @@ export function nextStep({ case: c, steps, pendingDepartments }) {
   return {
     SUMMARY: { label: c.dischargeType === 'EXPIRED' ? 'Death summary needed' : 'Summary needed', tone: 'orange' },
     DETAILS: { label: c.dischargeType === 'EXPIRED' ? 'Record the death details' : 'Name the receiving hospital', tone: 'orange' },
-    CLEARANCE: { label: waiting.length > 2 ? `${waiting.length} departments to clear` : `Waiting for ${waiting.join(' and ')}`, tone: 'blue' },
+    CLEARANCE: { label: waiting.length > 1 ? `${waiting.length} departments to clear` : `Waiting for ${waiting[0] ?? 'departments'}`, tone: 'blue' },
     COUNSELLING: { label: 'Explain medicines and care', tone: 'blue' }, GATE_PASS: { label: 'Issue the gate pass', tone: 'green' }, EXIT: { label: c.dischargeType === 'ABSCONDED' ? 'Close the stay' : 'Patient can leave', tone: 'green' }, BED: { label: 'Clean the bed', tone: 'orange' },
   }[next.key] ?? { label: next.label, tone: 'gray' };
 }
@@ -54,16 +54,20 @@ export const summaryFields = (type, planned) => [
 const stayFacts = c => {
   const a = c.admission, p = a.patient, bed = a.bed ?? c.releasedBed;
   return [
-    ['Patient', `${p.title ? `${p.title} ` : ''}${personName(p)}`], ['MRN', p.mrn], ['Age / sex', ageSex(p)], ['Admission', a.admissionNumber], ['Admitted', fmtDateTime(a.admissionDate)], ['Discharged', c.exitedAt ? fmtDateTime(c.exitedAt) : `${fmtDate(c.plannedAt ?? new Date())} (planned)`],
+    ['Patient', `${p.title ? `${p.title} ` : ''}${personName(p)}`], ['MRN', p.mrn], ['Age and sex', ageSex(p)], ['Admission', a.admissionNumber], ['Admitted', fmtDateTime(a.admissionDate)], ['Discharged', c.exitedAt ? fmtDateTime(c.exitedAt) : `${fmtDate(c.plannedAt ?? new Date())} (planned)`],
     ['Doctor', doctorName(a.doctor)], ['Department', a.department?.name], ['Ward and bed', [bed?.ward?.wardName ?? a.ward?.wardName, bed?.bedNumber].filter(Boolean).join(', ')],
   ];
 };
 
-export function printSummary(c, s) {
+/** Who signs: the doctor of the stay with the title, somebody else by name only. */
+const signer = c => (c.summaryApprovedBy === personName(c.admission.doctor) ? doctorName(c.admission.doctor) : c.summaryApprovedBy);
+
+/** c: the discharge, or what is known of a stay that ended without one: { admission, dischargeType, exitedAt, summaryApprovedAt }. s: the texts of the summary. */
+export function summaryPaper(c, s) {
   const part = (title, text) => text && html`<h2>${title}</h2><p>${text}</p>`;
   const lines = String(s.medicationsOnDischarge || '').split('\n').map(x => x.trim()).filter(Boolean);
-  printDocument({
-    title: c.dischargeType === 'EXPIRED' ? 'Death Summary' : c.dischargeType === 'TRANSFERRED' ? 'Referral Summary' : 'Discharge Summary', number: c.admission.admissionNumber,
+  return {
+    title: c.dischargeType === 'EXPIRED' ? 'Death summary' : c.dischargeType === 'TRANSFERRED' ? 'Referral summary' : 'Discharge summary', number: c.admission.admissionNumber,
     facts: [...stayFacts(c), ['Type', TYPE[c.dischargeType]?.label], ['Condition', CONDITIONS.find(o => o.value === s.conditionAtDischarge)?.label], ['Stay', span(c.admission.admissionDate, c.exitedAt ?? new Date())]],
     body: html`${!c.summaryApprovedAt && html`<p style="margin-top:10px;font-weight:700">DRAFT, not approved by the doctor yet</p>`}
       ${part('Final diagnosis', `${s.finalDiagnosis ?? ''}${s.icd10Code ? ` (ICD-10 ${s.icd10Code})` : ''}`)}
@@ -72,13 +76,14 @@ export function printSummary(c, s) {
       ${part('Complaints at admission', s.chiefPresentingComplaints)}${part('Course in the hospital', s.hospitalCourse)}${part('Important findings', s.significantFindings)}${part('Procedures', s.proceduresPerformed)}
       ${lines.length > 0 && html`<h2>${goesHome(c.dischargeType) ? 'Medicines to take at home' : 'Medicines given now'}</h2><table><tbody>${lines.map((x, i) => html`<tr><td width="30">${i + 1}</td><td>${x}</td></tr>`)}</tbody></table>`}
       ${part('Diet', s.dietaryAdvice)}${part('Activity', s.activityRestrictions)}${part('Follow-up', [s.followUpInstructions, s.followUpDate && `On ${fmtDate(s.followUpDate)}`].filter(Boolean).join('\n'))}${part('Come back at once if there is', s.returnToHospitalWarnings)}${part('Other notes', s.additionalNotes)}`,
-    signatures: [c.dischargeType === 'EXPIRED' ? 'Received by the family' : 'Patient or attendant', c.summaryApprovedBy ? `Doctor: ${c.summaryApprovedBy}` : 'Doctor'],
-  });
+    signatures: [c.dischargeType === 'EXPIRED' ? 'Received by the family' : 'Patient or attendant', c.summaryApprovedBy ? signer(c) : 'Doctor'],
+  };
 }
+export const printSummary = (c, s) => printDocument(summaryPaper(c, s));
 
 export function printGatePass(c) {
   printDocument({
-    title: 'Gate Pass', number: c.gatePassNumber, facts: [...stayFacts(c), ['Issued', fmtDateTime(c.gatePassAt)], ['Issued by', c.gatePassBy]],
+    title: 'Gate pass', number: c.gatePassNumber, facts: [...stayFacts(c), ['Issued', fmtDateTime(c.gatePassAt)], ['Issued by', c.gatePassBy]],
     body: html`<p style="margin-top:14px;font-size:13px">${c.dischargeType === 'EXPIRED' ? html`The body is handed over to <strong>${c.bodyHandedTo}</strong>${c.bodyHandedRelation && ` (${c.bodyHandedRelation})`}.` : html`The patient may leave the hospital with <strong>${c.escortName}</strong>.`} All departments have cleared the discharge.</p>`,
     signatures: ['Received by', 'Nurse in charge', 'Security'],
   });

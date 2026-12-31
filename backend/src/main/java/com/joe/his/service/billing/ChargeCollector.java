@@ -3,7 +3,10 @@ package com.joe.his.service.billing;
 import com.joe.his.entity.adt.Admission;
 import com.joe.his.entity.appointment.Appointment;
 import com.joe.his.entity.billing.Bill;
+import com.joe.his.entity.bloodbank.BloodMatch;
 import com.joe.his.entity.clinical.Referral;
+import com.joe.his.entity.emergency.EmergencyTreatment;
+import com.joe.his.entity.emergency.EmergencyVisit;
 import com.joe.his.entity.icu.*;
 import com.joe.his.entity.ipd.DoctorRound;
 import com.joe.his.entity.lab.LabOrder;
@@ -15,12 +18,16 @@ import com.joe.his.entity.pharmacy.PharmacyOrder;
 import com.joe.his.entity.pharmacy.PharmacyOrderItem;
 import com.joe.his.entity.radiology.RadiologyOrder;
 import com.joe.his.repository.*;
+import com.joe.his.repository.bloodbank.BloodMatchRepository;
 import com.joe.his.repository.clinical.ReferralRepository;
+import com.joe.his.repository.emergency.EmergencyTreatmentRepository;
+import com.joe.his.repository.emergency.EmergencyVisitRepository;
 import com.joe.his.repository.icu.*;
 import com.joe.his.repository.ipd.DoctorRoundRepository;
 import com.joe.his.repository.nursing.NursingProcedureRepository;
 import com.joe.his.repository.ot.OtBillingRepository;
 import com.joe.his.repository.ot.OtProcedureRepository;
+import com.joe.his.service.bloodbank.BloodRules;
 import com.joe.his.util.HisClock;
 import com.joe.his.util.People;
 import lombok.RequiredArgsConstructor;
@@ -69,6 +76,9 @@ public class ChargeCollector {
     private final IcuDeviceRepository deviceRepo;
     private final IcuAbgRepository abgRepo;
     private final IcuRoundRepository icuRoundRepo;
+    private final EmergencyVisitRepository emergencyRepo;
+    private final EmergencyTreatmentRepository treatmentRepo;
+    private final BloodMatchRepository bloodRepo;
 
     public PriceList priceList() {
         return new PriceList(serviceRepo.findAll(), radiologyProcedureRepo.findAll());
@@ -82,18 +92,20 @@ public class ChargeCollector {
 
     // ── Inpatient ─────────────────────────────────────────────────────────────
 
+    /** A stay that began in the emergency department includes what was done there. */
     public List<Charge> forAdmission(Admission a, PriceList prices) {
-        LocalDateTime from = a.getAdmissionDate();
+        LocalDateTime from = begin(a);
         LocalDateTime to = a.getDischargeDate() != null ? a.getDischargeDate() : HisClock.now();
         String dept = deptName(a.getDepartment());
 
         List<Charge> out = new ArrayList<>(beds(a));
         visits(a, dept, out);
+        emergencyRepo.findByAdmissionIdOrderByIdDesc(a.getId()).forEach(v -> emergency(v, prices, out));
         orders(a.getPatient(), t -> !t.isBefore(from) && !t.isAfter(to), prices, dept, out);
         referrals(referralRepo.findByAdmissionIdOrderByIdDesc(a.getId()), out);
         theatre(a, dept, out);
         icu(a, prices, out);
-        nursingProcedureRepo.findByAdmissionIdOrderByProcedureDateTimeDesc(a.getId()).stream()
+        nursingProcedureRepo.findByAdmissionIdOrderByProcedureDateTimeDescIdDesc(a.getId()).stream()
                 .filter(p -> "COMPLETED".equals(p.getProcedureStatus()))
                 .forEach(p -> prices.service(p.getProcedureName()).ifPresent(s ->
                         out.add(fromService(s, "NURSING", String.valueOf(p.getId()), dept, dayOf(p.getProcedureDateTime(), from)))));
@@ -124,7 +136,7 @@ public class ChargeCollector {
     /** One visit per doctor per day, however many times the doctor came. */
     private void visits(Admission a, String dept, List<Charge> out) {
         Map<String, Charge> byDoctorAndDay = new LinkedHashMap<>();
-        for (DoctorRound r : roundRepo.findByAdmissionIdOrderByRoundAtDesc(a.getId()))
+        for (DoctorRound r : roundRepo.findByAdmissionIdOrderByRoundAtDescIdDesc(a.getId()))
             visit(a, r.getDoctor() != null ? r.getDoctor() : a.getDoctor(), r.getRoundAt(), dept, byDoctorAndDay);
         for (IcuStay stay : icuStayRepo.findByAdmissionIdOrderByIdDesc(a.getId()))
             for (IcuRound r : icuRoundRepo.findByStayIdOrderByRecordedAtDescIdDesc(stay.getId()))
@@ -202,10 +214,41 @@ public class ChargeCollector {
         return days;
     }
 
+    // ── Emergency ─────────────────────────────────────────────────────────────
+
+    /** The doctor, once one has seen the patient, and every medicine and procedure that was carried out. */
+    private void emergency(EmergencyVisit v, PriceList prices, List<Charge> out) {
+        String dept = "Emergency";
+        if (v.getSeenAt() != null) out.add(named(prices, "EMERGENCY", "visit/" + v.getId(), "Emergency Consultation", "Consultation", dept, v.getSeenAt().toLocalDate()));
+        for (EmergencyTreatment t : treatmentRepo.findByVisitIdOrderByRecordedAtDescIdDesc(v.getId())) {
+            if (!"DONE".equals(t.getStatus())) continue;
+            String id = "treatment/" + t.getId();
+            LocalDate day = dayOf(t.getDoneAt(), v.getArrivedAt());
+            if (t.getService() != null) out.add(fromService(t.getService(), "EMERGENCY", id, dept, day));
+            else if ("PROCEDURE".equals(t.getKind())) out.add(named(prices, "EMERGENCY", id, t.getName(), "Procedure", dept, day));
+            else out.add(new Charge("EMERGENCY", id, t.getMedicine() != null ? t.getMedicine().getMedicineCode() : "MED", t.getName(), "Pharmacy", dept, day, t.getQuantity(),
+                        t.getMedicine() == null ? null : t.getMedicine().getSellingPrice() != null ? t.getMedicine().getSellingPrice() : t.getMedicine().getUnitPrice(), null, false));
+        }
+    }
+
+    /** The number of the visit that a charge of the emergency department belongs to. */
+    public String emergencyNumber(String sourceId) {
+        Long id = Long.valueOf(sourceId.substring(sourceId.indexOf('/') + 1));
+        return (sourceId.startsWith("visit/") ? emergencyRepo.findById(id) : treatmentRepo.findById(id).map(EmergencyTreatment::getVisit)).map(EmergencyVisit::getVisitNumber).orElse(null);
+    }
+
+    /** True while no stay in the hospital has taken over the bill of this visit. */
+    public static boolean paysAlone(EmergencyVisit v) { return v.getAdmission() == null || v.getAdmission().getStatus() == Admission.Status.PENDING; }
+
+    /** The moment from which on everything belongs to this stay. */
+    private LocalDateTime begin(Admission a) {
+        return emergencyRepo.findByAdmissionIdOrderByIdDesc(a.getId()).stream().map(EmergencyVisit::getArrivedAt).filter(t -> t.isBefore(a.getAdmissionDate())).min(Comparator.naturalOrder()).orElse(a.getAdmissionDate());
+    }
+
     // ── Outpatient ────────────────────────────────────────────────────────────
 
     /**
-     * Charges of one OPD visit: the consultation, and orders placed from that day until the patient's next visit.
+     * Charges of one OPD visit: the consultation, and orders and emergency visits from that day until the patient's next visit.
      * Without an appointment it is a walk-in bill for whatever was ordered recently.
      */
     public List<Charge> forOutpatient(Patient patient, Appointment ap, PriceList prices) {
@@ -216,7 +259,7 @@ public class ChargeCollector {
 
         if (ap != null) {
             from = ap.getAppointmentDate().atStartOfDay();
-            to = appointmentRepo.findByPatientId(patient.getId()).stream()
+            to = appointmentRepo.findByPatientIdOrderById(patient.getId()).stream()
                     .filter(ChargeCollector::attended)
                     .map(Appointment::getAppointmentDate)
                     .filter(d -> d.isAfter(ap.getAppointmentDate()))
@@ -231,10 +274,12 @@ public class ChargeCollector {
         }
 
         // Anything ordered while the patient was admitted belongs to the inpatient bill
-        List<Admission> stays = admissionRepo.findByPatientId(patient.getId()).stream()
-                .filter(a -> a.getStatus() != Admission.Status.PENDING).toList();
+        Map<Admission, LocalDateTime> stays = new LinkedHashMap<>();
+        admissionRepo.findByPatientIdOrderById(patient.getId()).stream().filter(a -> a.getStatus() != Admission.Status.PENDING).forEach(a -> stays.put(a, begin(a)));
         LocalDateTime start = from, end = to;
-        orders(patient, t -> !t.isBefore(start) && t.isBefore(end) && stays.stream().noneMatch(a -> covers(a, t)), prices, dept, out);
+        Predicate<LocalDateTime> mine = t -> !t.isBefore(start) && t.isBefore(end) && stays.entrySet().stream().noneMatch(s -> covers(s.getKey(), s.getValue(), t));
+        emergencyRepo.findByPatientIdOrderByArrivedAtDescIdDesc(patient.getId()).stream().filter(v -> paysAlone(v) && mine.test(v.getArrivedAt())).forEach(v -> emergency(v, prices, out));
+        orders(patient, mine, prices, dept, out);
         return out;
     }
 
@@ -242,8 +287,8 @@ public class ChargeCollector {
         return Set.of(Appointment.Status.CHECKED_IN, Appointment.Status.IN_PROGRESS, Appointment.Status.COMPLETED).contains(ap.getStatus());
     }
 
-    private static boolean covers(Admission a, LocalDateTime t) {
-        return !t.isBefore(a.getAdmissionDate()) && (a.getDischargeDate() == null || !t.isAfter(a.getDischargeDate()));
+    private static boolean covers(Admission a, LocalDateTime begin, LocalDateTime t) {
+        return !t.isBefore(begin) && (a.getDischargeDate() == null || !t.isAfter(a.getDischargeDate()));
     }
 
     // ── Shared ────────────────────────────────────────────────────────────────
@@ -272,6 +317,11 @@ public class ChargeCollector {
                             qty, i.getUnitPrice(), null, false));
             }
         }
+
+        // Every unit that left the blood bank and did not come back
+        for (BloodMatch m : bloodRepo.findByRequestPatientIdAndIssuedAtNotNullOrderByIssuedAtDescIdDesc(p.getId()))
+            if (m.getStatus() != BloodMatch.Status.RETURNED && inVisit.test(m.getIssuedAt()))
+                out.add(named(prices, "BLOOD", String.valueOf(m.getId()), BloodRules.Component.of(m.getUnit().getComponent()).service, "Blood", "Blood Bank", m.getIssuedAt().toLocalDate()));
     }
 
     private void referrals(List<Referral> referrals, List<Charge> out) {

@@ -56,7 +56,8 @@ public class AuthController {
                 user.getFirstName() + " " + user.getLastName(),
                 user.getPermissions(),
                 user.getFirstName(),
-                user.getLastName()
+                user.getLastName(),
+                user.getDepartment() == null ? null : user.getDepartment().getName()
         ));
     }
 

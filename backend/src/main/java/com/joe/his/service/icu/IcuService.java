@@ -31,7 +31,7 @@ public class IcuService {
     private static final String LOG = "ICU";
     private static final Set<String> ICU_WARDS = Set.of("ICU", "NICU");
     private static final Set<String> OUTCOMES = Set.of("STEP_DOWN", "TRANSFERRED_OUT", "DIED", "LAMA");
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd MMM, hh:mm a", Locale.ENGLISH);
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.ENGLISH);
 
     private final IcuStayRepository stayRepo;
     private final IcuFlowsheetRepository flowsheetRepo;

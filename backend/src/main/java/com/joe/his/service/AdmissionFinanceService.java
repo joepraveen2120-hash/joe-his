@@ -53,6 +53,6 @@ public class AdmissionFinanceService {
 
     private Optional<Payer> findPayer(String name) {
         if (name == null) return Optional.empty();
-        return payerRepo.findByStatus("ACTIVE").stream().filter(p -> !"CASH".equals(p.getPayerType()) && p.getPayerName().equalsIgnoreCase(name.trim())).findFirst();
+        return payerRepo.findByStatusOrderById("ACTIVE").stream().filter(p -> !"CASH".equals(p.getPayerType()) && p.getPayerName().equalsIgnoreCase(name.trim())).findFirst();
     }
 }

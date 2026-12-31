@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface NursingCarePlanRepository extends JpaRepository<NursingCarePlan, Long> {
-    List<NursingCarePlan> findByAdmissionIdOrderByCreatedDateTimeDesc(Long admissionId);
+    List<NursingCarePlan> findByAdmissionIdOrderByCreatedDateTimeDescIdDesc(Long admissionId);
 }

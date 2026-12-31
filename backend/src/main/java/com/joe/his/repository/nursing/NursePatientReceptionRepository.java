@@ -6,6 +6,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface NursePatientReceptionRepository extends JpaRepository<NursePatientReception, Long> {
-    List<NursePatientReception> findByAdmissionId(Long admissionId);
+    List<NursePatientReception> findByAdmissionIdOrderById(Long admissionId);
     Optional<NursePatientReception> findFirstByAdmissionIdOrderByReceivedDateTimeDesc(Long admissionId);
 }

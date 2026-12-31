@@ -70,10 +70,12 @@ class DemoStores {
         run.at(HisClock.now().plusDays(4), run.admin, "receive " + r.text(0), () -> {
             InventoryItem item = item(run, r);
             item.setCurrentStock(item.getCurrentStock() + r.whole(1));
-            store.save(new GoodsReceiptNote(), "grnNumber", run.compactNumber("GRN", HisClock.today()), "vendor", store.ref(PurchaseOrder.class, po.getId()).getVendor(),
+            GoodsReceiptNote came = store.save(new GoodsReceiptNote(), "grnNumber", run.compactNumber("GRN", HisClock.today()), "vendor", store.ref(PurchaseOrder.class, po.getId()).getVendor(),
                     "purchaseOrder", store.ref(PurchaseOrder.class, po.getId()), "receivedDate", HisClock.today(), "item", item, "batchNumber", "BT" + run.between(10000, 99999),
                     "expiryDate", HisClock.today().plusMonths(run.between(14, 30)), "manufacturingDate", HisClock.today().minusMonths(2), "receivedQuantity", r.whole(1),
                     "acceptedQuantity", r.whole(1), "rejectedQuantity", 0, "status", "ACCEPTED");
+            store.save(new StockBatch(), "item", item, "batchNumber", came.getBatchNumber(), "expiryDate", came.getExpiryDate(), "manufacturingDate", came.getManufacturingDate(),
+                    "purchaseCost", po.getRate(), "quantityAvailable", r.whole(1), "quantityReserved", 0, "quantityIssued", 0, "withoutReceipt", 0, "status", "ACTIVE");
         });
     }
 

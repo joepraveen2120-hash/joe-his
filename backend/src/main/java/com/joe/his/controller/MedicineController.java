@@ -34,8 +34,8 @@ public class MedicineController {
     public List<Medicine> getAll() { return medicineRepo.findAll(); }
 
     @GetMapping("/active")
-    @PreAuthorize("@perm.has('PHARMACY_VIEW', 'MASTERS_VIEW', 'OPD_VIEW')")
-    public List<Medicine> getActive() { return medicineRepo.findByStatus("ACTIVE"); }
+    @PreAuthorize("@perm.has('PHARMACY_VIEW', 'MASTERS_VIEW', 'OPD_VIEW', 'EMERGENCY_EDIT')")
+    public List<Medicine> getActive() { return medicineRepo.findByStatusOrderById("ACTIVE"); }
 
     /** Without a stock the medicine starts with the one in the inventory, or with 0. */
     @PostMapping

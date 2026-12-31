@@ -3,6 +3,7 @@ package com.joe.his.controller;
 import com.joe.his.entity.patient.Patient;
 import com.joe.his.repository.PatientRepository;
 import com.joe.his.repository.PayerRepository;
+import com.joe.his.service.EmrService;
 import com.joe.his.service.RecordNumbers;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public class PatientController {
     private final PatientRepository patientRepo;
     private final PayerRepository   payerRepo;
     private final RecordNumbers numbers;
+    private final EmrService emr;
 
     @GetMapping
     public List<Patient> getAll() { return patientRepo.findAll(); }
@@ -32,6 +34,10 @@ public class PatientController {
     public ResponseEntity<Patient> getById(@PathVariable Long id) {
         return patientRepo.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
+
+    @GetMapping("/{id}/allergies")
+    @PreAuthorize("@perm.seesAllergies()")
+    public ResponseEntity<?> allergies(@PathVariable Long id) { return ResponseEntity.ok(emr.allergies(id)); }
 
     // MRN instant lookup — used by Appointments, Check-in, OPD etc.
     @GetMapping("/mrn/{mrn}")

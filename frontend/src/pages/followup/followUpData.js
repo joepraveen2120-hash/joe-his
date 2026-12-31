@@ -5,7 +5,7 @@ export const STATE = {
   OVERDUE: { label: 'Overdue', tone: 'red' }, TODAY: { label: 'Due today', tone: 'orange' }, UPCOMING: { label: 'Upcoming', tone: 'blue' }, BOOKED: { label: 'Booked', tone: 'green' }, VISITED: { label: 'Patient came', tone: 'purple' },
   MISSED: { label: 'Did not come', tone: 'red' }, COMPLETED: { label: 'Completed', tone: 'green' }, CLOSED: { label: 'Closed', tone: 'gray' },
 };
-export const SOURCE = { IPD: 'After discharge', OPD: 'After OPD visit', MANUAL: 'Planned review' };
+export const SOURCE = { IPD: 'After discharge', OPD: 'After OPD visit', EMERGENCY: 'After emergency visit', MANUAL: 'Planned review' };
 export const CHANNEL = { CALL: 'Phone call', WHATSAPP: 'WhatsApp', SMS: 'SMS', HOME_VISIT: 'Home visit' };
 export const RESULT = { REACHED: { label: 'Reached', tone: 'green' }, NO_ANSWER: { label: 'No answer', tone: 'orange' }, CALL_BACK: { label: 'Call back later', tone: 'blue' }, WRONG_NUMBER: { label: 'Wrong number', tone: 'red' } };
 export const CONDITION = { BETTER: { label: 'Better', tone: 'green' }, SAME: { label: 'Same', tone: 'orange' }, WORSE: { label: 'Worse', tone: 'red' } };
@@ -22,10 +22,11 @@ export function callReason({ followUp: f, state, lastContact: last }) {
   const today = isoDate(), silent = last ? daysBetween(last.contactedAt) : Infinity;
   if (last?.nextContactOn) return last.nextContactOn <= today ? { text: 'Agreed to call again', tone: 'blue', rank: 1 } : null;
   if (silent === 0) return null;
+  if (f.source === 'EMERGENCY' && f.priority === 'HIGH' && !last && state !== 'BOOKED') return { text: 'Left against advice', tone: 'red', rank: 0 };
   if (state === 'MISSED') return silent > 1 ? { text: 'Missed the appointment', tone: 'red', rank: 0 } : null;
   if (state === 'OVERDUE') return silent > 1 ? { text: 'Review overdue', tone: 'red', rank: 2 } : null;
   if (state === 'BOOKED') return f.appointment.appointmentDate <= daysFromNow(1) && silent > 2 ? { text: 'Remind of the visit', tone: 'green', rank: 4 } : null;
-  if (f.dueDate <= daysFromNow(1)) return { text: `Review due ${f.dueDate === today ? 'today' : 'tomorrow'}, not booked`, tone: 'orange', rank: 2 };
+  if (f.dueDate <= daysFromNow(1)) return { text: 'Not booked yet', tone: 'orange', rank: 2 };
   if (f.source === 'IPD' && !last && daysBetween(f.admission.dischargeDate) >= 1) return { text: 'First call after discharge', tone: 'blue', rank: 3 };
   return null;
 }

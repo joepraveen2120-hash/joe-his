@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -43,17 +44,21 @@ public class PharmacyController {
 
     // ── Orders ────────────────────────────────────────────────────────────────
 
+    /** @param open only the orders that still have to be verified or dispensed */
     @GetMapping("/orders")
     public List<PharmacyOrder> getOrders(
+            @RequestParam(defaultValue = "false") boolean open,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+
+        if (open) return orderRepo.findByStatusInOrderById(PharmacyOrder.Status.OPEN);
 
         List<PharmacyOrder> list;
         if (from != null || to != null) {
             LocalDateTime f = from != null ? from.atStartOfDay() : LocalDate.of(2000,1,1).atStartOfDay();
             LocalDateTime t = to   != null ? to.atTime(23,59,59) : LocalDate.now().atTime(23,59,59);
-            list = orderRepo.findByCreatedDateBetween(f, t);
+            list = orderRepo.findByCreatedDateBetweenOrderById(f, t);
         } else {
             list = orderRepo.findAllByOrderByIdDesc();
         }
@@ -70,6 +75,12 @@ public class PharmacyController {
     public ResponseEntity<?> getOrder(@PathVariable Long id) {
         return orderRepo.findById(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** The order with the number that stands on the printed prescription. */
+    @GetMapping("/orders/number/{number}")
+    public ResponseEntity<PharmacyOrder> getOrderByNumber(@PathVariable String number) {
+        return ResponseEntity.of(orderRepo.findByOrderNumber(number.strip().toUpperCase(Locale.ROOT)));
     }
 
     @PostMapping("/orders")
@@ -129,7 +140,13 @@ public class PharmacyController {
         return orderRepo.findById(id).map(o -> {
             if (o.getStatus() == PharmacyOrder.Status.DISPENSED)
                 return ResponseEntity.badRequest().body("Already dispensed");
+            if (o.getStatus() == PharmacyOrder.Status.CANCELLED)
+                return ResponseEntity.badRequest().body(CANCELLED);
             if (body.get("notes") != null) o.setNotes(str(body, "notes"));
+            // What was changed has to be verified again
+            o.setStatus(PharmacyOrder.Status.PENDING);
+            o.setVerifiedBy(null);
+            o.setVerifiedAt(null);
 
             // Replace items if provided
             if (body.get("items") instanceof List<?> rawItems) {
@@ -205,15 +222,17 @@ public class PharmacyController {
             if (o.getStatus() == PharmacyOrder.Status.CANCELLED)
                 return ResponseEntity.badRequest().body(CANCELLED);
 
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> dispenseItems = body.get("items") instanceof List
+                    ? (List<Map<String, Object>>) body.get("items") : List.of();
+            if (dispenseItems.stream().anyMatch(di -> di.get("quantityDispensed") != null && Integer.parseInt(di.get("quantityDispensed").toString()) < 0))
+                return ResponseEntity.badRequest().body("A quantity cannot be below 0.");
+
             stock.lock(o.getItems().stream().map(PharmacyOrderItem::getMedicine).filter(Objects::nonNull).map(Medicine::getMedicineCode).toList());
 
             BigDecimal total = BigDecimal.ZERO;
 
             // Process each item — deduct stock
-            @SuppressWarnings("unchecked")
-            List<Map<String, Object>> dispenseItems = body.get("items") instanceof List
-                    ? (List<Map<String, Object>>) body.get("items") : List.of();
-
             for (PharmacyOrderItem item : o.getItems()) {
                 // Find matching dispense qty from body
                 int qtyToDispense = item.getQuantityPrescribed() != null ? item.getQuantityPrescribed() : 1;

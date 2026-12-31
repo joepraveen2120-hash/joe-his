@@ -29,7 +29,7 @@ public class StockAuditController {
     private final EntityManager em;
 
     @GetMapping
-    public List<StockAudit> getAll() { return repo.findAllByOrderByAuditDateDesc(); }
+    public List<StockAudit> getAll() { return repo.findAllByOrderByAuditDateDescIdDesc(); }
 
     @PostMapping
     @PreAuthorize(CREATE)

@@ -1,0 +1,70 @@
+{
+  "donations": [
+    {"day": 42, "groups": ["A+", "O+"]},
+    {"day": 38, "groups": ["O+", "O+", "O+", "B+", "B+", "B+", "A+", "A+", "AB+", "O-"], "place": "Camp at the Engineering College"},
+    {"day": 30, "groups": ["O+", "B+", "A+", "O+"]},
+    {"day": 23, "groups": ["B+", "O+", "A-", "O-"]},
+    {"day": 16, "groups": ["O+", "B+", "A+", "B+"]},
+    {"day": 10, "groups": ["O+", "O-", "B+", "AB+"], "platelets": 2},
+    {"day": 7, "groups": ["A+", "B+", "O+", "O+"], "platelets": 4},
+    {"day": 6, "groups": ["A+"], "platelets": 1},
+    {"day": 5, "groups": ["O+", "B+", "A+", "O+"], "platelets": 3},
+    {"day": 4, "groups": ["B+", "O+", "O+", "A+", "B+"], "platelets": 3},
+    {"day": 3, "groups": ["O+", "A+", "B+", "O+"], "platelets": 2},
+    {"day": 2, "groups": ["O+", "B+", "O+", "A+"], "platelets": 3},
+    {"day": 1, "groups": ["O+", "B+"], "platelets": 2, "until": "TESTED"},
+    {"day": 1, "groups": ["AB+", "A+"], "until": "TAKEN", "time": "11:10"},
+    {"day": 0, "groups": ["O+", "A+"], "platelets": 1, "until": "TAKEN"}
+  ],
+  "special": [
+    {"day": 31, "first": "Ashwini", "last": "Kadam", "gender": "FEMALE", "age": 27, "group": "O+", "weight": 52, "hb": 11.6, "bp": "112/70"},
+    {"day": 24, "first": "Mahendra", "last": "Solanki", "gender": "MALE", "age": 48, "group": "B+", "weight": 84, "hb": 15.1, "bp": "168/98"},
+    {"day": 17, "first": "Rahul", "last": "Dsouza", "gender": "MALE", "age": 23, "group": "A+", "weight": 66, "hb": 14.4, "bp": "118/74", "answers": ["tattoo"]},
+    {"day": 9, "first": "Shabana", "last": "Azeez", "gender": "FEMALE", "age": 35, "group": "AB+", "weight": 61, "hb": 13.0, "bp": "120/78", "answers": ["antibiotic", "ill"]},
+    {"day": 6, "first": "Manju", "last": "Raikar", "gender": "FEMALE", "age": 21, "group": "O-", "weight": 43, "hb": 12.9, "bp": "104/66"},
+    {"day": 16, "first": "Santosh", "last": "Ghorpade", "gender": "MALE", "age": 39, "group": "B+", "weight": 72, "hb": 14.8, "bp": "124/80", "positive": "hepatitisB"},
+    {"day": 10, "first": "Vijayendra", "last": "Acharya", "gender": "MALE", "age": 44, "group": "O+", "weight": 77, "hb": 15.0, "bp": "128/82", "reject": "The bag leaks at the seam"},
+    {"day": 0, "first": "Prakash", "last": "Salian", "gender": "MALE", "age": 31, "group": "B+", "weight": 70, "hb": 14.6, "bp": "122/78", "until": "CHECKED"}
+  ],
+  "ready": [
+    {"first": "Roshan", "last": "Pereira", "gender": "MALE", "age": 34, "group": "O-", "note": "Comes at any hour when O- is needed"},
+    {"first": "Kalpana", "last": "Murthy", "gender": "FEMALE", "age": 41, "group": "B-", "note": "Phone after 17:00"},
+    {"first": "Zaheer", "last": "Abbas", "gender": "MALE", "age": 29, "group": "AB-", "note": "Works in the building next door"},
+    {"first": "Indira", "last": "Kulkarni", "gender": "FEMALE", "age": 38, "group": "A-"},
+    {"first": "Sameer", "last": "Deshmukh", "gender": "MALE", "age": 26, "group": "B-"}
+  ],
+  "daycare": {
+    "Tejas Kulkarni": {"gender": "MALE", "age": 11, "blood": "A+", "area": "Rajajinagar", "contact": "Sunita Kulkarni, mother"},
+    "Shanta Naik": {"gender": "FEMALE", "age": 58, "blood": "O+", "area": "Jayanagar", "contact": "Ravi Naik, son"},
+    "Yusuf Pasha": {"gender": "MALE", "age": 49, "blood": "B+", "area": "Shivajinagar", "contact": "Nasreen Pasha, wife"},
+    "Kaveri Gowda": {"gender": "FEMALE", "age": 31, "blood": "A-", "area": "Hebbal", "contact": "Manjunath Gowda, husband"}
+  },
+  "requests": [
+    {"who": "Tejas Kulkarni", "daysAgo": 36, "time": "09:40", "component": "RED_CELLS", "units": 1, "doctor": "Nair", "why": "Beta-thalassaemia major, transfusion every three weeks", "hb": 7.8, "earlier": "Every three weeks since the age of 2, no reactions", "consent": "Mother"},
+    {"who": "Shanta Naik", "daysAgo": 31, "time": "09:20", "component": "RED_CELLS", "units": 2, "doctor": "Mathew", "why": "Anaemia from a disease of the bone marrow", "hb": 6.6, "earlier": "About 14 units in the last year"},
+    {"who": "Yusuf Pasha", "daysAgo": 24, "time": "10:10", "component": "RED_CELLS", "units": 1, "doctor": "Krishnan", "why": "Anaemia in kidney failure, given during dialysis", "hb": 6.8, "earlier": "3 units this year"},
+    {"who": "Shanta Naik", "daysAgo": 17, "time": "09:30", "component": "RED_CELLS", "units": 2, "doctor": "Mathew", "why": "Anaemia from a disease of the bone marrow", "hb": 6.9, "earlier": "About 16 units in the last year",
+      "reaction": {"unit": 1, "after": 48, "kind": "FEVER", "note": "Shivering, temperature from 36.8 to 38.6 °C. Pressure normal, no pain, urine clear.", "treatment": "Stopped at once, new line, paracetamol 1 g. Better after 40 minutes.", "volume": 130, "finding": "Names and labels agree. No haemolysis, new cross-match fits, culture of the bag without growth. Fever from white cells: give filtered blood from now on."}, "close": "No more blood today after the reaction"},
+    {"who": "Tejas Kulkarni", "daysAgo": 15, "time": "09:50", "component": "RED_CELLS", "units": 1, "doctor": "Nair", "why": "Beta-thalassaemia major, transfusion every three weeks", "hb": 8.1, "earlier": "Every three weeks since the age of 2, no reactions", "consent": "Mother"},
+    {"who": "Yusuf Pasha", "daysAgo": 10, "time": "10:20", "component": "RED_CELLS", "units": 1, "doctor": "Krishnan", "why": "Anaemia in kidney failure, given during dialysis", "hb": 7.0, "earlier": "4 units this year"},
+    {"who": "Kaveri Gowda", "daysAgo": 8, "time": "11:10", "component": "RED_CELLS", "units": 1, "doctor": "Verma", "why": "Severe anaemia in the 34th week of pregnancy, iron did not help", "hb": 6.4, "earlier": "None"},
+    {"who": "Shanta Naik", "daysAgo": 3, "time": "09:15", "component": "RED_CELLS", "units": 2, "doctor": "Mathew", "why": "Anaemia from a disease of the bone marrow", "hb": 6.5, "earlier": "About 17 units in the last year. Fever at the last one.", "special": "Filtered", "antibodies": "Anti-K. Only units without the K antigen.", "refused": 1},
+
+    {"who": "Vinod Kumar Nair", "day": 1, "time": "07:50", "component": "RED_CELLS", "units": 2, "why": "Knee replacement today", "hb": 11.8, "earlier": "None", "place": "Theatre 2", "back": {"unit": 2, "after": 18, "untouched": true, "reason": "Little bleeding, not needed"}, "close": "Operation finished, haemoglobin 10.4"},
+    {"who": "Savitri Bai Patil", "day": 1, "time": "13:20", "component": "RED_CELLS", "units": 2, "why": "Haemoglobin 7.6 after the operation of the hip", "hb": 7.6, "earlier": "None", "give": 1, "close": "Haemoglobin 9.4 after one unit"},
+    {"who": "Mohammed Irfan", "after": 35, "component": "RED_CELLS", "units": 2, "urgency": "URGENT", "why": "Operation at once, bleeding inside the skull", "hb": 10.2, "earlier": "Not known", "consent": "Brother", "back": {"unit": 2, "after": 74, "untouched": false, "reason": "Stood in the theatre, not needed"}, "close": "Operation finished"},
+    {"who": "Fathima Begum", "after": 300, "component": "RED_CELLS", "units": 1, "urgency": "URGENT", "why": "Lost about 1,100 mL of blood at the caesarean section", "hb": 7.9, "earlier": "None"},
+    {"who": "Gopal Krishnamurthy", "day": 1, "time": "09:10", "component": "RED_CELLS", "units": 1, "why": "Anaemia in kidney failure, to be given during dialysis", "hb": 6.9, "earlier": "2 units last year"},
+    {"who": "Sunil Yadav", "day": 1, "time": "10:30", "component": "PLATELETS", "units": 4, "urgency": "URGENT", "why": "Dengue with bleeding from the gums", "platelets": 14, "earlier": "None",
+      "reaction": {"unit": 2, "after": 14, "kind": "ALLERGY", "note": "Itching and a few hives on the chest. Breathes normally, pressure 116/74.", "treatment": "Stopped, cetirizine 10 mg. Hives gone after 30 minutes.", "volume": 25, "finding": "Mild allergic reaction to plasma. The other units can be given slowly."}},
+    {"who": "Thomas Kurian", "day": 1, "time": "09:30", "component": "PLATELETS", "units": 2, "why": "Platelets too low after chemotherapy", "platelets": 11, "earlier": "4 units of platelets in November", "special": "Irradiated"},
+
+    {"who": "Nirmala Hegde", "ago": 380, "component": "RED_CELLS", "units": 1, "why": "Kept ready for the gall bladder operation", "hb": 10.6, "earlier": "None", "needed": 18, "give": 0},
+    {"who": "Narayanamma Reddy", "ago": 312, "component": "RED_CELLS", "units": 2, "urgency": "URGENT", "why": "Haemoglobin 6.8 in septic shock", "hb": 6.8, "earlier": "None", "consent": "Son"},
+    {"who": "Thomas Kurian", "ago": 190, "component": "PLATELETS", "units": 2, "why": "Platelets too low after chemotherapy", "platelets": 9, "earlier": "2 units of platelets this week", "special": "Irradiated", "needed": 4, "give": 0},
+    {"who": "Ismail Basha", "ago": 130, "component": "RED_CELLS", "units": 1, "why": "Anaemia makes the heart failure worse", "hb": 7.1, "earlier": "None", "needed": 6, "until": "GROUP"},
+    {"who": "Basavaraj Patil", "ago": 68, "component": "RED_CELLS", "units": 3, "urgency": "URGENT", "why": "Bleeding from the upper gut", "hb": 6.9, "earlier": "1 unit last year", "until": "SAMPLE", "doctor": "Jacob"},
+    {"who": "Harish Chandra Bhandari", "ago": 34, "component": "RED_CELLS", "units": 1, "why": "Anaemia, haemoglobin 7.2", "hb": 7.2, "earlier": "None", "needed": 24, "until": "REQUEST"}
+  ],
+  "atOnce": {"ago": 36, "units": 4, "why": "Major trauma, bleeding into the belly, pressure 82/50", "group": "B+", "signedBy": "Dr. Naveen Jacob"}
+}

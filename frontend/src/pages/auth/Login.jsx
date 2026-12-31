@@ -1,148 +1,83 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AlertTriangle, Eye, EyeOff, Info } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { Button } from '../../components/module/ui';
+import { errorText } from '../../components/module/hooks';
+import { Logo } from '../../components/layout/Sidebar';
 import api from '../../utils/api';
 
 export default function Login() {
-  const [form, setForm] = useState({ username: '', password: '' });
+  const { login } = useAuth(), navigate = useNavigate(), ended = new URLSearchParams(useLocation().search).has('ended');
+  const [name, setName] = useState(''), [password, setPassword] = useState('');
   // The server asks for a new password while the account still has the first one
-  const [choosing, setChoosing] = useState(false);
-  const [chosen, setChosen] = useState({ password: '', again: '' });
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
-  const navigate = useNavigate();
+  const [choosing, setChoosing] = useState(false), [chosen, setChosen] = useState(''), [again, setAgain] = useState('');
+  const [error, setError] = useState(''), [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (choosing && chosen.password !== chosen.again) {
-      setError('The two new passwords are not the same');
-      return;
-    }
-    setLoading(true); setError('');
+  const submit = async event => {
+    event.preventDefault();
+    if (busy) return;
+    if (choosing && chosen !== again) { setError('The two new passwords are not the same'); return; }
+    setBusy(true); setError('');
     try {
-      const res = await api.post('/auth/login', choosing ? { ...form, newPassword: chosen.password } : form);
-      login(res.data);
+      const { data } = await api.post('/auth/login', { username: name.trim(), password, ...(choosing && { newPassword: chosen }) });
+      login(data);
       navigate('/');
-    } catch (err) {
-      if (err.response?.status === 409) setChoosing(true);
-      else if (choosing && err.response?.status === 400) setError(err.response.data);
-      else {
-        setChoosing(false);
-        setError('Invalid username or password');
-      }
+    } catch (problem) {
+      const status = problem.response?.status;
+      if (status === 409) setChoosing(true);
+      else if (status === 401) { setChoosing(false); setError('The username or the password is wrong'); }
+      else if (status === 403) { setChoosing(false); setError('This account is switched off. An administrator can switch it on again.'); }
+      else setError(errorText(problem));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div style={s.page}>
-      <div style={s.left}>
-        <div style={s.leftInner}>
-          <div style={s.logoRow}>
-            <div style={s.logoBox}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L3 7v10l9 5 9-5V7L12 2z" fill="#60a5fa" opacity="0.3"/>
-                <path d="M12 5v14M5 8.5l7 4 7-4" stroke="#60a5fa" strokeWidth="2.2" strokeLinecap="round"/>
-              </svg>
-            </div>
-            <span style={s.logoText}>Joe HIS</span>
-          </div>
-          <h2 style={s.tagline}>Hospital Information System</h2>
-          <p style={s.desc}>Streamline your hospital operations with our comprehensive management suite.</p>
-          <div style={s.features}>
-            {['Patient Management', 'Lab & Radiology', 'Billing & Insurance', 'AI Clinical Assist'].map(f => (
-              <div key={f} style={s.feature}>
-                <div style={s.featureDot}/>
-                <span style={s.featureText}>{f}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div style={s.right}>
-        <div style={s.card}>
-          <h1 style={s.cardTitle}>{choosing ? 'Choose a new password' : 'Welcome back'}</h1>
-          <p style={s.cardSub}>{choosing ? 'This account still has its first password, which is public.' : 'Sign in to your account'}</p>
-          <form onSubmit={handleSubmit} style={s.form}>
-            {!choosing && <>
-              <div style={s.field}>
-                <label style={s.label}>Username</label>
-                <input style={s.input} placeholder="Enter your username"
-                  value={form.username} onChange={e => setForm({...form, username: e.target.value})} required />
-              </div>
-              <div style={s.field}>
-                <label style={s.label}>Password</label>
-                <input style={s.input} type="password" placeholder="Enter your password"
-                  value={form.password} onChange={e => setForm({...form, password: e.target.value})} required />
-              </div>
-            </>}
-            {choosing && <>
-              <div style={s.field}>
-                <label style={s.label} htmlFor="new-password">New password</label>
-                <input style={s.input} id="new-password" type="password" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" autoFocus
-                  value={chosen.password} onChange={e => setChosen({...chosen, password: e.target.value})} required />
-              </div>
-              <div style={s.field}>
-                <label style={s.label} htmlFor="new-password-again">New password again</label>
-                <input style={s.input} id="new-password-again" type="password" autoComplete="new-password"
-                  value={chosen.again} onChange={e => setChosen({...chosen, again: e.target.value})} required />
-              </div>
-            </>}
-            {error && (
-              <div style={s.error}>{error}</div>
-            )}
-            <button style={s.btn} type="submit" disabled={loading}>
-              {loading ? 'Signing in…' : choosing ? 'Save and Sign In' : 'Sign In'}
-            </button>
-          </form>
-        </div>
-      </div>
+    <div className="login">
+      <aside className="login-side">
+        <div className="login-brand"><Logo size={42} /><span><strong>Joe HIS</strong><span>Hospital suite</span></span></div>
+        <svg aria-hidden="true" className="login-pulse" viewBox="0 0 600 120" preserveAspectRatio="none"><path d="M0 66H168c10 0 14-16 23-16s13 16 23 16h18l9 12L262 8l23 100 12-42h26c13 0 17-24 32-24s19 24 32 24H600" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
+        <h2>One record for every patient, from the first visit to the discharge.</h2>
+      </aside>
+      <main className="login-main">
+        <form className="login-form" onSubmit={submit}>
+          <div className="login-brand small"><Logo size={38} /><span><strong>Joe HIS</strong><span>Hospital suite</span></span></div>
+          <h1>{choosing ? 'Choose a new password' : 'Sign in'}</h1>
+          <p>{choosing ? 'This account still has its first password, which is public.' : 'With your account of the hospital'}</p>
+          {ended && !choosing && !error && <div className="note"><Info size={18} /><div>You were signed out. Please sign in again.</div></div>}
+          {!choosing && (
+            <>
+              <div><label htmlFor="username">Username</label><input id="username" name="username" className="field" autoComplete="username" autoCapitalize="none" autoFocus value={name} onChange={e => setName(e.target.value)} required /></div>
+              <Secret id="password" label="Password" autoComplete="current-password" value={password} onChange={setPassword} />
+            </>
+          )}
+          {choosing && (
+            <>
+              <Secret id="new-password" label="New password" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" autoFocus value={chosen} onChange={setChosen} />
+              <Secret id="new-password-again" label="New password again" autoComplete="new-password" value={again} onChange={setAgain} />
+            </>
+          )}
+          {error && <div role="alert" className="note red"><AlertTriangle size={18} /><div>{error}</div></div>}
+          <Button tone="primary" type="submit" busy={busy}>{choosing ? 'Save and sign in' : 'Sign in'}</Button>
+          {!choosing && <p className="login-help">Forgotten the password? An administrator can set a new one for you.</p>}
+        </form>
+      </main>
     </div>
   );
 }
 
-const s = {
-  page: { height: '100vh', display: 'flex', background: '#f1f5f9', overflow: 'hidden' },
-  left: {
-    width: '45%', background: '#0f172a',
-    display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px',
-  },
-  leftInner: { maxWidth: 360 },
-  logoRow: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 40 },
-  logoBox: {
-    width: 40, height: 40, background: 'rgba(96,165,250,0.12)',
-    borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center',
-  },
-  logoText: { color: '#f8fafc', fontSize: 20, fontWeight: 700 },
-  tagline: { color: '#f8fafc', fontSize: 28, fontWeight: 800, lineHeight: 1.25, margin: '0 0 16px' },
-  desc: { color: '#64748b', fontSize: 14, lineHeight: 1.7, margin: '0 0 32px' },
-  features: { display: 'flex', flexDirection: 'column', gap: 12 },
-  feature: { display: 'flex', alignItems: 'center', gap: 10 },
-  featureDot: { width: 7, height: 7, borderRadius: '50%', background: '#1e3a5f', flexShrink: 0 },
-  featureText: { color: '#94a3b8', fontSize: 13, fontWeight: 500 },
-  right: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  card: {
-    background: '#ffffff', borderRadius: 16, padding: '40px',
-    width: '100%', maxWidth: 400,
-    boxShadow: '0 4px 24px rgba(0,0,0,0.07)', border: '1px solid #e2e8f0',
-  },
-  cardTitle: { color: '#0f172a', fontSize: 24, fontWeight: 700, margin: '0 0 6px' },
-  cardSub: { color: '#64748b', fontSize: 14, margin: '0 0 28px' },
-  form: { display: 'flex', flexDirection: 'column', gap: 18 },
-  field: { display: 'flex', flexDirection: 'column', gap: 6 },
-  label: { color: '#374151', fontSize: 13, fontWeight: 600 },
-  input: {
-    background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8,
-    padding: '11px 14px', color: '#0f172a', fontSize: 14, outline: 'none', fontFamily: 'inherit',
-  },
-  error: {
-    background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8,
-    padding: '10px 14px', color: '#ef4444', fontSize: 13,
-  },
-  btn: {
-    background: '#1e3a5f', color: '#fff', border: 'none', borderRadius: 8,
-    padding: '13px', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginTop: 4,
-  },
-};
+/** A password field; the eye shows what was typed. */
+function Secret({ id, label, value, onChange, ...more }) {
+  const [open, setOpen] = useState(false), Icon = open ? EyeOff : Eye;
+  return (
+    <div>
+      <label htmlFor={id}>{label}</label>
+      <div className="secret">
+        <input id={id} name={id} type={open ? 'text' : 'password'} className="field" value={value} onChange={e => onChange(e.target.value)} required {...more} />
+        <button type="button" className="close" aria-label={open ? 'Hide the password' : 'Show the password'} aria-pressed={open} onClick={() => setOpen(!open)}><Icon size={18} /></button>
+      </div>
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRecord, Long> {
-    List<ConsumptionRecord> findByDepartmentOrderByConsumptionDateDesc(String department);
-    List<ConsumptionRecord> findByConsumptionDateBetweenOrderByConsumptionDateDesc(LocalDate from, LocalDate to);
-    List<ConsumptionRecord> findAllByOrderByConsumptionDateDesc();
+    List<ConsumptionRecord> findByDepartmentOrderByConsumptionDateDescIdDesc(String department);
+    List<ConsumptionRecord> findByConsumptionDateBetweenOrderByConsumptionDateDescIdDesc(LocalDate from, LocalDate to);
+    List<ConsumptionRecord> findAllByOrderByConsumptionDateDescIdDesc();
 }

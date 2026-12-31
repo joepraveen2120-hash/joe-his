@@ -25,11 +25,11 @@ public class InsurancePlanController {
     public List<InsurancePlan> getAll() { return planRepo.findAll(); }
 
     @GetMapping("/active")
-    public List<InsurancePlan> getActive() { return planRepo.findByStatus("ACTIVE"); }
+    public List<InsurancePlan> getActive() { return planRepo.findByStatusOrderById("ACTIVE"); }
 
     @GetMapping("/payer/{payerId}")
     public List<InsurancePlan> getByPayer(@PathVariable Long payerId) {
-        return planRepo.findByPayerId(payerId);
+        return planRepo.findByPayerIdOrderById(payerId);
     }
 
     @PostMapping

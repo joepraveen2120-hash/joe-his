@@ -27,4 +27,14 @@ public class DemoDataController {
         if (password.length() < 8) throw ApiException.badRequest("Choose a password with at least 8 characters");
         return seeder.seed(password, HisClock.now());
     }
+
+    /** Whether a demo hospital of an earlier version has modules that nobody has used yet. */
+    @GetMapping("/more")
+    @PreAuthorize("@perm.isAdmin()")
+    public Map<String, Object> more() { return Map.of("possible", seeder.modulesAreEmpty()); }
+
+    /** Sample patients for the emergency department and sample donors for the blood bank. */
+    @PostMapping("/more")
+    @PreAuthorize("@perm.isAdmin()")
+    public Map<String, Object> addMore() { return seeder.addModules(HisClock.now()); }
 }

@@ -26,12 +26,12 @@ public class DoctorController {
     @GetMapping("/active")
     public List<Doctor> getActive(@RequestParam(required = false) String specialization) {
         if (specialization != null && !specialization.isBlank())
-            return doctorRepo.findBySpecializationContainingIgnoreCaseAndStatus(specialization, "ACTIVE");
-        return doctorRepo.findByStatus("ACTIVE");
+            return doctorRepo.findBySpecializationContainingIgnoreCaseAndStatusOrderById(specialization, "ACTIVE");
+        return doctorRepo.findByStatusOrderById("ACTIVE");
     }
 
     @GetMapping("/department/{deptId}")
-    public List<Doctor> getByDept(@PathVariable Long deptId) { return doctorRepo.findByDepartmentId(deptId); }
+    public List<Doctor> getByDept(@PathVariable Long deptId) { return doctorRepo.findByDepartmentIdOrderById(deptId); }
 
     @PostMapping
     @PreAuthorize(CREATE)

@@ -88,6 +88,18 @@ public class RadiologyOrder extends BaseEntity {
 
     private LocalDateTime approvedAt;
 
+    // A finding that cannot wait: a doctor has to be told at once, and the record says who was told, by whom and when
+    @Column(length = 200)
+    private String criticalFinding;
+
+    @Column(length = 100)
+    private String criticalToldTo;
+
+    @Column(length = 100)
+    private String criticalToldBy;
+
+    private LocalDateTime criticalToldAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.ORDERED;

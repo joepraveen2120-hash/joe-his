@@ -1,191 +1,21 @@
-import { useState, useEffect } from 'react';
-import api from '../../../utils/api';
-import Can from '../../../components/common/Can';
-
-const empty = { code: '', name: '', description: '', status: 'ACTIVE' };
+// The departments of the hospital: who works in them and what they offer
+import { UserX } from 'lucide-react';
+import { ModulePage } from '../../../components/module/ui';
+import { NameCell, SetupList } from '../../../components/module/setup';
+import { useLoad, useRound } from '../../../components/module/hooks';
 
 export default function Departments() {
-  const [rows, setRows]       = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [modal, setModal]     = useState(false);
-  const [form, setForm]       = useState(empty);
-  const [editId, setEditId]   = useState(null);
-  const [saving, setSaving]   = useState(false);
-  const [error, setError]     = useState('');
-  const [search, setSearch]   = useState('');
-
-  useEffect(() => { load(); }, []);
-
-  const load = async () => {
-    setLoading(true);
-    try { const r = await api.get('/departments'); setRows(r.data); }
-    catch { setRows([]); }
-    finally { setLoading(false); }
-  };
-
-  const openAdd  = () => { setForm(empty); setEditId(null); setError(''); setModal(true); };
-  const openEdit = (d) => { setForm({ code: d.code, name: d.name, description: d.description||'', status: d.status }); setEditId(d.id); setError(''); setModal(true); };
-  const close    = () => { setModal(false); setError(''); };
-
-  const save = async () => {
-    if (!form.code.trim() || !form.name.trim()) { setError('Code and Name are required'); return; }
-    setSaving(true); setError('');
-    try {
-      if (editId) await api.put(`/departments/${editId}`, form);
-      else        await api.post('/departments', form);
-      await load(); close();
-    } catch (e) { setError(e.response?.data?.message || 'Save failed'); }
-    finally { setSaving(false); }
-  };
-
-  const toggleStatus = async (d) => {
-    await api.put(`/departments/${d.id}`, { ...d, status: d.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' });
-    load();
-  };
-
-  const filtered = rows.filter(d =>
-    d.name.toLowerCase().includes(search.toLowerCase()) ||
-    d.code.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const active   = rows.filter(r => r.status === 'ACTIVE').length;
-  const inactive = rows.filter(r => r.status !== 'ACTIVE').length;
-
+  const [round, again] = useRound(), list = useLoad('/departments', null, round), doctors = useLoad('/doctors/active', null, round), services = useLoad('/services/active', null, round);
+  const own = (all, d) => (all.data || []).filter(x => x.department?.id === d.id).length;
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden', background:'#f1f5f9' }}>
-      {/* Top bar */}
-      <div style={{ display:'flex', alignItems:'center', gap:16, padding:'12px 20px', background:'#fff', borderBottom:'1px solid #e2e8f0', flexShrink:0 }}>
-        <div style={{ flex:1 }}>
-          <h2 style={{ color:'#0f172a', fontSize:18, fontWeight:700, margin:'0 0 2px' }}>Department Master</h2>
-          <p style={{ color:'#64748b', fontSize:12, margin:0 }}>Manage hospital departments · {rows.length} total</p>
-        </div>
-        <input
-          style={{ flex:1, maxWidth:320, background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, padding:'8px 14px', color:'#0f172a', fontSize:13, outline:'none' }}
-          placeholder="Search by code or name..."
-          value={search} onChange={e => setSearch(e.target.value)}
-        />
-        <Can any={['MASTERS_CREATE']}><button style={s.btnPrimary} onClick={openAdd}>+ Add Department</button></Can>
-      </div>
-
-      {/* Stats strip */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, padding:'12px 20px', flexShrink:0 }}>
-        {[
-          { label:'Total Departments', value:rows.length, color:'#3b82f6', bg:'rgba(59,130,246,0.1)' },
-          { label:'Active', value:active, color:'#10b981', bg:'rgba(16,185,129,0.1)' },
-          { label:'Inactive', value:inactive, color:'#ef4444', bg:'rgba(239,68,68,0.1)' },
-          { label:'Filtered Results', value:filtered.length, color:'#8b5cf6', bg:'rgba(139,92,246,0.1)' },
-        ].map(stat => (
-          <div key={stat.label} style={{ background:'#fff', borderRadius:10, padding:'12px 16px', border:'1px solid #e2e8f0', display:'flex', alignItems:'center', gap:12, boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
-            <div style={{ width:40, height:40, borderRadius:8, background:stat.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-              <span style={{ color:stat.color, fontSize:20, fontWeight:700 }}>{stat.value}</span>
-            </div>
-            <div>
-              <div style={{ color:stat.color, fontSize:22, fontWeight:700, lineHeight:1 }}>{stat.value}</div>
-              <div style={{ color:'#64748b', fontSize:11, marginTop:2 }}>{stat.label}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Scrollable content */}
-      <div style={{ flex:1, overflowY:'auto', padding:'0 20px 20px' }}>
-        <div style={s.card}>
-          <table style={s.table}>
-            <thead>
-              <tr>{['Code','Department Name','Description','Status','Actions'].map(h =>
-                <th key={h} style={s.th}>{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {loading ? <tr><td colSpan={5} style={s.empty}>Loading...</td></tr>
-              : filtered.length === 0 ? <tr><td colSpan={5} style={s.empty}>No departments found</td></tr>
-              : filtered.map(d => (
-                <tr key={d.id} style={s.tr}>
-                  <td style={s.td}><span style={s.code}>{d.code}</span></td>
-                  <td style={s.td}><strong style={{color:'#0f172a'}}>{d.name}</strong></td>
-                  <td style={s.td}>{d.description || '—'}</td>
-                  <td style={s.td}><span style={{...s.badge,...(d.status==='ACTIVE'?s.green:s.red)}}>{d.status}</span></td>
-                  <td style={s.td}><Can any={['MASTERS_EDIT']}>
-                    <button style={s.act} onClick={() => openEdit(d)}>Edit</button>
-                    <button style={{...s.act,color:d.status==='ACTIVE'?'#f87171':'#34d399'}} onClick={() => toggleStatus(d)}>
-                      {d.status==='ACTIVE'?'Deactivate':'Activate'}
-                    </button>
-                  </Can></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {modal && (
-        <div style={s.overlay} onClick={e => e.target===e.currentTarget && close()}>
-          <div style={s.modal}>
-            <div style={s.mHead}>
-              <h3 style={s.mTitle}>{editId ? 'Edit Department' : 'Add Department'}</h3>
-              <button style={s.xBtn} onClick={close}>✕</button>
-            </div>
-            <div style={s.mBody}>
-              <div style={s.grid2}>
-                <F label="Department Code *" value={form.code} disabled={!!editId}
-                  onChange={v => setForm({...form,code:v.toUpperCase()})} placeholder="e.g. CARD" />
-                <F label="Status" type="select" value={form.status}
-                  onChange={v => setForm({...form,status:v})} options={['ACTIVE','INACTIVE']} />
-              </div>
-              <F label="Department Name *" value={form.name}
-                onChange={v => setForm({...form,name:v})} placeholder="e.g. Cardiology" />
-              <F label="Description" value={form.description}
-                onChange={v => setForm({...form,description:v})} placeholder="Optional description" />
-              {error && <p style={s.err}>{error}</p>}
-            </div>
-            <div style={s.mFoot}>
-              <button style={s.btnSec} onClick={close}>Cancel</button>
-              <button style={s.btnSave} onClick={save} disabled={saving}>{saving?'Saving...':editId?'Update':'Save'}</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    <ModulePage>
+      <SetupList title="Departments" sub="The parts of the hospital" one="Department" many="departments" url="/departments" code="code" name="name" list={list} again={again} find={d => [d.description]}
+        views={{ empty: { label: 'Without a doctor', icon: UserX, fits: d => d.status === 'ACTIVE' && !own(doctors, d) } }}
+        columns={[
+          { label: 'Department', minWidth: 200, render: d => <NameCell row={d} name={d.name}>{d.code}</NameCell> }, { label: 'Description', render: d => d.description || '—' },
+          { label: 'Doctors', align: 'right', render: d => own(doctors, d) }, { label: 'Services', align: 'right', render: d => own(services, d) },
+        ]}
+        form={{ codeHint: 'CARD', width: 640, fields: () => [{ name: 'description', label: 'Description', maxLength: 255, span: 'all' }] }} />
+    </ModulePage>
   );
 }
-
-function F({ label, value, onChange, placeholder, disabled, type, options }) {
-  return (
-    <div style={{marginBottom:16}}>
-      <label style={s.lbl}>{label}</label>
-      {type==='select'
-        ? <select style={s.inp} value={value} onChange={e=>onChange(e.target.value)}>
-            {options.map(o=><option key={o} value={o}>{o}</option>)}
-          </select>
-        : <input style={{...s.inp,...(disabled?{opacity:.5,cursor:'not-allowed'}:{})}}
-            value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} disabled={disabled} />
-      }
-    </div>
-  );
-}
-
-const s = {
-  btnPrimary:{background:'#1e3a5f',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},btnSave:{background:'#0d9488',color:'#fff',border:'none',borderRadius:8,padding:'10px 20px',fontSize:14,fontWeight:600,cursor:'pointer'},
-  btnSec:{background:'#f1f5f9',color:'#374151',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 20px',fontSize:14,cursor:'pointer'},
-  card:{background:'#ffffff',borderRadius:12,border:'1px solid #e2e8f0',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,0.04)'},
-  table:{width:'100%',borderCollapse:'collapse'},
-  th:{background:'#f8fafc',color:'#374151',padding:'12px 16px',textAlign:'left',fontSize:11,fontWeight:600,letterSpacing:.5,textTransform:'uppercase',borderBottom:'1px solid #e2e8f0'},
-  tr:{borderBottom:'1px solid #e2e8f0'},
-  td:{padding:'13px 16px',color:'#1e293b',fontSize:13},
-  empty:{padding:'40px',textAlign:'center',color:'#94a3b8',fontSize:14},
-  code:{background:'rgba(29,78,216,0.1)',color:'#1e3a5f',padding:'2px 8px',borderRadius:4,fontSize:12,fontWeight:600},
-  badge:{padding:'3px 10px',borderRadius:20,fontSize:11,fontWeight:600},
-  green:{background:'rgba(16,185,129,.12)',color:'#059669'},
-  red:{background:'rgba(239,68,68,.12)',color:'#dc2626'},
-  act:{background:'transparent',border:'1px solid #e2e8f0',color:'#374151',borderRadius:6,padding:'5px 12px',fontSize:12,cursor:'pointer',marginRight:6},
-  overlay:{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000},
-  modal:{background:'#ffffff',borderRadius:16,width:480,maxWidth:'95vw',border:'1px solid #e2e8f0',boxShadow:'0 4px 24px rgba(0,0,0,0.12)'},
-  mHead:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'20px 24px',borderBottom:'1px solid #e2e8f0'},
-  mTitle:{color:'#0f172a',fontSize:16,fontWeight:700,margin:0},
-  xBtn:{background:'transparent',border:'none',color:'#64748b',fontSize:18,cursor:'pointer'},
-  mBody:{padding:'24px'},
-  mFoot:{display:'flex',justifyContent:'flex-end',gap:12,padding:'16px 24px',borderTop:'1px solid #e2e8f0'},
-  grid2:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16},
-  lbl:{display:'block',color:'#64748b',fontSize:11,fontWeight:600,marginBottom:6,textTransform:'uppercase',letterSpacing:.5},
-  inp:{width:'100%',background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 14px',color:'#0f172a',fontSize:14,outline:'none',boxSizing:'border-box'},
-  err:{color:'#dc2626',fontSize:13,margin:'8px 0 0'},
-};

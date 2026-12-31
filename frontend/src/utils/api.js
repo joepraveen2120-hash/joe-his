@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { forgetUser } from './look';
 
 const api = axios.create({
   baseURL: 'http://localhost:8081/api',
@@ -22,8 +23,8 @@ api.interceptors.response.use(
     // A wrong password is also a 401: the login page shows that itself
     if (err.response?.status === 401 && !loggingOut && !err.config?.url?.startsWith('/auth/login')) {
       loggingOut = true;
-      localStorage.clear();
-      window.location.href = '/login';
+      forgetUser();
+      window.location.href = '/login?ended=1';
     }
     // The server refuses with an error object. The pages show err.response.data, which has to be a text:
     // give them one that says what is wrong. The login page gets its own text from the server and keeps it.

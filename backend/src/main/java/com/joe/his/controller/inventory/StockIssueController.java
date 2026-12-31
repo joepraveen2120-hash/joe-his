@@ -28,7 +28,7 @@ public class StockIssueController {
     private final Stock stock;
 
     @GetMapping
-    public List<StockIssue> getAll() { return repo.findAllByOrderByIssueDateDesc(); }
+    public List<StockIssue> getAll() { return repo.findAllByOrderByIssueDateDescIdDesc(); }
 
     @PostMapping
     @PreAuthorize(CREATE)

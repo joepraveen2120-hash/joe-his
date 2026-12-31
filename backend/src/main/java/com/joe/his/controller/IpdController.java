@@ -46,7 +46,7 @@ public class IpdController {
 
     @GetMapping("/{admissionId}/vitals")
     public ResponseEntity<?> getVitals(@PathVariable Long admissionId) {
-        List<IpdVitals> list = vitalsRepo.findByAdmissionIdOrderByRecordedAtDesc(admissionId);
+        List<IpdVitals> list = vitalsRepo.findByAdmissionIdOrderByRecordedAtDescIdDesc(admissionId);
         return ResponseEntity.ok(list);
     }
 
@@ -77,7 +77,7 @@ public class IpdController {
 
     @GetMapping("/{admissionId}/nursing-assessment")
     public ResponseEntity<?> getNursingAssessments(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(nursingRepo.findByAdmissionId(admissionId));
+        return ResponseEntity.ok(nursingRepo.findByAdmissionIdOrderById(admissionId));
     }
 
     @PostMapping("/{admissionId}/nursing-assessment")
@@ -125,7 +125,7 @@ public class IpdController {
 
     @GetMapping("/{admissionId}/rounds")
     public ResponseEntity<?> getRounds(@PathVariable Long admissionId) {
-        return ResponseEntity.ok(roundRepo.findByAdmissionIdOrderByRoundAtDesc(admissionId));
+        return ResponseEntity.ok(roundRepo.findByAdmissionIdOrderByRoundAtDescIdDesc(admissionId));
     }
 
     @PostMapping("/{admissionId}/rounds")
@@ -159,8 +159,8 @@ public class IpdController {
     public ResponseEntity<?> getNotes(@PathVariable Long admissionId,
                                       @RequestParam(required = false) String type) {
         List<ProgressNote> list = (type != null && !type.isBlank())
-                ? noteRepo.findByAdmissionIdAndNoteType(admissionId, type)
-                : noteRepo.findByAdmissionIdOrderByNoteAtDesc(admissionId);
+                ? noteRepo.findByAdmissionIdAndNoteTypeOrderById(admissionId, type)
+                : noteRepo.findByAdmissionIdOrderByNoteAtDescIdDesc(admissionId);
         return ResponseEntity.ok(list);
     }
 
@@ -188,8 +188,8 @@ public class IpdController {
     public ResponseEntity<?> getMAR(@PathVariable Long admissionId,
                                     @RequestParam(required = false) String status) {
         List<MedicationAdministration> list = (status != null && !status.isBlank())
-                ? marRepo.findByAdmissionIdAndStatus(admissionId, status)
-                : marRepo.findByAdmissionId(admissionId);
+                ? marRepo.findByAdmissionIdAndStatusOrderById(admissionId, status)
+                : marRepo.findByAdmissionIdOrderById(admissionId);
         return ResponseEntity.ok(list);
     }
 
@@ -237,11 +237,11 @@ public class IpdController {
     @GetMapping("/{admissionId}/summary")
     public ResponseEntity<?> getSummary(@PathVariable Long admissionId) {
         return admissionRepo.findById(admissionId).map(admission -> {
-            List<IpdVitals> vitalsList = vitalsRepo.findByAdmissionIdOrderByRecordedAtDesc(admissionId);
-            List<NursingAssessment> nursingList = nursingRepo.findByAdmissionId(admissionId);
-            List<DoctorRound> roundsList = roundRepo.findByAdmissionIdOrderByRoundAtDesc(admissionId);
-            List<ProgressNote> notesList = noteRepo.findByAdmissionIdOrderByNoteAtDesc(admissionId);
-            List<MedicationAdministration> pendingMAR = marRepo.findByAdmissionIdAndStatus(admissionId, "DUE");
+            List<IpdVitals> vitalsList = vitalsRepo.findByAdmissionIdOrderByRecordedAtDescIdDesc(admissionId);
+            List<NursingAssessment> nursingList = nursingRepo.findByAdmissionIdOrderById(admissionId);
+            List<DoctorRound> roundsList = roundRepo.findByAdmissionIdOrderByRoundAtDescIdDesc(admissionId);
+            List<ProgressNote> notesList = noteRepo.findByAdmissionIdOrderByNoteAtDescIdDesc(admissionId);
+            List<MedicationAdministration> pendingMAR = marRepo.findByAdmissionIdAndStatusOrderById(admissionId, "DUE");
 
             Map<String, Object> summary = new HashMap<>();
             summary.put("admission", admission);

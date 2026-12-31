@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "pharmacy_orders")
@@ -54,8 +55,14 @@ public class PharmacyOrder extends BaseEntity {
     private BigDecimal totalAmount;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OrderBy("id")
     @Builder.Default
     private List<PharmacyOrderItem> items = new ArrayList<>();
 
-    public enum Status { PENDING, VERIFIED, DISPENSED, CANCELLED }
+    public enum Status {
+        PENDING, VERIFIED, DISPENSED, CANCELLED;
+
+        /** What the pharmacy still has to do. */
+        public static final Set<Status> OPEN = Set.of(PENDING, VERIFIED);
+    }
 }

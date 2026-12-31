@@ -4,12 +4,14 @@ import com.joe.his.entity.adt.Admission;
 import com.joe.his.entity.ipd.IpdEncounter;
 import com.joe.his.entity.master.Bed;
 import com.joe.his.repository.*;
+import com.joe.his.security.PermissionGuard;
 import com.joe.his.service.AdmissionFinanceService;
 import com.joe.his.service.AfterDischargeService;
 import com.joe.his.service.BedService;
 import com.joe.his.service.Locks;
 import com.joe.his.service.PostAdmissionService;
 import com.joe.his.service.RecordNumbers;
+import com.joe.his.service.emergency.EmergencyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -43,6 +46,20 @@ public class AdmissionController {
     private final BedService bedService;
     private final Locks locks;
     private final RecordNumbers numbers;
+    private final PermissionGuard perm;
+    private final EmergencyService emergency;
+
+    /** Where the patients in hospital are, for the laboratory that calls the ward and the pharmacy that sends medicines there. The laboratory also sees why they are here. */
+    @GetMapping("/places")
+    @PreAuthorize("@perm.has('LAB_VIEW', 'PHARMACY_VIEW')")
+    public Map<Long, Map<String, String>> places() {
+        Map<Long, Map<String, String>> out = new HashMap<>();
+        boolean reason = perm.has("LAB_VIEW");
+        admissionRepo.findInHouse().forEach(a -> out.put(a.getPatient().getId(), Map.of(
+                "bed", a.getBed() != null ? a.getBed().getBedNumber() : "", "ward", a.getWard() != null ? a.getWard().getWardName() : "",
+                "reason", reason && a.getAdmissionReason() != null ? a.getAdmissionReason() : "")));
+        return out;
+    }
 
     // ── List ──────────────────────────────────────────────────────────────────
 
@@ -56,10 +73,10 @@ public class AdmissionController {
         if (from != null || to != null) {
             LocalDateTime f = from != null ? from.atStartOfDay() : LocalDate.of(2000,1,1).atStartOfDay();
             LocalDateTime t = to   != null ? to.atTime(23,59,59) : LocalDate.now().atTime(23,59,59);
-            list = admissionRepo.findByAdmissionDateBetween(f, t);
+            list = admissionRepo.findByAdmissionDateBetweenOrderById(f, t);
         } else if (status != null && !status.isBlank() && !status.equals("ALL")) {
             try {
-                list = admissionRepo.findByStatus(Admission.Status.valueOf(status));
+                list = admissionRepo.findByStatusOrderById(Admission.Status.valueOf(status));
             } catch (IllegalArgumentException e) {
                 list = admissionRepo.findAll();
             }
@@ -88,7 +105,7 @@ public class AdmissionController {
 
     @GetMapping("/pending")
     public List<Admission> getPending() {
-        return admissionRepo.findByStatus(Admission.Status.PENDING)
+        return admissionRepo.findByStatusOrderById(Admission.Status.PENDING)
                 .stream().sorted((a, b) -> b.getAdmissionDate().compareTo(a.getAdmissionDate()))
                 .collect(Collectors.toList());
     }
@@ -102,7 +119,7 @@ public class AdmissionController {
 
     @GetMapping("/patient/{patientId}")
     public List<Admission> getByPatient(@PathVariable Long patientId) {
-        return admissionRepo.findByPatientId(patientId);
+        return admissionRepo.findByPatientIdOrderById(patientId);
     }
 
     @GetMapping("/ward/{wardId}")
@@ -128,7 +145,7 @@ public class AdmissionController {
 
         locks.patient(patientId);
         // Check not already admitted or pending
-        List<Admission> existing = admissionRepo.findByPatientId(patientId);
+        List<Admission> existing = admissionRepo.findByPatientIdOrderById(patientId);
         boolean blocked = existing.stream().anyMatch(a ->
                 a.isInHouse() || a.getStatus() == Admission.Status.PENDING);
         if (blocked)
@@ -183,6 +200,7 @@ public class AdmissionController {
 
             // Fan-out: create IPD encounter, close OPD appointment + consultation
             IpdEncounter encounter = postAdmissionService.execute(saved);
+            emergency.admitted(saved);
             financeService.afterAdmit(saved, body);
 
             return ResponseEntity.ok(Map.of(
@@ -210,7 +228,7 @@ public class AdmissionController {
 
         locks.patient(patientId);
         // Check if patient already has an active admission
-        List<Admission> existing = admissionRepo.findByPatientId(patientId);
+        List<Admission> existing = admissionRepo.findByPatientIdOrderById(patientId);
         boolean alreadyAdmitted = existing.stream().anyMatch(Admission::isInHouse);
         if (alreadyAdmitted)
             return ResponseEntity.badRequest().body(Map.of("message", "Patient already has an active admission"));
@@ -239,6 +257,7 @@ public class AdmissionController {
         a.setPayer(str(body, "payer"));
 
         Admission saved = numbers.save(RecordNumbers.Kind.ADMISSION, a, Admission::setAdmissionNumber, admissionRepo);
+        emergency.admitted(saved);
         financeService.afterAdmit(saved, body);
         return ResponseEntity.ok(saved);
     }
@@ -335,11 +354,11 @@ public class AdmissionController {
     @GetMapping("/beds/available")
     public List<Bed> getAvailableBeds(@RequestParam(required = false) Long wardId) {
         if (wardId != null) {
-            return bedRepo.findByWardId(wardId).stream()
+            return bedRepo.findByWardIdOrderById(wardId).stream()
                     .filter(b -> "AVAILABLE".equals(b.getStatus()))
                     .collect(Collectors.toList());
         }
-        return bedRepo.findByStatus("AVAILABLE");
+        return bedRepo.findByStatusOrderById("AVAILABLE");
     }
 
     // ── Stats ─────────────────────────────────────────────────────────────────
@@ -347,17 +366,17 @@ public class AdmissionController {
     @GetMapping("/stats")
     public Map<String, Object> getStats() {
         long totalBeds     = bedRepo.count();
-        long occupiedBeds  = bedRepo.findByStatus("OCCUPIED").size();
-        long availableBeds = bedRepo.findByStatus("AVAILABLE").size();
+        long occupiedBeds  = bedRepo.findByStatusOrderById("OCCUPIED").size();
+        long availableBeds = bedRepo.findByStatusOrderById("AVAILABLE").size();
         long activeAdmissions = admissionRepo.findInHouse().size();
-        long todayAdmissions  = admissionRepo.findByAdmissionDateBetween(
+        long todayAdmissions  = admissionRepo.findByAdmissionDateBetweenOrderById(
                 LocalDate.now().atStartOfDay(), LocalDate.now().atTime(23,59,59)).size();
-        long todayDischarges  = admissionRepo.findByStatus(Admission.Status.DISCHARGED).stream()
+        long todayDischarges  = admissionRepo.findByStatusOrderById(Admission.Status.DISCHARGED).stream()
                 .filter(a -> a.getDischargeDate() != null &&
                         a.getDischargeDate().toLocalDate().equals(LocalDate.now()))
                 .count();
 
-        long pendingAdmissions = admissionRepo.findByStatus(Admission.Status.PENDING).size();
+        long pendingAdmissions = admissionRepo.findByStatusOrderById(Admission.Status.PENDING).size();
 
         return Map.of(
                 "totalBeds", totalBeds,

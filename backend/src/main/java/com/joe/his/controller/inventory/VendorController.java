@@ -24,7 +24,7 @@ public class VendorController {
     public List<Vendor> getAll() { return repo.findAll(); }
 
     @GetMapping("/active")
-    public List<Vendor> getActive() { return repo.findByStatus("ACTIVE"); }
+    public List<Vendor> getActive() { return repo.findByStatusOrderById("ACTIVE"); }
 
     @PostMapping
     @PreAuthorize(CREATE)

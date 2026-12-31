@@ -163,6 +163,8 @@ public class BillingService {
         }
         bill.getItems().removeIf(i -> i.getSourceId() != null && !current.contains(key(i)) && !Boolean.TRUE.equals(i.getEdited()));
         if (bill.getAdmission() != null) bill.setInsuranceAmount(approvedFor(bill.getAdmission().getId()));
+        else if (bill.getAppointment() == null) bill.setEmergencyNumber(bill.getItems().stream().filter(i -> "EMERGENCY".equals(i.getSourceType()) && i.getSourceId() != null)
+                .map(i -> collector.emergencyNumber(i.getSourceId())).filter(Objects::nonNull).findFirst().orElse(null));
         recalculate(bill);
     }
 

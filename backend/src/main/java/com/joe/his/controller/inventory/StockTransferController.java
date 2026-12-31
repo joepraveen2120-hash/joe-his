@@ -25,7 +25,7 @@ public class StockTransferController {
     private final InventoryItemRepository itemRepo;
 
     @GetMapping
-    public List<StockTransfer> getAll() { return repo.findAllByOrderByTransferDateDesc(); }
+    public List<StockTransfer> getAll() { return repo.findAllByOrderByTransferDateDescIdDesc(); }
 
     @PostMapping
     @PreAuthorize(CREATE)

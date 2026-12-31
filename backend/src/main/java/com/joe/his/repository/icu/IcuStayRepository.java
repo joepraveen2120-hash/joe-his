@@ -7,6 +7,7 @@ import java.util.List;
 
 public interface IcuStayRepository extends JpaRepository<IcuStay, Long> {
     List<IcuStay> findAllByOrderByIdDesc();
-    List<IcuStay> findByStatus(String status);
+    List<IcuStay> findByStatusOrderById(String status);
+    long countByStatus(String status);
     List<IcuStay> findByAdmissionIdOrderByIdDesc(Long admissionId);
 }

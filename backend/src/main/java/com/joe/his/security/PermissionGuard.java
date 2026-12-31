@@ -40,18 +40,26 @@ public class PermissionGuard {
     /** Name, number and contact details: everybody who works with patients. */
     public boolean seesPatients() {
         return has("PATIENTS_VIEW", "APPOINTMENTS_VIEW", "CHECKIN_VIEW", "TRIAGE_VIEW", "OPD_VIEW", "EMR_VIEW", "LAB_VIEW", "RADIOLOGY_VIEW", "PHARMACY_VIEW",
-                "ADT_VIEW", "IPD_VIEW", "NURSING_VIEW", "OT_VIEW", "ICU_VIEW", "BILLING_VIEW", "INSURANCE_VIEW", "DISCHARGE_VIEW", "MRD_VIEW");
+                "ADT_VIEW", "IPD_VIEW", "NURSING_VIEW", "OT_VIEW", "ICU_VIEW", "BILLING_VIEW", "INSURANCE_VIEW", "DISCHARGE_VIEW", "MRD_VIEW", "EMERGENCY_VIEW", "BLOODBANK_VIEW");
+    }
+
+    /** Allergies: everybody who treats patients, gives medicines or contrast medium. */
+    public boolean seesAllergies() {
+        return has("TRIAGE_VIEW", "OPD_VIEW", "EMR_VIEW", "RADIOLOGY_VIEW", "PHARMACY_VIEW", "IPD_VIEW", "NURSING_VIEW", "OT_VIEW", "ICU_VIEW", "EMERGENCY_EDIT");
     }
 
     public boolean seesAppointments() { return has("APPOINTMENTS_VIEW", "CHECKIN_VIEW", "TRIAGE_VIEW", "OPD_VIEW"); }
 
-    public boolean seesVitals() { return has("TRIAGE_VIEW", "OPD_VIEW", "EMR_VIEW", "IPD_VIEW", "NURSING_VIEW"); }
+    public boolean seesVitals() { return has("TRIAGE_VIEW", "OPD_VIEW", "EMR_VIEW", "IPD_VIEW", "NURSING_VIEW", "EMERGENCY_EDIT"); }
+
+    /** The illness and the treatment in the emergency department. The desk sees only who came and where the patient is. */
+    public boolean treatsEmergency() { return has("EMERGENCY_EDIT", "EMR_VIEW"); }
 
     public boolean seesConsultations() { return has("OPD_VIEW", "EMR_VIEW"); }
 
-    public boolean seesLabResults() { return has("LAB_VIEW", "OPD_VIEW", "EMR_VIEW"); }
+    public boolean seesLabResults() { return has("LAB_VIEW", "OPD_VIEW", "EMR_VIEW", "EMERGENCY_EDIT"); }
 
-    public boolean seesImaging() { return has("RADIOLOGY_VIEW", "OPD_VIEW", "EMR_VIEW"); }
+    public boolean seesImaging() { return has("RADIOLOGY_VIEW", "OPD_VIEW", "EMR_VIEW", "EMERGENCY_EDIT"); }
 
     public Optional<AppUser> currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

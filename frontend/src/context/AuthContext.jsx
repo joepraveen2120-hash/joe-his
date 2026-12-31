@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from 'react';
+import { forgetUser } from '../utils/look';
 
 const AuthContext = createContext(null);
 
@@ -9,7 +10,7 @@ export function AuthProvider({ children }) {
     const parsed = JSON.parse(stored);
     // Stale session without permissions — force re-login
     if (parsed && parsed.role !== 'ADMIN' && !parsed.permissions) {
-      localStorage.clear();
+      forgetUser();
       return null;
     }
     return parsed;
@@ -22,7 +23,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    localStorage.clear();
+    forgetUser();
     setUser(null);
   };
 

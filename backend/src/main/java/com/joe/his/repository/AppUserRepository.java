@@ -8,7 +8,8 @@ import java.util.Optional;
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByUsername(String username);
     boolean existsByUsername(String username);
-    List<AppUser> findByRoleAndFirstNameAndLastName(AppUser.Role role, String firstName, String lastName);
-    List<AppUser> findByEmail(String email);
-    List<AppUser> findByRole(AppUser.Role role);
+    boolean existsByEmailEndingWith(String domain);
+    List<AppUser> findByRoleAndFirstNameAndLastNameOrderById(AppUser.Role role, String firstName, String lastName);
+    List<AppUser> findByEmailOrderById(String email);
+    List<AppUser> findByRoleOrderById(AppUser.Role role);
 }

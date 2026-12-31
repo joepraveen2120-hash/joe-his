@@ -8,5 +8,5 @@ import java.util.List;
 
 public interface DischargeClearanceRepository extends JpaRepository<DischargeClearance, Long> {
     List<DischargeClearance> findByDischargeCaseIdOrderByIdAsc(Long caseId);
-    List<DischargeClearance> findByDischargeCaseIdIn(Collection<Long> caseIds);
+    List<DischargeClearance> findByDischargeCaseIdInOrderById(Collection<Long> caseIds);
 }

@@ -54,8 +54,8 @@ public class ReferralService {
             r.setToDoctor(inDepartment(to, r.getToDepartment()));
         }
         // Tie the opinion to the current visit, so it reaches the right bill
-        Admission stay = admissionRepo.findByPatientId(r.getPatient().getId()).stream().filter(Admission::isInHouse).findFirst().orElse(null);
-        Appointment visit = stay != null ? null : appointmentRepo.findByPatientId(r.getPatient().getId()).stream()
+        Admission stay = admissionRepo.findByPatientIdOrderById(r.getPatient().getId()).stream().filter(Admission::isInHouse).findFirst().orElse(null);
+        Appointment visit = stay != null ? null : appointmentRepo.findByPatientIdOrderById(r.getPatient().getId()).stream()
                 .filter(a -> Set.of(Appointment.Status.CHECKED_IN, Appointment.Status.IN_PROGRESS, Appointment.Status.COMPLETED).contains(a.getStatus()))
                 .max(java.util.Comparator.comparing(Appointment::getAppointmentDate).thenComparing(Appointment::getId)).orElse(null);
         r.setAdmission(stay);

@@ -13,9 +13,9 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
 
     Optional<Consultation> findByAppointmentId(Long appointmentId);
 
-    List<Consultation> findByPatientIdOrderByConsultedAtDesc(Long patientId);
+    List<Consultation> findByPatientIdOrderByConsultedAtDescIdDesc(Long patientId);
 
-    List<Consultation> findByConsultedAtBetween(java.time.LocalDateTime from, java.time.LocalDateTime to);
+    List<Consultation> findByConsultedAtBetweenOrderById(java.time.LocalDateTime from, java.time.LocalDateTime to);
 
     // All consultations (history) — full list for admin/history view
     @Query("""

@@ -1,430 +1,270 @@
-import { useState, useEffect } from 'react';
-import { ArrowRight } from 'lucide-react';
-import api from '../../utils/api';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowUp, BedDouble, CalendarDays, CalendarPlus, Check, Download, FlaskConical, Hourglass, IndianRupee, Pill, ScanLine, UserRoundPlus, UsersRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { Bars } from '../../components/module/charts';
-import { isoDate, moneyShort, plural } from '../../components/module/format';
+import { DayLines } from '../../components/module/charts';
+import { saveTable } from '../../components/module/csv';
+import { departmentIcon } from '../../components/module/departments';
+import { fmtDay, fmtTime, initials, isoMinute, moneyShort, plural, toDate } from '../../components/module/format';
+import { useLoad, useNow } from '../../components/module/hooks';
+import { SERIES } from '../../components/module/scale';
+import { Button, Choice, Empty, ModulePage, PageHead, Problem, Spinner, Todo } from '../../components/module/ui';
+import { attentionLines, listed, wardName } from './attention';
 
-// ── Icons (white, for KPI icon boxes) ─────────────────────────────────────────
-const IcoUsers    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>;
-const IcoBed      = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4v16M2 8h18a2 2 0 012 2v10"/><path d="M2 14h20M6 8v6"/></svg>;
-const IcoActivity = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>;
-const IcoDollar   = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>;
-const IcoUser     = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0112 0v2"/></svg>;
-const IcoFlask    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/></svg>;
-const IcoPen      = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>;
-const IcoClock    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>;
-const IcoDownload = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
-
-// ── KPI cards, all from /dashboard/stats ───────────────────────────────────────
-function kpiCards(st, isDoctor) {
-  const occupancy = st.totalBeds ? Math.round((st.bedsOccupied / st.totalBeds) * 100) : 0;
-  const month = new Date().toLocaleDateString('en-IN', { month:'short' });
-  return [
-    { icon:IcoUsers,    color:'#2563eb', label:'New Patients Today', value:st.patientsToday, foot:`${st.patientsYesterday} yesterday, ${st.totalPatients} in all` },
-    { icon:IcoBed,      color:'#9333ea', label:'Beds Occupied', value:`${st.bedsOccupied}/${st.totalBeds}`, foot:`${occupancy}% occupancy rate` },
-    { icon:IcoActivity, color:'#14b8a6', label:'OPD Consultations', value:st.opdConsultations, foot:`${st.waiting} currently waiting` },
-    st.revenue !== undefined
-      ? { icon:IcoDollar, color:'#f59e0b', label:`Revenue (${month})`, value:moneyShort(st.revenue), foot:`${moneyShort(st.revenueLastMonth)} last month` }
-      : { icon:IcoBed, color:'#f59e0b', label:'Admitted Today', value:st.admittedToday, foot:`${st.admissions} in the wards now` },
-    { icon:IcoUser,     color:'#2563eb', label:isDoctor ? 'My Patients Today' : 'Appointments Today', value:st.myAppointments, foot:`${st.mySeen} seen, ${st.myAppointments - st.mySeen} remaining` },
-    { icon:IcoFlask,    color:'#f59e0b', label:'Pending Lab Results', value:st.labOrders, foot:st.labCritical ? `${plural(st.labCritical, 'critical result')} to confirm` : 'No critical result open', footColor:st.labCritical ? '#dc2626' : null },
-    { icon:IcoPen,      color:'#9333ea', label:'Prescriptions Written', value:st.prescriptions, foot:'Today, in the OPD' },
-    { icon:IcoClock,    color:'#16a34a', label:'Avg. Waiting Time', value:st.averageWait === null ? '—' : `${st.averageWait} min`, foot:'From arrival to the doctor' },
-  ];
-}
-
-// ── Catmull-Rom → cubic Bezier smooth path ────────────────────────────────────
-function smoothPath(pts) {
-  if (pts.length < 2) return '';
-  let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(i - 1, 0)];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[Math.min(i + 2, pts.length - 1)];
-    const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
-    const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
-    const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
-    const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
-    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-  }
-  return d;
-}
-
-// ── Volume Trend Chart ─────────────────────────────────────────────────────────
-function VolumeTrendChart({ trendData }) {
-  const [hover, setHover] = useState(null);
-  const W = 1000, H = 400, m = { t:16, r:24, b:55, l:56 };
-  const pw = W - m.l - m.r, ph = H - m.t - m.b;
-
-  const months = trendData.map(d => d.month);
-  const opd    = trendData.map(d => d.opd);
-  const ipd    = trendData.map(d => d.ipd);
-  const emg    = trendData.map(d => d.emer);
-
-  const allVals = [...opd, ...ipd, ...emg];
-  const dataMax = Math.max(...allVals, 1);
-  const rough = dataMax / 4, power = 10 ** Math.floor(Math.log10(rough));
-  const step = Math.max(1, [1, 2, 5, 10].map(k => k * power).find(x => x >= rough * 0.999));
-  const yMax = Math.ceil(dataMax / step) * step;
-  const yTicks = Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step);
-
-  const xf = i => m.l + (pw * i) / (months.length - 1);
-  const yf = v => m.t + ph - (ph * v) / yMax;
-
-  const opdPts = opd.map((v, i) => [xf(i), yf(v)]);
-  const ipdPts = ipd.map((v, i) => [xf(i), yf(v)]);
-  const emgPts = emg.map((v, i) => [xf(i), yf(v)]);
-
-  const opdLine = smoothPath(opdPts);
-  const opdArea = `${opdLine} L ${xf(months.length-1).toFixed(1)} ${(m.t+ph).toFixed(1)} L ${xf(0).toFixed(1)} ${(m.t+ph).toFixed(1)} Z`;
-
-  function onMouseMove(e) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const vbX = (e.clientX - rect.left) * (W / rect.width);
-    const idx = Math.max(0, Math.min(months.length - 1, Math.round((vbX - m.l) / (pw / (months.length - 1)))));
-    setHover({ idx });
-  }
-
-  const TW = 200, TH = 100;
+/** The hospital at this moment. The server sends each user only what they may see, and a part without data is not shown. */
+export default function Dashboard() {
+  const { user, hasPermission: may } = useAuth();
+  const now = useNow(), sees = may('DASHBOARD_VIEW');
+  const { data, loading, error, reload } = useLoad(sees ? '/dashboard/stats' : null, undefined, Math.floor(now / 120000));
+  const doctor = user?.role === 'DOCTOR';
+  // The record of an inpatient this user may open
+  const way = b => (b.stayId && may('ICU_VIEW') ? `/icu?id=${b.stayId}` : b.admissionId && may('IPD_VIEW') ? `/ipd?id=${b.admissionId}` : null);
+  const today = `${new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${fmtTime(now)}`;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', height:'auto', display:'block' }}
-      onMouseMove={onMouseMove} onMouseLeave={() => setHover(null)}>
-      <defs>
-        <linearGradient id="opdFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#2563eb" stopOpacity="0.18"/>
-          <stop offset="100%" stopColor="#2563eb" stopOpacity="0.01"/>
-        </linearGradient>
-        <filter id="ttShd"><feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#0f172a18"/></filter>
-      </defs>
-
-      {yTicks.map(t => (
-        <g key={t}>
-          <line x1={m.l} y1={yf(t)} x2={W-m.r} y2={yf(t)} stroke="#eef1f6" strokeWidth="1"/>
-          <text x={m.l-12} y={yf(t)+4} textAnchor="end" fontSize="18" fill="#94a3b8"
-            fontFamily="'JetBrains Mono',monospace">{t}</text>
-        </g>
-      ))}
-
-      <path d={opdArea} fill="url(#opdFill)"/>
-      <path d={opdLine}             fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d={smoothPath(ipdPts)}  fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d={smoothPath(emgPts)}  fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 5"/>
-
-      {months.map((mo, i) => (
-        <text key={mo} x={xf(i)} y={H - 16}
-          textAnchor={i===0 ? 'start' : i===months.length-1 ? 'end' : 'middle'}
-          fontSize="20" fill="#475569" fontWeight="500" fontFamily="'JetBrains Mono',monospace">{mo}</text>
-      ))}
-
-      {hover && (() => {
-        const { idx } = hover;
-        const hx = xf(idx);
-        const o = opd[idx], ip = ipd[idx], eg = emg[idx];
-        const txRaw = hx + 14;
-        const tx = txRaw + TW > W - m.r ? hx - 14 - TW : txRaw;
-        const ty = m.t;
-        return [
-          <line key="vl" x1={hx} y1={m.t} x2={hx} y2={m.t+ph} stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="6,4"/>,
-          <circle key="c1" cx={hx} cy={yf(o)}  r="5" fill="#2563eb" stroke="#fff" strokeWidth="2"/>,
-          <circle key="c2" cx={hx} cy={yf(ip)} r="5" fill="#16a34a" stroke="#fff" strokeWidth="2"/>,
-          <circle key="c3" cx={hx} cy={yf(eg)} r="5" fill="#ef4444" stroke="#fff" strokeWidth="2"/>,
-          <g key="tt">
-            <rect x={tx} y={ty} width={TW} height={TH} rx="5" fill="#fff" stroke="#e7ebf1" strokeWidth="1.5" filter="url(#ttShd)"/>
-            <text x={tx+14} y={ty+22} fontSize="16" fontWeight="700" fill="#0f172a"
-              fontFamily="'JetBrains Mono',monospace">{months[idx]}</text>
-            <circle cx={tx+16} cy={ty+40} r="5" fill="#2563eb"/>
-            <text x={tx+26} y={ty+46} fontSize="14" fill="#2563eb" fontWeight="600"
-              fontFamily="'JetBrains Mono',monospace">OPD <tspan fill="#1e293b" fontWeight="400">{o}</tspan></text>
-            <circle cx={tx+16} cy={ty+60} r="5" fill="#16a34a"/>
-            <text x={tx+26} y={ty+66} fontSize="14" fill="#16a34a" fontWeight="600"
-              fontFamily="'JetBrains Mono',monospace">IPD <tspan fill="#1e293b" fontWeight="400">{ip}</tspan></text>
-            <circle cx={tx+16} cy={ty+80} r="5" fill="#ef4444"/>
-            <text x={tx+26} y={ty+86} fontSize="14" fill="#ef4444" fontWeight="600"
-              fontFamily="'JetBrains Mono',monospace">Emer <tspan fill="#1e293b" fontWeight="400">{eg}</tspan></text>
-          </g>,
-        ];
-      })()}
-    </svg>
-  );
-}
-
-// ── Department load: patients in the wards and in the OPD today ────────────────
-function DeptBars({ departments }) {
-  const rows = departments.map(d => ({ name:d.name, value:d.admitted + d.opd, detail:`${d.admitted} in the wards, ${d.opd} in the OPD` }));
-  const others = rows.slice(9);
-  return (
-    <>
-      <Bars label="Patients of each department today" rows={rows.slice(0, 9)} nameWidth={158} />
-      {others.length > 0 && (
-        <div style={{ marginTop:8, fontSize:11.5, lineHeight:1.5, color:'#64748b' }}>
-          And {plural(others.reduce((n, d) => n + d.value, 0), 'patient')} in {others.map(d => d.name).join(', ')}
-        </div>
-      )}
-    </>
-  );
-}
-
-// ── Bed Occupancy ──────────────────────────────────────────────────────────────
-function BedOccupancy({ wards }) {
-  const total = wards.reduce((s, w) => s + w.total, 0);
-  const beds = wards.map(w => ({ ...w, occ: w.occupied }));
-  if (!total) return <div style={{ padding:32, textAlign:'center', color:'#94a3b8', fontSize:13 }}>No beds yet. Add wards and beds in the Ward master.</div>;
-
-  return (
-    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-      {beds.map(b => {
-        const pct = b.total > 0 ? Math.round((b.occ / b.total) * 100) : 0;
-        const color = pct >= 80 ? '#f59e0b' : '#10b981';
-        return (
-          <div key={b.ward}>
-            <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6 }}>
-              <span style={{ fontSize:12.5, color:'#1e293b', fontWeight:600 }}>{b.ward}</span>
-              <span style={{ fontSize:11, color, fontWeight:700, fontFamily:"'JetBrains Mono',monospace" }}>
-                {b.occ}/{b.total} &nbsp;{pct}%
-              </span>
-            </div>
-            <div style={{ background:'#eef2f7', borderRadius:999, height:7 }}>
-              <div style={{ width:`${pct}%`, height:'100%', background:color, borderRadius:999 }}/>
-            </div>
+    <ModulePage>
+      <PageHead title="Dashboard" sub={today}>
+        {may('APPOINTMENTS_CREATE') && <Link className={`btn ${may('PATIENTS_CREATE') ? '' : 'main'}`} to="/appointments?new=1"><CalendarPlus size={18} />Book appointment</Link>}
+        {may('PATIENTS_CREATE') && <Link className="btn main" to="/patients?new=1"><UserRoundPlus size={18} />Register patient</Link>}
+      </PageHead>
+      <div className="page-body">
+        {!sees && <Empty>Welcome. Choose a page in the menu on the left.</Empty>}
+        {error && <Problem text={error} onRetry={reload} />}
+        {!data && loading && <Spinner />}
+        {data && (
+          <div className="two">
+            <Figures data={data} doctor={doctor} now={now} />
+            {data.attention && <Attention list={attentionLines(data.attention, may)} />}
+            <Course days={data.days} now={now} wide={!data.attention} />
+            <Wards wards={data.wards ?? []} way={way} wide={!data.clinics} />
+            {data.clinics && (
+              <div className="pile">
+                <Clinics list={data.clinics} now={now} doctor={doctor} may={may} />
+                {data.myInpatients && <MyInpatients list={data.myInpatients} way={way} />}
+              </div>
+            )}
+            <Departments list={data.departments ?? []} may={may} />
           </div>
-        );
-      })}
-      <div style={{ borderTop:'1px solid #e7ebf1', paddingTop:14,
-        display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-        <span style={{ fontSize:12.5, color:'#64748b' }}>Total capacity</span>
-        <span style={{ fontSize:13, fontWeight:700, color:'#0f172a' }}>{total} beds</span>
+        )}
       </div>
+    </ModulePage>
+  );
+}
+
+// ─── Key figures ─────────────────────────────────────────────────────────────
+
+/** Parts of a whole as a thin bar: [how many, colour] pairs. */
+const Split = ({ parts }) => <div className="split" aria-hidden="true">{parts.filter(([n]) => n > 0).map(([n, color], i) => <span key={i} style={{ '--n': n, background: color }} />)}</div>;
+
+function Figure({ icon: Icon, name, value, of, chip, foot, children }) {
+  return (
+    <div className="cell figure">
+      <div className="cell-name key"><Icon size={17} />{name}</div>
+      <div className="figure-value"><strong>{value}</strong>{of && <span>{of}</span>}{chip}</div>
+      {children ?? <div className="split" />}
+      <div className="cell-name">{foot}</div>
     </div>
   );
 }
 
-// ── Status badge ───────────────────────────────────────────────────────────────
-const STATUS_MAP = {
-  BOOKED:      { label:'Confirmed',   bg:'#dcfce7', fg:'#16a34a' },
-  CONFIRMED:   { label:'Confirmed',   bg:'#dcfce7', fg:'#16a34a' },
-  CHECKED_IN:  { label:'Checked In',  bg:'#dbeafe', fg:'#1e3a5f' },
-  IN_PROGRESS: { label:'In Progress', bg:'#2563eb', fg:'#fff'    },
-  WAITING:     { label:'Waiting',     bg:'#fef3c7', fg:'#b45309' },
-  COMPLETED:   { label:'Completed',   bg:'#f1f5f9', fg:'#475569' },
-  NO_SHOW:     { label:'No Show',     bg:'#fee2e2', fg:'#dc2626' },
-};
-const AVATAR_COLORS = ['#2563eb','#16a34a','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#f97316'];
+/** "2 in progress, 2 waiting", and with nobody there "12 done, 4 to come" */
+function state(v) {
+  const parts = [[v.running, 'in progress'], [v.waiting, 'waiting'], [v.toCome, 'to come'], [v.done, 'done']].filter(([n]) => n > 0);
+  return parts.length ? parts.slice(0, 2).map(([n, text]) => `${n} ${text}`).join(', ') : 'No appointments';
+}
+const Versus = ({ now, before }) => <div className="versus" aria-hidden="true">{[now, before].map((x, i) => <span key={i} style={{ width: `${(x / Math.max(now, before, 1)) * 100}%` }} />)}</div>;
 
-// ── Dashboard ──────────────────────────────────────────────────────────────────
-export default function Dashboard() {
-  const { user, hasPermission } = useAuth();
-  const seesFigures      = hasPermission('DASHBOARD_VIEW');
-  const seesAppointments = hasPermission('APPOINTMENTS_VIEW', 'CHECKIN_VIEW', 'TRIAGE_VIEW', 'OPD_VIEW');
-  const [stats,     setStats]     = useState(null);
-  const [appts,     setAppts]     = useState([]);
-  const [trendData, setTrendData] = useState([]);
-  const [loading,   setLoading]   = useState(true);
+function Figures({ data, doctor, now }) {
+  const { visits: v, bedRequests: asked, counts } = data;
+  const beds = (data.wards ?? []).flatMap(w => w.beds ?? Array.from({ length: w.total }, (_, i) => ({ state: i < w.occupied ? 'USED' : 'FREE' })));
+  const free = beds.filter(b => b.state === 'FREE').length, closed = beds.filter(b => b.state === 'CLOSED').length, used = beds.length - free - closed;
+  const month = new Date(now).toLocaleDateString('en-GB', { month: 'long' }), day = new Date(now).getDate();
+  const last = new Date(now); last.setDate(0);
+  const earned = Number(data.revenue ?? 0), before = Number(data.revenueByThisDay ?? data.revenueLastMonth ?? 0), change = before > 0 ? Math.round((earned / before - 1) * 100) : null;
 
-  useEffect(() => {
-    const today = isoDate();
-    Promise.all([
-      seesFigures      ? api.get('/dashboard/stats').catch(() => ({ data: null }))       : { data: null },
-      seesAppointments ? api.get('/appointments').catch(() => ({ data: [] }))            : { data: [] },
-      seesFigures      ? api.get('/dashboard/monthly-trend').catch(() => ({ data: [] })) : { data: [] },
-    ]).then(([s, a, t]) => {
-      setStats(s.data);
-      setTrendData(Array.isArray(t.data) ? t.data : []);
-      setAppts(
-        (Array.isArray(a.data) ? a.data : [])
-          .filter(ap => ap.appointmentDate === today)
-          .sort((x, y) => (x.appointmentTime||'').localeCompare(y.appointmentTime||''))
-          .slice(0, 8)
-      );
-    }).finally(() => setLoading(false));
-  }, [seesFigures, seesAppointments]);
-
-  const exportTrend = () => {
-    const csv = ['Month,OPD,IPD,Emergency', ...trendData.map(d => [d.month, d.opd, d.ipd, d.emer].join(','))].join('\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' }));
-    link.download = `patient-volume-${isoDate()}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  };
+  const work = data.revenue !== undefined
+    ? (
+      <Figure icon={IndianRupee} name={`Income in ${month}`} value={moneyShort(earned)} chip={!!change && <span className={`chip ${change > 0 ? 'grn' : ''}`}>{change > 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}{Math.abs(change)}%</span>}
+        foot={before ? `${moneyShort(before)} by ${Math.min(day, last.getDate())} ${last.toLocaleDateString('en-GB', { month: 'long' })}` : `Nothing in ${last.toLocaleDateString('en-GB', { month: 'long' })}`}>
+        <Versus now={earned} before={before} />
+      </Figure>
+    ) : counts?.lab !== undefined
+      ? <Figure icon={FlaskConical} name="Open laboratory orders" value={counts.lab} foot={data.labCritical ? `${plural(data.labCritical, 'critical result')} to confirm` : 'No critical result open'}><Split parts={[[data.labCritical, 'var(--bad)'], [counts.lab - data.labCritical, 'var(--c1)']]} /></Figure>
+      : counts?.radiology !== undefined ? <Figure icon={ScanLine} name="Open imaging orders" value={counts.radiology} foot="Not handed over yet" />
+        : counts?.pharmacy !== undefined ? <Figure icon={Pill} name="Prescriptions to dispense" value={counts.pharmacy} foot="From the wards and the clinics" />
+          : <Figure icon={Hourglass} name="Average wait today" value={data.averageWait === null ? '—' : `${data.averageWait} min`} foot="From arrival to the doctor" />;
 
   return (
-    <div style={{ background:'#eef1f6', minHeight:'100%', padding:'6px 26px 30px', display:'flex', flexDirection:'column', gap:18 }}>
+    <section className="card cells full" style={{ '--n': 4 }} aria-label="Key figures">
+      <Figure icon={BedDouble} name="Beds in use" value={used} of={`of ${beds.length}`} foot={`${free} free${closed ? `, ${closed} not ready` : ''}`}><Split parts={[[used, 'var(--c1)'], [free, 'var(--line)'], [closed, 'var(--warn)']]} /></Figure>
+      {v && (
+        <Figure icon={CalendarDays} name={doctor ? 'My patients today' : 'Clinic visits today'} value={v.all} foot={state(v)}>
+          <Split parts={[[v.done, 'var(--c1)'], [v.running, 'var(--good)'], [v.waiting, 'var(--warn)'], [v.all - v.done - v.running - v.waiting, 'var(--line)']]} />
+        </Figure>
+      )}
+      {asked
+        ? (
+          <Figure icon={Hourglass} name="Waiting for a bed" value={asked.length} foot={asked.length ? listed([...new Set(asked.map(a => a.department ?? 'No department'))]) : 'Nobody at the moment'}>
+            <div className="split" aria-hidden="true">{asked.slice(0, 5).map(a => { const [first, ...rest] = a.patient.split(' '); return <span key={a.id} className="mini-face">{initials({ firstName: first, lastName: rest.at(-1) })}</span>; })}{asked.length > 5 && <span className="mini-face">+{asked.length - 5}</span>}</div>
+          </Figure>
+        )
+        : <Figure icon={UsersRound} name="New patients today" value={data.patientsToday} foot={`${data.patientsYesterday} yesterday, ${data.totalPatients} in all`}><Versus now={data.patientsToday} before={data.patientsYesterday} /></Figure>}
+      {work}
+    </section>
+  );
+}
 
-      {/* ── KPI grid — 8 cards, 4 per row ── */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16 }}>
-        {(stats ? kpiCards(stats, user?.role === 'DOCTOR') : []).map(k => {
-          const Icon = k.icon;
+// ─── Needs attention ─────────────────────────────────────────────────────────
+
+const FIRST = 5;
+
+function Attention({ list }) {
+  const [all, setAll] = useState(false);
+  return (
+    <section className="card" style={{ '--act': '126px', padding: '20px 10px 10px' }}>
+      <div className="card-head" style={{ padding: '0 12px 8px' }}>
+        <h2>Needs attention</h2>
+        {list.length > FIRST && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button>}
+      </div>
+      {!list.length && <Empty><span className="key" style={{ color: 'var(--grn)', fontWeight: 600 }}><Check size={18} />Nothing is open or late.</span></Empty>}
+      {(all ? list : list.slice(0, FIRST)).map(({ key, tone, word, icon, what, where, hint, act, to }) => (
+        <Todo key={key} tone={tone} icon={icon} what={what} why={<span title={hint}>{word && <b className={`word ${tone}`}>{word}</b>} {where}</span>}>
+          {to && <Link className={tone === 'red' ? 'btn main' : 'btn'} to={to} aria-label={`${act}: ${what}`}>{act}</Link>}
+        </Todo>
+      ))}
+    </section>
+  );
+}
+
+// ─── Visits and admissions ───────────────────────────────────────────────────
+
+function Course({ days, now, wide }) {
+  const [period, setPeriod] = useState(days ? 'days' : 'months');
+  const months = useLoad(period === 'months' ? '/dashboard/monthly-trend' : null);
+  const today = `Today, until ${fmtTime(now)}`;
+  const view = period === 'days'
+    ? {
+      names: ['Clinic visits', 'Admissions'], every: 3,
+      days: days.map((d, i) => { const end = i === days.length - 1; return { key: d.date, label: end ? 'Today' : toDate(d.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), title: end ? today : toDate(d.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }), values: [d.visits, d.admissions] }; }),
+    }
+    : { names: ['Clinic visits', 'Admissions', 'Emergencies'], every: 1, days: (months.data ?? []).map((m, i, l) => ({ key: m.month, label: m.month, title: i === l.length - 1 ? `${m.month}, until ${fmtDay(isoMinute(new Date(now)))}` : m.month, values: [m.opd, m.ipd, m.emer] })) };
+
+  return (
+    <section className={`card card-pad course ${wide ? 'full' : ''}`}>
+      <div className="card-head"><h2>Visits and admissions</h2>{days && <Choice label="Period" options={[['days', '14 days'], ['months', '6 months']]} value={period} onChange={setPeriod} />}</div>
+      {months.error && period === 'months' && <Problem text={months.error} onRetry={months.reload} />}
+      {!view.days.length ? !months.error && <Spinner /> : (
+        <>
+          <div className="sums">
+            {view.names.map((name, i) => <div key={name}><span className="cell-name key"><span className="round" style={{ background: SERIES[i] }} />{name}</span><strong>{view.days.reduce((n, d) => n + d.values[i], 0)}</strong></div>)}
+            <Button square small icon={Download} aria-label="Save as a CSV file" title="Save as a CSV file" onClick={() => saveTable('patient-volume', [period === 'days' ? 'Date' : 'Month', ...view.names], view.days.map(d => [d.key, ...d.values]))} />
+          </div>
+          <DayLines label="Clinic visits and admissions" names={view.names} days={view.days} every={view.every} running />
+        </>
+      )}
+    </section>
+  );
+}
+
+// ─── Beds ────────────────────────────────────────────────────────────────────
+
+const STATES = [['USED', 'In use'], ['CRITICAL', 'Critical'], ['FREE', 'Free'], ['CLOSED', 'Not ready']];
+
+function Wards({ wards, way, wide }) {
+  const detailed = wards.some(w => w.beds);
+  return (
+    <section className={`card card-pad ${wide ? 'full' : ''}`}>
+      <div className="card-head">
+        <h2>Beds by ward</h2>
+        {detailed && <div className="berth-key">{STATES.filter(([s]) => s !== 'CRITICAL' || wards.some(w => w.beds?.some(b => b.state === s))).map(([state, name]) => <span key={state} className="key"><span className={`berth ${state.toLowerCase()}`} />{name}</span>)}</div>}
+      </div>
+      {!wards.length && <Empty>No beds yet. Add them under Wards &amp; Beds.</Empty>}
+      <div className={wide ? 'wards wide' : 'wards'}>
+        {wards.map(w => {
+          const free = w.beds ? w.beds.filter(b => b.state === 'FREE').length : w.total - w.occupied;
           return (
-            <div key={k.label} style={cs.card}>
-              <div style={{ padding:'10px 14px 10px' }}>
-                <div style={{ width:32, height:32, borderRadius:8, background:k.color,
-                  display:'grid', placeItems:'center',
-                  boxShadow:'0 3px 8px rgba(15,23,42,0.12)' }}>
-                  <Icon />
-                </div>
-                <div style={{ fontSize:22, fontWeight:800, color:'#0f172a', marginTop:8, letterSpacing:'-0.5px' }}>
-                  {k.value}
-                </div>
-                <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>{k.label}</div>
-                <div style={{ height:1, background:'#e7ebf1', margin:'8px 0 6px' }}/>
-                <div style={{ fontSize:10.5, color: k.footColor || '#64748b',
-                  fontFamily:"'JetBrains Mono',monospace" }}>
-                  {k.foot}
-                </div>
+            <div key={w.ward} className="ward">
+              <div><span><strong>{wardName(w.ward)}</strong>{w.floor && <span className="floor">{w.floor.replace(/ Floor$/i, m => m.toLowerCase()).replace(/^Ground floor$/, 'Ground')}</span>}</span><span>{free} free</span></div>
+              <div className={w.total > 12 ? 'berths many' : 'berths'}>
+                {(w.beds ?? Array.from({ length: w.total }, (_, i) => ({ number: String(i + 1), state: i < w.occupied ? 'USED' : 'FREE' }))).map(b => {
+                  const tip = `${b.number}: ${b.patient ?? { USED: 'in use', CRITICAL: 'in use', FREE: 'free', CLOSED: b.status === 'RESERVED' ? 'reserved' : 'not ready, in cleaning or repair' }[b.state]}${b.state === 'CRITICAL' ? ', critical' : ''}`;
+                  return way(b) ? <Link key={b.number} to={way(b)} className={`berth ${b.state.toLowerCase()}`} title={tip} aria-label={tip} /> : <span key={b.number} role="img" className={`berth ${b.state.toLowerCase()}`} title={tip} aria-label={tip} />;
+                })}
               </div>
             </div>
           );
         })}
-        {!stats && <div style={{ ...cs.card, gridColumn:'1 / -1', padding:32, textAlign:'center', color:'#64748b', fontSize:13 }}>{loading ? 'Loading…' : seesFigures ? 'The figures could not be loaded.' : 'Welcome. Choose a page in the menu on the left.'}</div>}
       </div>
-
-      {/* ── Charts row ── */}
-      {seesFigures && <div style={{ display:'grid', gridTemplateColumns:'1.62fr 1fr', gap:18, alignItems:'start' }}>
-
-        {/* Trend chart */}
-        <div style={cs.card}>
-          <div style={{ padding:'16px 20px 14px' }}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
-              <div>
-                <div style={cs.panelTitle}>Patient Volume Trend</div>
-                <div style={cs.panelSub}>
-                  OPD · IPD · Emergency
-                  {trendData.length > 0 ? ` · ${trendData[0].month} to ${trendData[trendData.length-1].month} ${new Date().getFullYear()}` : ''}
-                </div>
-              </div>
-              <button style={cs.ghostBtn} disabled={!trendData.length} onClick={exportTrend}><IcoDownload /> &nbsp;Export</button>
-            </div>
-            {trendData.length > 0
-              ? <VolumeTrendChart trendData={trendData} />
-              : <div style={{ height:200, display:'flex', alignItems:'center', justifyContent:'center',
-                  color:'#94a3b8', fontSize:13 }}>
-                  {loading ? 'Loading chart…' : 'No trend data available'}
-                </div>
-            }
-            <div style={{ display:'flex', justifyContent:'center', gap:26, marginTop:8,
-              fontSize:11.5, color:'#64748b', fontFamily:"'JetBrains Mono',monospace" }}>
-              <span style={{ display:'inline-flex', alignItems:'center', gap:7 }}>
-                <span style={{ width:14, height:3, borderRadius:2, background:'#2563eb', display:'inline-block' }}/>OPD
-              </span>
-              <span style={{ display:'inline-flex', alignItems:'center', gap:7 }}>
-                <span style={{ width:14, height:3, borderRadius:2, background:'#16a34a', display:'inline-block' }}/>IPD
-              </span>
-              <span style={{ display:'inline-flex', alignItems:'center', gap:7 }}>
-                <span style={{ width:14, height:3, borderRadius:2,
-                  backgroundImage:'repeating-linear-gradient(90deg,#ef4444 0 4px,transparent 4px 7px)',
-                  display:'inline-block' }}/>Emergency
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Dept bars */}
-        <div style={cs.card}>
-          <div style={{ padding:'16px 20px 16px' }}>
-            <div style={cs.panelTitle}>Dept. Patient Load</div>
-            <div style={cs.panelSub}>In the wards now and in the OPD today</div>
-            <div style={{ marginTop:16 }}><DeptBars departments={stats?.departments ?? []} /></div>
-          </div>
-        </div>
-      </div>}
-
-      {/* ── Bottom row ── */}
-      <div style={{ display:'grid', gridTemplateColumns:seesFigures && seesAppointments ? '1.62fr 1fr' : '1fr', gap:18, alignItems:'start' }}>
-
-        {/* Appointments */}
-        {seesAppointments && <div style={cs.card}>
-          <div style={{ padding:'16px 20px 14px' }}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
-              <div>
-                <div style={cs.panelTitle}>Today's Appointments</div>
-                <div style={cs.panelSub}>
-                  {new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}
-                </div>
-              </div>
-              {hasPermission('APPOINTMENTS_VIEW') && <a href="/appointments" style={{ ...cs.viewAllBtn, display:'flex', alignItems:'center', gap:4 }}><ArrowRight size={12} /> View All</a>}
-            </div>
-            <div>
-              {loading ? (
-                <div style={{ padding:32, textAlign:'center', color:'#94a3b8' }}>Loading…</div>
-              ) : appts.length === 0 ? (
-                <div style={{ padding:32, textAlign:'center', color:'#94a3b8', fontSize:13 }}>No appointments today</div>
-              ) : appts.map((a, idx) => {
-                const sc = STATUS_MAP[a.status] || STATUS_MAP.BOOKED;
-                const initials = `${a.patient?.firstName?.[0]??''}${a.patient?.lastName?.[0]??''}`.toUpperCase() || '?';
-                const subtext = [a.visitType, a.department?.name, a.room].filter(Boolean).join(' · ')
-                  || `Dr. ${(a.doctor?.firstName??'')} ${(a.doctor?.lastName??'')}`.trim();
-                return (
-                  <div key={a.id} style={{ display:'flex', alignItems:'center', gap:14,
-                    padding:'13px 0',
-                    borderTop: idx === 0 ? 'none' : '1px solid #f1f5f9' }}>
-                    <div style={{ fontSize:11.5, color:'#94a3b8', width:38, flexShrink:0,
-                      fontFamily:"'JetBrains Mono',monospace" }}>
-                      {(a.appointmentTime||'').slice(0,5)}
-                    </div>
-                    <div style={{ width:30, height:30, borderRadius:'50%',
-                      background: AVATAR_COLORS[idx % AVATAR_COLORS.length] + '22',
-                      color: AVATAR_COLORS[idx % AVATAR_COLORS.length],
-                      display:'grid', placeItems:'center',
-                      fontSize:10.5, fontWeight:700, flexShrink:0,
-                      fontFamily:"'JetBrains Mono',monospace" }}>
-                      {initials}
-                    </div>
-                    <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontSize:13.5, fontWeight:700, color:'#1e293b' }}>
-                        {a.patient?.firstName} {a.patient?.lastName}
-                      </div>
-                      <div style={{ fontSize:11, color:'#94a3b8', marginTop:2,
-                        fontFamily:"'JetBrains Mono',monospace" }}>{subtext}</div>
-                    </div>
-                    <span style={{ fontSize:10.5, fontWeight:600, padding:'4px 11px',
-                      borderRadius:999, whiteSpace:'nowrap',
-                      background:sc.bg, color:sc.fg,
-                      fontFamily:"'JetBrains Mono',monospace" }}>
-                      {sc.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>}
-
-        {/* Bed Occupancy */}
-        {seesFigures && <div style={cs.card}>
-          <div style={{ padding:'16px 20px 16px' }}>
-            <div style={cs.panelTitle}>Bed Occupancy</div>
-            <div style={cs.panelSub}>Live ward status</div>
-            <div style={{ marginTop:16 }}><BedOccupancy wards={stats?.wards ?? []} /></div>
-          </div>
-        </div>}
-      </div>
-    </div>
+    </section>
   );
 }
 
-// ── Shared styles ──────────────────────────────────────────────────────────────
-const cs = {
-  card: {
-    background:'#ffffff', borderRadius:14,
-    border:'1px solid #e7ebf1',
-    boxShadow:'0 1px 2px rgba(15,23,42,0.04)',
-  },
-  panelTitle: { fontSize:15, fontWeight:700, color:'#0f172a', marginBottom:2 },
-  panelSub:   { fontSize:11.5, color:'#94a3b8', fontFamily:"'JetBrains Mono',monospace" },
-  ghostBtn: {
-    display:'inline-flex', alignItems:'center', gap:5,
-    background:'#fff', border:'1px solid #e7ebf1', borderRadius:7,
-    padding:'6px 13px', fontSize:12, color:'#64748b', cursor:'pointer',
-    fontFamily:"'JetBrains Mono',monospace",
-  },
-  viewAllBtn: {
-    display:'inline-flex', alignItems:'center',
-    background:'#eff6ff', color:'#2563eb', border:'1px solid #bfdbfe',
-    borderRadius:7, padding:'5px 14px', fontSize:12, fontWeight:600,
-    textDecoration:'none', whiteSpace:'nowrap',
-    fontFamily:"'JetBrains Mono',monospace",
-  },
-};
+// ─── Clinics ─────────────────────────────────────────────────────────────────
+
+const VISIT = { BOOKED: ['Booked', ''], CHECKED_IN: ['Waiting', 'amb'], IN_PROGRESS: ['In progress', 'brand'], COMPLETED: ['Done', 'grn'], NO_SHOW: ['Did not come', ''] };
+const ROWS = 7;
+
+/** The part of the list around now: what is still open, with the last finished visits before it when there is room. */
+function around(list) {
+  const open = list.findIndex(a => !['COMPLETED', 'NO_SHOW'].includes(a.status));
+  const from = open < 0 ? list.length - ROWS : Math.min(open, list.length - ROWS);
+  return list.slice(Math.max(0, from), Math.max(0, from) + ROWS);
+}
+
+function Clinics({ list, now, doctor, may }) {
+  const clock = fmtTime(now), shown = around(list);
+  const next = shown.findIndex(a => a.time.slice(0, 5) > clock);
+  const line = <li key="now" className="clinic-now"><span>{clock}</span></li>;
+  return (
+    <section className="card card-pad">
+      <div className="card-head"><h2>{doctor ? 'My clinic today' : 'Clinics today'}</h2>{doctor && may('OPD_VIEW') ? <Link className="link" to="/opd">Open clinic</Link> : may('APPOINTMENTS_VIEW') && <Link className="link" to="/appointments">All appointments</Link>}</div>
+      {!list.length && <Empty>No appointments today.</Empty>}
+      <ul className="clinics">
+        {shown.flatMap((a, i) => [
+          i === next && line,
+          <li key={a.id}>
+            <strong>{a.time.slice(0, 5)}</strong>
+            <span><strong>{a.patient}</strong><span className="second" title={[a.department, a.doctor].filter(Boolean).join(', ')}>{doctor ? a.reason || a.department : [a.department, a.doctor].filter(Boolean).join(', ')}</span></span>
+            <span className={`chip ${VISIT[a.status]?.[1] ?? ''}`}>{VISIT[a.status]?.[0] ?? a.status}</span>
+          </li>,
+        ])}
+        {next < 0 && shown.length > 0 && line}
+      </ul>
+      {list.length > shown.length && <p className="more">{shown.length} of {plural(list.length, 'visit')}</p>}
+    </section>
+  );
+}
+
+function MyInpatients({ list, way }) {
+  return (
+    <section className="card card-pad">
+      <div className="card-head"><h2>My inpatients</h2>{list.length > 0 && <span className="cell-name">{plural(list.length, 'patient')}</span>}</div>
+      {!list.length && <Empty>None of your patients is in the hospital.</Empty>}
+      <ul className="my-patients">
+        {list.slice(0, 8).map(a => {
+          const Tag = way(a) ? Link : 'div';
+          return <li key={a.admissionId}><Tag {...(way(a) ? { to: way(a) } : {})}><span><strong>{a.patient}</strong><span className="second">{a.reason || `Since ${fmtDay(a.since)}`}</span></span><span className="chip">{a.bed ?? 'No bed'}</span></Tag></li>;
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// ─── Departments ─────────────────────────────────────────────────────────────
+
+function Departments({ list, may }) {
+  const full = list.filter(d => d.admitted > 0).sort((a, b) => b.admitted - a.admitted || a.name.localeCompare(b.name));
+  if (!full.length) return null;
+  const open = may('IPD_VIEW');
+  return (
+    <section className="card card-pad full">
+      <div className="card-head" style={{ marginBottom: 14 }}><h2>Inpatients by department</h2>{may('MASTERS_VIEW') ? <Link className="link" to="/master/departments">All departments</Link> : open && <Link className="link" to="/ipd">All inpatients</Link>}</div>
+      <div className="departments">
+        {full.map(({ name, admitted }) => {
+          const Icon = departmentIcon(name), Tag = open ? Link : 'div';
+          return <Tag key={name} className="department" {...(open ? { to: `/ipd?department=${encodeURIComponent(name)}` } : {})}><span><Icon size={22} strokeWidth={1.7} /><strong>{admitted}</strong></span><span>{name}</span></Tag>;
+        })}
+      </div>
+    </section>
+  );
+}

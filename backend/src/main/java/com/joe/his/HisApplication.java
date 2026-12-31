@@ -4,17 +4,20 @@ import com.joe.his.config.DatabaseSetup;
 import com.joe.his.controller.AuthController;
 import com.joe.his.entity.user.AppUser;
 import com.joe.his.repository.AppUserRepository;
+import com.joe.his.repository.common.OrderedRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.io.IOException;
 import java.util.List;
 
 @SpringBootApplication
+@EnableJpaRepositories(repositoryBaseClass = OrderedRepository.class)
 public class HisApplication {
 
     public static void main(String[] args) throws IOException {

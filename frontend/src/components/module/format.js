@@ -4,13 +4,28 @@
 export const toDate = v => (!v ? null : new Date(typeof v === 'string' && v.length === 10 ? `${v}T00:00:00` : v));
 
 const DAY = { day: '2-digit', month: 'short', year: 'numeric' };
-const TIME = { hour: '2-digit', minute: '2-digit' };
+// 24 hours, so that nobody mixes up a dose at 2:00 with one at 14:00
+const TIME = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 
 export const fmtDate = v => (v ? toDate(v).toLocaleDateString('en-IN', DAY) : '—');
 export const fmtDay = v => (v ? toDate(v).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—');
 export const fmtTime = v => (v ? toDate(v).toLocaleTimeString('en-IN', TIME) : '—');
 export const fmtDateTime = v => (v ? `${fmtDate(v)}, ${fmtTime(v)}` : '—');
 export const fmtShort = v => (v ? `${fmtDay(v)}, ${fmtTime(v)}` : '—');
+
+/** "09:30" for today, "29 Dec" for another day: when the exact minute is no longer of use. */
+export const fmtSince = v => (v ? (isoDate(toDate(v)) === isoDate() ? fmtTime(v) : fmtDay(v)) : '—');
+/** A balance with its sign: +2,210 or −340 */
+export const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-IN')}`;
+
+/** "at 09:30" for today, "29 Dec, 09:30" for another day: behind words such as "due" or "since" */
+export const fmtAt = v => (v && isoDate(toDate(v)) === isoDate() ? `at ${fmtTime(v)}` : fmtShort(v));
+/** "today at 09:30", "yesterday at 21:10" or "27 Dec, 09:30" */
+export function fmtWhen(v) {
+  if (!v) return '—';
+  const days = daysBetween(v);
+  return days === 0 ? `today at ${fmtTime(v)}` : days === 1 ? `yesterday at ${fmtTime(v)}` : fmtShort(v);
+}
 
 const pad = n => String(n).padStart(2, '0');
 export const isoDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -32,7 +47,7 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many
 
 const rupees = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const exact = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const money = v => (v === null || v === undefined || v === '' ? '—' : `${v < 0 ? '−' : ''}₹${rupees.format(Math.abs(v))}`);
+export const money = v => (v === null || v === undefined || v === '' ? '—' : `${v < 0 ? '−' : ''}₹${(Number.isInteger(Math.round(v * 100) / 100) ? rupees : exact).format(Math.abs(v))}`);
 export const moneyExact = v => (v === null || v === undefined || v === '' ? '—' : `${v < 0 ? '−' : ''}₹${exact.format(Math.abs(v))}`);
 /** ₹1.2 L, ₹3.4 Cr: for axis labels and tiles where the exact amount would not fit. */
 export function moneyShort(v) {
@@ -44,28 +59,42 @@ export function moneyShort(v) {
   return `${sign}₹${Math.round(n)}`;
 }
 
+/** A temperature in a column: always one decimal, so that the figures stand below each other. */
+export const degrees = v => (v === null || v === undefined || v === '' ? null : Number(v).toFixed(1));
+
+/** The hospital number of a patient without its letters, for places that say MRN already or stand under the name. */
+export const mrnOf = p => (typeof p === 'string' ? p : p?.mrn)?.replace(/^MRN/, '');
 export const personName = p => (p ? [p.firstName, p.middleName, p.lastName].filter(Boolean).join(' ') : '—');
 export const doctorName = d => (d ? `Dr. ${personName(d)}` : '—');
 export const initials = p => (p ? `${p.firstName?.[0] ?? ''}${p.lastName?.[0] ?? ''}`.toUpperCase() : '?');
 
-/** 45y, 7m or 12d: a newborn is not "0y". */
+/** What happened to an order so far, from [what, who, when, tone], in its order. The time stands alone when all of it was today. */
+export function course(entries) {
+  const list = entries.filter(([, , at]) => at).sort((a, b) => String(a[2]).localeCompare(String(b[2]))), today = isoDate(), short = list.every(([, , at]) => String(at).slice(0, 10) === today);
+  return list.map(([text, who, at, tone]) => ({ text, who, at: short ? fmtTime(at) : fmtShort(at), tone }));
+}
+
+/** 45 y, 7 months or 12 days: a newborn is not "0 y". */
 export function age(dateOfBirth, on = new Date()) {
   if (!dateOfBirth) return null;
   const born = toDate(dateOfBirth), now = toDate(on);
   let months = (now.getFullYear() - born.getFullYear()) * 12 + now.getMonth() - born.getMonth();
   if (now.getDate() < born.getDate()) months--;
-  if (months >= 24) return `${Math.floor(months / 12)}y`;
-  if (months >= 1) return `${months}m`;
-  return `${Math.max(0, daysBetween(born, now))}d`;
+  if (months >= 24) return `${Math.floor(months / 12)} y`;
+  if (months >= 1) return plural(months, 'month');
+  return plural(Math.max(0, daysBetween(born, now)), 'day');
 }
-export const ageSex = p => [age(p?.dateOfBirth), p?.gender].filter(Boolean).join(' · ');
+/** 45 y, female */
+export const ageSex = p => [age(p?.dateOfBirth), p?.gender?.toLowerCase()].filter(Boolean).join(', ');
+/** 45 years, female: where there is room for it */
+export const ageSexLong = p => ageSex(p).replace(/^(\d+) y\b/, '$1 years');
 
 const WORDS = {
   ICU: 'ICU', OPD: 'OPD', IPD: 'IPD', OT: 'OT', MRD: 'MRD', NIV: 'NIV (BiPAP / CPAP)', HFNC: 'High-flow nasal oxygen', UPI: 'UPI', NEFT: 'NEFT',
-  TDS: 'TDS', SMS: 'SMS', WHATSAPP: 'WhatsApp', EMI: 'EMI', LAB: 'Laboratory', LAMA: 'Left against medical advice', FULL_CODE: 'Full code',
+  TDS: 'TDS', SMS: 'SMS', WHATSAPP: 'WhatsApp', EMI: 'EMI', LAB: 'Laboratory', LAMA: 'Left against medical advice', FULL_CODE: 'Full treatment',
   DNR: 'Do not resuscitate (DNR)', DNI: 'Do not intubate (DNI)', AGAINST_MEDICAL_ADVICE: 'Against medical advice', APACHE_II: 'APACHE II', GCS: 'GCS', SOFA: 'SOFA',
   CONTACT: 'Contact', INVASIVE: 'Invasive ventilation', ROOM_AIR: 'Room air', NG_TUBE: 'NG tube', ENDOTRACHEAL_TUBE: 'Endotracheal tube', NOT_DONE: 'Not done',
-  SBT_PASSED: 'Breathing trial passed', SBT_FAILED: 'Breathing trial failed',
+  SBT_PASSED: 'Breathing trial passed', SBT_FAILED: 'Breathing trial failed', NICU: 'NICU', NGO: 'NGO', SEMI_PRIVATE: 'Semi-private', PEDIATRIC: 'Paediatric',
 };
 /** APPROVED_BY_HEAD reads "Approved by head". */
 export const words = code => {
@@ -74,6 +103,8 @@ export const words = code => {
   const text = String(code).replace(/_/g, ' ').toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
+/** A name inside a sentence: "potassium", but TSH and HbA1c stay as they are. */
+export const inText = name => (/^[A-Z][a-z -]+$/.test(name) ? name.toLowerCase() : name);
 export const options = codes => codes.map(value => ({ value, label: words(value) }));
 
 /** True when every typed word is somewhere in the given values. */

@@ -28,7 +28,7 @@ public class StockReturnController {
     private final Stock stock;
 
     @GetMapping
-    public List<StockReturn> getAll() { return repo.findAllByOrderByReturnDateDesc(); }
+    public List<StockReturn> getAll() { return repo.findAllByOrderByReturnDateDescIdDesc(); }
 
     @PostMapping
     @PreAuthorize(CREATE)

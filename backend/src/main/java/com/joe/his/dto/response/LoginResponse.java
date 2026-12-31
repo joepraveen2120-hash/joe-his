@@ -15,4 +15,6 @@ public class LoginResponse {
     private Set<String> permissions;
     private String firstName;
     private String lastName;
+    /** Name of the department, for the line under the name. Empty for somebody without one. */
+    private String department;
 }
